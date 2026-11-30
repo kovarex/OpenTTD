@@ -1,0 +1,93 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file ini_type.h Types related to reading/writing '*.ini' files. */
+
+// macro written out at its uses: INI_TYPE_H
+
+/** Types of groups */
+enum class IniGroupType : u8 {
+	Variables, ///< Values of the form "landscape = hilly".
+	List, ///< A list of values, separated by \n and terminated by the next group block.
+	Sequence, ///< A list of uninterpreted lines, terminated by the next group block.
+};
+
+/** A single "line" in an ini file. */
+struct IniItem {
+	std::String name;                 ///< The name of this item
+	std::Optional<std::String> value; ///< The value of this item
+	std::String comment;              ///< The comment associated with this item
+
+	implicit IniItem(std::StringView name);
+
+	void SetValue(std::StringView value);
+};
+
+/** A group within an ini file. */
+struct IniGroup {
+	std::List<IniItem> items; ///< all items in the group
+	IniGroupType type;   ///< type of group
+	std::String name;    ///< name of group
+	std::String comment; ///< comment for group
+
+	IniGroup(std::StringView name, IniGroupType type);
+
+	const IniItem *GetItem(std::StringView name) const;
+	IniItem &GetOrCreateItem(std::StringView name);
+	IniItem &CreateItem(std::StringView name);
+	void RemoveItem(std::StringView name);
+	void Clear();
+};
+
+/** Ini file that only supports loading. */
+class IniLoadFile {
+public:
+	using IniGroupNameList = std::InitializerList<const std::StringView>;
+
+	std::List<IniGroup> groups; ///< all groups in the ini
+	std::String comment;                  ///< last comment in file
+	const IniGroupNameList list_group_names; ///< list of group names that are lists
+	const IniGroupNameList seq_group_names;  ///< list of group names that are sequences.
+
+	implicit IniLoadFile(const IniGroupNameList &list_group_names = {}, const IniGroupNameList &seq_group_names = {});
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~IniLoadFile() = default;
+
+	const IniGroup *GetGroup(std::StringView name) const;
+	IniGroup *GetGroup(std::StringView name);
+	IniGroup &GetOrCreateGroup(std::StringView name);
+	IniGroup &CreateGroup(std::StringView name);
+	void RemoveGroup(std::StringView name);
+
+	void LoadFromDisk(std::StringView filename, Subdirectory subdir);
+
+	/**
+	 * Open the INI file.
+	 * @param filename Name of the INI file.
+	 * @param subdir The subdir to load the file from.
+	 * @param[out] size Size of the opened file.
+	 * @return File handle of the opened file, or \c std::nullopt.
+	 */
+	virtual std::Optional<FileHandle> OpenFile(std::StringView filename, Subdirectory subdir, usize *size) = 0;
+
+	/**
+	 * Report an error about the file contents.
+	 * @param message The message to show.
+	 */
+	virtual void ReportFileError(std::StringView message) = 0;
+};
+
+/** Ini file that supports both loading and saving. */
+class IniFile : public IniLoadFile {
+public:
+	implicit IniFile(const IniGroupNameList &list_group_names = {});
+
+	bool SaveToDisk(const std::String &filename);
+
+	std::Optional<FileHandle> OpenFile(std::StringView filename, Subdirectory subdir, usize *size) override;
+	void ReportFileError(std::StringView message) override;
+};

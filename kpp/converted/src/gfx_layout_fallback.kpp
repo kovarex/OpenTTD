@@ -1,0 +1,273 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file gfx_layout_fallback.h Functions related to laying out the texts as fallback. */
+
+// macro written out at its uses: GFX_LAYOUT_FALLBACK_H
+
+/**
+ * Helper class to construct a new #FallbackParagraphLayout.
+ */
+class FallbackParagraphLayoutFactory {
+public:
+	/** Helper for GetLayouter, to get the right type. */
+	typedef char32_t CharType;
+	/** Helper for GetLayouter, to get whether the layouter supports RTL. */
+	static const bool SUPPORTS_RTL = false;
+
+	static std::UniquePtr<ParagraphLayouter> GetParagraphLayout(char32_t *buff, char32_t *buff_end, FontMap &font_mapping)
+	{
+		return std::makeUnique<FallbackParagraphLayout>(buff, buff_end - buff, font_mapping);
+	}
+	static usize AppendToBuffer(char32_t *buff, const char32_t *buffer_last, char32_t c)
+	{
+		assert(buff < buffer_last);
+		*buff = c;
+		return 1;
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file gfx_layout_fallback.cpp Handling of laying out text as fallback. */
+
+/*** Paragraph layout ***/
+/**
+ * Class handling the splitting of a paragraph of text into lines and
+ * visual runs.
+ *
+ * One constructs this class with the text that needs to be split into
+ * lines. Then nextLine is called with the maximum width until nullptr is
+ * returned. Each nextLine call creates VisualRuns which contain the
+ * length of text that are to be drawn with the same font. In other
+ * words, the result of this class is a list of sub strings with their
+ * font. The sub strings are then already fully laid out, and only
+ * need actual drawing.
+ *
+ * The positions in a visual run are sequential pairs of X,Y of the
+ * begin of each of the glyphs plus an extra pair to mark the end.
+ *
+ * @note This variant does not handle right-to-left properly.
+ */
+class FallbackParagraphLayout : public ParagraphLayouter {
+public:
+	/** Visual run contains data about the bit of text with the same font. */
+	class FallbackVisualRun : public ParagraphLayouter::VisualRun {
+		std::Vector<GlyphID> glyphs; ///< The glyphs we're drawing.
+		std::Vector<Position> positions; ///< The positions of the glyphs.
+		std::Vector<i32> glyph_to_char; ///< The char index of the glyphs.
+		Font font; ///< The font used to layout these.
+
+	public:
+		FallbackVisualRun(const Font &font, const char32_t *chars, i32 char_count, i32 char_offset, i32 x) :
+				font(font)
+		{
+			FontCache &fc = font.GetFontCache();
+			const bool isbuiltin = fc.IsBuiltInFont();
+
+			this.glyphs.reserve(char_count);
+			this.glyph_to_char.reserve(char_count);
+			this.positions.reserve(char_count);
+
+			i32 advance = x;
+			for (i32 i = 0; i < char_count; i++) {
+				const GlyphID &glyph_id = this.glyphs.emplace_back(fc.MapCharToGlyph(chars[i]));
+				i32 x_advance = fc.GetGlyphWidth(glyph_id);
+				if (isbuiltin) {
+					this.positions.emplace_back(advance, advance + x_advance - 1, fc.GetAscender()); // Apply sprite font's ascender.
+				} else if (chars[i] >= SCC_SPRITE_START && chars[i] <= SCC_SPRITE_END) {
+					this.positions.emplace_back(advance, advance + x_advance - 1, (fc.GetHeight() - ScaleSpriteTrad(FontCache::GetDefaultFontHeight(fc.GetSize()))) / 2); // Align sprite font to centre
+				} else {
+					this.positions.emplace_back(advance, advance + x_advance - 1, 0); // No ascender adjustment.
+				}
+				advance += x_advance;
+				this.glyph_to_char.push_back(char_offset + i);
+			}
+		}
+		const Font &GetFont() const override { return this.font; }
+		usize GetGlyphCount() const override { return this.glyphs.size(); }
+		std::Span<const GlyphID> GetGlyphs() const override { return this.glyphs; }
+		std::Span<const Position> GetPositions() const override { return this.positions; }
+		i32 GetLeading() const override { return this.font.GetFontCache().GetHeight(); }
+		std::Span<const i32> GetGlyphToCharMap() const override { return this.glyph_to_char; }
+	};
+
+	/** A single line worth of VisualRuns. */
+	class FallbackLine : public std::Vector<FallbackVisualRun>, public ParagraphLayouter::Line {
+	public:
+		i32 GetLeading() const override
+		{
+			i32 leading = 0;
+			for (const auto &run : this) {
+				leading = std::max(leading, run.GetLeading());
+			}
+
+			return leading;
+		}
+		i32 GetWidth() const override
+		{
+			if (this.empty()) return 0;
+
+			/*
+			 * The last X position of a run contains is the end of that run.
+			 * Since there is no left-to-right support, taking this value of
+			 * the last run gives us the end of the line and thus the width.
+			 */
+			const auto &run = this.GetVisualRun(this.CountRuns() - 1);
+			const auto &positions = run.GetPositions();
+			if (positions.empty()) return 0;
+			return positions.back().right + 1;
+		}
+		usize CountRuns() const override { return this.size(); }
+		const ParagraphLayouter::VisualRun &GetVisualRun(usize run) const override { return this.at(run); }
+		i32 GetInternalCharLength(char32_t) const override { return 1; }
+	};
+
+	const char32_t *buffer_begin; ///< Begin of the buffer.
+	const char32_t *buffer;       ///< The current location in the buffer.
+	FontMap &runs;             ///< The fonts we have to use for this paragraph.
+
+	FallbackParagraphLayout(char32_t *buffer, i32 length, FontMap &runs) : buffer_begin(buffer), buffer(buffer), runs(runs)
+	{
+		assert(runs.rbegin()->first == length);
+	}
+	void Reflow() override { this.buffer = this.buffer_begin; }
+	std::UniquePtr<const Line> NextLine(i32 max_width) override;
+};
+
+/**
+ * Get the actual ParagraphLayout for the given buffer.
+ * @param buff The begin of the buffer.
+ * @param buff_end The location after the last element in the buffer.
+ * @param font_mapping The mapping of the fonts.
+ * @return The ParagraphLayout instance.
+ */
+
+/**
+ * Append a wide character to the internal buffer.
+ * @param buff        The buffer to append to.
+ * @param buffer_last The end of the buffer.
+ * @param c           The character to add.
+ * @return The number of buffer spaces that were used.
+ */
+
+/**
+ * Create the visual run.
+ * @param font        The font to use for this run.
+ * @param chars       The characters to use for this run.
+ * @param char_count  The number of characters in this run.
+ * @param char_offset This run's offset from the start of the layout input string.
+ * @param x           The initial x position for this run.
+ */
+
+/**
+ * Create a new paragraph layouter.
+ * @param buffer The characters of the paragraph.
+ * @param length The length of the paragraph.
+ * @param runs   The font mapping of this paragraph.
+ */
+
+std::UniquePtr<const ParagraphLayouter::Line> FallbackParagraphLayout::NextLine(i32 max_width)
+{
+	/* Simple idea:
+	 *  - split a line at a newline character, or at a space where we can break a line.
+	 *  - split for a visual run whenever a new line happens, or the font changes.
+	 */
+	if (this.buffer == nullptr) return nullptr;
+
+	std::UniquePtr<FallbackLine> l = std::makeUnique<FallbackLine>();
+
+	if (*this.buffer == '\0') {
+		/* Only a newline. */
+		this.buffer = nullptr;
+		l->emplace_back(this.runs.front().second, this.buffer, 0, 0, 0);
+		return l;
+	}
+
+	i32 offset = this.buffer - this.buffer_begin;
+	FontMap::iterator iter = this.runs.begin();
+	while (iter->first <= offset) {
+		++iter;
+		assert(iter != this.runs.end());
+	}
+
+	const char32_t *next_run = this.buffer_begin + iter->first;
+
+	const char32_t *begin = this.buffer;
+	const char32_t *last_space = nullptr;
+	const char32_t *last_char;
+	i32 width = 0;
+	for (;;) {
+		char32_t c = *this.buffer;
+		last_char = this.buffer;
+
+		if (c == '\0') {
+			this.buffer = nullptr;
+			break;
+		}
+
+		if (this.buffer == next_run) {
+			i32 w = l->GetWidth();
+			l->emplace_back(iter->second, begin, this.buffer - begin, begin - this.buffer_begin, w);
+			++iter;
+			assert(iter != this.runs.end());
+
+			next_run = this.buffer_begin + iter->first;
+			begin = this.buffer;
+			/* Since a next run is started, there is already some text that
+			 * will be shown for this line. However, we do not want to break
+			 * this line at the previous space, so pretend we passed a space
+			 * just before this next run. */
+			last_space = begin - 1;
+		}
+
+		if (IsWhitespace(c)) last_space = this.buffer;
+
+		if (IsPrintable(c) && !IsTextDirectionChar(c)) {
+			i32 char_width = GetCharacterWidth(iter->second.fontsize, c);
+			width += char_width;
+			if (width > max_width) {
+				/* The string is longer than maximum width so we need to decide
+				 * what to do with it. */
+				if (width == char_width) {
+					/* The character is wider than allowed width; don't know
+					 * what to do with this case... bail out! */
+					this.buffer = nullptr;
+					return l;
+				}
+
+				if (last_space == nullptr) {
+					/* No space has been found. Just terminate at our current
+					 * location. This usually happens for languages that do not
+					 * require spaces in strings, like Chinese, Japanese and
+					 * Korean. For other languages terminating mid-word might
+					 * not be the best, but terminating the whole string instead
+					 * of continuing the word at the next line is worse. */
+					last_char = this.buffer;
+				} else {
+					/* A space is found; perfect place to terminate */
+					this.buffer = last_space + 1;
+					last_char = last_space;
+				}
+				break;
+			}
+		}
+
+		this.buffer++;
+	}
+
+	if (l->empty() || last_char - begin > 0) {
+		i32 w = l->GetWidth();
+		l->emplace_back(iter->second, begin, last_char - begin, begin - this.buffer_begin, w);
+	}
+	return l;
+}

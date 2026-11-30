@@ -1,0 +1,30 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file order_func.h Functions related to orders. */
+
+// macro written out at its uses: ORDER_FUNC_H
+
+/* Functions */
+
+const uint DEF_SERVINT_DAYS_TRAINS   = 150;
+const uint DEF_SERVINT_DAYS_ROADVEH  = 150;
+const uint DEF_SERVINT_DAYS_AIRCRAFT = 100;
+const uint DEF_SERVINT_DAYS_SHIPS    = 360;
+const uint MIN_SERVINT_DAYS          = 30;
+const uint MAX_SERVINT_DAYS          = 800;
+
+const uint DEF_SERVINT_MINUTES_TRAINS   = 5;
+const uint DEF_SERVINT_MINUTES_ROADVEH  = 5;
+const uint DEF_SERVINT_MINUTES_AIRCRAFT = 3;
+const uint DEF_SERVINT_MINUTES_SHIPS    = 12;
+const uint MIN_SERVINT_MINUTES          = 1;
+const uint MAX_SERVINT_MINUTES          = 30;
+
+const uint DEF_SERVINT_PERCENT = 50;
+const uint MIN_SERVINT_PERCENT = 5;
+const uint MAX_SERVINT_PERCENT = 90;

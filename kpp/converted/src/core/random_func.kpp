@@ -1,0 +1,211 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file random_func.hpp Pseudo random number generator. */
+
+// macro written out at its uses: RANDOM_FUNC_HPP
+
+/**
+ * Scale a uint32_t number to be within the range [0,\a limit).
+ * @param value The value to scale.
+ * @param limit The limit to scale to.
+ * @return The scaled value.
+ */
+constexpr u32 ScaleToLimit(u32 value, u32 limit) { return ((u64)value * (u64)limit) >> 32; }
+
+/**
+ * Structure to encapsulate the pseudo random number generators.
+ */
+struct Randomizer {
+	/** The state of the randomizer */
+	u32 state[2];
+
+	u32 Next()
+	{
+		const u32 s = this.state[0];
+		const u32 t = this.state[1];
+
+		this.state[0] = s + std::rotr(t ^ 0x1234567F, 7) + 1;
+		return this.state[1] = std::rotr(s, 3) - 1;
+	}
+	void SetSeed(u32 seed)
+	{
+		this.state[0] = seed;
+		this.state[1] = seed;
+	}
+
+	/**
+	 * Generate the next pseudo random number scaled to \a limit, excluding \a limit
+	 * itself.
+	 * @param limit Limit of the range to be generated from.
+	 * @return Random number in [0,\a limit)
+	 */
+	inline u32 Next(u32 limit) { return ScaleToLimit(this.Next(), limit); }
+};
+extern Randomizer _random; ///< Random used in the game state calculations
+extern Randomizer _interactive_random; ///< Random used everywhere else, where it does not (directly) influence the game state
+
+/** Stores the state of all random number generators */
+struct SavedRandomSeeds {
+	Randomizer random;
+	Randomizer interactive_random;
+};
+
+/**
+ * Saves the current seeds
+ * @param storage Storage for saving
+ */
+inline void SaveRandomSeeds(SavedRandomSeeds *storage)
+{
+	storage->random = _random;
+	storage->interactive_random = _interactive_random;
+}
+
+/**
+ * Restores previously saved seeds
+ * @param storage Storage where SaveRandomSeeds() stored th seeds
+ */
+inline void RestoreRandomSeeds(const SavedRandomSeeds &storage)
+{
+	_random = storage.random;
+	_interactive_random = storage.interactive_random;
+}
+
+	inline u32 Random([[maybe_unused]] const std::CallerLocation location = caller) { return _random.Next(); }
+
+/**
+ * Pick a random number between 0 and \a limit - 1, inclusive. That means 0
+ * can be returned and \a limit - 1 can be returned, but \a limit can not be
+ * returned.
+ * @param limit Limit for the range to be picked from.
+ * @param location Source code location where this function is called from.
+ * @return A random number in [0,\a limit).
+ */
+inline u32 RandomRange(u32 limit, const std::CallerLocation location = caller) { return ScaleToLimit(Random(location), limit); }
+
+/** @copydoc RandomRange */
+template <typename T> requires std::isEnum<T>
+inline T RandomRange(T limit, const std::CallerLocation location = caller)
+{
+	return static_cast<T>(RandomRange(to_underlying(limit), location));
+}
+
+inline u32 InteractiveRandom() { return _interactive_random.Next(); }
+inline u32 InteractiveRandomRange(u32 limit) { return _interactive_random.Next(limit); }
+
+/**
+ * Checks if a given randomize-number is below a given probability.
+ *
+ * This function is used to check if the given probability by the fraction of (a/b)
+ * is greater than low 16 bits of the given randomize-number r.
+ *
+ * Do not use this function twice on the same random 16 bits as it will yield
+ * the same result. One can use a random number for two calls to Chance16I,
+ * where one call sends the low 16 bits and the other the high 16 bits.
+ *
+ * @param a The numerator of the fraction
+ * @param b The denominator of the fraction, must of course not be null
+ * @param r The given randomize-number
+ * @return True if the probability given by r is less or equal to (a/b)
+ */
+inline bool Chance16I(const u32 a, const u32 b, const u32 r)
+{
+	assert(b != 0);
+	return (((u16)r * b + b / 2) >> 16) < a;
+}
+
+/**
+ * Flips a coin with given probability.
+ *
+ * This function returns true with (a/b) probability.
+ *
+ * @see Chance16I()
+ * @param a The nominator of the fraction
+ * @param b The denominator of the fraction
+ * @param location Source code location where this function is called from.
+ * @return True with (a/b) probability
+ */
+inline bool Chance16(const u32 a, const u32 b, const std::CallerLocation location = caller)
+{
+	return Chance16I(a, b, Random(location));
+}
+
+/**
+ * Flips a coin with a given probability and saves the randomize-number in a variable.
+ *
+ * This function uses the same parameters as Chance16. The third parameter
+ * must be a variable the randomize-number from Random() is saved in.
+ *
+ * The low 16 bits of r will already be used and can therefore not be passed to
+ * Chance16I. One can only send the high 16 bits to Chance16I.
+ *
+ * @see Chance16I()
+ * @param a The numerator of the fraction
+ * @param b The denominator of the fraction
+ * @param r The variable to save the randomize-number from Random()
+ * @param location Source code location where this function is called from.
+ * @return True in (a/b) percent
+ */
+inline bool Chance16R(const u32 a, const u32 b, u32 &r, const std::CallerLocation location = caller)
+{
+	r = Random(location);
+	return Chance16I(a, b, r);
+}
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file random_func.cpp Implementation of the pseudo random generator. */
+
+Randomizer _random, _interactive_random;
+
+/**
+ * Generate the next pseudo random number
+ * @return the random number
+ */
+
+/**
+ * (Re)set the state of the random number generator.
+ * @param seed the new state
+ */
+
+/**
+ * (Re)set the state of the random number generators.
+ * @param seed the new state
+ */
+void SetRandomSeed(u32 seed)
+{
+	_random.SetSeed(seed);
+	_interactive_random.SetSeed(seed * 0x1234567);
+}
+
+/**
+ * Fill the given buffer with random bytes.
+ *
+ * This function will attempt to use a cryptographically-strong random
+ * generator, but will fall back to a weaker random generator if none is
+ * available.
+ *
+ * In the end, the buffer will always be filled with some form of random
+ * bytes when this function returns.
+ *
+ * @param buf The buffer to fill with random bytes.
+ */
+void RandomBytesWithFallback(std::Span<u8> buf)
+{
+	static Severity severity = Severity::Critical;
+	if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("Cryptographically-strong random generator unavailable; using fallback") __VA_OPT__(,) ));
+	severity = Severity::Error;
+
+	for (uint i = 0; i < buf.size(); i++) {
+		buf[i] = static_cast<u8>(InteractiveRandom());
+	}
+}

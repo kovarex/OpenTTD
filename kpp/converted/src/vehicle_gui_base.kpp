@@ -1,0 +1,145 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file vehicle_gui_base.h Functions/classes shared between the different vehicle list GUIs. */
+
+// macro written out at its uses: VEHICLE_GUI_BASE_H
+
+typedef GUIList<const Vehicle*, nullptr_t, CargoType> GUIVehicleList;
+
+struct GUIVehicleGroup {
+	VehicleList::const_iterator vehicles_begin;    ///< Pointer to beginning element of this vehicle group.
+	VehicleList::const_iterator vehicles_end;      ///< Pointer to past-the-end element of this vehicle group.
+
+	GUIVehicleGroup(VehicleList::const_iterator vehicles_begin, VehicleList::const_iterator vehicles_end)
+		: vehicles_begin(vehicles_begin), vehicles_end(vehicles_end) {}
+	i64 NumVehicles() const { return std::distance(this.vehicles_begin, this.vehicles_end); }
+
+	const Vehicle *GetSingleVehicle() const
+	{
+		assert(this.NumVehicles() == 1);
+		return this.vehicles_begin[0];
+	}
+
+	Money GetDisplayProfitThisYear() const
+	{
+		return std::accumulate(this.vehicles_begin, this.vehicles_end, Money{}, [](Money acc, const Vehicle *v) {
+			return acc + v->GetDisplayProfitThisYear();
+		});
+	}
+
+	Money GetDisplayProfitLastYear() const
+	{
+		return std::accumulate(this.vehicles_begin, this.vehicles_end, Money{}, [](Money acc, const Vehicle *v) {
+			return acc + v->GetDisplayProfitLastYear();
+		});
+	}
+
+	TimerGameEconomy::Date GetOldestVehicleAge() const
+	{
+		const Vehicle *oldest = *std::maxElement(this.vehicles_begin, this.vehicles_end, [](const Vehicle *v_a, const Vehicle *v_b) {
+			return v_a->economy_age < v_b->economy_age;
+		});
+		return oldest->economy_age;
+	}
+};
+
+typedef GUIList<GUIVehicleGroup, nullptr_t, CargoType> GUIVehicleGroupList;
+
+class BaseVehicleListWindow : public Window {
+public:
+
+	enum GroupBy : u8 {
+		GB_NONE,
+		GB_SHARED_ORDERS,
+
+		GB_END,
+	};
+
+	GroupBy grouping{}; ///< How we want to group the list.
+	VehicleList vehicles{}; ///< List of vehicles.  This is the buffer for `vehgroups` to point into; if this is structurally modified, `vehgroups` must be rebuilt.
+	GUIVehicleGroupList vehgroups{}; ///< List of (groups of) vehicles.  This stores iterators of `vehicles`, and should be rebuilt if `vehicles` is structurally changed.
+	Listing *sorting = nullptr; ///< Pointer to the vehicle type related sorting.
+	u8 unitnumber_digits = 0; ///< The number of digits of the highest unit number.
+	Scrollbar *vscroll = nullptr;
+	VehicleListIdentifier vli{}; ///< Identifier of the vehicle list we want to currently show.
+	VehicleID vehicle_sel{}; ///< Selected vehicle
+	CargoType cargo_filter_criteria{}; ///< Selected cargo filter index
+	uint order_arrow_width = 0; ///< Width of the arrow in the small order list.
+	CargoTypes used_cargoes{};
+
+	typedef GUIVehicleGroupList::SortFunction VehicleGroupSortFunction;
+	typedef GUIVehicleList::SortFunction VehicleIndividualSortFunction;
+
+	enum ActionDropdownItem : u8 {
+		ADI_REPLACE,
+		ADI_SERVICE,
+		ADI_DEPOT,
+		ADI_ADD_SHARED,
+		ADI_REMOVE_ALL,
+		ADI_CREATE_GROUP,
+	};
+
+	static const VehicleTypeIndexArray<const StringID> vehicle_depot_name;
+	static const std::InitializerList<const StringID> vehicle_group_by_names;
+	static const std::InitializerList<const StringID> vehicle_group_none_sorter_names_calendar;
+	static const std::InitializerList<const StringID> vehicle_group_none_sorter_names_wallclock;
+	static const std::InitializerList<const StringID> vehicle_group_shared_orders_sorter_names_calendar;
+	static const std::InitializerList<const StringID> vehicle_group_shared_orders_sorter_names_wallclock;
+	static const std::InitializerList<VehicleGroupSortFunction * const> vehicle_group_none_sorter_funcs;
+	static const std::InitializerList<VehicleGroupSortFunction * const> vehicle_group_shared_orders_sorter_funcs;
+
+	BaseVehicleListWindow(WindowDesc &desc, const VehicleListIdentifier &vli);
+
+	void OnInit() override;
+
+	void UpdateSortingFromGrouping();
+
+	void DrawVehicleListItems(VehicleID selected_vehicle, i32 line_height, const Rect &r) const;
+	void UpdateVehicleGroupBy(GroupBy group_by);
+	void SortVehicleList();
+	void BuildVehicleList();
+	void SetCargoFilter(CargoType cargo_type);
+	void SetCargoFilterArray();
+	void FilterVehicleList();
+	StringID GetCargoFilterLabel(CargoType cargo_type) const;
+	DropDownList BuildCargoDropDownList(bool full) const;
+	Dimension GetActionDropdownSize(bool show_autoreplace, bool show_group, bool show_create);
+	DropDownList BuildActionDropdownList(bool show_autoreplace, bool show_group, bool show_create);
+
+	std::Span<const StringID> GetVehicleSorterNames() const;
+
+	std::Span<VehicleGroupSortFunction * const> GetVehicleSorterFuncs() const
+	{
+		switch (this.grouping) {
+			case GB_NONE:
+				return This::vehicle_group_none_sorter_funcs;
+			case GB_SHARED_ORDERS:
+				return This::vehicle_group_shared_orders_sorter_funcs;
+			default:
+				NOT_REACHED();
+		}
+	}
+};
+
+struct CargoIconOverlay {
+	i32 left;
+	i32 right;
+	CargoType cargo_type;
+	uint cargo_cap;
+
+	constexpr CargoIconOverlay(i32 left, i32 right, CargoType cargo_type, uint cargo_cap)
+		: left(left), right(right), cargo_type(cargo_type), cargo_cap(cargo_cap)
+	{ }
+};
+
+struct Sorting {
+	Listing aircraft;
+	Listing roadveh;
+	Listing ship;
+	Listing train;
+};

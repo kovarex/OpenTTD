@@ -1,0 +1,332 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file timer_game_common.h Definition of the common class inherited by both calendar and economy timers. */
+
+// macro written out at its uses: TIMER_GAME_COMMON_H
+
+/**
+ * Template class for all TimerGame based timers. As Calendar and Economy are very similar, this class is used to share code between them.
+ *
+ * IntervalTimer and TimeoutTimer based on this Timer are a bit unusual, as their count is always one.
+ * You create those timers based on a transition: a new day, a new month or a new year.
+ *
+ * Additionally, you need to set a priority. To ensure deterministic behaviour, events are executed
+ * in priority. It is important that if you assign NONE, you do not use Random() in your callback.
+ * Other than that, make sure you only set one callback per priority.
+ *
+ * For example:
+ *   IntervalTimer<TimerGameCalendar>({TimerGameCalendar::Trigger::Day, TimerGameCalendar::Priority::None}, [](uint count) {});
+ *
+ * @note Callbacks are executed in the game-thread.
+ */
+template <class T>
+class TimerGame {
+public:
+	/** The tag for making Date StrongType. */
+	template <class ST> struct DateTag;
+	/** The type to store our dates in. */
+	using Date = StrongType::Typedef<i32, DateTag<T>, StrongType::Compare, StrongType::Integer>;
+
+	/** The fraction of a date we're in, i.e. the number of ticks since the last date changeover. */
+	using DateFract = u16;
+
+	/** The tag for making Year StrongType. */
+	template <class ST> struct YearTag;
+	/** Type for the year, note: 0 based, i.e. starts at the year 0. */
+	using Year = StrongType::Typedef<i32, struct YearTag<T>, StrongType::Compare, StrongType::Integer>;
+	/** Type for the month, note: 0 based, i.e. 0 = January, 11 = December. */
+	using Month = u8;
+	/** Type for the day of the month, note: 1 based, first day of a month is 1. */
+	using Day = u8;
+
+	/**
+	 * Data structure to convert between Date and triplet (year, month, and day).
+	 * @see ConvertDateToYMD(), ConvertYMDToDate()
+	 */
+	struct YearMonthDay {
+		Year  year;   ///< Year (0...)
+		Month month;  ///< Month (0..11)
+		Day   day;    ///< Day (1..31)
+	};
+
+	/**
+	 * Checks whether the given year is a leap year or not.
+	 * @param year The year to check.
+	 * @return True if \c year is a leap year, otherwise false.
+	 */
+	static constexpr bool IsLeapYear(Year year)
+	{
+		i32 year_as_int = year.base();
+		return year_as_int % 4 == 0 && (year_as_int % 100 != 0 || year_as_int % 400 == 0);
+	}
+
+	static YearMonthDay CalendarConvertDateToYMD(Date date);
+	static Date CalendarConvertYMDToDate(Year year, Month month, Day day);
+
+	/**
+	 * Calculate the year of a given date.
+	 * @param date The date to consider.
+	 * @return the year.
+	 */
+	static constexpr Year DateToYear(Date date)
+	{
+		/* Hardcode the number of days in a year because we can't access CalendarTime from here. */
+		return Year{date.base() / 366};
+	}
+
+	/**
+	 * Calculate the date of the first day of a given year.
+	 * @param year the year to get the first day of.
+	 * @return the date.
+	 */
+	static constexpr Date DateAtStartOfYear(Year year)
+	{
+		i32 year_as_int = year.base();
+		i32 number_of_leap_years = (year == 0) ? 0 : ((year_as_int - 1) / 4 - (year_as_int - 1) / 100 + (year_as_int - 1) / 400 + 1);
+
+		/* Hardcode the number of days in a year because we can't access CalendarTime from here. */
+		return Date{(365 * year_as_int) + number_of_leap_years};
+	}
+
+	/** Trigger reasons for the timer based triggers. */
+	enum class Trigger : u8 {
+		Day, ///< Triggers daily.
+		Week, ///< Triggers every Tuesday.
+		Month, ///< Triggered at the first of the month.
+		Quarter, ///< Triggered every first of January, April, July and October.
+		Year, ///< Triggered every first of January.
+	};
+
+	/** Different levels of priority to run the timers in. */
+	enum class Priority : u8 {
+		None, ///< These timers can be executed in any order; there is no Random() in them, so order is not relevant.
+
+		/* All other may have a Random() call in them, so order is important.
+		 * For safety, you can only setup a single timer on a single priority. */
+
+		Company, ///< Changes to companies.
+		Disaster, ///< Running disaster logic.
+		Engine, ///< Running engine availability updates.
+		Industry, ///< Running industry production changes.
+		Station, ///< Processing of goods statistics.
+		Subsidy, ///< Creating new subsidies.
+		Town, ///< Town growth and rating management.
+		Vehicle, ///< Income and profit warnings.
+	};
+
+	struct TPeriod {
+		Trigger trigger;
+		Priority priority;
+
+		TPeriod(Trigger trigger, Priority priority) : trigger(trigger), priority(priority) {}
+
+		/**
+		 * Compare with another instance of this class.
+		 * @param other The other instance.
+		 * @return The std::strong_ordering of the comparison.
+		 */
+		constexpr auto operator<=>(const TPeriod &other) const noexcept
+		{
+			if (this.trigger != other.trigger) return this.trigger <=> other.trigger;
+			return this.priority <=> other.priority;
+		}
+
+		/**
+		 * Compare with another instance of this class.
+		 * @param other The other instance.
+		 * @return \c true iff the other instance matches this value.
+		 */
+		constexpr bool operator==(const TPeriod &other) const noexcept
+		{
+			return this.trigger == other.trigger && this.priority == other.priority;
+		}
+	};
+
+	using TElapsed = Trigger;
+	struct TStorage {};
+};
+
+/**
+ * Template class for time constants shared by both Calendar and Economy time.
+ */
+template <class T>
+class TimerGameConst {
+public:
+	static constexpr i32 DAYS_IN_YEAR = 365; ///< days per year
+	static constexpr i32 DAYS_IN_LEAP_YEAR = 366; ///< sometimes, you need one day more...
+	static constexpr i32 MONTHS_IN_YEAR = 12; ///< months per year
+
+	static constexpr i32 SECONDS_PER_DAY = 2;   ///< approximate seconds per day, not for precise calculations
+
+	/*
+	 * ORIGINAL_BASE_YEAR, ORIGINAL_MAX_YEAR and DAYS_TILL_ORIGINAL_BASE_YEAR are
+	 * primarily used for loading newgrf and savegame data and returning some
+	 * newgrf (callback) functions that were in the original (TTD) inherited
+	 * format, where 'TimerGame<T>::date == 0' meant that it was 1920-01-01.
+	 */
+
+	/** The minimum starting year/base year of the original TTD */
+	static constexpr typename TimerGame<T>::Year ORIGINAL_BASE_YEAR{1920};
+	/** The original ending year */
+	static constexpr typename TimerGame<T>::Year ORIGINAL_END_YEAR{2051};
+	/** The maximum year of the original TTD */
+	static constexpr typename TimerGame<T>::Year ORIGINAL_MAX_YEAR{2090};
+
+	/**
+	 * MAX_YEAR, nicely rounded value of the number of years that can
+	 * be encoded in a single 32 bits date, about 2^31 / 366 years.
+	 */
+	static constexpr typename TimerGame<T>::Year MAX_YEAR{5000000};
+
+	/** The absolute minimum year in OTTD */
+	static constexpr typename TimerGame<T>::Year MIN_YEAR{0};
+
+	/** The default starting year */
+	static constexpr typename TimerGame<T>::Year DEF_START_YEAR{1950};
+	/** The default scoring end year */
+	static constexpr typename TimerGame<T>::Year DEF_END_YEAR{This::ORIGINAL_END_YEAR - 1};
+
+	/** The date of the first day of the original base year. */
+	static constexpr typename TimerGame<T>::Date DAYS_TILL_ORIGINAL_BASE_YEAR{TimerGame<T>::DateAtStartOfYear(This::ORIGINAL_BASE_YEAR)};
+
+	/** The date of the last day of the max year. */
+	static constexpr typename TimerGame<T>::Date MAX_DATE{TimerGame<T>::DateAtStartOfYear(This::MAX_YEAR + 1) - 1};
+
+	/** The date on January 1, year 0. */
+	static constexpr typename TimerGame<T>::Date MIN_DATE{0};
+
+	static constexpr typename TimerGame<T>::Year INVALID_YEAR{-1}; ///< Representation of an invalid year
+	static constexpr typename TimerGame<T>::Date INVALID_DATE{-1}; ///< Representation of an invalid date
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file timer_game_common.cpp This file implements the common timer logic for the game-calendar timers. */
+
+private constexpr u16 _month_date_from_year_day[] = {
+	((0 << 5) | 1), ((0 << 5) | 2), ((0 << 5) | 3), ((0 << 5) | 4), ((0 << 5) | 5), ((0 << 5) | 6), ((0 << 5) | 7), ((0 << 5) | 8), ((0 << 5) | 9), ((0 << 5) | 10), ((0 << 5) | 11), ((0 << 5) | 12), ((0 << 5) | 13), ((0 << 5) | 14), ((0 << 5) | 15), ((0 << 5) | 16), ((0 << 5) | 17), ((0 << 5) | 18), ((0 << 5) | 19), ((0 << 5) | 20), ((0 << 5) | 21), ((0 << 5) | 22), ((0 << 5) | 23), ((0 << 5) | 24), ((0 << 5) | 25), ((0 << 5) | 26), ((0 << 5) | 27), ((0 << 5) | 28), ((0 << 5) | 29), ((0 << 5) | 30), ((0 << 5) | 31),
+	((1 << 5) | 1), ((1 << 5) | 2), ((1 << 5) | 3), ((1 << 5) | 4), ((1 << 5) | 5), ((1 << 5) | 6), ((1 << 5) | 7), ((1 << 5) | 8), ((1 << 5) | 9), ((1 << 5) | 10), ((1 << 5) | 11), ((1 << 5) | 12), ((1 << 5) | 13), ((1 << 5) | 14), ((1 << 5) | 15), ((1 << 5) | 16), ((1 << 5) | 17), ((1 << 5) | 18), ((1 << 5) | 19), ((1 << 5) | 20), ((1 << 5) | 21), ((1 << 5) | 22), ((1 << 5) | 23), ((1 << 5) | 24), ((1 << 5) | 25), ((1 << 5) | 26), ((1 << 5) | 27), ((1 << 5) | 28), ((1 << 5) | 29),
+	((2 << 5) | 1), ((2 << 5) | 2), ((2 << 5) | 3), ((2 << 5) | 4), ((2 << 5) | 5), ((2 << 5) | 6), ((2 << 5) | 7), ((2 << 5) | 8), ((2 << 5) | 9), ((2 << 5) | 10), ((2 << 5) | 11), ((2 << 5) | 12), ((2 << 5) | 13), ((2 << 5) | 14), ((2 << 5) | 15), ((2 << 5) | 16), ((2 << 5) | 17), ((2 << 5) | 18), ((2 << 5) | 19), ((2 << 5) | 20), ((2 << 5) | 21), ((2 << 5) | 22), ((2 << 5) | 23), ((2 << 5) | 24), ((2 << 5) | 25), ((2 << 5) | 26), ((2 << 5) | 27), ((2 << 5) | 28), ((2 << 5) | 29), ((2 << 5) | 30), ((2 << 5) | 31),
+	((3 << 5) | 1), ((3 << 5) | 2), ((3 << 5) | 3), ((3 << 5) | 4), ((3 << 5) | 5), ((3 << 5) | 6), ((3 << 5) | 7), ((3 << 5) | 8), ((3 << 5) | 9), ((3 << 5) | 10), ((3 << 5) | 11), ((3 << 5) | 12), ((3 << 5) | 13), ((3 << 5) | 14), ((3 << 5) | 15), ((3 << 5) | 16), ((3 << 5) | 17), ((3 << 5) | 18), ((3 << 5) | 19), ((3 << 5) | 20), ((3 << 5) | 21), ((3 << 5) | 22), ((3 << 5) | 23), ((3 << 5) | 24), ((3 << 5) | 25), ((3 << 5) | 26), ((3 << 5) | 27), ((3 << 5) | 28), ((3 << 5) | 29), ((3 << 5) | 30),
+	((4 << 5) | 1), ((4 << 5) | 2), ((4 << 5) | 3), ((4 << 5) | 4), ((4 << 5) | 5), ((4 << 5) | 6), ((4 << 5) | 7), ((4 << 5) | 8), ((4 << 5) | 9), ((4 << 5) | 10), ((4 << 5) | 11), ((4 << 5) | 12), ((4 << 5) | 13), ((4 << 5) | 14), ((4 << 5) | 15), ((4 << 5) | 16), ((4 << 5) | 17), ((4 << 5) | 18), ((4 << 5) | 19), ((4 << 5) | 20), ((4 << 5) | 21), ((4 << 5) | 22), ((4 << 5) | 23), ((4 << 5) | 24), ((4 << 5) | 25), ((4 << 5) | 26), ((4 << 5) | 27), ((4 << 5) | 28), ((4 << 5) | 29), ((4 << 5) | 30), ((4 << 5) | 31),
+	((5 << 5) | 1), ((5 << 5) | 2), ((5 << 5) | 3), ((5 << 5) | 4), ((5 << 5) | 5), ((5 << 5) | 6), ((5 << 5) | 7), ((5 << 5) | 8), ((5 << 5) | 9), ((5 << 5) | 10), ((5 << 5) | 11), ((5 << 5) | 12), ((5 << 5) | 13), ((5 << 5) | 14), ((5 << 5) | 15), ((5 << 5) | 16), ((5 << 5) | 17), ((5 << 5) | 18), ((5 << 5) | 19), ((5 << 5) | 20), ((5 << 5) | 21), ((5 << 5) | 22), ((5 << 5) | 23), ((5 << 5) | 24), ((5 << 5) | 25), ((5 << 5) | 26), ((5 << 5) | 27), ((5 << 5) | 28), ((5 << 5) | 29), ((5 << 5) | 30),
+	((6 << 5) | 1), ((6 << 5) | 2), ((6 << 5) | 3), ((6 << 5) | 4), ((6 << 5) | 5), ((6 << 5) | 6), ((6 << 5) | 7), ((6 << 5) | 8), ((6 << 5) | 9), ((6 << 5) | 10), ((6 << 5) | 11), ((6 << 5) | 12), ((6 << 5) | 13), ((6 << 5) | 14), ((6 << 5) | 15), ((6 << 5) | 16), ((6 << 5) | 17), ((6 << 5) | 18), ((6 << 5) | 19), ((6 << 5) | 20), ((6 << 5) | 21), ((6 << 5) | 22), ((6 << 5) | 23), ((6 << 5) | 24), ((6 << 5) | 25), ((6 << 5) | 26), ((6 << 5) | 27), ((6 << 5) | 28), ((6 << 5) | 29), ((6 << 5) | 30), ((6 << 5) | 31),
+	((7 << 5) | 1), ((7 << 5) | 2), ((7 << 5) | 3), ((7 << 5) | 4), ((7 << 5) | 5), ((7 << 5) | 6), ((7 << 5) | 7), ((7 << 5) | 8), ((7 << 5) | 9), ((7 << 5) | 10), ((7 << 5) | 11), ((7 << 5) | 12), ((7 << 5) | 13), ((7 << 5) | 14), ((7 << 5) | 15), ((7 << 5) | 16), ((7 << 5) | 17), ((7 << 5) | 18), ((7 << 5) | 19), ((7 << 5) | 20), ((7 << 5) | 21), ((7 << 5) | 22), ((7 << 5) | 23), ((7 << 5) | 24), ((7 << 5) | 25), ((7 << 5) | 26), ((7 << 5) | 27), ((7 << 5) | 28), ((7 << 5) | 29), ((7 << 5) | 30), ((7 << 5) | 31),
+	((8 << 5) | 1), ((8 << 5) | 2), ((8 << 5) | 3), ((8 << 5) | 4), ((8 << 5) | 5), ((8 << 5) | 6), ((8 << 5) | 7), ((8 << 5) | 8), ((8 << 5) | 9), ((8 << 5) | 10), ((8 << 5) | 11), ((8 << 5) | 12), ((8 << 5) | 13), ((8 << 5) | 14), ((8 << 5) | 15), ((8 << 5) | 16), ((8 << 5) | 17), ((8 << 5) | 18), ((8 << 5) | 19), ((8 << 5) | 20), ((8 << 5) | 21), ((8 << 5) | 22), ((8 << 5) | 23), ((8 << 5) | 24), ((8 << 5) | 25), ((8 << 5) | 26), ((8 << 5) | 27), ((8 << 5) | 28), ((8 << 5) | 29), ((8 << 5) | 30),
+	((9 << 5) | 1), ((9 << 5) | 2), ((9 << 5) | 3), ((9 << 5) | 4), ((9 << 5) | 5), ((9 << 5) | 6), ((9 << 5) | 7), ((9 << 5) | 8), ((9 << 5) | 9), ((9 << 5) | 10), ((9 << 5) | 11), ((9 << 5) | 12), ((9 << 5) | 13), ((9 << 5) | 14), ((9 << 5) | 15), ((9 << 5) | 16), ((9 << 5) | 17), ((9 << 5) | 18), ((9 << 5) | 19), ((9 << 5) | 20), ((9 << 5) | 21), ((9 << 5) | 22), ((9 << 5) | 23), ((9 << 5) | 24), ((9 << 5) | 25), ((9 << 5) | 26), ((9 << 5) | 27), ((9 << 5) | 28), ((9 << 5) | 29), ((9 << 5) | 30), ((9 << 5) | 31),
+	((10 << 5) | 1), ((10 << 5) | 2), ((10 << 5) | 3), ((10 << 5) | 4), ((10 << 5) | 5), ((10 << 5) | 6), ((10 << 5) | 7), ((10 << 5) | 8), ((10 << 5) | 9), ((10 << 5) | 10), ((10 << 5) | 11), ((10 << 5) | 12), ((10 << 5) | 13), ((10 << 5) | 14), ((10 << 5) | 15), ((10 << 5) | 16), ((10 << 5) | 17), ((10 << 5) | 18), ((10 << 5) | 19), ((10 << 5) | 20), ((10 << 5) | 21), ((10 << 5) | 22), ((10 << 5) | 23), ((10 << 5) | 24), ((10 << 5) | 25), ((10 << 5) | 26), ((10 << 5) | 27), ((10 << 5) | 28), ((10 << 5) | 29), ((10 << 5) | 30),
+	((11 << 5) | 1), ((11 << 5) | 2), ((11 << 5) | 3), ((11 << 5) | 4), ((11 << 5) | 5), ((11 << 5) | 6), ((11 << 5) | 7), ((11 << 5) | 8), ((11 << 5) | 9), ((11 << 5) | 10), ((11 << 5) | 11), ((11 << 5) | 12), ((11 << 5) | 13), ((11 << 5) | 14), ((11 << 5) | 15), ((11 << 5) | 16), ((11 << 5) | 17), ((11 << 5) | 18), ((11 << 5) | 19), ((11 << 5) | 20), ((11 << 5) | 21), ((11 << 5) | 22), ((11 << 5) | 23), ((11 << 5) | 24), ((11 << 5) | 25), ((11 << 5) | 26), ((11 << 5) | 27), ((11 << 5) | 28), ((11 << 5) | 29), ((11 << 5) | 30), ((11 << 5) | 31),
+};
+
+private constexpr u16 ACCUM_JAN = 0;
+private constexpr u16 ACCUM_FEB = ACCUM_JAN + 31;
+private constexpr u16 ACCUM_MAR = ACCUM_FEB + 29;
+private constexpr u16 ACCUM_APR = ACCUM_MAR + 31;
+private constexpr u16 ACCUM_MAY = ACCUM_APR + 30;
+private constexpr u16 ACCUM_JUN = ACCUM_MAY + 31;
+private constexpr u16 ACCUM_JUL = ACCUM_JUN + 30;
+private constexpr u16 ACCUM_AUG = ACCUM_JUL + 31;
+private constexpr u16 ACCUM_SEP = ACCUM_AUG + 31;
+private constexpr u16 ACCUM_OCT = ACCUM_SEP + 30;
+private constexpr u16 ACCUM_NOV = ACCUM_OCT + 31;
+private constexpr u16 ACCUM_DEC = ACCUM_NOV + 30;
+
+/** Number of days to pass from the first day in the year before reaching the first of a month. */
+private constexpr u16 _accum_days_for_month[] = {
+	ACCUM_JAN, ACCUM_FEB, ACCUM_MAR, ACCUM_APR,
+	ACCUM_MAY, ACCUM_JUN, ACCUM_JUL, ACCUM_AUG,
+	ACCUM_SEP, ACCUM_OCT, ACCUM_NOV, ACCUM_DEC,
+};
+
+/**
+ * Converts a Date to a Year, Month & Day.
+ * @param date the date to convert from
+ * @returns YearMonthDay representation of the Date.
+ */
+template <class T>
+/* static */ typename TimerGame<T>::YearMonthDay TimerGame<T>::CalendarConvertDateToYMD(Date date)
+{
+	/* Year determination in multiple steps to account for leap
+	 * years. First do the large steps, then the smaller ones.
+	 */
+
+	/* There are 97 leap years in 400 years */
+	Year yr{400 * (date.base() / (TimerGameConst<T>::DAYS_IN_YEAR * 400 + 97))};
+	i32 rem = date.base() % (TimerGameConst<T>::DAYS_IN_YEAR * 400 + 97);
+
+	if (rem >= TimerGameConst<T>::DAYS_IN_YEAR * 100 + 25) {
+		/* There are 25 leap years in the first 100 years after
+		 * every 400th year, as every 400th year is a leap year */
+		yr += Year{100};
+		rem -= TimerGameConst<T>::DAYS_IN_YEAR * 100 + 25;
+
+		/* There are 24 leap years in the next couple of 100 years */
+		yr += Year{100 * (rem / (TimerGameConst<T>::DAYS_IN_YEAR * 100 + 24))};
+		rem = (rem % (TimerGameConst<T>::DAYS_IN_YEAR * 100 + 24));
+	}
+
+	if (!This::IsLeapYear(yr) && rem >= TimerGameConst<T>::DAYS_IN_YEAR * 4) {
+		/* The first 4 year of the century are not always a leap year */
+		yr += Year{4};
+		rem -= TimerGameConst<T>::DAYS_IN_YEAR * 4;
+	}
+
+	/* There is 1 leap year every 4 years */
+	yr += Year{4 * (rem / (TimerGameConst<T>::DAYS_IN_YEAR * 4 + 1))};
+	rem = rem % (TimerGameConst<T>::DAYS_IN_YEAR * 4 + 1);
+
+	/* The last (max 3) years to account for; the first one
+	 * can be, but is not necessarily a leap year */
+	while (rem >= (This::IsLeapYear(yr) ? TimerGameConst<T>::DAYS_IN_LEAP_YEAR : TimerGameConst<T>::DAYS_IN_YEAR)) {
+		rem -= This::IsLeapYear(yr) ? TimerGameConst<T>::DAYS_IN_LEAP_YEAR : TimerGameConst<T>::DAYS_IN_YEAR;
+		yr++;
+	}
+
+	/* Skip the 29th of February in non-leap years */
+	if (!This::IsLeapYear(yr) && rem >= ACCUM_MAR - 1) rem++;
+
+	u16 x = _month_date_from_year_day[rem];
+
+	YearMonthDay ymd;
+	ymd.year = yr;
+	ymd.month = x >> 5;
+	ymd.day = x & 0x1F;
+	return ymd;
+}
+
+/**
+ * Converts a tuple of Year, Month and Day to a Date.
+ * @param year  is a number between 0..MAX_YEAR
+ * @param month is a number between 0..11
+ * @param day   is a number between 1..31
+ * @returns The equivalent date.
+ */
+template <class T>
+/* static */ typename TimerGame<T>::Date TimerGame<T>::CalendarConvertYMDToDate(Year year, Month month, Day day)
+{
+	/* Day-offset in a leap year */
+	i32 days = _accum_days_for_month[month] + day - 1;
+
+	/* Account for the missing of the 29th of February in non-leap years */
+	if (!This::IsLeapYear(year) && days >= ACCUM_MAR) days--;
+
+	return This::DateAtStartOfYear(year) + days;
+}
+
+/* Create instances of the two template variants that we have.
+ * This is needed, as this templated functions are not in a header-file. */
+template TimerGame<struct Calendar>::YearMonthDay TimerGame<struct Calendar>::CalendarConvertDateToYMD(Date date);
+template TimerGame<struct Economy>::YearMonthDay TimerGame<struct Economy>::CalendarConvertDateToYMD(Date date);
+
+template TimerGame<struct Calendar>::Date TimerGame<struct Calendar>::CalendarConvertYMDToDate(Year year, Month month, Day day);
+template TimerGame<struct Economy>::Date TimerGame<struct Economy>::CalendarConvertYMDToDate(Year year, Month month, Day day);

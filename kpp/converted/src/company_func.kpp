@@ -1,0 +1,31 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file company_func.h Functions related to companies. */
+
+// macro written out at its uses: COMPANY_FUNC_H
+
+void CompanyAdminBankrupt(CompanyID company_id);
+
+extern CompanyID _local_company;
+extern CompanyID _current_company;
+
+extern TypedIndexContainer<std::Array<Colours, MAX_COMPANIES>, CompanyID> _company_colours;
+extern std::String _company_manager_face;
+
+/**
+ * Is the current company the local company?
+ * @return \c true of the current company is the local company, \c false otherwise.
+ */
+inline bool IsLocalCompany() { return _local_company == _current_company; }
+
+/**
+ * Is the user representing \a company?
+ * @param company Company where interaction is needed with.
+ * @return Gives \c true if the user can answer questions interactively as representative of \a company, else \c false
+ */
+inline bool IsInteractiveCompany(CompanyID company) { return company == _local_company; }

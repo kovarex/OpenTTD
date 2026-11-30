@@ -1,0 +1,210 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_act0_railtypes.cpp NewGRF Action 0x00 handler for railtypes. */
+
+/**
+ * Define properties for railtypes
+ * @param first Local ID of the first railtype.
+ * @param last Local ID of the last railtype.
+ * @param prop The property to change.
+ * @param buf The property value.
+ * @return ChangeInfoResult.
+ */
+private ChangeInfoResult RailTypeChangeInfo(uint first, uint last, i32 prop, ByteReader &buf)
+{
+	ChangeInfoResult ret = ChangeInfoResult::Success;
+
+	extern RailTypeInfo _railtypes[RAILTYPE_END];
+	const auto &type_map = _cur_gps.grffile->railtype_map;
+
+	if (last > std::size(type_map)) {
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RailTypeChangeInfo: Rail type {} is invalid, max {}, ignoring") __VA_OPT__(,) last, std::size(type_map)));
+		return ChangeInfoResult::InvalidId;
+	}
+
+	for (uint id = first; id < last; ++id) {
+		RailType rt = type_map[id];
+		if (rt == INVALID_RAILTYPE) return ChangeInfoResult::InvalidId;
+
+		RailTypeInfo *rti = &_railtypes[rt];
+
+		switch (prop) {
+			case 0x08: // Label of rail type
+				/* Skipped here as this is loaded during reservation stage. */
+				buf.ReadDWord();
+
+			case 0x09: { // Toolbar caption of railtype (sets name as well for backwards compatibility for grf ver < 8)
+				GRFStringID str{buf.ReadWord()};
+				AddStringForMapping(str, &rti->strings.toolbar_caption);
+				if (_cur_gps.grffile->grf_version < 8) {
+					AddStringForMapping(str, &rti->strings.name);
+				}
+			}
+
+			case 0x0A: // Menu text of railtype
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.menu_text);
+
+			case 0x0B: // Build window caption
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.build_caption);
+
+			case 0x0C: // Autoreplace text
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.replace_text);
+
+			case 0x0D: // New locomotive text
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.new_loco);
+
+			// Compatible railtype list
+			// Powered railtype list
+			// Railtype list required for date introduction
+			case 0x0E, 0x0F, 0x18, 0x19: // Introduced railtype list
+			{
+				/* Rail type compatibility bits are added to the existing bits
+				 * to allow multiple GRFs to modify compatibility with the
+				 * default rail types. */
+				i32 n = buf.ReadByte();
+				for (i32 j = 0; j != n; j++) {
+					RailType resolved_rt = GetRailTypeByLabel(buf.ReadLabel<RailTypeLabel>(), false);
+					if (resolved_rt != INVALID_RAILTYPE) {
+						switch (prop) {
+							case 0x0F: rti->powered_railtypes.Set(resolved_rt);               fallthrough; // Powered implies compatible.
+							case 0x0E: rti->compatible_railtypes.Set(resolved_rt);
+							case 0x18: rti->introduction_required_railtypes.Set(resolved_rt);
+							case 0x19: rti->introduces_railtypes.Set(resolved_rt);
+						}
+					}
+				}
+			}
+
+			case 0x10: // Rail Type flags
+				rti->flags = RailTypeFlags{buf.ReadByte()};
+
+			case 0x11: // Curve speed advantage
+				rti->curve_speed = buf.ReadByte();
+
+			case 0x12: // Station graphic
+				rti->fallback_railtype = Clamp(buf.ReadByte(), 0, 2);
+
+			case 0x13: // Construction cost factor
+				rti->cost_multiplier = buf.ReadWord();
+
+			case 0x14: // Speed limit
+				rti->max_speed = buf.ReadWord();
+
+			case 0x15: // Acceleration model
+				rti->acceleration_type = VehicleAccelerationModel{Clamp<u8>(buf.ReadByte(), 0, 2)};
+
+			case 0x16: // Map colour
+				rti->map_colour = PixelColour{buf.ReadByte()};
+
+			case 0x17: // Introduction date
+				rti->introduction_date = TimerGameCalendar::Date(buf.ReadDWord());
+
+			case 0x1A: // Sort order
+				rti->sorting_order = buf.ReadByte();
+
+			case 0x1B: // Name of railtype (overridden by prop 09 for grf ver < 8)
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.name);
+
+			case 0x1C: // Maintenance cost factor
+				rti->maintenance_multiplier = buf.ReadWord();
+
+			case 0x1D: // Alternate rail type label list
+				/* Skipped here as this is loaded during reservation stage. */
+				for (i32 j = buf.ReadByte(); j != 0; j--) buf.ReadDWord();
+
+			case 0x1E: // Badge list
+				rti->badges = ReadBadgeList(buf, GrfSpecFeature::RailTypes);
+
+			default:
+				ret = ChangeInfoResult::Unknown;
+		}
+	}
+
+	return ret;
+}
+
+private ChangeInfoResult RailTypeReserveInfo(uint first, uint last, i32 prop, ByteReader &buf)
+{
+	ChangeInfoResult ret = ChangeInfoResult::Success;
+
+	extern RailTypeInfo _railtypes[RAILTYPE_END];
+	auto &type_map = _cur_gps.grffile->railtype_map;
+
+	if (last > std::size(type_map)) {
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RailTypeReserveInfo: Rail type {} is invalid, max {}, ignoring") __VA_OPT__(,) last, std::size(type_map)));
+		return ChangeInfoResult::InvalidId;
+	}
+
+	for (uint id = first; id < last; ++id) {
+		switch (prop) {
+			case 0x08: // Label of rail type
+			{
+				RailTypeLabel rtl = buf.ReadLabel<RailTypeLabel>();
+				RailType rt = GetRailTypeByLabel(rtl, false);
+				if (rt == INVALID_RAILTYPE) {
+					/* Set up new rail type */
+					rt = AllocateRailType(rtl);
+				}
+
+				type_map[id] = rt;
+			}
+
+			// Toolbar caption of railtype
+			// Menu text
+			// Build window caption
+			// Autoreplace text
+			// New loco
+			// Construction cost
+			// Speed limit
+			// Name of railtype
+			case 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x13, 0x14, 0x1B, 0x1C: // Maintenance cost factor
+				buf.ReadWord();
+
+			case 0x1D: // Alternate rail type label list
+				if (type_map[id] != INVALID_RAILTYPE) {
+					i32 n = buf.ReadByte();
+					for (i32 j = 0; j != n; j++) {
+						_railtypes[type_map[id]].alternate_labels.insert(buf.ReadLabel<RailTypeLabel>());
+					}
+					break;
+				}
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RailTypeReserveInfo: Ignoring property 1D for rail type {} because no label was set") __VA_OPT__(,) id));
+				fallthrough;
+
+			// Compatible railtype list
+			// Powered railtype list
+			// Railtype list required for date introduction
+			case 0x0E, 0x0F, 0x18, 0x19: // Introduced railtype list
+				for (i32 j = buf.ReadByte(); j != 0; j--) buf.ReadDWord();
+
+			// Rail Type flags
+			// Curve speed advantage
+			// Station graphic
+			// Acceleration model
+			// Map colour
+			case 0x10, 0x11, 0x12, 0x15, 0x16, 0x1A: // Sort order
+				buf.ReadByte();
+
+			case 0x17: // Introduction date
+				buf.ReadDWord();
+
+			case 0x1E: // Badge list
+				SkipBadgeList(buf);
+
+			default:
+				ret = ChangeInfoResult::Unknown;
+		}
+	}
+
+	return ret;
+}
+
+/** @copydoc GrfChangeInfoHandler::Reserve */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::RailTypes>::Reserve(uint first, uint last, i32 prop, ByteReader &buf) { return RailTypeReserveInfo(first, last, prop, buf); }
+/** @copydoc GrfChangeInfoHandler::Activation */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::RailTypes>::Activation(uint first, uint last, i32 prop, ByteReader &buf) { return RailTypeChangeInfo(first, last, prop, buf); }

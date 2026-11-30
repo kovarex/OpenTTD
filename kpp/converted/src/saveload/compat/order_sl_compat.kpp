@@ -1,0 +1,47 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file order_sl_compat.h Loading of order chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_ORDER_H
+
+/** Original field order for _order_desc. */
+const SaveLoadCompat _order_sl_compat[] = {
+	{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"dest", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"refit_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::RefitOrders, SaveLoadVersion::GoalProgressPlaneAcceleration},
+	{"wait_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"travel_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"max_speed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 10, SaveLoadVersion::BigMap, SaveLoadVersion::RefitOrders},
+};
+
+/** Original field order for _orderlist_desc. */
+const SaveLoadCompat _orderlist_sl_compat[] = {
+	{"first", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for _order_backup_desc. */
+const SaveLoadCompat _order_backup_sl_compat[] = {
+	{"user", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"group", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"service_interval", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::FixOrderBackup},
+	{"clone", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cur_real_order_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cur_implicit_order_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_order_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"lateness_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"timetable_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"vehicle_flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"orders", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

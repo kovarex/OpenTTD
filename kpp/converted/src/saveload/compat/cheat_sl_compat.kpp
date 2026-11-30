@@ -1,0 +1,36 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cheat_sl_compat.h Loading for cheat chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_CHEAT_H
+
+/** Original field order for _cheats_desc. */
+const SaveLoadCompat _cheats_sl_compat[] = {
+	{"magic_bulldozer.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"magic_bulldozer.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"switch_company.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"switch_company.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"money.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"money.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"crossing_tunnels.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"crossing_tunnels.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}, // Need to be two NULL fields. See Load_CHTS().
+	{"no_jetcrash.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"no_jetcrash.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}, // Need to be two NULL fields. See Load_CHTS().
+	{"change_date.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"change_date.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"setup_prod.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"setup_prod.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}, // Need to be two NULL fields. See Load_CHTS().
+	{"edit_max_hl.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"edit_max_hl.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

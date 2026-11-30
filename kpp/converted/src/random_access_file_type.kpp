@@ -1,0 +1,58 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file random_access_file_type.h Class related to random access to files. */
+
+// macro written out at its uses: RANDOM_ACCESS_FILE_TYPE_H
+
+/**
+ * A file from which bytes, words and double words are read in (potentially) a random order.
+ *
+ * This is mostly intended to be used for things that can be read from GRFs when needed, so
+ * the graphics but also the sounds. This also ties into the spritecache as it uses these
+ * files to load the sprites from when needed.
+ */
+class RandomAccessFile {
+	/** The number of bytes to allocate for the buffer. */
+	static constexpr i32 BUFFER_SIZE = 512;
+
+	std::String filename;            ///< Full name of the file; relative path to subdir plus the extension of the file.
+	std::String simplified_filename; ///< Simplified lowercase name of the file; only the name, no path or extension.
+
+	std::Optional<FileHandle> file_handle; ///< File handle of the open file.
+	usize pos;                      ///< Position in the file of the end of the read buffer.
+	usize start_pos; ///< Start position of file. May be non-zero if file is within a tar file.
+	usize end_pos; ///< End position of file.
+
+	u8 *buffer;                    ///< Current position within the local buffer.
+	u8 *buffer_end;                ///< Last valid byte of buffer.
+	u8 buffer_start[BUFFER_SIZE];  ///< Local buffer when read from file.
+
+public:
+	RandomAccessFile(std::StringView filename, Subdirectory subdir);
+	RandomAccessFile(const RandomAccessFile&) = delete;
+	void operator=(const RandomAccessFile&) = delete;
+
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~RandomAccessFile() = default;
+
+	const std::String &GetFilename() const;
+	const std::String &GetSimplifiedFilename() const;
+
+	usize GetPos() const;
+	usize GetStartPos() const { return this.start_pos; }
+	usize GetEndPos() const { return this.end_pos; }
+	void SeekTo(usize pos, i32 mode);
+	bool AtEndOfFile() const;
+
+	u8 ReadByte();
+	u16 ReadWord();
+	u32 ReadDword();
+
+	void ReadBlock(void *ptr, usize size);
+	void SkipBytes(usize n);
+};

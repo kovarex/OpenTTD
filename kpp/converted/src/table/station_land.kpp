@@ -1,0 +1,946 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file station_land.h Sprites to use and how to display them for station tiles. */
+
+/**
+ * Constructor macro for an image without a palette in a DrawTileSeqStruct array.
+ * @param dx  Offset in x direction
+ * @param dy  Offset in y direction
+ * @param dz  Offset in z direction
+ * @param sx  Size in x direction
+ * @param sy  Size in y direction
+ * @param sz  Size in z direction
+ * @param img Sprite to draw
+ */
+
+/**
+ * Constructor macro for an image with a palette in a DrawTileSeqStruct array.
+ * @param dx  Offset in x direction
+ * @param dy  Offset in y direction
+ * @param dz  Offset in z direction
+ * @param sx  Size in x direction
+ * @param sy  Size in y direction
+ * @param sz  Size in z direction
+ * @param img Sprite to draw
+ * @param pal Palette sprite
+ */
+
+/**
+ * Constructor macro for an image without bounding box.
+ * @param dx  Screen X offset from parent sprite
+ * @param dy  Screen Y offset from parent sprite
+ * @param img Sprite to draw
+ * @param pal Palette sprite
+ */
+
+/**
+ * Constructor macro for additional ground sprites.
+ * These need to be at the front of a DrawTileSeqStruct sequence.
+ * @param dx  Offset in x direction
+ * @param dy  Offset in y direction
+ * @param dz  Offset in z direction
+ * @param img Sprite to draw
+ */
+
+static const DrawTileSeqStruct _station_display_datas_0[] = {
+	{ 0, 0, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_REAR  | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 11, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_1[] = {
+	{ 0, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_REAR  | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 11, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_2[] = {
+	{ 0, 0, 0, 16, 5, 15, {SPR_RAIL_PLATFORM_BUILDING_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 11, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_FRONT    | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_3[] = {
+	{ 0, 0, 0, 5, 16, 15, {SPR_RAIL_PLATFORM_BUILDING_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 11, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_FRONT    | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_4[] = {
+	{ 0, 0, 0, 16, 5, 7, {SPR_RAIL_PLATFORM_PILLARS_X_REAR | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 11, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_FRONT        | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 16, 16, 16, 10, {SPR_RAIL_ROOF_STRUCTURE_X_TILE_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, (i8)0x80, 0, 0, 0, {SPR_RAIL_ROOF_GLASS_X_TILE_A     | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_5[] = {
+	{ 0, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_PILLARS_Y_REAR | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 11, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_FRONT        | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 16, 16, 16, 10, {SPR_RAIL_ROOF_STRUCTURE_Y_TILE_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, (i8)0x80, 0, 0, 0, {SPR_RAIL_ROOF_GLASS_Y_TILE_A     | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_6[] = {
+	{ 0, 0, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_REAR          | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 11, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_PILLARS_X_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 16, 16, 16, 10, {SPR_RAIL_ROOF_STRUCTURE_X_TILE_B  | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, (i8)0x80, 0, 0, 0, {SPR_RAIL_ROOF_GLASS_X_TILE_B      | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_7[] = {
+	{ 0, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_REAR          | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 11, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_PILLARS_Y_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 16, 16, 16, 10, {SPR_RAIL_ROOF_STRUCTURE_Y_TILE_B  | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, (i8)0x80, 0, 0, 0, {SPR_RAIL_ROOF_GLASS_Y_TILE_B      | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT} },
+};
+
+const DrawTileSeqStruct _station_display_fence_nw[] = {
+	{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences north
+};
+
+const DrawTileSeqStruct _station_display_fence_ne[] = {
+	{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_fence_sw[] = {
+	{ 2 * (0 - 15), 15 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences west
+};
+
+const DrawTileSeqStruct _station_display_fence_se[] = {
+	{ 2 * (15 - 0), 0 + 15 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_terminal_a[] = {
+	{ 2, 0, 0, 11, 16, 40, {SPR_AIRPORT_TERMINAL_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_tower_fence_sw[] = {
+	{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_TOWER | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_concourse[] = {
+	{ 0, 1, 0, 14, 14, 30, {SPR_AIRPORT_CONCOURSE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_datas_terminal_b[] = {
+	{ 3, 3, 0, 10, 11, 35, {SPR_AIRPORT_TERMINAL_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_datas_terminal_c[] = {
+	{ 0, 3, 0, 16, 11, 40, {SPR_AIRPORT_TERMINAL_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_hangar_se[] = {
+	{ 14, 0, 0, 2, 17, 28, {SPR_AIRPORT_HANGAR_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 2, 17, 28, {SPR_AIRPORT_HANGAR_REAR | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_jetway_1[] = {
+	{ 7, 11, 0, 3, 3, 14, {SPR_AIRPORT_JETWAY_1 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_jetway_2[] = {
+	{ 2, 7, 0, 3, 3, 14, {SPR_AIRPORT_JETWAY_2 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_jetway_3[] = {
+	{ 3, 2, 0, 3, 3, 14, {SPR_AIRPORT_JETWAY_3 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_passenger_tunnel[] = {
+	{ 0, 8, 0, 14, 3, 14, {SPR_AIRPORT_PASSENGER_TUNNEL | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_1_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_1, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_2_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_2, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_3_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_3, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_4_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_4, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_5_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_5, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_6_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_6, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_7_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_7, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_8_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_8, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_9_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_9, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_10_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_A, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_11_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_B, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_12_fence_sw[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_C, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_transmitter_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 70, {SPR_TRANSMITTER, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_terminal_c_2[] = {
+	{ 0, 0, 0, 15, 15, 30, {SPR_AIRFIELD_TERM_C_BUILD | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_flag_1_fence_ne[] = {
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 4, 11, 0, 1, 1, 20, {SPR_AIRFIELD_WIND_1 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_flag_2_fence_ne[] = {
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 4, 11, 0, 1, 1, 20, {SPR_AIRFIELD_WIND_2 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_flag_3_fence_ne[] = {
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 4, 11, 0, 1, 1, 20, {SPR_AIRFIELD_WIND_3 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_flag_4_fence_ne[] = {
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 4, 11, 0, 1, 1, 20, {SPR_AIRFIELD_WIND_4 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_small_depot_se[] = {
+	{ 14, 0, 0, 2, 17, 28, {SPR_AIRFIELD_HANGAR_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 2, 17, 28, {SPR_AIRFIELD_HANGAR_REAR | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_heliport[] = {
+	{ 0, 0, 0, 16, 16, 60, {SPR_HELIPORT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_67[] = {
+	{ 0, 15, 0, 13, 1, 10, {SPR_TRUCK_STOP_NE_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 13, 0, 0, 3, 16, 10, {SPR_TRUCK_STOP_NE_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 2, 0, 0, 11, 1, 10, {SPR_TRUCK_STOP_NE_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_68[] = {
+	{ 15, 3, 0, 1, 13, 10, {SPR_TRUCK_STOP_SE_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 16, 3, 10, {SPR_TRUCK_STOP_SE_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 3, 0, 1, 11, 10, {SPR_TRUCK_STOP_SE_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_69[] = {
+	{ 3, 0, 0, 13, 1, 10, {SPR_TRUCK_STOP_SW_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 3, 16, 10, {SPR_TRUCK_STOP_SW_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 3, 15, 0, 11, 1, 10, {SPR_TRUCK_STOP_SW_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_70[] = {
+	{ 0, 0, 0, 1, 13, 10, {SPR_TRUCK_STOP_NW_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 13, 0, 16, 3, 10, {SPR_TRUCK_STOP_NW_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 15, 2, 0, 1, 11, 10, {SPR_TRUCK_STOP_NW_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_71[] = {
+	{ 2, 0, 0, 11, 1, 10, {SPR_BUS_STOP_NE_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 13, 0, 0, 3, 16, 10, {SPR_BUS_STOP_NE_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 13, 0, 13, 3, 10, {SPR_BUS_STOP_NE_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_72[] = {
+	{ 0, 3, 0, 1, 11, 10, {SPR_BUS_STOP_SE_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 16, 3, 10, {SPR_BUS_STOP_SE_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 13, 3, 0, 3, 13, 10, {SPR_BUS_STOP_SE_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_73[] = {
+	{ 3, 15, 0, 11, 1, 10, {SPR_BUS_STOP_SW_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 3, 16, 10, {SPR_BUS_STOP_SW_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 3, 0, 0, 13, 3, 10, {SPR_BUS_STOP_SW_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_74[] = {
+	{ 15, 2, 0, 1, 11, 10, {SPR_BUS_STOP_NW_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 13, 0, 16, 3, 10, {SPR_BUS_STOP_NW_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 3, 13, 10, {SPR_BUS_STOP_NW_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_datas_76[] = {
+	{ 0, 4, 0, 16, 8, 8, {SPR_DOCK_SLOPE_NE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_datas_77[] = {
+	{ 4, 0, 0, 8, 16, 8, {SPR_DOCK_SLOPE_SE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_datas_78[] = {
+	{ 0, 4, 0, 16, 8, 8, {SPR_DOCK_SLOPE_SW | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_datas_79[] = {
+	{ 4, 0, 0, 8, 16, 8, {SPR_DOCK_SLOPE_NW | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_datas_80[] = {
+	{ 0, 4, 0, 16, 8, 8, {SPR_DOCK_FLAT_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+const DrawTileSeqStruct _station_display_datas_81[] = {
+	{ 4, 0, 0, 8, 16, 8, {SPR_DOCK_FLAT_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** Buoy, which will _always_ drown under the ship. */
+const DrawTileSeqStruct _station_display_datas_82[] = {
+	{ 4, -1, 0, 0, 0, 0, {SPR_IMG_BUOY, PAL_NONE} },
+};
+
+/** Control tower without fence. */
+const DrawTileSeqStruct _station_display_tower[] = {
+	{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_TOWER | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },  // control tower
+};
+
+/** @{
+ * Turning radar with fences on north -- needs 12 tiles. */
+static const DrawTileSeqStruct _station_display_radar_1_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_1, PAL_NONE} },   // turning radar
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_2_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_2, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_3_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_3, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_4_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_4, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_5_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_5, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_6_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_6, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_7_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_7, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_8_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_8, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_9_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_9, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_10_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_A, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_11_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_B, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_radar_12_fence_ne[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_C, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+/** @} */
+
+/** Helipad for international airport. */
+static const DrawTileSeqStruct _station_display_helipad_fence_sw[] = {
+	{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences bottom
+};
+
+/** Helipad for commuter airport. */
+static const DrawTileSeqStruct _station_display_helipad_fence_nw[] = {
+	{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },
+	{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences left
+};
+
+/** Helipad for continental airport. */
+const DrawTileSeqStruct _station_display_helipad[] = {
+	{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },
+};
+
+/** Asphalt tile with fences in north and south. */
+static const DrawTileSeqStruct _station_display_fence_ne_sw[] = {
+	{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 2 * (0 - 15), 15 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** Runway tiles with 2 corner fences. */
+static const DrawTileSeqStruct _station_display_fence_nw_sw[] = {
+	{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences north
+	{ 2 * (0 - 15), 15 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences west
+};
+
+/** Runway tiles with 2 corner fences. */
+static const DrawTileSeqStruct _station_display_fence_se_sw[] = {
+	{ 2 * (0 - 15), 15 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences west
+	{ 2 * (15 - 0), 0 + 15 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+/** Runway tiles with 2 corner fences. */
+static const DrawTileSeqStruct _station_display_fence_ne_nw[] = {
+	{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences north
+	{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences east
+};
+
+/** Runway tiles with 2 corner fences. */
+static const DrawTileSeqStruct _station_display_fence_ne_se[] = {
+	{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences east
+	{ 2 * (15 - 0), 0 + 15 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+/** Helipad tiles with 2 corner fences top+right. */
+static const DrawTileSeqStruct _station_display_helipad_fence_NE_SE[] = {
+	{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences east
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+/** Helidepot office with fences top + left. */
+static const DrawTileSeqStruct _station_display_low_building_fence_ne_nw[] = {
+	{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences left
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences east
+	{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },  // helidepot office
+};
+
+/** West facing hangar. */
+static const DrawTileSeqStruct _station_display_hangar_sw[] = {
+	{ 14, 0, 0, 2, 17, 28, {SPR_NEWHANGAR_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 2, 17, 28, {SPR_NEWHANGAR_W_WALL | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** North facing hangar. */
+const DrawTileSeqStruct _station_display_hangar_nw[] = {
+	{ 14, 0, 0, 2, 16, 28, {SPR_NEWHANGAR_N | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** East facing hangar. */
+const DrawTileSeqStruct _station_display_hangar_ne[] = {
+	{ 14, 0, 0, 2, 16, 28, {SPR_NEWHANGAR_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** Helipad for district airport NS. */
+static const DrawTileSeqStruct _station_display_helipad_fence_se_sw[] = {
+	{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences bottom
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences right
+};
+
+/** Helipad for district airport NS. */
+static const DrawTileSeqStruct _station_display_helipad_fence_se[] = {
+	{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+/** Helidepot office with fence north. */
+static const DrawTileSeqStruct _station_display_low_building_fence_nw[] = {
+	{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences north
+	{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },  // helidepot office
+};
+
+/** Helidepot office with fence east. */
+static const DrawTileSeqStruct _station_display_low_building_fence_ne[] = {
+	{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences east
+	{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },  // helidepot office
+};
+
+/** Helidepot office with fence west. */
+static const DrawTileSeqStruct _station_display_low_building_fence_sw[] = {
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences west
+	{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },  // helidepot office
+};
+
+/** Helidepot office with fence south. */
+static const DrawTileSeqStruct _station_display_low_building_fence_se[] = {
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+	{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },  // helidepot office
+};
+
+/** Helipad for district airport EW.*/
+static const DrawTileSeqStruct _station_display_helipad_fence_nw_sw[] = {
+	{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences west
+	{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences north
+};
+
+/** @{
+ * Turning radar with fences on south -- needs 12 tiles. */
+static const DrawTileSeqStruct _station_display_radar_1_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_1, PAL_NONE} },   // turning radar
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_2_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_2, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_3_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_3, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_4_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_4, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_5_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_5, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_6_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_6, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_7_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_7, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_8_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_8, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_9_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_9, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_10_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_A, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_11_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_B, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+static const DrawTileSeqStruct _station_display_radar_12_fence_se[] = {
+	{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_C, PAL_NONE} },
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+/** @} */
+
+/** Helipad for helistation. */
+static const DrawTileSeqStruct _station_display_newhelipad_fence_se_sw[] = {
+	{ 0, 1, 2, 0, 0, 0, {SPR_NEWHELIPAD, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences west
+	{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences south
+};
+
+/** Helipad for helistation. */
+static const DrawTileSeqStruct _station_display_newhelipad_fence_nw_sw[] = {
+	{ 0, 1, 2, 0, 0, 0, {SPR_NEWHELIPAD, PAL_NONE} },
+	{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences west
+	{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences north
+};
+
+/** Helipad for helistation. */
+static const DrawTileSeqStruct _station_display_newhelipad_fence_nw[] = {
+	{ 0, 1, 2, 0, 0, 0, {SPR_NEWHELIPAD, PAL_NONE} },
+	{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} }, // fences north
+};
+
+/** Helidepot office without fence. */
+const DrawTileSeqStruct _station_display_low_building[] = {
+	{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },  // helidepot office
+};
+
+/** Half grass half SPR_AIRPORT_APRON. */
+const DrawTileSeqStruct _station_display_grass_west[] = {
+	{ 0, 0, 0, 0, 0, 0, {SPR_GRASS_LEFT, PAL_NONE} },
+};
+
+/** Half grass half SPR_AIRPORT_APRON. */
+const DrawTileSeqStruct _station_display_grass_east[] = {
+	{ 0, 0, 0, 0, 0, 0, {SPR_GRASS_RIGHT, PAL_NONE} },
+};
+
+/** Drive-through truck stop X. */
+static const DrawTileSeqStruct _station_display_datas_0168[] = {
+	{ 0, 0, 0, 16, 3, 16, {SPR_TRUCK_STOP_DT_X_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 13, 0, 16, 3, 16, {SPR_TRUCK_STOP_DT_X_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** Drive-through truck stop Y. */
+static const DrawTileSeqStruct _station_display_datas_0169[] = {
+	{ 13, 0, 0, 3, 16, 16, {SPR_TRUCK_STOP_DT_Y_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 3, 16, 16, {SPR_TRUCK_STOP_DT_Y_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** Drive-through bus stop X. */
+static const DrawTileSeqStruct _station_display_datas_0170[] = {
+	{ 0, 0, 0, 16, 3, 16, {SPR_BUS_STOP_DT_X_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 13, 0, 16, 3, 16, {SPR_BUS_STOP_DT_X_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** Drive-through bus stop Y. */
+static const DrawTileSeqStruct _station_display_datas_0171[] = {
+	{ 13, 0, 0, 3, 16, 16, {SPR_BUS_STOP_DT_Y_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 3, 16, 16, {SPR_BUS_STOP_DT_Y_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** Road waypoint X. */
+static const DrawTileSeqStruct _station_display_datas_road_waypoint_X[] = {
+	{ 0, 0, 0, 16, 3, 16, {SPR_ROAD_WAYPOINT_X_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 13, 0, 16, 3, 16, {SPR_ROAD_WAYPOINT_X_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/** Road waypoint Y. */
+static const DrawTileSeqStruct _station_display_datas_road_waypoint_Y[] = {
+	{ 13, 0, 0, 3, 16, 16, {SPR_ROAD_WAYPOINT_Y_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 0, 0, 3, 16, 16, {SPR_ROAD_WAYPOINT_Y_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_waypoint_X[] = {
+	{ 0, 0, 0, 16, 5, 16, {SPR_WAYPOINT_X_1 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 0, 11, 0, 16, 5, 16, {SPR_WAYPOINT_X_2 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+static const DrawTileSeqStruct _station_display_datas_waypoint_Y[] = {
+	{ 0, 0, 0, 5, 16, 16, {SPR_WAYPOINT_Y_1 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+	{ 11, 0, 0, 5, 16, 16, {SPR_WAYPOINT_Y_2 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },
+};
+
+/**
+ * Constructor macro of a DrawTileSpriteSpan structure
+ * @param img   Ground sprite without palette of the tile
+ * @param dtss  Sequence child sprites of the tile
+ */
+
+extern const DrawTileSpriteSpan _station_display_datas_rail[] = {
+	{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_0 },
+	{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_1 },
+	{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_2 },
+	{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_3 },
+	{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_4 },
+	{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_5 },
+	{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_6 },
+	{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_7 },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_airport[] = {
+	{ {SPR_AIRPORT_APRON, PAL_NONE} },  // APT_APRON
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_nw }, // APT_APRON_FENCE_NW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_sw }, // APT_APRON_FENCE_SW
+	{ {SPR_AIRPORT_AIRCRAFT_STAND, PAL_NONE} },  // APT_STAND
+	{ {SPR_AIRPORT_TAXIWAY_NS_WEST, PAL_NONE} },  // APT_APRON_W
+	{ {SPR_AIRPORT_TAXIWAY_EW_SOUTH, PAL_NONE} },  // APT_APRON_S
+	{ {SPR_AIRPORT_TAXIWAY_XING_SOUTH, PAL_NONE} },  // APT_APRON_VER_CROSSING_S
+	{ {SPR_AIRPORT_TAXIWAY_XING_WEST, PAL_NONE} },  // APT_APRON_HOR_CROSSING_W
+	{ {SPR_AIRPORT_TAXIWAY_NS_CTR, PAL_NONE} },  // APT_APRON_VER_CROSSING_N
+	{ {SPR_AIRPORT_TAXIWAY_XING_EAST, PAL_NONE} },  // APT_APRON_HOR_CROSSING_E
+	{ {SPR_AIRPORT_TAXIWAY_NS_EAST, PAL_NONE} },  // APT_APRON_E
+	{ {SPR_AIRPORT_TAXIWAY_EW_NORTH, PAL_NONE} },  // APT_ARPON_N
+	{ {SPR_AIRPORT_TAXIWAY_EW_CTR, PAL_NONE} },  // APT_APRON_HOR
+	{ {SPR_AIRPORT_TAXIWAY_EW_NORTH, PAL_NONE}, _station_display_fence_sw }, // APT_APRON_N_FENCE_SW
+	{ {SPR_AIRPORT_RUNWAY_EXIT_A, PAL_NONE}, _station_display_fence_se }, // APT_RUNWAY_1
+	{ {SPR_AIRPORT_RUNWAY_EXIT_B, PAL_NONE}, _station_display_fence_se }, // APT_RUNWAY_2
+	{ {SPR_AIRPORT_RUNWAY_EXIT_C, PAL_NONE}, _station_display_fence_se }, // APT_RUNWAY_3
+	{ {SPR_AIRPORT_RUNWAY_EXIT_D, PAL_NONE}, _station_display_fence_se }, // APT_RUNWAY_4
+	{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_se }, // APT_RUNWAY_END_FENCE_SE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_terminal_a }, // APT_BUILDING_2
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_tower_fence_sw }, // APT_TOWER_FENCE_SW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_concourse }, // APT_ROUND_TERMINAL
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_datas_terminal_b }, // APT_BUILDING_3
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_datas_terminal_c }, // APT_BUILDING_1
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_hangar_se }, // APT_DEPOT_SE
+	{ {SPR_AIRPORT_AIRCRAFT_STAND, PAL_NONE}, _station_display_jetway_1 },  // APT_STAND_1
+	{ {SPR_AIRPORT_AIRCRAFT_STAND, PAL_NONE}, _station_display_jetway_2 },  // APT_STAND_PIER_NE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_jetway_3 },  // APT_PIER_NW_NE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_passenger_tunnel }, // APT_PIER
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE} },   // APT_EMPTY
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_fence_ne },  // APT_EMPTY_FENCE_NE
+	{ {0, 0} }, // APT_RADAR_GRASS_FENCE_SW
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_transmitter_fence_ne }, // APT_RADIO_TOWER_FENCE_NE
+	{ {SPR_AIRFIELD_TERM_A, PAL_NONE} },   // APT_SMALL_BUILDING_3
+	{ {SPR_AIRFIELD_TERM_B, PAL_NONE} },   // APT_SMALL_BUILDING_2
+	{ {SPR_AIRFIELD_TERM_C_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_terminal_c_2 }, // APT_SMALL_BUILDING_1
+	{ {SPR_AIRFIELD_APRON_A, PAL_NONE}, _station_display_fence_sw },  // APT_GRASS_FENCE_SW
+	{ {SPR_AIRFIELD_APRON_B, PAL_NONE} },   // APT_GRASS_2
+	{ {SPR_AIRFIELD_APRON_C, PAL_NONE} },   // APT_GRASS_1
+	{ {0, 0} }, // APT_GRASS_FENCE_NE_FLAG
+	{ {SPR_AIRFIELD_RUNWAY_NEAR_END, PAL_NONE}, _station_display_fence_se },  // APT_RUNWAY_SMALL_NEAR_END
+	{ {SPR_AIRFIELD_RUNWAY_MIDDLE, PAL_NONE}, _station_display_fence_se },  // APT_RUNWAY_SMALL_MIDDLE
+	{ {SPR_AIRFIELD_RUNWAY_FAR_END, PAL_NONE}, _station_display_fence_se },  // APT_RUNWAY_SMALL_FAR_END
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_small_depot_se }, // APT_SMALL_DEPOT_SE
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_heliport },  // APT_HELIPORT
+	{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE} },   // APT_RUNWAY_END
+	{ {SPR_AIRPORT_RUNWAY_EXIT_B, PAL_NONE} },   // APT_RUNWAY_5
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_tower },     // APT_TOWER
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_ne },  // APT_APRON_FENCE_NE
+	{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_nw },  // APT_RUNWAY_END_FENCE_NW
+	{ {SPR_AIRPORT_RUNWAY_EXIT_B, PAL_NONE}, _station_display_fence_nw },  // APT_RUNWAY_FENCE_NW
+	{ {0, 0} }, // APT_RADAR_FENCE_SW
+	{ {0, 0} }, // APT_RADAR_FENCE_NE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_helipad_fence_sw }, // APT_HELIPAD_1
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_helipad_fence_nw }, // APT_HELIPAD_2_FENCE_NW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_helipad },     // APT_HELIPAD_2
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_ne_sw }, // APT_APRON_FENCE_NE_SW
+	{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_nw_sw }, // APT_RUNWAY_END_FENCE_NW_SW
+	{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_se_sw }, // APT_RUNWAY_END_FENCE_SE_SW
+	{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_ne_nw }, // APT_RUNWAY_END_FENCE_NE_NW
+	{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_ne_se }, // APT_RUNWAY_END_FENCE_NE_SE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_helipad_fence_NE_SE }, // APT_HELIPAD_2_FENCE_NE_SE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_se_sw }, // APT_APRON_FENCE_SE_SW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_low_building_fence_ne_nw }, // APT_LOW_BUILDING_FENCE_N
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_low_building_fence_nw }, // APT_LOW_BUILDING_FENCE_NW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_se }, // APT_APRON_FENCE_SE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_newhelipad_fence_se_sw }, // APT_HELIPAD_3_FENCE_SE_SW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_newhelipad_fence_nw_sw }, // APT_HELIPAD_3_FENCE_NW_SW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_newhelipad_fence_nw }, // APT_HELIPAD_3_FENCE_NW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_low_building }, // APT_LOW_BUILDING
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_ne_se }, // APT_APRON_FENCE_NE_SE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_grass_west }, // APT_APRON_HALF_EAST
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_grass_east }, // APT_APRON_HALF_WEST
+	{ {0, 0} }, // APT_GRASS_FENCE_NE_FLAG_2
+};
+
+static const DrawTileSpriteSpan _station_display_datas_airport_radar_grass_fence_sw[] = {
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_1_fence_sw }, // APT_RADAR_GRASS_FENCE_SW
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_2_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_3_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_4_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_5_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_6_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_7_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_8_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_9_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_10_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_11_fence_sw },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_12_fence_sw },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_airport_flag_grass_fence_ne[] = {
+	{ {SPR_AIRFIELD_APRON_D, PAL_NONE}, _station_display_flag_1_fence_ne }, // APT_GRASS_FENCE_NE_FLAG
+	{ {SPR_AIRFIELD_APRON_D, PAL_NONE}, _station_display_flag_2_fence_ne },
+	{ {SPR_AIRFIELD_APRON_D, PAL_NONE}, _station_display_flag_3_fence_ne },
+	{ {SPR_AIRFIELD_APRON_D, PAL_NONE}, _station_display_flag_4_fence_ne },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_airport_radar_fence_sw[] = {
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_1_fence_sw }, // APT_RADAR_FENCE_SW
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_2_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_3_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_4_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_5_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_6_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_7_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_8_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_9_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_10_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_11_fence_sw },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_12_fence_sw },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_airport_radar_fence_ne[] = {
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_1_fence_ne }, // APT_RADAR_FENCE_NE
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_2_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_3_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_4_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_5_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_6_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_7_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_8_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_9_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_10_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_11_fence_ne },
+	{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_12_fence_ne },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_airport_flag_grass_fence_ne_2[] = {
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_flag_1_fence_ne }, // APT_GRASS_FENCE_NE_FLAG_2
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_flag_2_fence_ne },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_flag_3_fence_ne },
+	{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_flag_4_fence_ne },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_truck[] = {
+	{ {SPR_TRUCK_STOP_NE_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_67 },
+	{ {SPR_TRUCK_STOP_SE_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_68 },
+	{ {SPR_TRUCK_STOP_SW_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_69 },
+	{ {SPR_TRUCK_STOP_NW_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_70 },
+	{ {SPR_ROAD_PAVED_STRAIGHT_X, PAL_NONE}, _station_display_datas_0168 },
+	{ {SPR_ROAD_PAVED_STRAIGHT_Y, PAL_NONE}, _station_display_datas_0169 },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_bus[] = {
+	{ {SPR_BUS_STOP_NE_GROUND   | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_71 },
+	{ {SPR_BUS_STOP_SE_GROUND   | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_72 },
+	{ {SPR_BUS_STOP_SW_GROUND   | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_73 },
+	{ {SPR_BUS_STOP_NW_GROUND   | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_74 },
+	{ {SPR_ROAD_PAVED_STRAIGHT_X, PAL_NONE}, _station_display_datas_0170 },
+	{ {SPR_ROAD_PAVED_STRAIGHT_Y, PAL_NONE}, _station_display_datas_0171 },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_road_waypoint[] = {
+	{ {0, 0} },
+	{ {0, 0} },
+	{ {0, 0} },
+	{ {0, 0} },
+	{ {SPR_ROAD_PAVED_STRAIGHT_X, PAL_NONE}, _station_display_datas_road_waypoint_X },
+	{ {SPR_ROAD_PAVED_STRAIGHT_Y, PAL_NONE}, _station_display_datas_road_waypoint_Y },
+};
+
+const DrawTileSpriteSpan _station_display_datas_oilrig[] = {
+	{ {SPR_FLAT_WATER_TILE, PAL_NONE} },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_dock[] = {
+	{ {SPR_SHORE_BASE + SLOPE_SW, PAL_NONE}, _station_display_datas_76 },
+	{ {SPR_SHORE_BASE + SLOPE_NW, PAL_NONE}, _station_display_datas_77 },
+	{ {SPR_SHORE_BASE + SLOPE_NE, PAL_NONE}, _station_display_datas_78 },
+	{ {SPR_SHORE_BASE + SLOPE_SE, PAL_NONE}, _station_display_datas_79 },
+	{ {SPR_FLAT_WATER_TILE, PAL_NONE}, _station_display_datas_80 },
+	{ {SPR_FLAT_WATER_TILE, PAL_NONE}, _station_display_datas_81 },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_buoy[] = {
+	{ {SPR_FLAT_WATER_TILE, PAL_NONE}, _station_display_datas_82 },
+};
+
+static const DrawTileSpriteSpan _station_display_datas_waypoint[] = {
+	{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_waypoint_X },
+	{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_waypoint_Y },
+	{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_waypoint_X },
+	{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_waypoint_Y },
+	{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_waypoint_X },
+	{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_waypoint_Y },
+	{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_waypoint_X },
+	{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_waypoint_Y },
+};
+
+/* Default waypoint is also drawn as fallback for NewGRF waypoints.
+ * As these are drawn/build like stations, they may use the same number of layouts. */
+static_assert(lengthof(_station_display_datas_rail) == lengthof(_station_display_datas_waypoint));
+
+constexpr EnumIndexArray<std::Span<const DrawTileSpriteSpan>, StationType, StationType::End> _station_display_datas{
+	_station_display_datas_rail,
+	_station_display_datas_airport,
+	_station_display_datas_truck,
+	_station_display_datas_bus,
+	_station_display_datas_oilrig,
+	_station_display_datas_dock,
+	_station_display_datas_buoy,
+	_station_display_datas_waypoint,
+	_station_display_datas_road_waypoint,
+};
+
+const BridgeableTileInfo _station_bridgeable_info_rail[] = {
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis empty platform.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis empty platform.
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis small building.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis small building.
+	{5, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE, BridgePillarFlag::EdgeSE, BridgePillarFlag::CornerE, BridgePillarFlag::CornerS}}, // X large building north.
+	{5, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE, BridgePillarFlag::EdgeSW, BridgePillarFlag::CornerS, BridgePillarFlag::CornerW}}, // Y large building north.
+	{5, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE, BridgePillarFlag::EdgeNW, BridgePillarFlag::CornerN, BridgePillarFlag::CornerW}}, // X large building south.
+	{5, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE, BridgePillarFlag::EdgeNE, BridgePillarFlag::CornerN, BridgePillarFlag::CornerE}}, // Y large building south.
+};
+
+const BridgeableTileInfo _station_bridgeable_info_waypoint[] = {
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis waypoint.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis waypoint.
+};
+
+const BridgeableTileInfo _station_bridgeable_info_dock[] = {
+	{2, {}}, // Northeast slope.
+	{2, {}}, // Southeast slope.
+	{2, {}}, // Southwest slope.
+	{2, {}}, // Northwest slope.
+	{3, {}}, // X-axis part on water.
+	{3, {}}, // Y-axis part on water.
+};
+
+const BridgeableTileInfo _station_bridgeable_info_buoy[] = {
+	{1, {}},
+};
+
+const BridgeableTileInfo _station_bridgeable_info_roadstop[] = {
+	{2, {BridgePillarFlag::EdgeNE}}, // NE bay.
+	{2, {BridgePillarFlag::EdgeSE}}, // SE bay.
+	{2, {BridgePillarFlag::EdgeSW}}, // SW bay.
+	{2, {BridgePillarFlag::EdgeNW}}, // NW bay.
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis drive-through.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis drive-through.
+};
+
+const BridgeableTileInfo _station_bridgeable_info_road_waypoint[] = {
+	{}, // NE bay (unused)
+	{}, // SE bay (unused)
+	{}, // SW bay (unused)
+	{}, // NW bay (unused)
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis waypoint.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis waypoint.
+};
+
+constexpr EnumIndexArray<std::Span<const BridgeableTileInfo>, StationType, StationType::End> _station_bridgeable_info{
+	_station_bridgeable_info_rail, // Rail
+	{}, // Airport
+	_station_bridgeable_info_roadstop, // Truck
+	_station_bridgeable_info_roadstop, // Bus
+	{}, // Oilrig
+	_station_bridgeable_info_dock, // Dock
+	_station_bridgeable_info_buoy, // Buoy
+	_station_bridgeable_info_waypoint, // RailWaypoint
+	_station_bridgeable_info_road_waypoint, // RoadWaypoint
+};

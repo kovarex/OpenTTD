@@ -1,0 +1,124 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file company_sl_compat.h Loading of company chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_COMPANY_H
+
+/** Original field order for SlCompanyOldAIBuildRec. */
+const SaveLoadCompat _company_old_ai_buildrec_compat[] = {
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI},
+	{{}, 8, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+};
+
+/** Original field order for SlCompanyOldAI. */
+const SaveLoadCompat _company_old_ai_compat[] = {
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerAIStateCounter},
+	{{}, 4, SaveLoadVersion::LargerAIStateCounter, SaveLoadVersion::NoAI},
+	{{}, 8, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+	{"num_build_rec", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 3, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCargoPackets},
+	{{}, 4, SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::NoAI},
+
+	{{}, 18, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+	{{}, 20, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+	{{}, 32, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI},
+
+	{{}, 64, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::NoAI},
+	{"buildrec", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlCompanySettings. */
+const SaveLoadCompat _company_settings_compat[] = {
+	{{}, 512, SaveLoadVersion::EngineRenew, SaveLoadVersion::EngineRenewPool},
+	{"engine_renew_list", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.engine_renew", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.engine_renew_months", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.engine_renew_money", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.renew_keep_length", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.vehicle.servint_ispercent", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.vehicle.servint_trains", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.vehicle.servint_roadveh", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.vehicle.servint_aircraft", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings.vehicle.servint_ships", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 63, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for SlCompanyEconomy. */
+const SaveLoadCompat _company_economy_compat[] = {
+	{"income", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"expenses", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"company_value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"delivered_cargo[NUM_CARGO - 1]", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"delivered_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"performance_history", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlCompanyLiveries. */
+const SaveLoadCompat _company_liveries_compat[] = {
+	{"in_use", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"colour1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"colour2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for company_desc. */
+const SaveLoadCompat _company_sl_compat[] = {
+	{"name_2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"name_1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"president_name_1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"president_name_2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"president_name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"face", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"money", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_loan", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"colour", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"money_fraction", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::VeryLowTownIndustryNumber},
+	{"block_preview", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::FixCompanyCargoTypes},
+	{{}, 4, SaveLoadVersion::FixCompanyCargoTypes, SaveLoadVersion::CountIndividualCargoes},
+	{"location_of_HQ", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_build_coordinate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"inaugurated_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks},
+	{"num_valid_stat_ent", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"months_of_bankruptcy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"bankrupt_asked", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"bankrupt_timeout", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"bankrupt_value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"yearly_expenses", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"is_ai", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::NoAI, SaveLoadVersion::SplitHQ},
+	{{}, 1, SaveLoadVersion::TownTolerancePauseMode, SaveLoadVersion::Yapp},
+	{"terraform_limit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"clear_limit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"tree_limit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"settings", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"old_ai", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cur_economy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"old_economy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"liveries", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

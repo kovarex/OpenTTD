@@ -1,0 +1,202 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file vehicle_sl_compat.h Loading of vehicle chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_VEHICLE_H
+
+/** Original field order for SlVehicleCommon. */
+const SaveLoadCompat _vehicle_common_sl_compat[] = {
+	{"subtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"unitnumber", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"dest_tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"x_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"y_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"z_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"direction", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::VeryLowTownIndustryNumber},
+	{"spritenum", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 5, SaveLoadVersion::MinVersion, SaveLoadVersion::VeryLowTownIndustryNumber},
+	{"engine_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::IndustryManagement},
+	{"cur_speed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"subspeed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"acceleration", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"motion_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"progress", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"vehstatus", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_station_visited", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_loading_station", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_subtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_days", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_source", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_source_xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_cap", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"refit_cap", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo.packets", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo.action_counts", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_age_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"day_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"running_ticks", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cur_implicit_order_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cur_real_order_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::OrderList},
+	{"current_order.type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_order.flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_order.dest", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_order.refit_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::RefitOrders, SaveLoadVersion::GoalProgressPlaneAcceleration},
+	{"current_order.wait_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_order.travel_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_order.max_speed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"timetable_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"orders", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"max_age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"date_of_last_service", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"service_interval", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"reliability", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"reliability_spd_dec", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"breakdown_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"breakdown_delay", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"breakdowns_since_last_service", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"breakdown_chance", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"build_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"load_unload_ticks", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_paid_for", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"vehicle_flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"profit_this_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"profit_last_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_feeder_share", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 4, SaveLoadVersion::FeederShare, SaveLoadVersion::CargoPackets},
+	{"value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"random_bits", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"waiting_triggers", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"next_shared", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::MoreCargoPackets},
+	{{}, 4, SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::NewGRFPalette},
+	{"group_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_order_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"lateness_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 10, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for SlVehicleTrain. */
+const SaveLoadCompat _vehicle_train_sl_compat[] = {
+	{"common", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"crash_anim_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"force_proceed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::EngineMultiRailtype},
+	{"track", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::VehicleGroups},
+	{"wait_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::NoMultiheadReference},
+	{"gv_flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 11, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for SlVehicleRoadVeh. */
+const SaveLoadCompat _vehicle_roadveh_sl_compat[] = {
+	{"common", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"state", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"frame", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"blocked_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"overtaking", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"overtaking_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"crashed_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"reverse_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"path.td", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"path.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::MoreCargoPackets},
+	{"gv_flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 4, SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::MaximumDepotPenalty},
+	{{}, 2, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::MaximumDepotPenalty},
+	{{}, 16, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for SlVehicleShip. */
+const SaveLoadCompat _vehicle_ship_sl_compat[] = {
+	{"common", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"state", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"path", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"rotation", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 16, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for SlVehicleAircraft. */
+const SaveLoadCompat _vehicle_aircraft_sl_compat[] = {
+	{"common", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"crashed_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"targetairport", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"state", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"previous_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_direction", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"number_consecutive_turns", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"turn_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 13, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for SlVehicleEffect. */
+const SaveLoadCompat _vehicle_effect_sl_compat[] = {
+	{"subtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"x_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"y_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"z_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"sprite_cache.sprite_seq.seq[0].sprite", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 5, SaveLoadVersion::MinVersion, SaveLoadVersion::TownLayout},
+	{"progress", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"vehstatus", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"animation_state", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"animation_substate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"spritenum", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 15, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for SlVehicleDisaster. */
+const SaveLoadCompat _vehicle_disaster_sl_compat[] = {
+	{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"subtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"dest_tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"x_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"y_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"z_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"direction", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 5, SaveLoadVersion::MinVersion, SaveLoadVersion::VeryLowTownIndustryNumber},
+	{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"vehstatus", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"current_order.dest", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"sprite_cache.sprite_seq.seq[0].sprite", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"image_override", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"big_ufo_destroyer_target", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 16, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for vehicle_desc. */
+const SaveLoadCompat _vehicle_sl_compat[] = {
+	{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"roadveh", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"ship", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"aircraft", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"effect", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"disaster", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

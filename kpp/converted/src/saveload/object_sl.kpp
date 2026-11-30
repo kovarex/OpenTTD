@@ -1,0 +1,71 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file object_sl.cpp Code handling saving and loading of objects. */
+
+private const SaveLoad _object_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("location.tile", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Object *>(b)->location.tile); }),
+	SaveLoad::Variable<VarFileType::U8>("location.w", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Object *>(b)->location.w); }),
+	SaveLoad::Variable<VarFileType::U8>("location.h", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Object *>(b)->location.h); }),
+	SaveLoad::Reference<SLRefType::Town>("town", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Object *>(b)->town); }),
+	SaveLoad::Variable<VarFileType::U32>("build_date", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Object *>(b)->build_date); }),
+	SaveLoad::Variable<VarFileType::U8>("colour", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Object *>(b)->recolour_offset); }, SaveLoadVersion::IndustryPlatform),
+	SaveLoad::Variable<VarFileType::U8>("view", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Object *>(b)->view); }, SaveLoadVersion::NewGRFObjectView),
+	SaveLoad::Variable<VarFileType::U16>("type", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Object *>(b)->type); }, SaveLoadVersion::ObjectTypeToPool),
+};
+
+class OBJSChunkHandler : public ChunkHandler {
+public:
+	OBJSChunkHandler() : ChunkHandler("OBJS", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_object_desc);
+
+		/* Write the objects */
+		for (Object *o : Object::Iterate()) {
+			SlSetArrayIndex(o->index);
+			SlObject(o, _object_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_object_desc, _object_sl_compat);
+
+		i32 index;
+		while ((index = SlIterateArray()) != -1) {
+			Object *o = Object::CreateAtIndex(ObjectID(index));
+			SlObject(o, slt);
+		}
+	}
+
+	void FixPointers() const override
+	{
+		for (Object *o : Object::Iterate()) {
+			SlObject(o, _object_desc);
+			if (IsSavegameVersionBefore(SaveLoadVersion::IndustryPlatform) && !IsTileType(o->location.tile, TileType::Object)) {
+				/* Due to a small bug stale objects could remain. */
+				delete o;
+			}
+		}
+	}
+};
+
+class OBIDChunkHandler : public NewGRFMappingChunkHandler {
+public:
+	OBIDChunkHandler() : NewGRFMappingChunkHandler("OBID", _object_mngr) {}
+};
+
+private const OBIDChunkHandler OBID;
+private const OBJSChunkHandler OBJS;
+private const ChunkHandlerRef object_chunk_handlers[] = {
+	OBID,
+	OBJS,
+};
+
+extern const ChunkHandlerTable _object_chunk_handlers = ChunkHandlerTable(object_chunk_handlers);

@@ -1,0 +1,12 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file viewport_cmd.h Command definitions related to viewports. */
+
+// macro written out at its uses: VIEWPORT_CMD_H
+
+template <> struct CommandTraits<Commands::ScrollViewport> { using ProcType = decltype(&CmdScrollViewport); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::ScrollViewport; static constexpr auto &proc = CmdScrollViewport; static constexpr CommandFlags flags = CommandFlag::Deity; static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdScrollViewport"; };

@@ -1,0 +1,4496 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file saveload.h Functions/types related to saving and loading games. */
+
+// macro written out at its uses: SAVELOAD_H
+
+/** SaveLoad versions
+ * Previous savegame versions, the trunk revision where they were
+ * introduced and the released version that had that particular
+ * savegame version.
+ * Up to savegame version 18 there is a minor version as well.
+ *
+ * Older entries keep their original numbering.
+ *
+ * Newer entries should use a descriptive labels, numeric version
+ * and PR can be added to comment.
+ *
+ * Note that this list must not be reordered.
+ */
+enum class SaveLoadVersion : u16 {
+	MinVersion, ///< First savegame version.
+
+	BigCurrency, ///< Saveload version: 1.0, releases: 0.1.x, 0.2.x\n Change currency from 32 to 64 bits.
+	VehicleCurrencyStationChanges, ///< Saveload version: 2.0, release: 0.3.0\n Adding vehicle state, larger currency size for statistics, station size revamped.
+	///< <p>Saveload version: 2.1, releases: 0.3.1, 0.3.2\n Unify way of storing town owner.
+	///< <p>Saveload version: 2.2\n New airports.
+	BiggerStationVariables, ///< Saveload version: 3.0\n Increase size of airport blocks/station build date.
+	TownTolerancePauseMode, ///< Saveload version: 4.0, SVN revision: 1\n Town council tolerance and pause mode.
+	///< <p>Saveload version: 4.1, SVN revision: 122, releases: 0.3.3, 0.3.4\n Store exclusive rights in towns.
+	///< <p>Saveload version: 4.2, SVN revision: 1222, release: 0.3.5\n Currencies are reordered.
+	///< <p>Saveload version: 4.3, SVN revision: 1417\n Make water owned by OWNER_NONE.
+	///< <p>Saveload version: 4.4, SVN revision: 1426\n Make vehicle references same as other references.
+
+	BigMap, ///< Saveload version: 5.0, SVN revision: 1429\n Making maps a different size than 256x256.
+	///< <p>Saveload version: 5.1, SVN revision: 1440\n Flexible airport layouts.
+	///< <p>Saveload version: 5.2, SVN revision: 1525, release: 0.3.6\n Dynamic order array.
+	MultipleRoadStops, ///< Saveload version: 6.0, SVN revision: 1721\n Multi tile road stops, and some map size related fixes.
+	///< <p>Saveload version: 6.1, SVN revision: 1768\n Town index in m2.
+	LargerCargoSource, ///< Saveload version: 7.0, SVN revision: 1770\n With more stations, the size of the cargo source needed to be increased.
+	LargerUnitNumber, ///< Saveload version: 8.0, SVN revision: 1786\n Increase size of (vehicle) unit numbers.
+	LargerTownCargoStatistics, ///< Saveload version: 9.0, SVN revision: 1909\n Increase size of passenger/mail production of this and previous months.
+
+	LargerTownCounter, ///< Saveload version: 10.0, SVN revision: 2030\n Increase size of the town counter.
+	LargerTownIterator, ///< Saveload version: 11.0, SVN revision: 2033\n Increase size of the town iterator.
+	///< <p>Saveload version: 11.1, SVN revision: 2041\n Fix vehicle counters.
+	LinkWaypointToTown, ///< Saveload version: 12.1, SVN revision: 2046\n Link waypoints to towns and remove some bit stuffing.
+	LargerAIStateCounter, ///< Saveload version: 13.1, SVN revision: 2080, releases: 0.4.0, 0.4.0.1\n AI state counter increased due it storing tile indices.
+	TransferOrder, ///< Saveload version: 14.0, SVN revision: 2441\n Transfer orders for feeder systems.
+
+	MoveSemaphoreBits, ///< Saveload version: 15.0, SVN revision: 2499\n Move rail signal bit for semaphores.
+	EngineRenew, ///< Saveload version: 16.0, SVN revision: 2817\n Automatic replacing/renewing of vehicles.
+	///< <p>Saveload version: 16.1, SVN revision: 3155\n Keep vehicle length during autoreplace.
+	StoreWaypointIdInMap, ///< Saveload version: 17.0, SVN revision: 3212\n Store the ID of waypoints in m2 of the map.
+	///< <p>Saveload version: 17.1, SVN revision: 3218\n Make train subtype a bitmask.
+	RemoveMinorVersion, ///< Saveload version: 18, SVN revision: 3227\n Remove the minor versions from savegames.
+	EngineRenewPool, ///< Saveload version: 19, SVN revision: 3396\n Engine renews are now stored in a pool.
+
+	NoMultiheadReference, ///< Saveload version: 20, SVN revision: 3403\n Remove reference from one multihead to the other one.
+	RemoveOldPbs, ///< Saveload version: 21, SVN revision: 3472, release: 0.4.x\n Remove old implementation of path based signals.
+	SavePatches, ///< Saveload version: 22, SVN revision: 3726\n Save state of patches (precursor of settings) in the savegame.
+	RemoveAutosaveInterval, ///< Saveload version: 23, SVN revision: 3915\n Store autosave interval locally, instead of in savegame.
+	Elrail, ///< Saveload version: 24, SVN revision: 4150\n Electrified railways.
+
+	ImproveMultistop, ///< Saveload version: 25, SVN revision: 4259\n Improve the behaviour of RVs going to road stops.
+	LastVehicleType, ///< Saveload version: 26, SVN revision: 4466\n Store the last vehicle type at stations instead of the vehicle ID.
+	NewGRFStations, ///< Saveload version: 27, SVN revision: 4757\n NewGRF graphics for stations.
+	Yapf, ///< Saveload version: 28, SVN revision: 4987\n Yet another path finder.
+	MoreUnderBridges, ///< Saveload version: 29, SVN revision: 5070\n Support crossings, fields and bridge/tunnel heads under bridges.
+
+	Tgp, ///< Saveload version: 30, SVN revision: 5946\n TerraGenesis Perlin.
+	BigDates, ///< Saveload version: 31, SVN revision: 5999\n Change date from 1920 - 2090 to 0 - 5 000 000.
+	LinkFarmFieldToIndustry, ///< Saveload version: 32, SVN revision: 6001\n Link farm fields to the industry, so it gets removed when the industry goes away.
+	SaveYapfSettings, ///< Saveload version: 33, SVN revision: 6440\n Some YAPF settings were not saved properly.
+	Liveries, ///< Saveload version: 34, SVN revision: 6455\n Liveries and two company colours (2cc).
+
+	LiveryRefit, ///< Saveload version: 35, SVN revision: 6602\n NewGRF livery refits.
+	RefitOrders, ///< Saveload version: 36, SVN revision: 6624\n Vehicles can be refitted as part of an order.
+	Utf8, ///< Saveload version: 37, SVN revision: 7182\n UTF-8 strings.
+	DisableElrailSetting, ///< Saveload version: 38, SVN revision: 7195\n Add setting to disable electrified rails.
+	FreightWeight, ///< Saveload version: 39, SVN revision: 7269\n Setting to increase the weight of cargo on freight trains.
+
+	GradualLoading, ///< Saveload version: 40, SVN revision: 7326\n Gradual (un)loading of cargo.
+	NewGRFSettings, ///< Saveload version: 41, SVN revision: 7348, release: 0.5.x\n Save what NewGRFs are used in the game and their settings.
+	BridgeWormhole, ///< Saveload version: 42, SVN revision: 7573\n Bridges become wormholes, so more things can be built under them (e.g. signals).
+	UnifyAnimationState, ///< Saveload version: 43, SVN revision: 7642\n Put all animation state information in same map bits.
+	CargoSourceTile, ///< Saveload version: 44, SVN revision: 8144\n Store the source tile of the cargo, so accurate payment can happen when the source station is removed.
+
+	CountPaidForCargo, ///< Saveload version: 45, SVN revision: 8501\n Count the amount of cargo that was paid for.
+	MoreAirportBlocks, ///< Saveload version: 46, SVN revision: 8705\n Increase number of blocks an airport can have.
+	DriveThroughRoadStops, ///< Saveload version: 47, SVN revision: 8735\n Drive through road stops.
+	RailTrackTypeUnification, ///< Saveload version: 48, SVN revision: 8935\n Put all the rail track type information in same map bits.
+	SimplifyPlayerFace, ///< Saveload version: 49, SVN revision: 8969\n Simplify the storage of player face information.
+
+	AircraftSpeedHolding, ///< Saveload version: 50, SVN revision: 8973\n Aircraft speed in km-ish/h and reduced speed in holding patterns.
+	FeederShare, ///< Saveload version: 51, SVN revision: 8978\n Rewrite of transfers to retain knowledge about the already paid amount for transfered cargo.
+	StatueOwner, ///< Saveload version: 52, SVN revision: 9066\n Store the owner of the statue, so the town can be informed of their removal.
+	NewGRFHouses, ///< Saveload version: 53, SVN revision: 9316\n NewGRF controlled houses.
+	TownGrowthControl, ///< Saveload version: 54, SVN revision: 9613\n Give the player control over the town growth.
+
+	NewGRFCargo, ///< Saveload version: 55, SVN revision: 9638\n Increase number of cargos and NewGRF control of cargos.
+	Cities, ///< Saveload version: 56, SVN revision: 9667\n Cities that start bigger and grow faster.
+	FifoLoading, ///< Saveload version: 57, SVN revision: 9691\n First-in-first-out loading of vehicles.
+	VeryLowTownIndustryNumber, ///< Saveload version: 58, SVN revision: 9762\n Difficulty settings for very low number of industries and towns.
+	TownLayout, ///< Saveload version: 59, SVN revision: 9779\n More layout options for towns.
+
+	VehicleGroups, ///< Saveload version: 60, SVN revision: 9874\n Arbitrary grouping, by the player, of vehicles.
+	MultipleRoadTypes, ///< Saveload version: 61, SVN revision: 9892\n Multiple road types for the same tile.
+	AdjacentStations, ///< Saveload version: 62, SVN revision: 9905\n Allow building multiple stations directly next to eachother.
+	TramLivery, ///< Saveload version: 63, SVN revision: 9956\n Add separate livery for trams.
+	MultipleSignalTypes, ///< Saveload version: 64, SVN revision: 10006\n Multiple different signal types on the same (diagonal) tile, instead of the same for both directions.
+
+	UnifyCurrency, ///< Saveload version: 65, SVN revision: 10210\n Make all variables related to currency 64 bits.
+	NewGRFTownNames, ///< Saveload version: 66, SVN revision: 10211\n NewGRF provided town names.
+	Timetables, ///< Saveload version: 67, SVN revision: 10236\n Introduce timetables for vehicles.
+	CargoPackets, ///< Saveload version: 68, SVN revision: 10266\n Account for individual units of cargo, i.e. there can be cargo from multiple sources/ages in one vehicle.
+	MoreCargoPackets, ///< Saveload version: 69, SVN revision: 10319\n Allow more than ~65k cargo packets.
+
+	CargoPaymentOverflow, ///< Saveload version: 70, SVN revision: 10541\n Fix overflow of cargo payment rates, plus preparation for player founded industries.
+	UngroupedVehicles, ///< Saveload version: 71, SVN revision: 10567\n Add a group with vehicles that aren't in any other group.
+	SplitStationTypeFromGfxid, ///< Saveload version: 72, SVN revision: 10601\n Splits the encoding of station type from the graphics identifer.
+	NewGRFIndustryLayout, ///< Saveload version: 73, SVN revision: 10903\n NewGRF provided layouts for industries.
+	FixStationPickupAccounting, ///< Saveload version: 74, SVN revision: 11030\n Accounting of which cargos a station would pick up was done incorrectly.
+
+	Autoslope, ///< Saveload version: 75, SVN revision: 11107\n Terraforming under buildings/track/anything that supports foundations.
+	NewGRFPersistentStorage, ///< Saveload version: 76, SVN revision: 11139\n Persistently store some state of NewGRF objects/entities.
+	CleanupUnconnectedRoads, ///< Saveload version: 77, SVN revision: 11172\n Option to remove unconnected roads during a town's road reconstruction.
+	StoreIndustryCargo, ///< Saveload version: 78, SVN revision: 11176\n Store an industry's cargo, so it can be customised upon building.
+	FairPlaySettings, ///< Saveload version: 79, SVN revision: 11188\n Add setting to disable exclusive rights in a town and giving money.
+
+	NewGRFMoreAnimation, ///< Saveload version: 80, SVN revision: 11228\n Support more types of animation for NewGRF industries.
+	FixTreeGround, ///< Saveload version: 81, SVN revision: 11244\n Various fixes to improve the visuals of the ground under trees.
+	NewGRFIndustryRandomTriggers, ///< Saveload version: 82, SVN revision: 11410\n NewGRF random triggers for industries.
+	DepotWaterOwners, ///< Saveload version: 83, SVN revision: 11589\n Store the owner of the water under depots, so removing of the depot doesn't disown the original owner.
+	ReplaceCustomNameArray, ///< Saveload version: 84, SVN revision: 11822\n Replace single fixed size array of custom names, by moving the name into the appropriate objects.
+
+	MaglevMonorailPaxWagonLivery, ///< Saveload version: 85, SVN revision: 11874\n Add livery for maglev/monorail passenger wagons.
+	WaterClass, ///< Saveload version: 86, SVN revision: 12042\n Store the type of water (sea/ocean, canal, river) for buoys, docks, locks and depots.
+	SimplifyPathfinderSettings, ///< Saveload version: 87, SVN revision: 12129\n Make it easier to select the pathfinder to use.
+	FractionProfitRunningTicks, ///< Saveload version: 88, SVN revision: 12134\n Store vehicle profits as a (fixed point) fraction, and store the number of ticks a vehicle ran in a day.
+	MoreWaypointsPerTown, ///< Saveload version: 89, SVN revision: 12160\n Support more than 64 waypoints per town.
+
+	PlaneSpeedFactor, ///< Saveload version: 90, SVN revision: 12293\n Setting to increase aircraft speed to be on par with the other vehicles.
+	MoreHouseAnimationFrames, ///< Saveload version: 91, SVN revision: 12347\n Increase number of animation frames for NewGRF houses.
+	RemoveHouseCount, ///< Saveload version: 92, SVN revision: 12381, release 0.6.x\n Remove number of houses in a town from the save.
+	ImprovedOrders, ///< Saveload version: 93, SVN revision: 12648\n Orders support all full load/non stop types at the same time now.
+	FixCompanyCargoTypes, ///< Saveload version: 94, SVN revision: 12816\n The company's cargo types should have increased in since with NewGRFCargo.
+
+	MoreEngineTypes, ///< Saveload version: 95, SVN revision: 12924\n Allow more than the original 255 engine types.
+	AirportNoise, ///< Saveload version: 96, SVN revision: 13226\n Introduce noise for airports, to allow more than two airports per town.
+	MergeOptsPats, ///< Saveload version: 97, SVN revision: 13256\n Merge the OPTS and PATS chunks, i.e. all settings in one chunk.
+	Gamelog, ///< Saveload version: 98, SVN revision: 13375\n Logging of important actions/situations in the save.
+	IndustryTileWaterClass, ///< Saveload version: 99, SVN revision: 13838\n Add water classes to industry tiles.
+
+	Yapp, ///< Saveload version: 100, SVN revision: 13952\n New version of path based signals.
+	NewGRFPalette, ///< Saveload version: 101, SVN revision: 14233\n Store palette used by each of the NewGRFs.
+	SpreadIndustryProductionChanges, ///< Saveload version: 102, SVN revision: 14332\n Spread the industry production changes over the month, instead of doing all on the same day.
+	NewGRFSuppliedStationName, ///< Saveload version: 103, SVN revision: 14598\n NewGRF industry supplying default names for nearby stations.
+	MoreCompanies, ///< Saveload version: 104, SVN revision: 14735\n Increase maximum number of companies to 15.
+
+	OrderList, ///< Saveload version: 105, SVN revision: 14803\n Create separate order list objects for maintaining orders.
+	DistantStationJoining, ///< Saveload version: 106, SVN revision: 14919\n Distant joining of stations.
+	NoAI, ///< Saveload version: 107, SVN revision: 15027\n Replace built in cheating AI with framework for externally developed (scripted) AIs.
+	StoreAIVersion, ///< Saveload version: 108, SVN revision: 15045\n Store the version of the AI script.
+	NextCompetitorStartOverflow, ///< Saveload version: 109, SVN revision: 15075\n Prevent overflow in the next competitor start counter.
+
+	RemoveOldAISettings, ///< Saveload version: 110, SVN revision: 15148\n Remove remnants of the old AI's configuration.
+	FreeformEdges, ///< Saveload version: 111, SVN revision: 15190\n Allow terraforming along the edge of the map.
+	SplitHQ, ///< Saveload version: 112, SVN revision: 15290\n Split the behaviour of headquarters from the other unmovable objects.
+	RoadLayoutPerTown, ///< Saveload version: 113, SVN revision: 15340\n Allow for different road layouts for each of the towns.
+	SeparateRoadOwners, ///< Saveload version: 114, SVN revision: 15601\n Separate owners for road bits, tram bits and the road stop.
+
+	CustomTownNumber, ///< Saveload version: 115, SVN revision: 15695\n Configuration for specific number of towns to build.
+	GamelogEmergency, ///< Saveload version: 116, SVN revision: 15893, release: 0.7.x\n Gamelog event for emergency/crash saves.
+	PlatformStopLocation, ///< Saveload version: 117, SVN revision: 16037\n Set the platform stop location via train orders.
+	DigitGroupSeparator, ///< Saveload version: 118, SVN revision: 16129\n Configurable digit group separator.
+	PauseModes, ///< Saveload version: 119, SVN revision: 16242\n Use bitmask of reason to pause, so manual/auto pausing do not conflict.
+
+	CompanyServiceIntervals, ///< Saveload version: 120, SVN revision: 16439\n Make service intervals configurable per company.
+	CargoPayments, ///< Saveload version: 121, SVN revision: 16694\n Perform payment of cargo after unloading.
+	WaypointMoreLikeStation, ///< Saveload version: 122, SVN revision: 16855\n Make waypoint data look more like stations.
+	UnifyWaypointAndStation, ///< Saveload version: 123, SVN revision: 16909\n Unify stations and waypoints.
+	MultiTileWaypoints, ///< Saveload version: 124, SVN revision: 16993\n Waypoints can be bigger than a single tile.
+
+	RemoveSubsidyStationBinding, ///< Saveload version: 125, SVN revision: 17113\n Awarded subsidies are not bound to stations, but to their actual source/destination.
+	CumulatedInflation, ///< Saveload version: 126, SVN revision: 17433\n Store cumulated inflation, and recalculate prices/payments upon load.
+	TownAcceptance, ///< Saveload version: 127, SVN revision: 17439\n Store mask of cargos accepted by town houses and head quarters.
+	FoundTown, ///< Saveload version: 128, SVN revision: 18281\n Founding of new towns.
+	TimetableStart, ///< Saveload version: 129, SVN revision: 18292\n Allow setting the start date of a timetable.
+
+	RoadStopOccupancyPenalty, ///< Saveload version: 130, SVN revision: 18404\n Add configurable pathfinder penalty for an occupied road stop.
+	MaximumDepotPenalty, ///< Saveload version: 131, SVN revision: 18481\n Add configurable maximum pathfinder penalty for finding a depot.
+	DisallowTreeBuilding, ///< Saveload version: 132, SVN revision: 18522\n Setting to partially disable building of trees.
+	TrainSlopeSteepness, ///< Saveload version: 133, SVN revision: 18674\n Setting to increase steepness of slopes for trains under realistic acceleration.
+	VirtualFeederSharePayment, ///< Saveload version: 134, SVN revision: 18703\n Pay a part of the virtual profit during a transfer to the intermediate vehicle.
+
+	RocksStayUnderSnow, ///< Saveload version: 135, SVN revision: 18719\n Rocks stay under snow, i.e. they return when the snow goes away.
+	SplitLoadWaitCounters, ///< Saveload version: 136, SVN revision: 18764\n Split counters for (un)loading and signal waiting/turning as otherwise they interfere.
+	AirportAnimationFrames, ///< Saveload version: 137, SVN revision: 18912\n Use animation frames instead of many airport tile ids for animation.
+	ReducePlaneCrashes, ///< Saveload version: 138, SVN revision: 18942, release: 1.0.x\n Setting to reduce/disable crashing of planes.
+	RvRealisticAcceleration, ///< Saveload version: 139, SVN revision: 19346\n Realistic acceleration of road vehicles.
+
+	StoreAirportSize, ///< Saveload version: 140, SVN revision: 19382\n Store the size of the airport in the station.
+	UniqueDepotNames, ///< Saveload version: 141, SVN revision: 19799\n Give depots unique names.
+	NewGRFDepotBuildDate, ///< Saveload version: 142, SVN revision: 20003\n Depot build date for NewGRFs.
+	DisableTownLevelCrossing, ///< Saveload version: 143, SVN revision: 20048\n Setting to be able to disable building rail/road crossings by towns.
+	ReorderUnmovableRemoveReserved, ///< Saveload version: 144, SVN revision: 20334\n Reorder map bits of unmovable tiles and remove unused reserved zero bytes.
+
+	NewGRFAirportSmoke, ///< Saveload version: 145, SVN revision: 20376\n NewGRF support for airport and configurable amount of smoke for vehicles.
+	UnifyWaterClass, ///< Saveload version: 146, SVN revision: 20446\n Unify location for storing water class in the map.
+	UnifyAnimationFrame, ///< Saveload version: 147, SVN revision: 20621\n Unify location of animation frame.
+	IndustryPlatform, ///< Saveload version: 148, SVN revision: 20659\n Setting to make a flat area around (new) industries.
+	CustomSeaLevel, ///< Saveload version: 149, SVN revision: 20832\n Setting to influence the sea level (amount of water).
+
+	FractionalCargoDelivery, ///< Saveload version: 150, SVN revision: 20857\n When spreading cargo over stations, spread fractional amounts for fairness.
+	StoreNewGRFVersion, ///< Saveload version: 151, SVN revision: 20918\n Store the version of the used NewGRFs.
+	IndustryManagement, ///< Saveload version: 152, SVN revision: 21171\n Manage the amount of industries that ought to be spawned per type.
+	LeaveRoadStopSeparately, ///< Saveload version: 153, SVN revision: 21263\n Fix issue where multiple vehicles could leave a road stop at the same time.
+	PauseLevel, ///< Saveload version: 154, SVN revision: 21426\n Setting to determine what commands are allowed when paused.
+
+	NewGRFObjectView, ///< Saveload version: 155, SVN revision: 21453\n Support for views in NewGRF objects.
+	TerraformLimits, ///< Saveload version: 156, SVN revision: 21728\n Introduce limits for terraforming and clearing times.
+	UnifyGroundVehicles, ///< Saveload version: 157, SVN revision: 21862\n Unify the way ground vehicles are handled (articulated parts, etc).
+	TrackRealAndAutoOrders, ///< Saveload version: 158, SVN revision: 21933\n Track which real and auto order is the current order.
+	MaxLengthAndReverseSignals, ///< Saveload version: 159, SVN revision: 21962\n Settings for reversing at signals, and maximum train, bridge and tunnel length.
+
+	DisallowRoadReconstruction, ///< Saveload version: 160, SVN revision: 21974, release: 1.1.x\n Setting to disallow road reconstruction.
+	PersistentStoragePool, ///< Saveload version: 161, SVN revision: 22567\n Store persistent storage in a pool.
+	NewGRFCustomCargoAging, ///< Saveload version: 162, SVN revision: 22713\n NewGRF influence on aging of cargo in vehicles.
+	Rivers, ///< Saveload version: 163, SVN revision: 22767\n Rivers.
+	VehicleCentreAndZPos, ///< Saveload version: 164, SVN revision: 23290\n Vehicle centres are not fixed at 4/8 of the vehicle; change type of z-positions to prepare for higher maps.
+
+	ScriptTownGrowth, ///< Saveload version: 165, SVN revision: 23304\n Storage of cargo statistics for use by game scripts.
+	InfrastructureMaintenanceCosts, ///< Saveload version: 166, SVN revision: 23415\n Infrastructure can now cost some periodic fee.
+	NewGRFAircraftRange, ///< Saveload version: 167, SVN revision: 23504\n NewGRF provided maximum aircraft range.
+	ScriptTownText, ///< Saveload version: 168, SVN revision: 23637\n Game scripts can put a text in the town window.
+	MoveSccEncoded, ///< Saveload version: 169, SVN revision: 23816\n Move SCC_ENCODED to the first StringControlCode.
+
+	CountIndividualCargoes, ///< Saveload version: 170, SVN revision: 23826\n Store the count of individual cargo delivery for a period.
+	ScenarioDeitySigns, ///< Saveload version: 171, SVN revision: 23835\n Signs made in scenarios become of OWNER_DEITY, so they are always shown.
+	OrderMaxSpeed, ///< Saveload version: 172, SVN revision: 23947\n Set maximum speed for orders.
+	FixRoadOwnership, ///< Saveload version: 173, SVN revision: 23967, release: 1.2.0-RC1\n Seemingly unneeded bump supposed to fix something with road ownership.
+	CurrentOrderMaxSpeed, ///< Saveload version: 174, SVN revision: 23973, release: 1.2.x\n Save maximum speed of current order.
+
+	AutoreplaceWhenOldTreeLimit, ///< Saveload version: 175, SVN revision: 24136\n Autoreplace vehicle only when they are old, and putting limit on amount of trees to build (at once).
+	BackupOrderState, ///< Saveload version: 176, SVN revision: 24446\n Put more of the state of a vehicle's orders (like lateness, start point) in the order backup.
+	MonthlyBankruptcyCheck, ///< Saveload version: 177, SVN revision: 24619\n Check for bankruptcy on a monthly cycle.
+	ScriptSettingsProfile, ///< Saveload version: 178, SVN revision: 24789\n Setting for the difficulty profile of AIs.
+	RobustEnginePreview, ///< Saveload version: 179, SVN revision: 24810\n Make engine preview offers robust when company ranking changes.
+
+	ServiceIntervalPercent, ///< Saveload version: 180, SVN revision: 24998, release: 1.3.x\n Service interval in percent or days stored per vehicle.
+	CargoReservation, ///< Saveload version: 181, SVN revision: 25012\n Persist the reservation of cargo for vehicles instead of recalculating it each time.
+	GoalProgressPlaneAcceleration, ///< Saveload version: 182, SVN revision: 25115, r25259, r25296\n Goal status and plane acceleration fixes.
+	Cargodist, ///< Saveload version: 183, SVN revision: 25363\n Cargodist.
+	SeparateLocaleUnits, ///< Saveload version: 184, SVN revision: 25508\n Unit localisation split.
+
+	Storybooks, ///< Saveload version: 185, SVN revision: 25620\n Storybooks.
+	ObjectTypeToPool, ///< Saveload version: 186, SVN revision: 25833\n Move object type from map to pool object.
+	LinkgraphRestrictedFlow, ///< Saveload version: 187, SVN revision: 25899\n Linkgraph - restricted flows.
+	UnifyRvTravelTime, ///< Saveload version: 188, SVN revision: 26169, release: 1.4\n Unify RV travel time.
+	GroupHierarchy, ///< Saveload version: 189, SVN revision: 26450\n Hierarchical vehicle subgroups.
+
+	SeparateOrderTravelWaitTime, ///< Saveload version: 190, SVN revision: 26547\n Separate order travel and wait times.
+	LinkgraphLocationDisasterStore, ///< Saveload version: 191, SVN revision: 26636, 26646\n Fix disaster vehicle storage, Linkgraph - store locations.
+	FixOrderBackup, ///< Saveload version: 192, SVN revision: 26700\n Fix saving of order backups.
+	HideEnginesForCompany, ///< Saveload version: 193, SVN revision: 26802\n Hiding of engines for a company.
+	MaxBridgeMapHeight, ///< Saveload version: 194, SVN revision: 26881, release: 1.5\n Setting for maximum bridge and map height.
+
+	Distinguish16, ///< Saveload version: 195, SVN revision: 27572, release: 1.6.1\n Convenience bump to distinguish 1.6 from 1.5 saves.
+	Distinguish17, ///< Saveload version: 196, SVN revision: 27778, release: 1.7\n Convenience bump to distinguish 1.7 from 1.6 saves.
+	StoreMapVariety, ///< Saveload version: 197, SVN revision: 27978, release: 1.8\n Store map variety.
+	TownGrowthInGameTicks, ///< Saveload version: 198, GitHub pull request: 6763\n Switch town growth rate and counter to actual game ticks.
+	ExtendCargotypes, ///< Saveload version: 199, GitHub pull request: 6802\n Extend cargotypes to 64.
+
+	ExtendRailtypes, ///< Saveload version: 200, GitHub pull request: 6805\n Extend railtypes to 64, adding uint16_t to map array.
+	ExtendPersistentStorage, ///< Saveload version: 201, GitHub pull request: 6885\n Extend NewGRF persistent storages.
+	ExtendIndustryCargoSlots, ///< Saveload version: 202, GitHub pull request: 6867\n Increase industry cargo slots to 16 in, 16 out.
+	ShipPathCache, ///< Saveload version: 203, GitHub pull request: 7072\n Add path cache for ships.
+	ShipRotation, ///< Saveload version: 204, GitHub pull request: 7065\n Add extra rotation stages for ships.
+
+	GroupLiveries, ///< Saveload version: 205, GitHub pull request: 7108\n Livery storage change and group liveries.
+	ShipsStopInLocks, ///< Saveload version: 206, GitHub pull request: 7150\n Ship/lock movement changes.
+	FixCargoMonitor, ///< Saveload version: 207, GitHub pull request: 7175, release: 1.9\n Cargo monitor data packing fix to support 64 cargotypes.
+	TownCargogen, ///< Saveload version: 208, GitHub pull request: 6965\n New algorithms for town building cargo generation.
+	ShipCurvePenalty, ///< Saveload version: 209, GitHub pull request: 7289\n Configurable ship curve penalties.
+
+	ServeNeutralIndustries, ///< Saveload version: 210, GitHub pull request: 7234\n Company stations can serve industries with attached neutral stations.
+	RoadvehPathCache, ///< Saveload version: 211, GitHub pull request: 7261\n Add path cache for road vehicles.
+	RemoveOldPathfinder, ///< Saveload version: 212, GitHub pull request: 7245\n Remove OPF.
+	TreesWaterClass, ///< Saveload version: 213, GitHub pull request: 7405\n WaterClass update for tree tiles.
+	RoadTypes, ///< Saveload version: 214, GitHub pull request: 6811\n NewGRF road types.
+
+	ScriptMemlimit, ///< Saveload version: 215, GitHub pull request: 7516\n Limit on AI/GS memory consumption.
+	MultitileDocks, ///< Saveload version: 216, GitHub pull request: 7380\n Multiple docks per station.
+	TradingAge, ///< Saveload version: 217, GitHub pull request: 7780\n Configurable company trading age.
+	EndingYear, ///< Saveload version: 218, GitHub pull request: 7747, release: 1.10\n Configurable ending year.
+	RemoveTownCargoCache, ///< Saveload version: 219, GitHub pull request: 8258\n Remove town cargo acceptance and production caches.
+
+	/* Patchpacks for a while considered it a good idea to jump a few versions
+	 * above our version for their savegames. But as time continued, this gap
+	 * has been closing, up to the point we would start to reuse versions from
+	 * their patchpacks. This is not a problem from our perspective: the
+	 * savegame will simply fail to load because they all contain chunks we
+	 * cannot digest. But, this gives for ugly errors. As we have plenty of
+	 * versions anyway, we simply skip the versions we know belong to
+	 * patchpacks. This way we can present the user with a clean error
+	 * indicate they are loading a savegame from a patchpack.
+	 * For future patchpack creators: please follow a system like JGRPP, where
+	 * the version is masked with 0x8000, and the true version is stored in
+	 * its own chunk with feature toggles.
+	 */
+	StartPatchpacks, ///< Saveload version: 220\n First known patchpack to use a version just above ours.
+	EndPatchpacks = 286, ///< Saveload version: 286\n Last known patchpack to use a version just above ours.
+
+	GSIndustryControl, ///< Saveload version: 287, GitHub pull request: 7912 and 8115\n GS industry control.
+	VehMotionCounter, ///< Saveload version: 288, GitHub pull request: 8591\n Desync safe motion counter.
+	IndustryText, ///< Saveload version: 289, GitHub pull request: 8576, release: 1.11.0-RC1\n Additional GS text for industries.
+
+	MapgenSettingsRevamp, ///< Saveload version: 290, GitHub pull request: 8891, release: 1.11\n Revamp of some mapgen settings (snow coverage, desert coverage, heightmap height, custom terrain type).
+	GroupReplaceWagonRemoval, ///< Saveload version: 291, GitHub pull request: 7441\n Per-group wagon removal flag.
+	CustomSubsidyDuration, ///< Saveload version: 292, GitHub pull request: 9081\n Configurable subsidy duration.
+	SaveloadListLength, ///< Saveload version: 293, GitHub pull request: 9374\n Consistency in list length with SaveLoadType::Struct / SaveLoadType::StructList / SaveLoadType::ReferenceList.
+	RiffToArray, ///< Saveload version: 294, GitHub pull request: 9375\n Changed many ChunkType::Riff chunks to ChunkType::Array chunks.
+
+	TableChunks, ///< Saveload version: 295, GitHub pull request: 9322\n Introduction of ChunkType::Table and ChunkType::SparseTable.
+	ScriptInt64, ///< Saveload version: 296, GitHub pull request: 9415\n SQInteger is 64bit but was saved as 32bit.
+	LinkgraphTravelTime, ///< Saveload version: 297, GitHub pull request: 9457, release: 12.0-RC1\n Store travel time in the linkgraph.
+	DockDockingtiles, ///< Saveload version: 298, GitHub pull request: 9578\n All tiles around docks may be docking tiles.
+	RepairObjectDockingTiles, ///< Saveload version: 299, GitHub pull request: 9594, release: 12.0\n Fixing issue with docking tiles overlapping objects.
+
+	U64TickCounter, ///< Saveload version: 300, GitHub pull request: 10035\n Make tick counter 64bit to avoid wrapping.
+	LastLoadingTick, ///< Saveload version: 301, GitHub pull request: 9693\n Store tick of last loading for vehicles.
+	MultitrackLevelCrossings, ///< Saveload version: 302, GitHub pull request: 9931, release: 13.0\n Multi-track level crossings.
+	NewGRFRoadStops, ///< Saveload version: 303, GitHub pull request: 10144\n NewGRF road stops.
+	LinkgraphEdges, ///< Saveload version: 304, GitHub pull request: 10314\n Explicitly store link graph edges destination, PR#10471 int64_t instead of uint64_t league rating.
+
+	VelocityNautical, ///< Saveload version: 305, GitHub pull request: 10594\n Separation of land and nautical velocity (knots!).
+	ConsistentPartialZ, ///< Saveload version: 306, GitHub pull request: 10570\n Conversion from an inconsistent partial Z calculation for slopes, to one that is (more) consistent.
+	MoreCargoAge, ///< Saveload version: 307, GitHub pull request: 10596\n Track cargo age for a longer period.
+	LinkgraphSeconds, ///< Saveload version: 308, GitHub pull request: 10610\n Store linkgraph update intervals in seconds instead of days.
+	AIStartDate, ///< Saveload version: 309, GitHub pull request: 10653\n Removal of individual AI start dates and added a generic one.
+
+	ExtendVehicleRandom, ///< Saveload version: 310, GitHub pull request: 10701\n Extend vehicle random bits.
+	ExtendEntityMapping, ///< Saveload version: 311, GitHub pull request: 10672\n Extend entity mapping range.
+	DisasterVehState, ///< Saveload version: 312, GitHub pull request: 10798\n Explicit storage of disaster vehicle state.
+	SavegameId, ///< Saveload version: 313, GitHub pull request: 10719\n Add an unique ID to every savegame (used to deduplicate surveys).
+	StringGamelog, ///< Saveload version: 314, GitHub pull request: 10801\n Use std::String in gamelog.
+
+	IndustryCargoReorganise, ///< Saveload version: 315, GitHub pull request: 10853\n Industry accepts/produced data reorganised.
+	PeriodsInTransitRename, ///< Saveload version: 316, GitHub pull request: 11112\n Rename days in transit to (cargo) periods in transit.
+	NewGRFLastService, ///< Saveload version: 317, GitHub pull request: 11124\n Added stable date_of_last_service to avoid NewGRF trouble.
+	RemoveLoadedAtXY, ///< Saveload version: 318, GitHub pull request: 11276\n Remove loaded_at_xy variable from CargoPacket.
+	CargoTravelled, ///< Saveload version: 319, GitHub pull request: 11283\n CargoPacket now tracks how far it travelled inside a vehicle.
+
+	StationRatingCheat, ///< Saveload version: 320, GitHub pull request: 11346\n Add cheat to fix station ratings at 100%.
+	TimetableStartTicks, ///< Saveload version: 321, GitHub pull request: 11468\n Convert timetable start from a date to ticks.
+	TimetableStartTicksFix, ///< Saveload version: 322, GitHub pull request: 11557\n Fix for missing convert timetable start from a date to ticks.
+	TimetableTicksType, ///< Saveload version: 323, GitHub pull request: 11435\n Convert timetable current order time to ticks.
+	WaterRegions, ///< Saveload version: 324, GitHub pull request: 10543\n Water Regions for ship pathfinder.
+
+	WaterRegionEvalSimplified, ///< Saveload version: 325, GitHub pull request: 11750\n Simplified Water Region evaluation.
+	EconomyDate, ///< Saveload version: 326, GitHub pull request: 10700\n Split calendar and economy timers and dates.
+	EconomyModeTimekeepingUnits, ///< Saveload version: 327, GitHub pull request: 11341\n Mode to display economy measurements in wallclock units.
+	CalendarSubDateFract, ///< Saveload version: 328, GitHub pull request: 11428\n Add sub_date_fract to measure calendar days.
+	ShipAcceleration, ///< Saveload version: 329, GitHub pull request: 10734\n Start using Vehicle's acceleration field for ships too.
+
+	MaxLoanForCompany, ///< Saveload version: 330, GitHub pull request: 11224\n Separate max loan for each company.
+	DepotUnbunching, ///< Saveload version: 331, GitHub pull request: 11945\n Allow unbunching shared order vehicles at a depot.
+	AILocalConfig, ///< Saveload version: 332, GitHub pull request: 12003\n Config of running AI is stored inside Company.
+	ScriptRandomizer, ///< Saveload version: 333, GitHub pull request: 12063, release: 14.0-RC1\n Save script randomizers.
+	VehicleEconomyAge, ///< Saveload version: 334, GitHub pull request: 12141, release: 14.0\n Add vehicle age in economy year, for profit stats minimum age.
+
+	CompanyAllowList, ///< Saveload version: 335, GitHub pull request: 12337\n Saving of list of client keys that are allowed to join this company.
+	GroupNumbers, ///< Saveload version: 336, GitHub pull request: 12297\n Add per-company group numbers.
+	IncreaseStationTypeFieldSize, ///< Saveload version: 337, GitHub pull request: 12572\n Increase size of StationType field in map array.
+	RoadWaypoints, ///< Saveload version: 338, GitHub pull request: 12572\n Road waypoints.
+	CompanyInauguratedPeriod, ///< Saveload version: 339, GitHub pull request: 12798\n Companies show the period inaugurated in wallclock mode.
+
+	RoadStopTileData, ///< Saveload version: 340, GitHub pull request: 12883\n Move storage of road stop tile data, also save for road waypoints.
+	CompanyAllowListV2, ///< Saveload version: 341, GitHub pull request: 12908\n Fixed savegame format for saving of list of client keys that are allowed to join this company.
+	WaterTileType, ///< Saveload version: 342, GitHub pull request: 13030\n Simplify water tile type.
+	ProductionHistory, ///< Saveload version: 343, GitHub pull request: 10541\n Industry production history.
+	RoadTypeLabelMap, ///< Saveload version: 344, GitHub pull request: 13021\n Add road type label map to allow upgrade/conversion of road types.
+
+	NonfloodingWaterTiles, ///< Saveload version: 345, GitHub pull request: 13013\n Store water tile non-flooding state.
+	PathCacheFormat, ///< Saveload version: 346, GitHub pull request: 12345\n Vehicle path cache format changed.
+	AnimatedTileStateInMap, ///< Saveload version: 347, GitHub pull request: 13082\n Animated tile state saved for improved performance.
+	IncreaseHouseLimit, ///< Saveload version: 348, GitHub pull request: 12288\n Increase house limit to 4096.
+	CompanyInauguratedPeriodV2, ///< Saveload version: 349, GitHub pull request: 13448\n Fix savegame storage for company inaugurated year in wallclock mode.
+
+	EncodedStringFormat, ///< Saveload version: 350, GitHub pull request: 13499\n Encoded String format changed.
+	ProtectPlacedHouses, ///< Saveload version: 351, GitHub pull request: 13270\n Houses individually placed by players can be protected from town/AI removal.
+	ScriptSaveInstances, ///< Saveload version: 352, GitHub pull request: 13556\n Scripts are allowed to save instances.
+	FixSccEncodedNegative, ///< Saveload version: 353, GitHub pull request: 14049\n Fix encoding of negative parameters.
+	OrdersOwnedByOrderlist, ///< Saveload version: 354, GitHub pull request: 13948\n Orders stored in OrderList, pool removed.
+
+	FaceStyles, ///< Saveload version: 355, GitHub pull request: 14319\n Addition of face styles, replacing gender and ethnicity.
+	IndustryNumValidHistory, ///< Saveload version: 356, GitHub pull request: 14416\n Store number of valid history records for industries.
+	IndustryAcceptedHistory, ///< Saveload version: 357, GitHub pull request: 14321\n Add per-industry history of cargo delivered and waiting.
+	TownSupplyHistory, ///< Saveload version: 358, GitHub pull request: 14461\n Town supply history.
+	StationsUnderBridges, ///< Saveload version: 359, GitHub pull request: 14477\n Allow stations under bridges.
+
+	DocksUnderBridges, ///< Saveload version: 360, GitHub pull request: 14594\n Allow docks under bridges.
+	LocksUnderBridges, ///< Saveload version: 361, GitHub pull request: 14595\n Allow locks under bridges.
+	EngineMultiRailtype, ///< Saveload version: 362, GitHub pull request: 14357, release: 15.0\n Train engines can have multiple railtypes.
+	SignTextColours, ///< Saveload version: 363, GitHub pull request: 14743\n Configurable sign text colors in scenario editor.
+	BuoysAt0_0, ///< Saveload version: 364, GitHub pull request: 14983\n Allow to build buoys at (0x0).
+
+	DriveBackwards, ///< Saveload version: 365, GitHub pull request: 15379\n Trains can drive backwards.
+	DepotsUnderBridges, ///< Saveload version: 366, GitHub pull request: 15836\n Allow depots under bridges.
+	LabelOrientationUnification, ///< Saveload version: 367, GitHub pull request: 15888\n Unify the orientation in which labels are written.
+	DoubleEndedShips, ///< Saveload version: 368, GitHub pull request: 16002\n Double-ended (NewGRF-only) ships can reverse without turning.
+	EngineRenewsOwnership, ///< Saveload version: 369, GitHub pull request: 16186\n Engine renews are now owned by company or group instead of a pool.
+
+	MaxVersion, ///< Highest possible saveload version.
+};
+
+/** Types of save games. */
+enum SavegameType : u8 {
+	TTD, ///< TTD savegame (can be detected incorrectly)
+	TTDP1, ///< TTDP savegame ( -//- ) (data at NW border)
+	TTDP2, ///< TTDP savegame in new format (data at SE border)
+	OTTD, ///< OTTD savegame
+	TTO, ///< TTO savegame
+	Invalid = 0xFF, ///< broken savegame (used internally)
+};
+
+typedef void AutolengthProc(i32);
+
+/** Type of a chunk. */
+enum class ChunkType : u8 {
+	Riff = 0, ///< 4 bits store the chunk type, 28 bits the number of bytes.
+	Array = 1, ///< Contiguous array of elements starting at index 0.
+	SparseArray = 2, ///< Array of elements with index for each element.
+	Table = 3, ///< An \c Array with a header describing the elements.
+	SparseTable = 4, ///< A \c SparseArray with a header describing the elements.
+
+	FileTypeMask = 0xf, ///< All ChunkType values that are saved in the file have to be within this mask.
+	ReadOnly, ///< Chunk is never saved.
+};
+
+/** Label/unique identifier for each of the chunks in the savegame. */
+using ChunkId = Label<struct ChunkIdTag>;;
+
+/** Handlers and description of chunk. */
+class ChunkHandler {
+public:
+	ChunkId id; ///< Unique ID (4 letters).
+	ChunkType type; ///< Type of the chunk. @see ChunkType
+
+	/**
+	 * Create this ChunkHandler.
+	 * @param id The unique identifier/name of this chunk.
+	 * @param type The type of chunk
+	 */
+	ChunkHandler(ChunkId id, ChunkType type) : id(id), type(type) {}
+
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~ChunkHandler() = default;
+
+	/**
+	 * Save the chunk.
+	 * Must be overridden, unless Chunk type is ChunkType::ReadOnly.
+	 */
+	virtual void Save() const { NOT_REACHED(); }
+
+	/**
+	 * Load the chunk.
+	 * Must be overridden.
+	 */
+	virtual void Load() const = 0;
+
+	/**
+	 * Fix the pointers.
+	 * Pointers are saved using the index of the pointed object.
+	 * On load, pointers are filled with indices and need to be fixed to point to the real object.
+	 * Must be overridden if the chunk saves any pointer.
+	 */
+	virtual void FixPointers() const {}
+
+	/**
+	 * Load the chunk for game preview.
+	 * Default implementation just skips the data.
+	 * @param len Number of bytes to skip.
+	 */
+	virtual void LoadCheck(usize len = 0) const
+	{
+		switch (_sl.chunk_type) {
+			case ChunkType::Table, ChunkType::SparseTable:
+				SlTableHeader(SaveLoadTable{});
+				fallthrough;
+			case ChunkType::Array, ChunkType::SparseArray:
+				SlSkipArray();
+			case ChunkType::Riff:
+				SlSkipBytes(len);
+			default:
+				NOT_REACHED();
+		}
+	}
+
+	/**
+	 * Get the name of this chunk.
+	 * @return The chunks 4 letter name/unique identifier.
+	 */
+	std::String GetName() const { return this.id.AsString(); }
+};
+
+/** A reference to ChunkHandler. */
+using ChunkHandlerRef = std::ReferenceWrapper<const ChunkHandler>;
+
+/** A table of ChunkHandler entries. */
+using ChunkHandlerTable = std::Span<const ChunkHandlerRef>;
+
+/** A table of SaveLoadCompat entries. */
+using SaveLoadCompatTable = std::Span<const struct SaveLoadCompat>;
+
+/** Handler for saving/loading an object to/from disk. */
+class SaveLoadHandler {
+public:
+	std::Optional<std::Vector<SaveLoad>> load_description; ///< Description derived from savegame being loaded.
+
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~SaveLoadHandler() = default;
+
+	/**
+	 * Save the object to disk.
+	 * @param object The object to store.
+	 */
+	virtual void Save([[maybe_unused]] void *object) const {}
+
+	/**
+	 * Load the object from disk.
+	 * @param object The object to load.
+	 */
+	virtual void Load([[maybe_unused]] void *object) const {}
+
+	/**
+	 * Similar to load, but used only to validate savegames.
+	 * @param object The object to load.
+	 */
+	virtual void LoadCheck([[maybe_unused]] void *object) const {}
+
+	/**
+	 * A post-load callback to fix #SaveLoadType::Reference integers into pointers.
+	 * @param object The object to fix.
+	 */
+	virtual void FixPointers([[maybe_unused]] void *object) const {}
+
+	/**
+	 * Get the description of the fields in the savegame.
+	 * @return Save load description.
+	 */
+	virtual SaveLoadTable GetDescription() const = 0;
+
+	/**
+	 * Get the pre-header description of the fields in the savegame.
+	 * @return Compatibility save load description.
+	 */
+	virtual SaveLoadCompatTable GetCompatDescription() const = 0;
+
+	/**
+	 * Get the description for how to load the chunk. Depending on the
+	 * savegame version this can either use the headers in the savegame or
+	 * fall back to backwards compatibility and uses hard-coded headers.
+	 * @return The description to load the complete chunk.
+	 */
+	SaveLoadTable GetLoadDescription() const
+	{
+		assert(this.load_description.has_value());
+		return *this.load_description;
+	}
+};
+
+/**
+ * Default handler for saving/loading an object to/from disk.
+ *
+ * This handles a few common things for handlers, meaning the actual handler
+ * needs less code.
+ *
+ * Usage: class SlMine : public DefaultSaveLoadHandler<SlMine, MyObject> {}
+ *
+ * @tparam TImpl The class initializing this template.
+ * @tparam TObject The class of the object using this SaveLoadHandler.
+ */
+template <class TImpl, class TObject>
+class DefaultSaveLoadHandler : public SaveLoadHandler {
+public:
+	SaveLoadTable GetDescription() const override { return static_cast<const TImpl *>(&this)->description; }
+	SaveLoadCompatTable GetCompatDescription() const override { return static_cast<const TImpl *>(&this)->compat_description; }
+
+	/**
+	 * Save the object to disk.
+	 * @param object The object to store.
+	 */
+	virtual void Save([[maybe_unused]] TObject *object) const {}
+	void Save(void *object) const override { this.Save(static_cast<TObject *>(object)); }
+
+	/**
+	 * Load the object from disk.
+	 * @param object The object to load.
+	 */
+	virtual void Load([[maybe_unused]] TObject *object) const {}
+	void Load(void *object) const override { this.Load(static_cast<TObject *>(object)); }
+
+	/**
+	 * Similar to load, but used only to validate savegames.
+	 * @param object The object to load.
+	 */
+	virtual void LoadCheck([[maybe_unused]] TObject *object) const {}
+	void LoadCheck(void *object) const override { this.LoadCheck(static_cast<TObject *>(object)); }
+
+	/**
+	 * A post-load callback to fix #SaveLoadType::Reference integers into pointers.
+	 * @param object The object to fix.
+	 */
+	virtual void FixPointers([[maybe_unused]] TObject *object) const {}
+	void FixPointers(void *object) const override { this.FixPointers(static_cast<TObject *>(object)); }
+};
+
+/** Type of reference (#SaveLoad::Reference, #SaveLoad::ReferenceList, #SaveLoad::ReferenceVector). */
+enum class SLRefType : u8 {
+	Vehicle = 1, ///< Load/save a reference to a vehicle.
+	Station = 2, ///< Load/save a reference to a station.
+	Town = 3, ///< Load/save a reference to a town.
+	OldVehicle = 4, ///< Load/save an old-style reference to a vehicle (for pre-4.4 savegames).
+	RoadStop = 5, ///< Load/save a reference to a bus/truck stop.
+	CargoPacket = 7, ///< Load/save a reference to a cargo packet.
+	OrderList = 8, ///< Load/save a reference to an orderlist.
+	Storage = 9, ///< Load/save a reference to a persistent storage.
+	LinkGraph = 10, ///< Load/save a reference to a link graph.
+	LinkGraphJob = 11, ///< Load/save a reference to a link graph job.
+};
+
+/** The types/structures of data that can be stored in the file. */
+enum class VarFileType : u8 {
+	/* 4 bits allocated a maximum of 16 types for NumberType.
+	 * NOTE: the SLE_FILE_NNN values are stored in the savegame! */
+	/* Value 0 is used to mark end-of-header in tables. Do not use here! */
+	I8 = 1, ///< A 8 bit signed int.
+	Bool = I8, ///< A bool is stored in an 8 bit signed integer field.
+	U8 = 2, ///< A 8 bit unsigned int.
+	I16 = 3, ///< A 16 bit signed int.
+	U16 = 4, ///< A 16 bit unsigned int.
+	I32 = 5, ///< A 32 bit signed int.
+	U32 = 6, ///< A 32 bit unsigned int.
+	Label = U32, ///< A label is stored in an 32 bit unsigned integer field.
+	I64 = 7, ///< A 64 bit signed int.
+	U64 = 8, ///< A 64 bit unsigned int.
+	StringID = 9, ///< StringID offset into strings-array.
+	String = 10, ///< A string.
+	Struct = 11, ///< An arbitrary structure.
+	/* 4 more possible file-primitives */
+};
+
+/** The types/structures of data we have in memory. */
+enum class VarMemType : u8 {
+	Bool = 0, ///< A boolean value.
+	I8 = 1, ///< A 8 bit signed int.
+	U8 = 2, ///< A 8 bit unsigned int.
+	I16 = 3, ///< A 16 bit signed int.
+	U16 = 4, ///< A 16 bit unsigned int.
+	I32 = 5, ///< A 32 bit signed int.
+	U32 = 6, ///< A 32 bit unsigned int.
+	I64 = 7, ///< A 64 bit signed int.
+	U64 = 8, ///< A 64 bit unsigned int.
+	Null = 9, ///< useful to write zeros in savegame.
+	Str = 12, ///< string pointer
+	Name = 14, ///< old custom name to be converted to a string pointer
+	Label = 15, ///< A 4 character \c Label, stored as-is.
+};
+
+/** Container of a variable's characteristics about a variable's storage. */
+struct VarType {
+	VarFileType file{}; ///< The way of storing data in the file.
+	VarMemType mem{}; ///< The way of storing data in memory.
+	StringValidationSettings string_validation_settings{}; ///< Any settings related to validation of the strings.
+	SLRefType ref{}; ///< The reference type.
+
+	/** Create an empty \c VarType. */
+	constexpr VarType() {}
+
+	/**
+	 * Create a \c VarType with the given file and memory configurations.
+	 * @param file The file storage configuration.
+	 * @param mem The memory storage configuration.
+	 */
+	constexpr VarType(VarFileType file, VarMemType mem) : file(file), mem(mem) {}
+
+	/**
+	 * Create a String var type with the given string validation settings.
+	 * @param string_validation_settings How to validate the string.
+	 */
+	implicit constexpr VarType(StringValidationSettings string_validation_settings) :
+		file(VarFileType::String), mem(VarMemType::Str), string_validation_settings(string_validation_settings) {}
+
+	/**
+	 * Create a `VarType` linking to a reference.
+	 * @param ref The reference.
+	 */
+	implicit constexpr VarType(SLRefType ref) : ref(ref) {}
+
+	/**
+	 * Equality operator.
+	 * @param other The element to compare to.
+	 * @return \c true iff all elements of this and other are the same.
+	 */
+	constexpr bool operator==(const VarType &other) const = default;
+};
+
+/** Container for holding some default \c VarType instances. */
+struct VarTypes {
+	static constexpr VarType BOOL{ VarFileType::Bool, VarMemType::Bool }; ///< Store a boolean (as int8).
+	static constexpr VarType I8{ VarFileType::I8, VarMemType::I8 }; ///< Store a 8 bits signed int.
+	static constexpr VarType U8{ VarFileType::U8, VarMemType::U8 }; ///< Store a 8 bits unsigned int.
+	static constexpr VarType I16{ VarFileType::I16, VarMemType::I16 }; ///< Store a 16 bits signed int.
+	static constexpr VarType U16{ VarFileType::U16, VarMemType::U16 }; ///< Store a 16 bits unsigned int.
+	static constexpr VarType I32{ VarFileType::I32, VarMemType::I32 }; ///< Store a 32 bits signed int.
+	static constexpr VarType U32{ VarFileType::U32, VarMemType::U32 }; ///< Store a 32 bits unsigned int.
+	static constexpr VarType I64{ VarFileType::I64, VarMemType::I64 }; ///< Store a 64 bits signed int.
+	static constexpr VarType U64{ VarFileType::U64, VarMemType::U64 }; ///< Store a 64 bits unsigned int.
+	static constexpr VarType STRINGID{ VarFileType::StringID, VarMemType::U32 }; ///< Store a StringID.
+	static constexpr VarType STR{ VarFileType::String, VarMemType::Str }; ///< Store string.
+	static constexpr VarType NAME{ VarFileType::StringID, VarMemType::Name }; ///< A string stored in the custom string array.
+	static constexpr VarType LABEL{ VarFileType::U32, VarMemType::Label }; ///< Store a \c Label as-is.
+};
+
+/** Type of data saved. */
+enum class SaveLoadType : u8 {
+	Variable = 0, ///< Save/load a variable.
+	Reference = 1, ///< Save/load a reference.
+	Struct = 2, ///< Save/load a struct.
+
+	String = 4, ///< Save/load a \c std::String.
+
+	Array = 5, ///< Save/load a fixed-size array of #SaveLoadType::Variable elements.
+	Vector = 7, ///< Save/load a vector of #SaveLoadType::Variable elements.
+	ReferenceList = 8, ///< Save/load a list of #SaveLoadType::Reference elements.
+	StructList = 9, ///< Save/load a list of structs.
+
+	SaveByte = 10, ///< Save (but not load) a byte.
+	Null = 11, ///< Save null-bytes and load to nowhere.
+
+	ReferenceVector = 12, ///< Save/load a vector of #SaveLoadType::Reference elements.
+};
+
+/**
+ * Macro to be able to pass the variable type and construct the SaveLoad::AddressFunction given a base class and variable name.
+ * This is used as second parameter to all the SaveLoad 'constructor' functions.
+ * @param base The base class name.
+ * @param variable The variable name.
+ */
+
+/**
+ * Macro to be able to pass the variable type and construct the SaveLoad::AddressFunction given a global variable name.
+ * This is used as second parameter to all the SaveLoad 'constructor' functions.
+ * @param variable The variable name.
+ */
+
+/** SaveLoad type struct. Do NOT use this directly but use the SLE_ macros defined just below! */
+struct SaveLoad {
+	/**
+	 * Function that returns the address of a variable.
+	 * @tparam R The return type of the function.
+	 * @param base In case the variable comes from an object, this is the pointer to the begin of that object.
+	 *             Will be non-nullptr for objects, can be both non-nullptr and nullptr for global variables.
+	 * @param extra An extra offset to apply. Mostly 0, except for a few LinkGraph settings variables.
+	 * @return The address of the variable.
+	 */
+	template <typename R = void>
+	using AddressFunction = const R *(*)(const void *base, usize extra);
+
+	std::String name; ///< Name of this field (optional, used for tables).
+	SaveLoadType cmd; ///< The action to take with the saved/loaded type, All types need different action.
+	VarType conv{}; ///< Type of the variable to be saved; this field combines both FileVarType and MemVarType.
+	u16 length{}; ///< (Conditional) length of the variable (eg. arrays) (max array size is 65536 elements).
+	SaveLoadVersion version_from; ///< Save/load the variable starting from this savegame version.
+	SaveLoadVersion version_to; ///< Save/load the variable before this savegame version.
+	AddressFunction<> address_func = nullptr; ///< Callback function the get the actual variable address in memory.
+	usize extra_data = 0; ///< Extra data for the callback proc.
+	std::SharedPtr<SaveLoadHandler> handler{}; ///< Custom handler for Save/Load procs.
+
+	/**
+	 * Check whether the given file type is stored as a simple number.
+	 * @param file_type The file type to check.
+	 * @return \c true iff signed or unsigned 8, 16, 32 or 64 bit integer.
+	 */
+	static constexpr bool IsIntegralFileType(VarFileType file_type)
+	{
+		switch (file_type) {
+			case VarFileType::I8, VarFileType::U8, VarFileType::I16, VarFileType::U16, VarFileType::I32, VarFileType::U32, VarFileType::I64, VarFileType::U64:
+				return true;
+
+			default:
+				return false;
+		}
+	}
+
+	/**
+	 * Determine the \c VarMemType type given the variable's \c decltype and occasionally the file type to distinguish options.
+	 * If feasible a sanity check is do to check the file type against the variable's \c decltype, for example to prevent a bool to be saved as string.
+	 * @tparam T The variable's \c decltype.
+	 * @tparam file_type The way this variable will be/is stored in the save file.
+	 * @return The \c VarMemType.
+	 * @note file_type is a template parameter to be able to perform all type checks at compile time.
+	 */
+	template <typename T, VarFileType file_type>
+	static constexpr VarMemType DetermineMemType()
+	{
+		if constexpr (std::isBaseOf<BaseLabel, T>) {
+			static_assert(file_type == VarFileType::Label);
+			return VarMemType::Label;
+		} else if constexpr (std::isSame<StringID, T>) {
+			static_assert(file_type == VarFileType::StringID);
+			static_assert(sizeof(T) == sizeof(u32));
+			return VarMemType::U32;
+		} else if constexpr (std::isSame<bool, T>) {
+			static_assert(file_type == VarFileType::Bool);
+			return VarMemType::Bool;
+		} else if constexpr (std::isSame<i8, T>) {
+			static_assert(This::IsIntegralFileType(file_type));
+			return VarMemType::I8;
+		} else if constexpr (std::isSame<u8, T> || std::isSame<char, T>) {
+			static_assert(This::IsIntegralFileType(file_type));
+			return VarMemType::U8;
+		} else if constexpr (std::isSame<i16, T>) {
+			static_assert(This::IsIntegralFileType(file_type));
+			return VarMemType::I16;
+		} else if constexpr (std::isSame<u16, T>) {
+			static_assert(This::IsIntegralFileType(file_type));
+			return VarMemType::U16;
+		} else if constexpr (std::isSame<i32, T>) {
+			static_assert(This::IsIntegralFileType(file_type));
+			return VarMemType::I32;
+		} else if constexpr (std::isSame<u32, T>) {
+			static_assert(This::IsIntegralFileType(file_type));
+			return VarMemType::U32;
+		} else if constexpr (std::isSame<i64, T>) {
+			static_assert(This::IsIntegralFileType(file_type));
+			return VarMemType::I64;
+		} else if constexpr (std::isSame<u64, T>) {
+			static_assert(This::IsIntegralFileType(file_type));
+			return VarMemType::U64;
+		} else if constexpr (std::isSame<std::String, T>) {
+			if constexpr (file_type == VarFileType::StringID) {
+				return VarMemType::Name; // Special transitional case for migrating from StringID to std::String.
+			} else {
+				static_assert(file_type == VarFileType::String);
+				return VarMemType::Str;
+			}
+		} else if constexpr (std::isEnum<T>) {
+			return This::DetermineMemType<std::UnderlyingType<T>, file_type>();
+		} else if constexpr (requires { typename T::value_type; }) {
+			return This::DetermineMemType<T::value_type, file_type>();
+		} else {
+			/* If in the following assert bare false is used the compilation fails on gcc 12.2.0. */
+			static_assert(ConvertibleThroughBase<T>, "The given type is not supported");
+			return This::DetermineMemType<T::BaseType, file_type>();
+		}
+	}
+
+	/**
+	 * Checks whether the memory type and given reference type match.
+	 * @tparam T The type of the reference in memory.
+	 * @param ref_type The specified reference type.
+	 * @return \c true iff the memory and reference type match.
+	 */
+	template <typename T>
+	static constexpr bool IsValidRefType(SLRefType ref_type)
+	{
+		switch (ref_type) {
+			// Old vehicles we save as new ones
+			case SLRefType::OldVehicle, SLRefType::Vehicle: return std::isBaseOf<Vehicle, T>;
+			case SLRefType::Station: return std::isBaseOf<BaseStation, T>;
+			case SLRefType::Town: return std::isSame<Town, T>;
+			case SLRefType::RoadStop: return std::isSame<RoadStop, T>;
+			case SLRefType::CargoPacket: return std::isSame<CargoPacket, T>;
+			case SLRefType::OrderList: return std::isSame<OrderList, T>;
+			case SLRefType::Storage: return std::isSame<PersistentStorage, T>;
+			case SLRefType::LinkGraph: return std::isSame<LinkGraph, T>;
+			case SLRefType::LinkGraphJob: return std::isSame<LinkGraphJob, T>;
+			default: NOT_REACHED(); // Add a check for the new reference type above here.
+		}
+	}
+
+	/**
+	 * To be able to get the type information into the SaveLoad constructing functions, we need some infrastructure.
+	 * The easiest way to achieve this is *not* casting away the type information in the lambda that gets our address,
+	 * however to store this we need to erase this type. This function practically erases this type.
+	 * @tparam T Return type of the given address function.
+	 * @param address_func The function to convert.
+	 * @return The \c AddressFunction.
+	 */
+	template <typename T>
+	static constexpr AddressFunction<> ToAddressFunction(AddressFunction<T> address_func)
+	{
+		/* The reinterpret_cast is nasty, but we are only casting away the type of the return. */
+		static_assert(std::isSame<AddressFunction<>, decltype(This::ToAddressFunction<void>(nullptr))>);
+		return reinterpret_cast<AddressFunction<>>(address_func);
+	}
+
+	/**
+	 * Storage of a variable in some savegame versions.
+	 * @tparam file_type Storage type of the variable in the savegame.
+	 * @tparam T The type of the variable in memory. This is automatically deduced and used for validation.
+	 * @param name Field name for table chunks.
+	 * @param address_func Function to get the address of the variable.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @param extra Arbitrary extra data to pass to the \c address_func.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <VarFileType file_type, typename T>
+	static SaveLoad Variable(std::String name, AddressFunction<T> address_func,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion, usize extra = 0)
+	{
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::Variable,
+			.conv = {file_type, This::DetermineMemType<T, file_type>()},
+			.version_from = from,
+			.version_to = to,
+			.address_func = This::ToAddressFunction(address_func),
+			.extra_data = extra,
+		};
+	}
+
+	/**
+	 * Storage of a reference to a pool element in some savegame versions.
+	 * @tparam type The type of reference.
+	 * @tparam T The type of the reference in memory. This is automatically deduced and used for validation.
+	 * @param name Field name for table chunks.
+	 * @param address_func Function to get the address of the reference.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <SLRefType type, typename T>
+	static SaveLoad Reference(std::String name, AddressFunction<T> address_func,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
+	{
+		static_assert(requires { std::RemovePointer<T>::Pool; });
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::Reference,
+			.conv = type,
+			.version_from = from,
+			.version_to = to,
+			.address_func = This::ToAddressFunction(address_func),
+		};
+	}
+
+	/**
+	 * Storage of a string in some savegame versions.
+	 * @tparam T The type of the field in memory. This is automatically deduced and used for validation.
+	 * @param name Field name for table chunks.
+	 * @param address_func Function to get the address of the string.
+	 * @param string_validation_settings Settings to the string validation that is performed.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @param extra Arbitrary extra data to pass to the \c address_func.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <typename T>
+	static SaveLoad String(std::String name, AddressFunction<T> address_func, StringValidationSettings string_validation_settings = {},
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion, usize extra = 0)
+	{
+		static_assert(std::isSame<std::String, T> || std::isSame<EncodedString, T>);
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::String,
+			.conv = string_validation_settings,
+			.version_from = from,
+			.version_to = to,
+			.address_func = This::ToAddressFunction(address_func),
+			.extra_data = extra,
+		};
+	}
+
+	/**
+	 * Storage of a structs, optionally in some savegame versions.
+	 * @tparam T SaveLoadHandler for the structs.
+	 * @param name The name of the field.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <typename T> requires std::isBaseOf<SaveLoadHandler, T>
+	static SaveLoad Struct(std::String name,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
+	{
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::Struct,
+			.version_from = from,
+			.version_to = to,
+			.handler = std::makeShared<T>(),
+		};
+	}
+
+	/**
+	 * Storage of an array in some savegame versions.
+	 * @tparam file_type Storage type of the array's elements in the savegame.
+	 * @tparam length The length of the array.
+	 * @tparam T The type of the field in memory. This is automatically deduced and used for validation.
+	 * @param name Field name for table chunks.
+	 * @param address_func Function to get the address of the array.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @param extra Arbitrary extra data to pass to the \c address_func.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <VarFileType file_type, u16 length, typename T>
+	static SaveLoad Array(std::String name, AddressFunction<T> address_func,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion, usize extra = 0)
+	{
+		static_assert(SlVarSize(This::DetermineMemType<T, file_type>()) * length <= sizeof(T)); // Partial setting/filling of an array is permitted.
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::Array,
+			.conv = {file_type, This::DetermineMemType<T, file_type>()},
+			.length = length,
+			.version_from = from,
+			.version_to = to,
+			.address_func = This::ToAddressFunction(address_func),
+			.extra_data = extra,
+		};
+	}
+
+	/**
+	 * Storage of a vector in some savegame versions.
+	 * @tparam file_type Storage type of the vector's elements in the savegame.
+	 * @tparam T The type of the field in memory. This is automatically deduced and used for validation.
+	 * @param name Field name for table chunks.
+	 * @param address_func Function to get the address of the vector.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <VarFileType file_type, typename T>
+	static SaveLoad Vector(std::String name, AddressFunction<T> address_func,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
+	{
+		static_assert(std::isBaseOf<std::Vector<T::value_type>, T>);
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::Vector,
+			.conv = {file_type, This::DetermineMemType<T::value_type, file_type>()},
+			.version_from = from,
+			.version_to = to,
+			.address_func = This::ToAddressFunction(address_func),
+		};
+	}
+
+	/**
+	 * Storage of a list of references to pool elements in some savegame versions.
+	 * @tparam type The type of reference.
+	 * @tparam T The type of the field in memory. This is automatically deduced and used for validation.
+	 * @param name Field name for table chunks.
+	 * @param address_func Function to get the address of the list.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <SLRefType type, typename T>
+	static SaveLoad ReferenceList(std::String name, AddressFunction<T> address_func,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
+	{
+		static_assert(std::isBaseOf<std::List<T::value_type>, T>);
+		static_assert(requires { std::RemovePointer<T::value_type>::Pool; });
+		static_assert(This::IsValidRefType<std::RemovePointer<T::value_type>>(type));
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::ReferenceList,
+			.conv = type,
+			.version_from = from,
+			.version_to = to,
+			.address_func = This::ToAddressFunction(address_func),
+		};
+	}
+
+	/**
+	 * Storage of a list of structs, optionally in some savegame versions.
+	 * @tparam T SaveLoadHandler for the list of structs.
+	 * @param name The name of the field.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <typename T> requires std::isBaseOf<SaveLoadHandler, T>
+	static SaveLoad StructList(std::String name,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
+	{
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::StructList,
+			.version_from = from,
+			.version_to = to,
+			.handler = std::makeShared<T>(),
+		};
+	}
+
+	/**
+	 * Storage of a byte variable in some savegame versions that is not automatically read by the SaveLoad code.
+	 * @tparam T The type of the variable in memory. This is automatically deduced and used for validation.
+	 * @param name Field name for table chunks.
+	 * @param address_func Function to get the address of the variable.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <typename T>
+	static SaveLoad SaveByte(std::String name, AddressFunction<T> address_func,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
+	{
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::SaveByte,
+			.conv = {VarFileType::U8, This::DetermineMemType<T, VarFileType::U8>()},
+			.version_from = from,
+			.version_to = to,
+			.address_func = This::ToAddressFunction(address_func),
+		};
+	}
+
+	/**
+	 * Storage of a vector of references to pool elements in some savegame versions.
+	 * @tparam type The type of reference.
+	 * @tparam T The type of the field in memory. This is automatically deduced and used for validation.
+	 * @param name Field name for table chunks.
+	 * @param address_func Function to get the address of the vector.
+	 * @param from First savegame version that has the field. Defaults to the first version.
+	 * @param to Last savegame version that has the field. Defaults to the last version.
+	 * @return The constructed SaveLoad object.
+	 */
+	template <SLRefType type, typename T>
+	static SaveLoad ReferenceVector(std::String name, AddressFunction<T> address_func,
+			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
+	{
+		static_assert(std::isBaseOf<std::Vector<T::value_type>, T>);
+		static_assert(requires { std::RemovePointer<T::value_type>::Pool; });
+		static_assert(This::IsValidRefType<std::RemovePointer<T::value_type>>(type));
+		return SaveLoad{
+			.name = std::move(name),
+			.cmd = SaveLoadType::ReferenceVector,
+			.conv = type,
+			.version_from = from,
+			.version_to = to,
+			.address_func = This::ToAddressFunction(address_func),
+		};
+	}
+};
+
+/**
+ * SaveLoad information for backwards compatibility.
+ *
+ * At SaveLoadVersion::TableChunks a new method of keeping track of fields in a savegame
+ * was added, where the order of fields is no longer important. For older
+ * savegames we still need to know the correct order. This struct is the glue
+ * to make that happen.
+ */
+struct SaveLoadCompat {
+	std::StringView name; ///< Name of the field.
+	u16 null_length; ///< Length of the NULL field.
+	SaveLoadVersion version_from; ///< Save/load the variable starting from this savegame version.
+	SaveLoadVersion version_to; ///< Save/load the variable before this savegame version.
+};
+
+/**
+ * Return expect size in bytes of a VarType
+ * @param type VarType to get size of.
+ * @return size of type in bytes.
+ */
+constexpr usize SlVarSize(VarMemType type)
+{
+	switch (type) {
+		case VarMemType::Bool: return sizeof(bool);
+		case VarMemType::I8: return sizeof(i8);
+		case VarMemType::U8: return sizeof(u8);
+		case VarMemType::I16: return sizeof(i16);
+		case VarMemType::U16: return sizeof(u16);
+		case VarMemType::I32: return sizeof(i32);
+		case VarMemType::U32: return sizeof(u32);
+		case VarMemType::I64: return sizeof(i64);
+		case VarMemType::U64: return sizeof(u64);
+		case VarMemType::Null: return sizeof(void *);
+		case VarMemType::Str: return sizeof(std::String);
+		case VarMemType::Name: return sizeof(std::String);
+		case VarMemType::Label: return sizeof(BaseLabel);
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Field name where the real SaveLoad can be located.
+ * @param name The name of the field.
+ */
+
+/**
+ * Empty space in every savegame version.
+ * @param length Length of the empty space in bytes.
+ * @param from   First savegame version that has the empty space.
+ * @param to     Last savegame version that has the empty space.
+ */
+
+/**
+ * Checks whether the savegame is below \a major.\a minor.
+ * @param major Major number of the version to check against.
+ * @param minor Minor number of the version to check against. If \a minor is 0 or not specified, only the major number is checked.
+ * @return Savegame version is earlier than the specified version.
+ */
+inline bool IsSavegameVersionBefore(SaveLoadVersion major, u8 minor = 0)
+{
+	extern SaveLoadVersion _sl_version;
+	extern u8            _sl_minor_version;
+	return _sl_version < major || (minor > 0 && _sl_version == major && _sl_minor_version < minor);
+}
+
+/**
+ * Checks whether the savegame is below or at \a major. This should be used to repair data from existing
+ * savegames which is no longer corrupted in new savegames, but for which otherwise no savegame
+ * bump is required.
+ * @param major Major number of the version to check against.
+ * @return Savegame version is at most the specified version.
+ */
+inline bool IsSavegameVersionBeforeOrAt(SaveLoadVersion major)
+{
+	extern SaveLoadVersion _sl_version;
+	return _sl_version <= major;
+}
+
+/**
+ * Checks if some version from/to combination falls within the range of the
+ * active savegame version.
+ * @param version_from Inclusive savegame version lower bound.
+ * @param version_to Exclusive savegame version upper bound. MaxVersion if no upper bound.
+ * @return Active savegame version falls within the given range.
+ */
+inline bool SlIsObjectCurrentlyValid(SaveLoadVersion version_from, SaveLoadVersion version_to)
+{
+	extern const SaveLoadVersion SAVEGAME_VERSION;
+	return version_from <= SAVEGAME_VERSION && SAVEGAME_VERSION < version_to;
+}
+
+/**
+ * Get the address of the variable. Null-variables don't have an address,
+ * everything else has a callback function that returns the address based
+ * on the saveload data and the current object for non-globals.
+ * @param object The object to get a relative address from, or \c nullptr for global objects.
+ * @param sld The save-load configuration for a single variable.
+ * @return The address where to store the given variable into.
+ */
+inline void *GetVariableAddress(const void *object, const SaveLoad &sld)
+{
+	/* Entry is a null-variable, mostly used to read old savegames etc. */
+	if (sld.conv.mem == VarMemType::Null) {
+		assert(sld.address_func == nullptr);
+		return nullptr;
+	}
+
+	/* Everything else should be a non-null pointer. */
+	assert(sld.address_func != nullptr);
+	return const_cast<void *>(sld.address_func(object, sld.extra_data));
+}
+
+void SlSetArrayIndex(const ConvertibleThroughBase auto &index) { SlSetArrayIndex(index.base()); }
+
+/**
+ * Copy the data from the collection to the save, or from the save into the collection depending on the save-load state.
+ * @tparam file_type The way the data is stored in the save file.
+ * @tparam T The type of the collection, to get the \c value_type from.
+ * @param collection The 'ContiguousContainer' with data to save, or to load the data into.
+ */
+template <VarFileType file_type, typename T>
+inline void SlCopy(T &collection)
+{
+	std::Span span{collection}; // Let std::Span worry about what is passed being a contiguous container.
+	SlCopy(span.data(), span.size(), {file_type, SaveLoad::DetermineMemType<std::RemoveConst<T::value_type>, file_type>()});
+}
+
+/**
+ * Read in bytes from the file/data structure but don't do
+ * anything with them, discarding them in effect
+ * @param length The amount of bytes that is being treated this way
+ */
+inline void SlSkipBytes(usize length)
+{
+	for (; length != 0; length--) SlReadByte();
+}
+
+/**
+ * Default handler for saving/loading a vector to/from disk.
+ *
+ * This handles a few common things for handlers, meaning the actual handler
+ * needs less code.
+ *
+ * @tparam TImpl The class initializing this template.
+ * @tparam TObject The class of the object using this SaveLoadHandler.
+ * @tparam TElementType The type of the elements contained within the vector.
+ * @tparam MAX_LENGTH maximum number of elements to load.
+ */
+template <class TImpl, class TObject, class TElementType, usize MAX_LENGTH = UINT32_MAX>
+class VectorSaveLoadHandler : public DefaultSaveLoadHandler<TImpl, TObject> {
+public:
+	/**
+	 * Get instance of vector to load/save.
+	 * @param object Object containing vector.
+	 * @returns Vector to load/save.
+	 */
+	virtual std::Vector<TElementType> &GetVector(TObject *object) const = 0;
+
+	/**
+	 * Get number of elements to load into vector.
+	 * @returns Number of elements to load into the vector.
+	 * @note This is only overridden if the number of elements comes from a different location due to savegame changes.
+	 */
+	virtual usize GetLength() const { return SlGetStructListLength(MAX_LENGTH); }
+
+	void Save(TObject *object) const override
+	{
+		auto &vector = this.GetVector(object);
+		SlSetStructListLength(vector.size());
+
+		for (auto &item : vector) {
+			SlObject(&item, this.GetDescription());
+		}
+	}
+
+	void Load(TObject *object) const override
+	{
+		auto &vector = this.GetVector(object);
+		usize count = this.GetLength();
+
+		vector.reserve(count);
+		while (count-- > 0) {
+			auto &item = vector.emplace_back();
+			SlObject(&item, this.GetLoadDescription());
+		}
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/**
+ * @file saveload.cpp All actions handling saving and loading goes on in this file.
+ *
+ * The general actions are as follows for saving a game (loading is analogous):
+ * <ol>
+ * <li>initialize the writer by creating a temporary memory-buffer for it
+ * <li>go through all to-be saved elements, each 'chunk' (#ChunkHandler) prefixed by a label
+ * <li>use their description array (#SaveLoad) to know what elements to save and in what version
+ *    of the game it was active (used when loading)
+ * <li>write all data byte-by-byte to the temporary buffer so it is endian-safe
+ * <li>when the buffer is full; flush it to the output (eg save to file) (_sl.buf, _sl.bufp, _sl.bufe)
+ * <li>repeat this until everything is done, and flush any remaining output to file
+ * </ol>
+ */
+
+extern const SaveLoadVersion SAVEGAME_VERSION{to_underlying(SaveLoadVersion::MaxVersion) - 1}; ///< Current savegame version of OpenTTD.
+
+SavegameType _savegame_type; ///< type of savegame we are loading
+FileToSaveLoad _file_to_saveload; ///< File to save or load in the openttd loop.
+
+u32 _ttdp_version;         ///< version of TTDP savegame (if applicable)
+SaveLoadVersion _sl_version;  ///< the major savegame version identifier
+u8   _sl_minor_version;     ///< the minor savegame version, DO NOT USE!
+std::String _savegame_format; ///< how to compress savegames
+bool _do_autosave;            ///< are we doing an autosave at the moment?
+
+/** What are we currently doing? */
+enum class SaveLoadAction : u8 {
+	Load, ///< loading
+	Save, ///< saving
+	Ptrs, ///< fixing pointers
+	Null, ///< null all pointers (on loading error)
+	LoadCheck, ///< partial loading into #_load_check_data
+};
+
+enum class NeedLength : u8 {
+	None, ///< not working in NeedLength mode
+	WantLength, ///< writing length and data
+	CalcLength, ///< need to calculate the length
+};
+
+/** Save in chunks of 128 KiB. */
+private const usize MEMORY_CHUNK_SIZE = 128 * 1024;
+
+/** A buffer for reading (and buffering) savegame data. */
+struct ReadBuffer {
+	u8 buf[MEMORY_CHUNK_SIZE]; ///< Buffer we're going to read from.
+	u8 *bufp = nullptr; ///< Location we're at reading the buffer.
+	u8 *bufe = nullptr; ///< End of the buffer we can read from.
+	std::SharedPtr<LoadFilter> reader{}; ///< The filter used to actually read.
+	usize read = 0; ///< The amount of read bytes so far from the filter.
+
+	/**
+	 * Initialise our variables.
+	 * @param reader The filter to actually read data.
+	 */
+	implicit ReadBuffer(std::SharedPtr<LoadFilter> reader) : reader(std::move(reader))
+	{
+	}
+
+	inline u8 ReadByte()
+	{
+		if (this.bufp == this.bufe) {
+			usize len = this.reader->Read(this.buf, (sizeof(ArraySizeHelper(this.buf))));
+			if (len == 0) SlErrorCorrupt("Unexpected end of chunk");
+
+			this.read += len;
+			this.bufp = this.buf;
+			this.bufe = this.buf + len;
+		}
+
+		return *this.bufp++;
+	}
+
+	/**
+	 * Get the size of the memory dump made so far.
+	 * @return The size.
+	 */
+	usize GetSize() const { return this.read - (this.bufe - this.bufp); }
+};
+
+/** Container for dumping the savegame (quickly) to memory. */
+struct MemoryDumper {
+	std::Vector<std::UniqueArray<u8>> blocks{}; ///< Buffer with blocks of allocated memory.
+	u8 *buf = nullptr; ///< Buffer we're going to write to.
+	u8 *bufe = nullptr; ///< End of the buffer we write to.
+
+	/**
+	 * Write a single byte into the dumper.
+	 * @param b The byte to write.
+	 */
+	inline void WriteByte(u8 b)
+	{
+		/* Are we at the end of this chunk? */
+		if (this.buf == this.bufe) {
+			this.buf = this.blocks.emplace_back(std::makeUniqueArray<u8>(MEMORY_CHUNK_SIZE)).get();
+			this.bufe = this.buf + MEMORY_CHUNK_SIZE;
+		}
+
+		*this.buf++ = b;
+	}
+
+	/**
+	 * Flush this dumper into a writer.
+	 * @param writer The filter we want to use.
+	 */
+	void Flush(std::SharedPtr<SaveFilter> writer)
+	{
+		uint i = 0;
+		usize t = this.GetSize();
+
+		while (t > 0) {
+			usize to_write = std::min(MEMORY_CHUNK_SIZE, t);
+
+			writer->Write(this.blocks[i++].get(), to_write);
+			t -= to_write;
+		}
+
+		writer->Finish();
+	}
+
+	/**
+	 * Get the size of the memory dump made so far.
+	 * @return The size.
+	 */
+	usize GetSize() const { return this.blocks.size() * MEMORY_CHUNK_SIZE - (this.bufe - this.buf); }
+};
+
+/** The saveload struct, containing reader-writer functions, buffer, version, etc. */
+struct SaveLoadParams {
+	SaveLoadAction action;               ///< are we doing a save or a load atm.
+	NeedLength need_length;              ///< working in NeedLength (Autolength) mode?
+	ChunkType chunk_type; ///< The type of chunk we are reading or writing.
+	bool error;                          ///< did an error occur or not
+
+	usize obj_len;                      ///< the length of the current object we are busy with
+	i32 array_index, last_array_index;   ///< in the case of an array, the current and last positions
+	bool expect_table_header;            ///< In the case of a table, if the header is saved/loaded.
+
+	std::UniquePtr<MemoryDumper> dumper; ///< Memory dumper to write the savegame to.
+	std::SharedPtr<SaveFilter> sf; ///< Filter to write the savegame to.
+
+	std::UniquePtr<ReadBuffer> reader; ///< Savegame reading buffer.
+	std::SharedPtr<LoadFilter> lf; ///< Filter to read the savegame from.
+
+	StringID error_str;                  ///< the translatable error message to show
+	std::String extra_msg;               ///< the error message
+
+	bool saveinprogress;                 ///< Whether there is currently a save in progress.
+};
+
+private SaveLoadParams _sl; ///< Parameters used for/at saveload.
+
+private const std::Vector<ChunkHandlerRef> &ChunkHandlers()
+{
+	/* These define the chunks */
+	extern const ChunkHandlerTable _gamelog_chunk_handlers;
+	extern const ChunkHandlerTable _map_chunk_handlers;
+	extern const ChunkHandlerTable _misc_chunk_handlers;
+	extern const ChunkHandlerTable _name_chunk_handlers;
+	extern const ChunkHandlerTable _cheat_chunk_handlers;
+	extern const ChunkHandlerTable _setting_chunk_handlers;
+	extern const ChunkHandlerTable _company_chunk_handlers;
+	extern const ChunkHandlerTable _engine_chunk_handlers;
+	extern const ChunkHandlerTable _veh_chunk_handlers;
+	extern const ChunkHandlerTable _waypoint_chunk_handlers;
+	extern const ChunkHandlerTable _depot_chunk_handlers;
+	extern const ChunkHandlerTable _order_chunk_handlers;
+	extern const ChunkHandlerTable _town_chunk_handlers;
+	extern const ChunkHandlerTable _sign_chunk_handlers;
+	extern const ChunkHandlerTable _station_chunk_handlers;
+	extern const ChunkHandlerTable _industry_chunk_handlers;
+	extern const ChunkHandlerTable _economy_chunk_handlers;
+	extern const ChunkHandlerTable _subsidy_chunk_handlers;
+	extern const ChunkHandlerTable _cargomonitor_chunk_handlers;
+	extern const ChunkHandlerTable _goal_chunk_handlers;
+	extern const ChunkHandlerTable _story_page_chunk_handlers;
+	extern const ChunkHandlerTable _league_chunk_handlers;
+	extern const ChunkHandlerTable _ai_chunk_handlers;
+	extern const ChunkHandlerTable _game_chunk_handlers;
+	extern const ChunkHandlerTable _animated_tile_chunk_handlers;
+	extern const ChunkHandlerTable _newgrf_chunk_handlers;
+	extern const ChunkHandlerTable _group_chunk_handlers;
+	extern const ChunkHandlerTable _cargopacket_chunk_handlers;
+	extern const ChunkHandlerTable _autoreplace_chunk_handlers;
+	extern const ChunkHandlerTable _labelmaps_chunk_handlers;
+	extern const ChunkHandlerTable _linkgraph_chunk_handlers;
+	extern const ChunkHandlerTable _airport_chunk_handlers;
+	extern const ChunkHandlerTable _object_chunk_handlers;
+	extern const ChunkHandlerTable _persistent_storage_chunk_handlers;
+	extern const ChunkHandlerTable _water_region_chunk_handlers;
+	extern const ChunkHandlerTable _randomizer_chunk_handlers;
+
+	/** List of all chunks in a savegame. */
+	static const ChunkHandlerTable _chunk_handler_tables[] = {
+		_gamelog_chunk_handlers,
+		_map_chunk_handlers,
+		_misc_chunk_handlers,
+		_name_chunk_handlers,
+		_cheat_chunk_handlers,
+		_setting_chunk_handlers,
+		_veh_chunk_handlers,
+		_waypoint_chunk_handlers,
+		_depot_chunk_handlers,
+		_order_chunk_handlers,
+		_industry_chunk_handlers,
+		_economy_chunk_handlers,
+		_subsidy_chunk_handlers,
+		_cargomonitor_chunk_handlers,
+		_goal_chunk_handlers,
+		_story_page_chunk_handlers,
+		_league_chunk_handlers,
+		_engine_chunk_handlers,
+		_town_chunk_handlers,
+		_sign_chunk_handlers,
+		_station_chunk_handlers,
+		_company_chunk_handlers,
+		_ai_chunk_handlers,
+		_game_chunk_handlers,
+		_animated_tile_chunk_handlers,
+		_newgrf_chunk_handlers,
+		_group_chunk_handlers,
+		_cargopacket_chunk_handlers,
+		_autoreplace_chunk_handlers,
+		_labelmaps_chunk_handlers,
+		_linkgraph_chunk_handlers,
+		_airport_chunk_handlers,
+		_object_chunk_handlers,
+		_persistent_storage_chunk_handlers,
+		_water_region_chunk_handlers,
+		_randomizer_chunk_handlers,
+	};
+
+	static std::Vector<ChunkHandlerRef> _chunk_handlers;
+
+	if (_chunk_handlers.empty()) {
+		for (auto &chunk_handler_table : _chunk_handler_tables) {
+			for (auto &chunk_handler : chunk_handler_table) {
+				_chunk_handlers.push_back(chunk_handler);
+			}
+		}
+	}
+
+	return _chunk_handlers;
+}
+
+/** Null all pointers (convert index -> nullptr) */
+private void SlNullPointers()
+{
+	_sl.action = SaveLoadAction::Null;
+
+	/* We don't want any savegame conversion code to run
+	 * during NULLing; especially those that try to get
+	 * pointers from other pools. */
+	_sl_version = SAVEGAME_VERSION;
+
+	for (const ChunkHandler &ch : ChunkHandlers()) {
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Notice))) DebugPrint(Facility::Sl, Severity::Notice, fmt::format(FMT_STRING("Nulling pointers for {}") __VA_OPT__(,) ch.GetName()));
+		ch.FixPointers();
+	}
+
+	assert(_sl.action == SaveLoadAction::Null);
+}
+
+/**
+ * Error handler. Sets everything up to show an error message and to clean
+ * up the mess of a partial savegame load.
+ * @param string The translatable error message to show.
+ * @param extra_msg An extra error message coming from one of the APIs.
+ * @note This function does never return as it throws an exception to
+ *       break out of all the saveload code.
+ */
+[[noreturn]] void SlError(StringID string, const std::String &extra_msg = {})
+{
+	/* Distinguish between loading into _load_check_data vs. normal save/load. */
+	if (_sl.action == SaveLoadAction::LoadCheck) {
+		_load_check_data.error = string;
+		_load_check_data.error_msg = extra_msg;
+	} else {
+		_sl.error_str = string;
+		_sl.extra_msg = extra_msg;
+	}
+
+	/* We have to nullptr all pointers here; we might be in a state where
+	 * the pointers are actually filled with indices, which means that
+	 * when we access them during cleaning the pool dereferences of
+	 * those indices will be made with segmentation faults as result. */
+	if (_sl.action == SaveLoadAction::Load || _sl.action == SaveLoadAction::Ptrs) SlNullPointers();
+
+	/* Logging could be active. */
+	_gamelog.StopAnyAction();
+
+	throw std::Exception();
+}
+
+/**
+ * Error handler for corrupt savegames. Sets everything up to show the
+ * error message and to clean up the mess of a partial savegame load.
+ * @param msg Location the corruption has been spotted.
+ * @note This function does never return as it throws an exception to
+ *       break out of all the saveload code.
+ */
+[[noreturn]] void SlErrorCorrupt(const std::String &msg) { SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_SAVEGAME, msg); }
+
+typedef void (*AsyncSaveFinishProc)();                      ///< Callback for when the savegame loading is finished.
+private std::Atomic<AsyncSaveFinishProc> _async_save_finish; ///< Callback to call when the savegame loading is finished.
+private std::Thread _save_thread;                            ///< The thread we're using to compress and write a savegame
+
+/**
+ * Called by save thread to tell we finished saving.
+ * @param proc The callback to call when saving is done.
+ */
+private void SetAsyncSaveFinish(AsyncSaveFinishProc proc)
+{
+	if (_exit_game) return;
+	while (_async_save_finish.load(std::memory_order_acquire) != nullptr) CSleep(10);
+
+	_async_save_finish.store(proc, std::memory_order_release);
+}
+
+/**
+ * Handle async save finishes.
+ */
+void ProcessAsyncSaveFinish()
+{
+	AsyncSaveFinishProc proc = _async_save_finish.exchange(nullptr, std::memory_order_acq_rel);
+	if (proc == nullptr) return;
+
+	proc();
+
+	if (_save_thread.joinable()) {
+		_save_thread.join();
+	}
+}
+
+/**
+ * Wrapper for reading a byte from the buffer.
+ * @return The read byte.
+ */
+u8 SlReadByte() { return _sl.reader->ReadByte(); }
+
+/**
+ * Wrapper for writing a byte to the dumper.
+ * @param b The byte to write.
+ */
+void SlWriteByte(u8 b) { _sl.dumper->WriteByte(b); }
+
+private inline i32 SlReadUint16()
+{
+	i32 x = SlReadByte() << 8;
+	return x | SlReadByte();
+}
+
+private inline u32 SlReadUint32()
+{
+	u32 x = SlReadUint16() << 16;
+	return x | SlReadUint16();
+}
+
+private inline u64 SlReadUint64()
+{
+	u32 x = SlReadUint32();
+	u32 y = SlReadUint32();
+	return static_cast<u64>(x) << 32 | y;
+}
+
+private inline void SlWriteUint16(u16 v)
+{
+	SlWriteByte(GB(v, 8, 8));
+	SlWriteByte(GB(v, 0, 8));
+}
+
+private inline void SlWriteUint32(u32 v)
+{
+	SlWriteUint16(GB(v, 16, 16));
+	SlWriteUint16(GB(v,  0, 16));
+}
+
+private inline void SlWriteUint64(u64 x)
+{
+	SlWriteUint32(static_cast<u32>(x >> 32));
+	SlWriteUint32(static_cast<u32>(x));
+}
+
+/**
+ * Read the \c ChunkId.
+ * @return The read \c ChunkId.
+ */
+private inline ChunkId SlReadChunkId()
+{
+	ChunkId label{};
+	for (u8 &b : label) b = SlReadByte();
+	return label;
+}
+
+/**
+ * Read in the header descriptor of an object or an array.
+ * If the highest bit is set (7), then the index is bigger than 127
+ * elements, so use the next byte to read in the real value.
+ * The actual value is then both bytes added with the first shifted
+ * 8 bits to the left, and dropping the highest bit (which only indicated a big index).
+ * x = ((x & 0x7F) << 8) + SlReadByte();
+ * @return Return the value of the index
+ */
+private uint SlReadSimpleGamma()
+{
+	uint i = SlReadByte();
+	if (HasBit(i, 7)) {
+		i &= ~0x80;
+		if (HasBit(i, 6)) {
+			i &= ~0x40;
+			if (HasBit(i, 5)) {
+				i &= ~0x20;
+				if (HasBit(i, 4)) {
+					i &= ~0x10;
+					if (HasBit(i, 3)) {
+						SlErrorCorrupt("Unsupported gamma");
+					}
+					i = SlReadByte(); // 32 bits only.
+				}
+				i = (i << 8) | SlReadByte();
+			}
+			i = (i << 8) | SlReadByte();
+		}
+		i = (i << 8) | SlReadByte();
+	}
+	return i;
+}
+
+/**
+ * Write the header descriptor of an object or an array.
+ * If the element is bigger than 127, use 2 bytes for saving
+ * and use the highest byte of the first written one as a notice
+ * that the length consists of 2 bytes, etc.. like this:
+ * 0xxxxxxx
+ * 10xxxxxx xxxxxxxx
+ * 110xxxxx xxxxxxxx xxxxxxxx
+ * 1110xxxx xxxxxxxx xxxxxxxx xxxxxxxx
+ * 11110--- xxxxxxxx xxxxxxxx xxxxxxxx xxxxxxxx
+ * We could extend the scheme ad infinum to support arbitrarily
+ * large chunks, but as sizeof(size_t) == 4 is still very common
+ * we don't support anything above 32 bits. That's why in the last
+ * case the 3 most significant bits are unused.
+ * @param i Index being written
+ */
+
+private void SlWriteSimpleGamma(usize i)
+{
+	if (i >= (1 << 7)) {
+		if (i >= (1 << 14)) {
+			if (i >= (1 << 21)) {
+				if (i >= (1 << 28)) {
+					assert(i <= UINT32_MAX); // We can only support 32 bits for now.
+					SlWriteByte(static_cast<u8>(0xF0));
+					SlWriteByte(static_cast<u8>(i >> 24));
+				} else {
+					SlWriteByte(static_cast<u8>(0xE0 | (i >> 24)));
+				}
+				SlWriteByte(static_cast<u8>(i >> 16));
+			} else {
+				SlWriteByte(static_cast<u8>(0xC0 | (i >> 16)));
+			}
+			SlWriteByte(static_cast<u8>(i >> 8));
+		} else {
+			SlWriteByte(static_cast<u8>(0x80 | (i >> 8)));
+		}
+	}
+	SlWriteByte(static_cast<u8>(i));
+}
+
+/**
+ * Return how many bytes used to encode a gamma value.
+ * @param i The value to encode with gamma encoding.
+ * @return The length in bytes.
+ */
+private inline uint SlGetGammaLength(usize i)
+{
+	return 1 + (i >= (1 << 7)) + (i >= (1 << 14)) + (i >= (1 << 21)) + (i >= (1 << 28));
+}
+
+private inline uint SlReadSparseIndex() { return SlReadSimpleGamma(); }
+private inline void SlWriteSparseIndex(uint index) { SlWriteSimpleGamma(index); }
+private inline uint SlReadArrayLength() { return SlReadSimpleGamma(); }
+private inline void SlWriteArrayLength(usize length) { SlWriteSimpleGamma(length); }
+private inline uint SlGetArrayLength(usize length) { return SlGetGammaLength(length); }
+
+/**
+ * Container/wrapper for the file type that is used in tables in the save game.
+ * This is essentially \c VarFileType, but with a bit denoting that the type has a field length and a value denoting end-of-table.
+ */
+struct SavegameFileType {
+	static constexpr u8 HAS_FIELD_LENGTH_BIT = 4; ///< Set this bit to denote the type has a field length.
+	u8 storage{}; ///< Actual storage of the file type.
+
+	/** Create an end-of-table marker. */
+	SavegameFileType() {}
+
+	/**
+	 * Create the type.
+	 * @param file_type The file type.
+	 * @param has_field_length Does this field have a length?
+	 */
+	implicit SavegameFileType(VarFileType file_type, bool has_field_length = false) : storage(to_underlying(file_type))
+	{
+		/* 0 is not allowed as it's the end-of-table marker, larger is not allowed due to the field length bit. */
+		assert(IsInsideMM(to_underlying(file_type), 1, 1 << This::HAS_FIELD_LENGTH_BIT));
+		AssignBit(this.storage, This::HAS_FIELD_LENGTH_BIT, has_field_length);
+	}
+
+	/**
+	 * Is this the end-of-table marker?
+	 * @return \c true iff this is an end-of-table marker.
+	 */
+	constexpr bool IsEnd() const { return this.storage == 0; }
+
+	/**
+	 * Does this field have a length?
+	 * @return \c true iff this field has a length.
+	 */
+	constexpr bool HasFieldLength() const
+	{
+		assert(!this.IsEnd());
+		return HasBit(this.storage, This::HAS_FIELD_LENGTH_BIT);
+	}
+
+	/**
+	 * Get the \c VarType for this field.
+	 * @return The \c VarType.
+	 */
+	constexpr VarFileType Type() const
+	{
+		assert(!this.IsEnd());
+		return static_cast<VarFileType>(GB(this.storage, 0, This::HAS_FIELD_LENGTH_BIT));
+	}
+};
+
+/**
+ * Return the type as saved/loaded inside the savegame.
+ * @param sld The save-load configuration for a single variable.
+ * @return The type description part for the way the data is stored in the file.
+ */
+private SavegameFileType GetSavegameFileType(const SaveLoad &sld)
+{
+	switch (sld.cmd) {
+		case SaveLoadType::Variable:
+			return sld.conv.file;
+
+		case SaveLoadType::String, SaveLoadType::Array, SaveLoadType::Vector:
+			return { sld.conv.file, true };
+
+		case SaveLoadType::Reference:
+			return IsSavegameVersionBefore(SaveLoadVersion::MoreCargoPackets) ? VarFileType::U16 : VarFileType::U32;
+
+		case SaveLoadType::ReferenceList, SaveLoadType::ReferenceVector:
+			return { IsSavegameVersionBefore(SaveLoadVersion::MoreCargoPackets) ? VarFileType::U16 : VarFileType::U32, true };
+
+		case SaveLoadType::SaveByte:
+			return VarFileType::U8;
+
+		case SaveLoadType::Struct, SaveLoadType::StructList:
+			return { VarFileType::Struct, true };
+
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Return the size in bytes of a certain type of normal/atomic variable
+ * as it appears in memory. See VarTypes
+ * @param conv VarType type of variable that is used for calculating the size
+ * @return Return the size of this type in bytes
+ */
+private inline uint SlCalcConvMemLen(VarMemType conv)
+{
+	switch (conv) {
+		case VarMemType::Bool: return sizeof(bool);
+		case VarMemType::I8: return sizeof(i8);
+		case VarMemType::U8: return sizeof(u8);
+		case VarMemType::I16: return sizeof(i16);
+		case VarMemType::U16: return sizeof(u16);
+		case VarMemType::I32: return sizeof(i32);
+		case VarMemType::U32: return sizeof(u32);
+		case VarMemType::I64: return sizeof(i64);
+		case VarMemType::U64: return sizeof(u64);
+		case VarMemType::Null: return 0;
+		case VarMemType::Label: return sizeof(BaseLabel);
+
+		case VarMemType::Str:
+			return SlReadArrayLength();
+
+		case VarMemType::Name:
+			fallthrough;
+		default:
+			NOT_REACHED();
+	}
+}
+
+/**
+ * Return the size in bytes of a certain type of normal/atomic variable
+ * as it appears in a saved game. See VarTypes
+ * @param conv VarType type of variable that is used for calculating the size
+ * @return Return the size of this type in bytes
+ */
+private inline u8 SlCalcConvFileLen(VarType conv)
+{
+	switch (conv.file) {
+		case VarFileType::I8: return sizeof(i8);
+		case VarFileType::U8: return sizeof(u8);
+		case VarFileType::I16: return sizeof(i16);
+		case VarFileType::U16: return sizeof(u16);
+		case VarFileType::I32: return sizeof(i32);
+		case VarFileType::U32: return sizeof(u32);
+		case VarFileType::I64: return sizeof(i64);
+		case VarFileType::U64: return sizeof(u64);
+		case VarFileType::StringID: return sizeof(u16);
+
+		case VarFileType::String:
+			return SlReadArrayLength();
+
+		case VarFileType::Struct:
+			fallthrough;
+		default:
+			NOT_REACHED();
+	}
+}
+
+/**
+ * Return the size in bytes of a reference (pointer).
+ * @return Return the size of this type in bytes.
+ */
+private inline usize SlCalcRefLen() { return IsSavegameVersionBefore(SaveLoadVersion::MoreCargoPackets) ? 2 : 4; }
+
+void SlSetArrayIndex(uint index)
+{
+	_sl.need_length = NeedLength::WantLength;
+	_sl.array_index = index;
+}
+
+private usize _next_offs;
+
+/**
+ * Iterate through the elements of an array and read the whole thing
+ * @return The index of the object, or -1 if we have reached the end of current block
+ */
+i32 SlIterateArray()
+{
+	/* After reading in the whole array inside the loop
+	 * we must have read in all the data, so we must be at end of current block. */
+	if (_next_offs != 0 && _sl.reader->GetSize() != _next_offs) {
+		SlErrorCorruptFmt("Invalid chunk size iterating array - expected to be at position {}, actually at {}", _next_offs, _sl.reader->GetSize());
+	}
+
+	for (;;) {
+		uint length = SlReadArrayLength();
+		if (length == 0) {
+			assert(!_sl.expect_table_header);
+			_next_offs = 0;
+			return -1;
+		}
+
+		_sl.obj_len = --length;
+		_next_offs = _sl.reader->GetSize() + length;
+
+		if (_sl.expect_table_header) {
+			_sl.expect_table_header = false;
+			return INT32_MAX;
+		}
+
+		i32 index;
+		switch (_sl.chunk_type) {
+			case ChunkType::SparseTable, ChunkType::SparseArray: index = static_cast<i32>(SlReadSparseIndex());
+			case ChunkType::Table, ChunkType::Array: index = _sl.array_index++;
+			default:
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("SlIterateArray error") __VA_OPT__(,) ));
+				return -1; // error
+		}
+
+		if (length != 0) return index;
+	}
+}
+
+/**
+ * Skip an array or sparse array
+ */
+void SlSkipArray()
+{
+	while (SlIterateArray() != -1) {
+		SlSkipBytes(_next_offs - _sl.reader->GetSize());
+	}
+}
+
+/**
+ * Sets the length of either a RIFF object or the number of items in an array.
+ * This lets us load an object or an array of arbitrary size
+ * @param length The length of the sought object/array
+ */
+void SlSetLength(usize length)
+{
+	assert(_sl.action == SaveLoadAction::Save);
+
+	switch (_sl.need_length) {
+		case NeedLength::WantLength:
+			_sl.need_length = NeedLength::None;
+			if ((_sl.chunk_type == ChunkType::Table || _sl.chunk_type == ChunkType::SparseTable) && _sl.expect_table_header) {
+				_sl.expect_table_header = false;
+				SlWriteArrayLength(length + 1);
+				break;
+			}
+
+			switch (_sl.chunk_type) {
+				case ChunkType::Riff:
+					/* Ugly encoding of >16M RIFF chunks
+					 * The lower 24 bits are normal
+					 * The uppermost 4 bits are bits 24:27 */
+					assert(length < (1 << 28));
+					SlWriteUint32((u32)((length & 0xFFFFFF) | ((length >> 24) << 28)));
+				case ChunkType::Table, ChunkType::Array:
+					assert(_sl.last_array_index <= _sl.array_index);
+					while (++_sl.last_array_index <= _sl.array_index) {
+						SlWriteArrayLength(1);
+					}
+					SlWriteArrayLength(length + 1);
+				case ChunkType::SparseTable, ChunkType::SparseArray:
+					SlWriteArrayLength(length + 1 + SlGetArrayLength(_sl.array_index)); // Also include length of sparse index.
+					SlWriteSparseIndex(_sl.array_index);
+				default: NOT_REACHED();
+			}
+
+		case NeedLength::CalcLength:
+			_sl.obj_len += static_cast<i32>(length);
+
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Save/Load bytes. These do not need to be converted to Little/Big Endian
+ * so directly write them or read them to/from file
+ * @param ptr The source or destination of the object being manipulated
+ * @param length number of bytes this fast CopyBytes lasts
+ */
+private void SlCopyBytes(void *ptr, usize length)
+{
+	u8 *p = static_cast<u8 *>(ptr);
+
+	switch (_sl.action) {
+		case SaveLoadAction::LoadCheck, SaveLoadAction::Load:
+			for (; length != 0; length--) *p++ = SlReadByte();
+		case SaveLoadAction::Save:
+			for (; length != 0; length--) SlWriteByte(*p++);
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Get the length of the current object.
+ * @return The length of the object in bytes.
+ */
+usize SlGetFieldLength() { return _sl.obj_len; }
+
+/**
+ * Return a signed-long version of the value of a setting
+ * @param ptr pointer to the variable
+ * @param conv type of variable, can be a non-clean
+ * type, eg one with other flags because it is parsed
+ * @return returns the value of the pointer-setting
+ */
+i64 ReadValue(const void *ptr, VarMemType conv)
+{
+	switch (conv) {
+		case VarMemType::Bool: return (*static_cast<const bool *>(ptr) != 0);
+		case VarMemType::I8: return *static_cast<const i8 *>(ptr);
+		case VarMemType::U8: return *static_cast<const u8 *>(ptr);
+		case VarMemType::I16: return *static_cast<const i16 *>(ptr);
+		case VarMemType::U16: return *static_cast<const u16 *>(ptr);
+		case VarMemType::I32: return *static_cast<const i32 *>(ptr);
+		case VarMemType::U32: return *static_cast<const u32 *>(ptr);
+		case VarMemType::I64: return *static_cast<const i64 *>(ptr);
+		case VarMemType::U64: return *static_cast<const u64 *>(ptr);
+		case VarMemType::Null: return 0;
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Write the value of a setting
+ * @param ptr pointer to the variable
+ * @param conv type of variable, can be a non-clean type, eg
+ *             with other flags. It is parsed upon read
+ * @param val the new value being given to the variable
+ */
+void WriteValue(void *ptr, VarMemType conv, i64 val)
+{
+	switch (conv) {
+		case VarMemType::Bool: *static_cast<bool *>(ptr) = (val != 0);
+		case VarMemType::I8: *static_cast<i8 *>(ptr) = val;
+		case VarMemType::U8: *static_cast<u8 *>(ptr) = val;
+		case VarMemType::I16: *static_cast<i16 *>(ptr) = val;
+		case VarMemType::U16: *static_cast<u16 *>(ptr) = val;
+		case VarMemType::I32: *static_cast<i32 *>(ptr) = val;
+		case VarMemType::U32: *static_cast<u32 *>(ptr) = val;
+		case VarMemType::I64: *static_cast<i64 *>(ptr) = val;
+		case VarMemType::U64: *static_cast<u64 *>(ptr) = val;
+		case VarMemType::Name: *reinterpret_cast<std::String *>(ptr) = CopyFromOldName(static_cast<StringID>(val));
+		case VarMemType::Null:
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Handle all conversion and typechecking of variables here.
+ * In the case of saving, read in the actual value from the struct
+ * and then write them to file, endian safely. Loading a value
+ * goes exactly the opposite way
+ * @param ptr The object being filled/read
+ * @param conv VarType type of the current element of the struct
+ */
+private void SlSaveLoadConv(void *ptr, VarType conv)
+{
+	switch (_sl.action) {
+		case SaveLoadAction::Save: {
+			if (conv == VarTypes::LABEL) {
+				/* Labels are written in reverse order as that is the way GrfIDs used to be written.
+				 * Changing the order means changing external applications that extract this data. */
+				BaseLabel *label = static_cast<BaseLabel *>(ptr);
+				for (auto it = label->rbegin(); it != label->rend(); it++) SlWriteByte(*it);
+				break;
+			}
+
+			i64 x = ReadValue(ptr, conv.mem);
+
+			/* Write the value to the file and check if its value is in the desired range */
+			switch (conv.file) {
+				case VarFileType::I8:
+					assert(x >= -128 && x <= 127);
+					SlWriteByte(x);
+
+				case VarFileType::U8:
+					assert(x >= 0 && x <= 255);
+					SlWriteByte(x);
+
+				case VarFileType::I16:
+					assert(x >= -32768 && x <= 32767);
+					SlWriteUint16(x);
+
+				case VarFileType::StringID, VarFileType::U16:
+					assert(x >= 0 && x <= 65535);
+					SlWriteUint16(x);
+
+				case VarFileType::I32, VarFileType::U32:
+					SlWriteUint32(static_cast<u32>(x));
+
+				case VarFileType::I64, VarFileType::U64:
+					SlWriteUint64(x);
+
+				default: NOT_REACHED();
+			}
+		}
+		case SaveLoadAction::LoadCheck, SaveLoadAction::Load: {
+			if (conv == VarTypes::LABEL) {
+				/* Labels are written in reverse order as that is the way GrfIDs used to be written.
+				 * Changing the order means changing external applications that extract this data.
+				 * The road/rail type labels were in forward order. They are fixed when needed in
+				 * their respective loaders. */
+				BaseLabel *label = static_cast<BaseLabel *>(ptr);
+				for (auto it = label->rbegin(); it != label->rend(); it++) *it = SlReadByte();
+				break;
+			}
+
+			i64 x;
+			/* Read a value from the file */
+			switch (conv.file) {
+				case VarFileType::I8: x = static_cast<i8>(SlReadByte());
+				case VarFileType::U8: x = static_cast<u8>(SlReadByte());
+				case VarFileType::I16: x = static_cast<i16>(SlReadUint16());
+				case VarFileType::U16: x = static_cast<u16>(SlReadUint16());
+				case VarFileType::I32: x = static_cast<i32>(SlReadUint32());
+				case VarFileType::U32: x = static_cast<u32>(SlReadUint32());
+				case VarFileType::I64: x = static_cast<i64>(SlReadUint64());
+				case VarFileType::U64: x = static_cast<u64>(SlReadUint64());
+				case VarFileType::StringID: x = RemapOldStringID(static_cast<StringID>(SlReadUint16())).base();
+				default: NOT_REACHED();
+			}
+
+			/* Write The value to the struct. These ARE endian safe. */
+			WriteValue(ptr, conv.mem, x);
+		}
+		case SaveLoadAction::Ptrs:
+		case SaveLoadAction::Null:
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Calculate the gross length of the string that it
+ * will occupy in the savegame. This includes the real length, returned
+ * by SlCalcNetStringLen and the length that the index will occupy.
+ * @param ptr Pointer to the \c std::String.
+ * @return The gross length of the string.
+ */
+private inline usize SlCalcStdStringLen(const void *ptr)
+{
+	const std::String *str = reinterpret_cast<const std::String *>(ptr);
+
+	usize len = str->length();
+	return len + SlGetArrayLength(len); // also include the length of the index
+}
+
+/**
+ * Scan the string for old values of SCC_ENCODED and fix it to it's new, value.
+ * Note that at the moment this runs, the string has not been validated yet
+ * because the validation looks for SCC_ENCODED. If there is something invalid,
+ * just bail out and do not continue trying to replace the tokens.
+ * @param str the string to fix.
+ * @param fix_code Whether to interpret/replace codes 0xE028 and 0xE02A as/with SCC_ENCODED.
+ */
+void FixSCCEncoded(std::String &str, bool fix_code)
+{
+	if (str.empty()) return;
+
+	/* We need to convert from old escape-style encoding to record separator encoding.
+	 * Initial `<SCC_ENCODED><STRINGID>` stays the same.
+	 *
+	 * `:<SCC_ENCODED><STRINGID>` becomes `<RS><SCC_ENCODED><STRINGID>`
+	 * `:<HEX>`                   becomes `<RS><SCC_ENCODED_NUMERIC><HEX>`
+	 * `:"<STRING>"`              becomes `<RS><SCC_ENCODED_STRING><STRING>`
+	 */
+	std::String result;
+	StringBuilder builder(result);
+
+	bool is_encoded = false; // Set if we determine by the presence of SCC_ENCODED that the string is an encoded string.
+	bool in_string = false; // Set if we in a string, between double-quotes.
+	bool need_type = true; // Set if a parameter type needs to be emitted.
+
+	StringConsumer consumer(str);
+	while (consumer.AnyBytesLeft()) {
+		char32_t c;
+		if (auto r = consumer.TryReadUtf8(); r.has_value()) {
+			c = *r;
+		} else {
+			break;
+		}
+		if (c == SCC_ENCODED || (fix_code && (c == 0xE028 || c == 0xE02A))) {
+			builder.PutUtf8(SCC_ENCODED);
+			need_type = false;
+			is_encoded = true;
+			continue;
+		}
+
+		/* If the first character is not SCC_ENCODED then we don't have to do any conversion. */
+		if (!is_encoded) return;
+
+		if (c == '"') {
+			in_string = !in_string;
+			if (in_string && need_type) {
+				/* Started a new string parameter. */
+				builder.PutUtf8(SCC_ENCODED_STRING);
+				need_type = false;
+			}
+			continue;
+		}
+
+		if (!in_string && c == ':') {
+			builder.PutUtf8(SCC_RECORD_SEPARATOR);
+			need_type = true;
+			continue;
+		}
+		if (need_type) {
+			/* Started a new numeric parameter. */
+			builder.PutUtf8(SCC_ENCODED_NUMERIC);
+			need_type = false;
+		}
+
+		builder.PutUtf8(c);
+	}
+
+	str = std::move(result);
+}
+
+/**
+ * Scan the string for SCC_ENCODED_NUMERIC with negative values, and reencode them as uint64_t.
+ * @param str the string to fix.
+ */
+void FixSCCEncodedNegative(std::String &str)
+{
+	if (str.empty()) return;
+
+	StringConsumer consumer(str);
+
+	/* Check whether this is an encoded string */
+	if (!consumer.ReadUtf8If(SCC_ENCODED)) return;
+
+	std::String result;
+	StringBuilder builder(result);
+	builder.PutUtf8(SCC_ENCODED);
+	while (consumer.AnyBytesLeft()) {
+		/* Copy until next record */
+		builder.Put(consumer.ReadUntilUtf8(SCC_RECORD_SEPARATOR, StringConsumer::READ_ONE_SEPARATOR));
+
+		/* Check whether this is a numeric parameter */
+		if (!consumer.ReadUtf8If(SCC_ENCODED_NUMERIC)) continue;
+		builder.PutUtf8(SCC_ENCODED_NUMERIC);
+
+		/* First try unsigned */
+		if (auto u = consumer.TryReadIntegerBase<u64>(16); u.has_value()) {
+			builder.PutIntegerBase<u64>(*u, 16);
+		} else {
+			/* Read as signed, store as unsigned */
+			auto s = consumer.ReadIntegerBase<i64>(16);
+			builder.PutIntegerBase<u64>(static_cast<u64>(s), 16);
+		}
+	}
+
+	str = std::move(result);
+}
+
+/**
+ * Read the given amount of bytes from the buffer into the string.
+ * @param str The string to write to.
+ * @param length The amount of bytes to read into the string.
+ * @note Does not perform any validation on validity of the string.
+ */
+void SlReadString(std::String &str, usize length)
+{
+	str.resize(length);
+	SlCopyBytes(str.data(), length);
+}
+
+/**
+ * Save/Load a \c std::String.
+ * @param ptr the string being manipulated
+ * @param conv must be VarFileType::String
+ */
+private void SlStdString(void *ptr, VarType conv)
+{
+	std::String *str = reinterpret_cast<std::String *>(ptr);
+
+	switch (_sl.action) {
+		case SaveLoadAction::Save: {
+			usize len = str->length();
+			SlWriteArrayLength(len);
+			SlCopyBytes(const_cast<void *>(static_cast<const void *>(str->data())), len);
+		}
+
+		case SaveLoadAction::LoadCheck, SaveLoadAction::Load: {
+			usize len = SlReadArrayLength();
+			if (conv.mem == VarMemType::Null) {
+				SlSkipBytes(len);
+				return;
+			}
+
+			SlReadString(*str, len);
+
+			StringValidationSettings settings = conv.string_validation_settings;
+			settings.Set(StringValidationSetting::ReplaceWithQuestionMark);
+			if (settings.Test(StringValidationSetting::AllowControlCode)) {
+				if (IsSavegameVersionBefore(SaveLoadVersion::EncodedStringFormat)) FixSCCEncoded(*str, IsSavegameVersionBefore(SaveLoadVersion::MoveSccEncoded));
+				if (IsSavegameVersionBefore(SaveLoadVersion::FixSccEncodedNegative)) FixSCCEncodedNegative(*str);
+			}
+			StrMakeValidInPlace(*str, settings);
+		}
+
+		fallthrough;
+		case SaveLoadAction::Ptrs:
+		case SaveLoadAction::Null:
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Internal function to save/Load a list of SaveLoadType::Variables.
+ * SlCopy() and SlArray() are very similar, with the exception of the header.
+ * This function represents the common part.
+ * @param object The object being manipulated.
+ * @param length The length of the object in elements
+ * @param conv VarType type of the items.
+ */
+private void SlCopyInternal(void *object, usize length, VarType conv)
+{
+	if (conv.mem == VarMemType::Null) {
+		assert(_sl.action != SaveLoadAction::Save); // Use SaveLoadType::Null if you want to write null-bytes
+		SlSkipBytes(length * SlCalcConvFileLen(conv));
+		return;
+	}
+
+	/* NOTICE - handle some buggy stuff, in really old versions everything was saved
+	 * as a byte-type. So detect this, and adjust object size accordingly */
+	if (_sl.action != SaveLoadAction::Save && _sl_version == SaveLoadVersion::MinVersion) {
+		/* all objects except difficulty settings */
+		if (conv == VarTypes::I16 || conv == VarTypes::U16 || conv == VarTypes::STRINGID ||
+				conv == VarTypes::I32 || conv == VarTypes::U32) {
+			SlCopyBytes(object, length * SlCalcConvFileLen(conv));
+			return;
+		}
+		/* used for conversion of Money 32bit->64bit */
+		if (conv.file == VarFileType::I32 && conv.mem == VarMemType::I64) {
+			for (uint i = 0; i < length; i++) {
+				static_cast<i64 *>(object)[i] = byteswap(SlReadUint32());
+			}
+			return;
+		}
+	}
+
+	/* If the size of elements is 1 byte both in file and memory, no special
+	 * conversion is needed, use specialized copy-copy function to speed up things */
+	if (conv == VarTypes::I8 || conv == VarTypes::U8) {
+		SlCopyBytes(object, length);
+	} else {
+		u8 *a = static_cast<u8 *>(object);
+		u8 mem_size = SlCalcConvMemLen(conv.mem);
+
+		for (; length != 0; length --) {
+			SlSaveLoadConv(a, conv);
+			a += mem_size; // get size
+		}
+	}
+}
+
+/**
+ * Copy a list of SaveLoadType::Variables to/from a savegame.
+ * These entries are copied as-is, and you as caller have to make sure things
+ * like length-fields are calculated correctly.
+ * @param object The object being manipulated.
+ * @param length The length of the object in elements
+ * @param conv VarType type of the items.
+ */
+void SlCopy(void *object, usize length, VarType conv)
+{
+	assert(object != nullptr); // Use SlSkipBytes instead
+	if (_sl.action == SaveLoadAction::Ptrs || _sl.action == SaveLoadAction::Null) return;
+
+	/* Automatically calculate the length? */
+	if (_sl.need_length != NeedLength::None) {
+		SlSetLength(length * SlCalcConvFileLen(conv));
+		/* Determine length only? */
+		if (_sl.need_length == NeedLength::CalcLength) return;
+	}
+
+	SlCopyInternal(object, length, conv);
+}
+
+/**
+ * Return the size in bytes of a certain type of atomic array
+ * @param length The length of the array counted in elements
+ * @param conv VarType type of the variable that is used in calculating the size
+ * @return The size of this type in bytes.
+ */
+private inline usize SlCalcArrayLen(usize length, VarType conv)
+{
+	return SlCalcConvFileLen(conv) * length + SlGetArrayLength(length);
+}
+
+/**
+ * Save/Load the length of the array followed by the array of SaveLoadType::Variable elements.
+ * @param array The array being manipulated
+ * @param length The length of the array in elements
+ * @param conv VarType type of the atomic array (int, uint8_t, uint64_t, etc.)
+ */
+private void SlArray(void *array, usize length, VarType conv)
+{
+	switch (_sl.action) {
+		case SaveLoadAction::Save:
+			SlWriteArrayLength(length);
+			SlCopyInternal(array, length, conv);
+			return;
+
+		case SaveLoadAction::LoadCheck, SaveLoadAction::Load: {
+			if (!IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength)) {
+				usize sv_length = SlReadArrayLength();
+				if (conv.mem == VarMemType::Null) {
+					/* We don't know this field, so we assume the length in the savegame is correct. */
+					length = sv_length;
+				} else if (sv_length != length) {
+					/* If the SLE_ARR changes size, a savegame bump is required
+					 * and the developer should have written conversion lines.
+					 * Error out to make this more visible. */
+					SlErrorCorrupt("Fixed-length array is of wrong length");
+				}
+			}
+
+			SlCopyInternal(array, length, conv);
+			return;
+		}
+
+		case SaveLoadAction::Ptrs, SaveLoadAction::Null:
+			return;
+
+		default:
+			NOT_REACHED();
+	}
+}
+
+/**
+ * Pointers cannot be saved to a savegame, so this functions gets
+ * the index of the item, and if not available, it hussles with
+ * pointers (looks really bad :()
+ * Remember that a nullptr item has value 0, and all
+ * indices have +1, so vehicle 0 is saved as index 1.
+ * @param obj The object that we want to get the index of
+ * @param rt SLRefType type of the object the index is being sought of
+ * @return Return the pointer converted to an index of the type pointed to
+ */
+private u32 ReferenceToInt(const void *obj, SLRefType rt)
+{
+	assert(_sl.action == SaveLoadAction::Save);
+
+	if (obj == nullptr) return 0;
+
+	switch (rt) {
+		// Old vehicles we save as new ones
+		case SLRefType::OldVehicle, SLRefType::Vehicle: return static_cast<const Vehicle *>(obj)->index + 1;
+		case SLRefType::Station: return static_cast<const Station *>(obj)->index + 1;
+		case SLRefType::Town: return static_cast<const Town *>(obj)->index + 1;
+		case SLRefType::RoadStop: return static_cast<const RoadStop *>(obj)->index + 1;
+		case SLRefType::CargoPacket: return static_cast<const CargoPacket *>(obj)->index + 1;
+		case SLRefType::OrderList: return static_cast<const OrderList *>(obj)->index + 1;
+		case SLRefType::Storage: return static_cast<const PersistentStorage *>(obj)->index + 1;
+		case SLRefType::LinkGraph: return static_cast<const LinkGraph *>(obj)->index + 1;
+		case SLRefType::LinkGraphJob: return static_cast<const LinkGraphJob *>(obj)->index + 1;
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Pointers cannot be loaded from a savegame, so this function
+ * gets the index from the savegame and returns the appropriate
+ * pointer from the already loaded base.
+ * Remember that an index of 0 is a nullptr pointer so all indices
+ * are +1 so vehicle 0 is saved as 1.
+ * @param index The index that is being converted to a pointer
+ * @param rt SLRefType type of the object the pointer is sought of
+ * @return Return the index converted to a pointer of any type
+ */
+private void *IntToReference(usize index, SLRefType rt)
+{
+	static_assert(sizeof(usize) <= sizeof(void *));
+
+	assert(_sl.action == SaveLoadAction::Ptrs);
+
+	/* After version 4.3 SLRefType::OldVehicle is saved as SLRefType::Vehicle,
+	 * and should be loaded like that */
+	if (rt == SLRefType::OldVehicle && !IsSavegameVersionBefore(SaveLoadVersion::TownTolerancePauseMode, 4)) {
+		rt = SLRefType::Vehicle;
+	}
+
+	/* No need to look up nullptr pointers, just return immediately */
+	if (index == (rt == SLRefType::OldVehicle ? 0xFFFF : 0)) return nullptr;
+
+	/* Correct index. Old vehicles were saved differently:
+	 * invalid vehicle was 0xFFFF, now we use 0x0000 for everything invalid. */
+	if (rt != SLRefType::OldVehicle) index--;
+
+	switch (rt) {
+		case SLRefType::OrderList:
+			if (OrderList::IsValidID(index)) return OrderList::Get(index);
+			SlErrorCorrupt("Referencing invalid OrderList");
+
+			fallthrough;
+		case SLRefType::OldVehicle, SLRefType::Vehicle:
+			if (Vehicle::IsValidID(index)) return Vehicle::Get(index);
+			SlErrorCorrupt("Referencing invalid Vehicle");
+
+			fallthrough;
+		case SLRefType::Station:
+			if (Station::IsValidID(index)) return Station::Get(index);
+			SlErrorCorrupt("Referencing invalid Station");
+
+			fallthrough;
+		case SLRefType::Town:
+			if (Town::IsValidID(index)) return Town::Get(index);
+			SlErrorCorrupt("Referencing invalid Town");
+
+			fallthrough;
+		case SLRefType::RoadStop:
+			if (RoadStop::IsValidID(index)) return RoadStop::Get(index);
+			SlErrorCorrupt("Referencing invalid RoadStop");
+
+			fallthrough;
+		case SLRefType::CargoPacket:
+			if (CargoPacket::IsValidID(index)) return CargoPacket::Get(index);
+			SlErrorCorrupt("Referencing invalid CargoPacket");
+
+			fallthrough;
+		case SLRefType::Storage:
+			if (PersistentStorage::IsValidID(index)) return PersistentStorage::Get(index);
+			SlErrorCorrupt("Referencing invalid PersistentStorage");
+
+			fallthrough;
+		case SLRefType::LinkGraph:
+			if (LinkGraph::IsValidID(index)) return LinkGraph::Get(index);
+			SlErrorCorrupt("Referencing invalid LinkGraph");
+
+			fallthrough;
+		case SLRefType::LinkGraphJob:
+			if (LinkGraphJob::IsValidID(index)) return LinkGraphJob::Get(index);
+			SlErrorCorrupt("Referencing invalid LinkGraphJob");
+
+			fallthrough;
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Handle conversion for references.
+ * @param ptr The object being filled/read.
+ * @param conv VarType type of the current element of the struct.
+ */
+void SlSaveLoadRef(void *ptr, VarType conv)
+{
+	switch (_sl.action) {
+		case SaveLoadAction::Save:
+			SlWriteUint32(ReferenceToInt(*static_cast<void **>(ptr), conv.ref));
+		case SaveLoadAction::LoadCheck, SaveLoadAction::Load:
+			*static_cast<usize *>(ptr) = IsSavegameVersionBefore(SaveLoadVersion::MoreCargoPackets) ? SlReadUint16() : SlReadUint32();
+		case SaveLoadAction::Ptrs:
+			*static_cast<void **>(ptr) = IntToReference(*static_cast<usize *>(ptr), conv.ref);
+		case SaveLoadAction::Null:
+			*static_cast<void **>(ptr) = nullptr;
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Template class to help with list-like types.
+ */
+template <template <typename, typename> typename Tstorage, typename Tvar, typename Tallocator = allocator<Tvar>>
+class SlStorageHelper {
+	typedef Tstorage<Tvar, Tallocator> SlStorageT;
+public:
+	/**
+	 * Internal templated helper to return the size in bytes of a list-like type.
+	 * @param storage The storage to find the size of
+	 * @param conv VarType type of variable that is used for calculating the size
+	 * @param cmd The SaveLoadType ware are saving/loading.
+	 * @return The size of this type in bytes.
+	 */
+	static usize SlCalcLen(const void *storage, VarType conv, SaveLoadType cmd = SaveLoadType::Variable)
+	{
+		assert(cmd == SaveLoadType::Variable || cmd == SaveLoadType::Reference);
+
+		const SlStorageT *list = static_cast<const SlStorageT *>(storage);
+
+		i32 type_size = SlGetArrayLength(list->size());
+		i32 item_size = SlCalcConvFileLen(cmd == SaveLoadType::Variable ? conv : VarType{VarFileType::U32, {}});
+		return list->size() * item_size + type_size;
+	}
+
+	static void SlSaveLoadMember(SaveLoadType cmd, Tvar *item, VarType conv)
+	{
+		switch (cmd) {
+			case SaveLoadType::Variable: SlSaveLoadConv(item, conv);
+			case SaveLoadType::Reference: SlSaveLoadRef(item, conv);
+			case SaveLoadType::String: SlStdString(item, conv);
+			default:
+				NOT_REACHED();
+		}
+	}
+
+	/**
+	 * Internal templated helper to save/load a list-like type.
+	 * @param storage The storage being manipulated.
+	 * @param conv VarType type of variable that is used for calculating the size.
+	 * @param cmd The SaveLoadType ware are saving/loading.
+	 */
+	static void SlSaveLoad(void *storage, VarType conv, SaveLoadType cmd = SaveLoadType::Variable)
+	{
+		assert(cmd == SaveLoadType::Variable || cmd == SaveLoadType::Reference || cmd == SaveLoadType::String);
+
+		SlStorageT *list = static_cast<SlStorageT *>(storage);
+
+		switch (_sl.action) {
+			case SaveLoadAction::Save:
+				SlWriteArrayLength(list->size());
+
+				for (auto &item : *list) {
+					This::SlSaveLoadMember(cmd, &item, conv);
+				}
+
+			case SaveLoadAction::LoadCheck, SaveLoadAction::Load: {
+				usize length;
+				switch (cmd) {
+					case SaveLoadType::Variable: length = IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength) ? SlReadUint32() : SlReadArrayLength();
+					case SaveLoadType::Reference: length = IsSavegameVersionBefore(SaveLoadVersion::MoreCargoPackets) ? SlReadUint16() : IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength) ? SlReadUint32() : SlReadArrayLength();
+					case SaveLoadType::String: length = SlReadArrayLength();
+					default: NOT_REACHED();
+				}
+
+				list->clear();
+				if constexpr (std::isSame<SlStorageT, std::Vector<Tvar>>) {
+					list->reserve(length);
+				}
+
+				/* Load each value and push to the end of the storage. */
+				for (usize i = 0; i < length; i++) {
+					Tvar &data = list->emplace_back();
+					This::SlSaveLoadMember(cmd, &data, conv);
+				}
+			}
+
+			case SaveLoadAction::Ptrs:
+				for (auto &item : *list) {
+					This::SlSaveLoadMember(cmd, &item, conv);
+				}
+
+			case SaveLoadAction::Null:
+				list->clear();
+
+			default: NOT_REACHED();
+		}
+	}
+};
+
+/**
+ * Return the size in bytes of a list.
+ * @param list The std::List to find the size of.
+ * @param conv VarType type of variable that is used for calculating the size.
+ * @return The size of this type in bytes.
+ */
+private inline usize SlCalcRefListLen(const void *list, VarType conv)
+{
+	return SlStorageHelper<std::List, void *>::SlCalcLen(list, conv, SaveLoadType::Reference);
+}
+
+/**
+ * Save/Load a list.
+ * @param list The list being manipulated.
+ * @param conv VarType type of variable that is used for calculating the size.
+ */
+private void SlRefList(void *list, VarType conv)
+{
+	/* Automatically calculate the length? */
+	if (_sl.need_length != NeedLength::None) {
+		SlSetLength(SlCalcRefListLen(list, conv));
+		/* Determine length only? */
+		if (_sl.need_length == NeedLength::CalcLength) return;
+	}
+
+	SlStorageHelper<std::List, void *>::SlSaveLoad(list, conv, SaveLoadType::Reference);
+}
+
+/**
+ * Return the size in bytes of a vector.
+ * @param vector The std::Vector to find the size of.
+ * @param conv VarType type of variable that is used for calculating the size.
+ * @return The size of this type in bytes.
+ */
+private usize SlCalcRefVectorLen(const void *vector, VarType conv)
+{
+	return SlStorageHelper<std::Vector, void *>::SlCalcLen(vector, conv, SaveLoadType::Reference);
+}
+
+/**
+ * Save/Load a vector.
+ * @param vector The vector being manipulated.
+ * @param conv VarType type of variable that is used for calculating the size.
+ */
+private void SlRefVector(void *vector, VarType conv)
+{
+	/* Automatically calculate the length? */
+	if (_sl.need_length != NeedLength::None) {
+		SlSetLength(SlCalcRefVectorLen(vector, conv));
+		/* Determine length only? */
+		if (_sl.need_length == NeedLength::CalcLength) return;
+	}
+
+	SlStorageHelper<std::Vector, void *>::SlSaveLoad(vector, conv, SaveLoadType::Reference);
+}
+
+/**
+ * Return the size in bytes of a std::Vector.
+ * @param vector The std::Vector to find the size of
+ * @param conv VarType type of variable that is used for calculating the size
+ * @return The size of this type in bytes.
+ */
+private inline usize SlCalcVectorLen(const void *vector, VarType conv)
+{
+	switch (conv.mem) {
+		case VarMemType::Bool: NOT_REACHED(); // Not supported
+		fallthrough;
+		case VarMemType::I8: return SlStorageHelper<std::Vector, i8>::SlCalcLen(vector, conv);
+		case VarMemType::U8: return SlStorageHelper<std::Vector, u8>::SlCalcLen(vector, conv);
+		case VarMemType::I16: return SlStorageHelper<std::Vector, i16>::SlCalcLen(vector, conv);
+		case VarMemType::U16: return SlStorageHelper<std::Vector, u16>::SlCalcLen(vector, conv);
+		case VarMemType::I32: return SlStorageHelper<std::Vector, i32>::SlCalcLen(vector, conv);
+		case VarMemType::U32: return SlStorageHelper<std::Vector, u32>::SlCalcLen(vector, conv);
+		case VarMemType::I64: return SlStorageHelper<std::Vector, i64>::SlCalcLen(vector, conv);
+		case VarMemType::U64: return SlStorageHelper<std::Vector, u64>::SlCalcLen(vector, conv);
+
+		case VarMemType::Str:
+			/* Strings are a length-prefixed field type in the savegame table format,
+			 * these may not be directly stored in another length-prefixed container type. */
+			NOT_REACHED();
+
+			fallthrough;
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Save/load a std::Vector.
+ * @param vector The std::Vector being manipulated
+ * @param conv VarType type of variable that is used for calculating the size
+ */
+private void SlVector(void *vector, VarType conv)
+{
+	switch (conv.mem) {
+		case VarMemType::Bool: NOT_REACHED(); // Not supported
+		fallthrough;
+		case VarMemType::I8: SlStorageHelper<std::Vector, i8>::SlSaveLoad(vector, conv);
+		case VarMemType::U8: SlStorageHelper<std::Vector, u8>::SlSaveLoad(vector, conv);
+		case VarMemType::I16: SlStorageHelper<std::Vector, i16>::SlSaveLoad(vector, conv);
+		case VarMemType::U16: SlStorageHelper<std::Vector, u16>::SlSaveLoad(vector, conv);
+		case VarMemType::I32: SlStorageHelper<std::Vector, i32>::SlSaveLoad(vector, conv);
+		case VarMemType::U32: SlStorageHelper<std::Vector, u32>::SlSaveLoad(vector, conv);
+		case VarMemType::I64: SlStorageHelper<std::Vector, i64>::SlSaveLoad(vector, conv);
+		case VarMemType::U64: SlStorageHelper<std::Vector, u64>::SlSaveLoad(vector, conv);
+
+		case VarMemType::Str:
+			/* Strings are a length-prefixed field type in the savegame table format,
+			 * these may not be directly stored in another length-prefixed container type.
+			 * This is permitted for load-related actions, because invalid fields of this type are present
+			 * from SaveLoadVersion::CompanyAllowList up to SaveLoadVersion::CompanyAllowListV2. */
+			assert(_sl.action != SaveLoadAction::Save);
+			SlStorageHelper<std::Vector, std::String>::SlSaveLoad(vector, conv, SaveLoadType::String);
+
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Are we going to save this object or not?
+ * @param sld The save-load configuration for a single variable.
+ * @return \c true iff the version of the current save game is within the range of the configuration.
+ */
+private inline bool SlIsObjectValidInSavegame(const SaveLoad &sld)
+{
+	return (_sl_version >= sld.version_from && _sl_version < sld.version_to);
+}
+
+/**
+ * Calculate the size of the table header.
+ * @param slt The SaveLoad table with objects to save/load.
+ * @return size of given object.
+ */
+private usize SlCalcTableHeader(const SaveLoadTable &slt)
+{
+	usize length = 0;
+
+	for (auto &sld : slt) {
+		if (!SlIsObjectValidInSavegame(sld)) continue;
+
+		length += SlCalcConvFileLen(VarTypes::U8);
+		length += SlCalcStdStringLen(&sld.name);
+	}
+
+	length += SlCalcConvFileLen(VarTypes::U8); // End-of-list entry.
+
+	for (auto &sld : slt) {
+		if (!SlIsObjectValidInSavegame(sld)) continue;
+		if (sld.cmd == SaveLoadType::StructList || sld.cmd == SaveLoadType::Struct) {
+			length += SlCalcTableHeader(sld.handler->GetDescription());
+		}
+	}
+
+	return length;
+}
+
+/**
+ * Calculate the size of an object.
+ * @param object to be measured.
+ * @param slt The SaveLoad table with objects to save/load.
+ * @return size of given object.
+ */
+usize SlCalcObjLength(const void *object, const SaveLoadTable &slt)
+{
+	usize length = 0;
+
+	/* Need to determine the length and write a length tag. */
+	for (auto &sld : slt) {
+		length += SlCalcObjMemberLength(object, sld);
+	}
+	return length;
+}
+
+usize SlCalcObjMemberLength(const void *object, const SaveLoad &sld)
+{
+	assert(_sl.action == SaveLoadAction::Save);
+
+	if (!SlIsObjectValidInSavegame(sld)) return 0;
+
+	switch (sld.cmd) {
+		case SaveLoadType::Variable: return SlCalcConvFileLen(sld.conv);
+		case SaveLoadType::Reference: return SlCalcRefLen();
+		case SaveLoadType::Array: return SlCalcArrayLen(sld.length, sld.conv);
+		case SaveLoadType::ReferenceList: return SlCalcRefListLen(GetVariableAddress(object, sld), sld.conv);
+		case SaveLoadType::ReferenceVector: return SlCalcRefVectorLen(GetVariableAddress(object, sld), sld.conv);
+		case SaveLoadType::Vector: return SlCalcVectorLen(GetVariableAddress(object, sld), sld.conv);
+		case SaveLoadType::String: return SlCalcStdStringLen(GetVariableAddress(object, sld));
+		case SaveLoadType::SaveByte: return 1; // a byte is logically of size 1
+		case SaveLoadType::Null: return SlCalcConvFileLen(sld.conv) * sld.length;
+
+		case SaveLoadType::Struct, SaveLoadType::StructList: {
+			NeedLength old_need_length = _sl.need_length;
+			usize old_obj_len = _sl.obj_len;
+
+			_sl.need_length = NeedLength::CalcLength;
+			_sl.obj_len = 0;
+
+			/* Pretend that we are saving to collect the object size. Other
+			 * means are difficult, as we don't know the length of the list we
+			 * are about to store. */
+			sld.handler->Save(const_cast<void *>(object));
+			usize length = _sl.obj_len;
+
+			_sl.obj_len = old_obj_len;
+			_sl.need_length = old_need_length;
+
+			if (sld.cmd == SaveLoadType::Struct) {
+				length += SlGetArrayLength(1);
+			}
+
+			return length;
+		}
+
+		default: NOT_REACHED();
+	}
+	return 0;
+}
+
+private bool SlObjectMember(void *object, const SaveLoad &sld)
+{
+	if (!SlIsObjectValidInSavegame(sld)) return false;
+
+	switch (sld.cmd) {
+		case SaveLoadType::Variable, SaveLoadType::Reference, SaveLoadType::Array, SaveLoadType::ReferenceList, SaveLoadType::ReferenceVector, SaveLoadType::Vector, SaveLoadType::String: {
+			void *ptr = GetVariableAddress(object, sld);
+
+			switch (sld.cmd) {
+				case SaveLoadType::Variable: SlSaveLoadConv(ptr, sld.conv);
+				case SaveLoadType::Reference: SlSaveLoadRef(ptr, sld.conv);
+				case SaveLoadType::Array: SlArray(ptr, sld.length, sld.conv);
+				case SaveLoadType::ReferenceList: SlRefList(ptr, sld.conv);
+				case SaveLoadType::ReferenceVector: SlRefVector(ptr, sld.conv);
+				case SaveLoadType::Vector: SlVector(ptr, sld.conv);
+				case SaveLoadType::String: SlStdString(ptr, sld.conv);
+				default: NOT_REACHED();
+			}
+		}
+
+		/* SaveLoadType::SaveByte writes a value to the savegame to identify the type of an object.
+		 * When loading, the value is read explicitly with SlReadByte() to determine which
+		 * object description to use. */
+		case SaveLoadType::SaveByte: {
+			void *ptr = GetVariableAddress(object, sld);
+
+			switch (_sl.action) {
+				case SaveLoadAction::Save: SlWriteByte(*static_cast<u8 *>(ptr));
+				case SaveLoadAction::LoadCheck, SaveLoadAction::Load, SaveLoadAction::Ptrs, SaveLoadAction::Null:
+				default: NOT_REACHED();
+			}
+		}
+
+		case SaveLoadType::Null: {
+			assert(sld.conv.mem == VarMemType::Null);
+
+			switch (_sl.action) {
+				case SaveLoadAction::LoadCheck, SaveLoadAction::Load: SlSkipBytes(SlCalcConvFileLen(sld.conv) * sld.length);
+				case SaveLoadAction::Save: for (i32 i = 0; i < SlCalcConvFileLen(sld.conv) * sld.length; i++) SlWriteByte(0);
+				case SaveLoadAction::Ptrs, SaveLoadAction::Null:
+				default: NOT_REACHED();
+			}
+		}
+
+		case SaveLoadType::Struct, SaveLoadType::StructList:
+			switch (_sl.action) {
+				case SaveLoadAction::Save: {
+					if (sld.cmd == SaveLoadType::Struct) {
+						/* Store in the savegame if this struct was written or not. */
+						SlSetStructListLength(SlCalcObjMemberLength(object, sld) > SlGetArrayLength(1) ? 1 : 0);
+					}
+					sld.handler->Save(object);
+				}
+
+				case SaveLoadAction::LoadCheck: {
+					if (sld.cmd == SaveLoadType::Struct && !IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength)) {
+						SlGetStructListLength(1);
+					}
+					sld.handler->LoadCheck(object);
+				}
+
+				case SaveLoadAction::Load: {
+					if (sld.cmd == SaveLoadType::Struct && !IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength)) {
+						SlGetStructListLength(1);
+					}
+					sld.handler->Load(object);
+				}
+
+				case SaveLoadAction::Ptrs:
+					sld.handler->FixPointers(object);
+
+				case SaveLoadAction::Null:
+				default: NOT_REACHED();
+			}
+
+		default: NOT_REACHED();
+	}
+	return true;
+}
+
+/**
+ * Set the length of this list.
+ * @param length The length of the list.
+ */
+void SlSetStructListLength(usize length)
+{
+	/* Automatically calculate the length? */
+	if (_sl.need_length != NeedLength::None) {
+		SlSetLength(SlGetArrayLength(length));
+		if (_sl.need_length == NeedLength::CalcLength) return;
+	}
+
+	SlWriteArrayLength(length);
+}
+
+/**
+ * Get the length of this list; if it exceeds the limit, error out.
+ * @param limit The maximum size the list can be.
+ * @return The length of the list.
+ */
+usize SlGetStructListLength(usize limit)
+{
+	usize length = SlReadArrayLength();
+	if (length > limit) SlErrorCorrupt("List exceeds storage size");
+
+	return length;
+}
+
+/**
+ * Main SaveLoad function.
+ * @param object The object that is being saved or loaded.
+ * @param slt The SaveLoad table with objects to save/load.
+ */
+void SlObject(void *object, const SaveLoadTable &slt)
+{
+	/* Automatically calculate the length? */
+	if (_sl.need_length != NeedLength::None) {
+		SlSetLength(SlCalcObjLength(object, slt));
+		if (_sl.need_length == NeedLength::CalcLength) return;
+	}
+
+	for (auto &sld : slt) {
+		SlObjectMember(object, sld);
+	}
+}
+
+/**
+ * Handler that is assigned when there is a struct read in the savegame which
+ * is not known to the code. This means we are going to skip it.
+ */
+class SlSkipHandler : public SaveLoadHandler {
+	void Save(void *) const override { NOT_REACHED(); }
+
+	void Load(void *object) const override
+	{
+		usize length = SlGetStructListLength(UINT32_MAX);
+		for (; length > 0; length--) {
+			SlObject(object, this.GetLoadDescription());
+		}
+	}
+
+	void LoadCheck(void *object) const override { this.Load(object); }
+
+	SaveLoadTable GetDescription() const override
+	{
+		return {};
+	}
+
+	SaveLoadCompatTable GetCompatDescription() const override { NOT_REACHED(); }
+};
+
+/**
+ * Save or Load a table header.
+ * @note a table-header can never contain more than 65535 fields.
+ * @param slt The SaveLoad table with objects to save/load.
+ * @return When loading, the ordered SaveLoad array to use; otherwise an empty list.
+ */
+std::Vector<SaveLoad> SlTableHeader(const SaveLoadTable &slt)
+{
+	/* You can only use SlTableHeader if you are a ChunkType::Table or ChunkType::SparseTable. */
+	assert(_sl.chunk_type == ChunkType::Table || _sl.chunk_type == ChunkType::SparseTable);
+
+	switch (_sl.action) {
+		case SaveLoadAction::LoadCheck, SaveLoadAction::Load: {
+			std::Vector<SaveLoad> saveloads;
+
+			/* Build a key lookup mapping based on the available fields. */
+			std::Map<std::String, const SaveLoad *> key_lookup;
+			for (auto &sld : slt) {
+				if (!SlIsObjectValidInSavegame(sld)) continue;
+
+				/* Check that there is only one active SaveLoad for a given name. */
+				assert(key_lookup.find(sld.name) == key_lookup.end());
+				key_lookup[sld.name] = &sld;
+			}
+
+			while (true) {
+				SavegameFileType type{};
+				SlSaveLoadConv(&type.storage, VarTypes::U8);
+				if (type.IsEnd()) break;
+
+				std::String key;
+				SlStdString(&key, VarTypes::STR);
+
+				auto sld_it = key_lookup.find(key);
+				if (sld_it == key_lookup.end()) {
+					/* SLA_LOADCHECK triggers this debug statement a lot and is perfectly normal. */
+					if ((_sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (_sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2))) DebugPrint(Facility::Sl, _sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2, fmt::format(FMT_STRING("Field '{}' of type 0x{:02x} not found, skipping") __VA_OPT__(,) key, type.storage));
+
+					std::SharedPtr<SaveLoadHandler> handler = nullptr;
+					SaveLoadType saveload_type;
+					switch (type.Type()) {
+						case VarFileType::String:
+							saveload_type = SaveLoadType::String;
+
+						case VarFileType::Struct:
+							saveload_type = SaveLoadType::StructList;
+							handler = std::makeShared<SlSkipHandler>();
+
+						default:
+							saveload_type = type.HasFieldLength() ? SaveLoadType::Array : SaveLoadType::Variable;
+					}
+
+					/* We don't know this field, so read to nothing. */
+					saveloads.emplace_back(std::move(key), saveload_type, VarType{type.Type(), VarMemType::Null}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion, nullptr, 0, std::move(handler));
+					continue;
+				}
+
+				/* Validate the type of the field. If it is changed, the
+				 * savegame should have been bumped so we know how to do the
+				 * conversion. If this error triggers, that clearly didn't
+				 * happen and this is a friendly poke to the developer to bump
+				 * the savegame version and add conversion code. */
+				SavegameFileType correct_type = GetSavegameFileType(*sld_it->second);
+				if (correct_type.storage != type.storage) {
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, fmt::format(FMT_STRING("Field type for '{}' was expected to be 0x{:02x} but 0x{:02x} was found") __VA_OPT__(,) key, correct_type.storage, type.storage));
+					SlErrorCorrupt("Field type is different than expected");
+				}
+				saveloads.emplace_back(*sld_it->second);
+			}
+
+			for (auto &sld : saveloads) {
+				if (sld.cmd == SaveLoadType::StructList || sld.cmd == SaveLoadType::Struct) {
+					sld.handler->load_description = SlTableHeader(sld.handler->GetDescription());
+				}
+			}
+
+			return saveloads;
+		}
+
+		case SaveLoadAction::Save: {
+			/* Automatically calculate the length? */
+			if (_sl.need_length != NeedLength::None) {
+				SlSetLength(SlCalcTableHeader(slt));
+				if (_sl.need_length == NeedLength::CalcLength) break;
+			}
+
+			for (auto &sld : slt) {
+				if (!SlIsObjectValidInSavegame(sld)) continue;
+				/* Make sure we are not storing empty keys. */
+				assert(!sld.name.empty());
+
+				SavegameFileType type = GetSavegameFileType(sld);
+				assert(!type.IsEnd());
+
+				SlSaveLoadConv(&type.storage, VarTypes::U8);
+				SlStdString(const_cast<std::String *>(&sld.name), VarTypes::STR);
+			}
+
+			/* Add an end-of-header marker. */
+			SavegameFileType type{};
+			SlSaveLoadConv(&type.storage, VarTypes::U8);
+
+			/* After the table, write down any sub-tables we might have. */
+			for (auto &sld : slt) {
+				if (!SlIsObjectValidInSavegame(sld)) continue;
+				if (sld.cmd == SaveLoadType::StructList || sld.cmd == SaveLoadType::Struct) {
+					/* SlCalcTableHeader already looks in sub-lists, so avoid the length being added twice. */
+					NeedLength old_need_length = _sl.need_length;
+					_sl.need_length = NeedLength::None;
+
+					SlTableHeader(sld.handler->GetDescription());
+
+					_sl.need_length = old_need_length;
+				}
+			}
+		}
+
+		default: NOT_REACHED();
+	}
+
+	return std::Vector<SaveLoad>();
+}
+
+/**
+ * Load a table header in a savegame compatible way. If the savegame was made
+ * before table headers were added, it will fall back to the
+ * SaveLoadCompatTable for the order of fields while loading.
+ *
+ * @note You only have to call this function if the chunk existed as a
+ * non-table type before converting it to a table. New chunks created as
+ * table can call SlTableHeader() directly.
+ *
+ * @param slt The SaveLoad table with objects to save/load.
+ * @param slct The SaveLoadCompat table the original order of the fields.
+ * @return When loading, the ordered SaveLoad array to use; otherwise an empty list.
+ */
+std::Vector<SaveLoad> SlCompatTableHeader(const SaveLoadTable &slt, const SaveLoadCompatTable &slct)
+{
+	assert(_sl.action == SaveLoadAction::Load || _sl.action == SaveLoadAction::LoadCheck);
+	/* ChunkType::Table / ChunkType::SparseTable always have a header. */
+	if (_sl.chunk_type == ChunkType::Table || _sl.chunk_type == ChunkType::SparseTable) return SlTableHeader(slt);
+
+	std::Vector<SaveLoad> saveloads;
+
+	/* Build a key lookup mapping based on the available fields. */
+	std::Map<std::StringView, std::Vector<const SaveLoad *>> key_lookup;
+	for (auto &sld : slt) {
+		/* All entries should have a name; otherwise the entry should just be removed. */
+		assert(!sld.name.empty());
+
+		key_lookup[sld.name].push_back(&sld);
+	}
+
+	for (auto &slc : slct) {
+		if (slc.name.empty()) {
+			/* In old savegames there can be data we no longer care for. We
+			 * skip this by simply reading the amount of bytes indicated and
+			 * send those to /dev/null. */
+			saveloads.emplace_back("", SaveLoadType::Null, VarType{VarFileType::U8, VarMemType::Null}, slc.null_length, slc.version_from, slc.version_to, nullptr, 0, nullptr);
+		} else {
+			auto sld_it = key_lookup.find(slc.name);
+			/* If this branch triggers, it means that an entry in the
+			 * SaveLoadCompat list is not mentioned in the SaveLoad list. Did
+			 * you rename a field in one and not in the other? */
+			if (sld_it == key_lookup.end()) {
+				/* This isn't an assert, as that leaves no information what
+				 * field was to blame. This way at least we have breadcrumbs. */
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("internal error: saveload compatibility field '{}' not found") __VA_OPT__(,) slc.name));
+				SlErrorCorrupt("Internal error with savegame compatibility");
+			}
+			for (auto &sld : sld_it->second) {
+				saveloads.push_back(*sld);
+			}
+		}
+	}
+
+	for (auto &sld : saveloads) {
+		if (!SlIsObjectValidInSavegame(sld)) continue;
+		if (sld.cmd == SaveLoadType::StructList || sld.cmd == SaveLoadType::Struct) {
+			sld.handler->load_description = SlCompatTableHeader(sld.handler->GetDescription(), sld.handler->GetCompatDescription());
+		}
+	}
+
+	return saveloads;
+}
+
+/**
+ * Save or Load (a list of) global variables.
+ * @param slt The SaveLoad table with objects to save/load.
+ */
+void SlGlobList(const SaveLoadTable &slt) { SlObject(nullptr, slt); }
+
+/**
+ * Do something of which I have no idea what it is :P
+ * @param proc The callback procedure that is called
+ * @param arg The variable that will be used for the callback procedure
+ */
+void SlAutolength(AutolengthProc *proc, i32 arg)
+{
+	assert(_sl.action == SaveLoadAction::Save);
+
+	/* Tell it to calculate the length */
+	_sl.need_length = NeedLength::CalcLength;
+	_sl.obj_len = 0;
+	proc(arg);
+
+	/* Setup length */
+	_sl.need_length = NeedLength::WantLength;
+	SlSetLength(_sl.obj_len);
+
+	usize start_pos = _sl.dumper->GetSize();
+	usize expected_offs = start_pos + _sl.obj_len;
+
+	/* And write the stuff */
+	proc(arg);
+
+	if (expected_offs != _sl.dumper->GetSize()) {
+		SlErrorCorruptFmt("Invalid chunk size when writing autolength block, expected {}, got {}", _sl.obj_len, _sl.dumper->GetSize() - start_pos);
+	}
+}
+
+/**
+ * Load a chunk of data (eg vehicles, stations, etc.)
+ * @param ch The chunkhandler that will be used for the operation
+ */
+private void SlLoadChunk(const ChunkHandler &ch)
+{
+	u8 m = SlReadByte();
+
+	_sl.chunk_type = static_cast<ChunkType>(m & to_underlying(ChunkType::FileTypeMask));
+	_sl.obj_len = 0;
+	_sl.expect_table_header = (_sl.chunk_type == ChunkType::Table || _sl.chunk_type == ChunkType::SparseTable);
+
+	/* The header should always be at the start. Read the length; the
+	 * Load() should as first action process the header. */
+	if (_sl.expect_table_header) {
+		if (SlIterateArray() != INT32_MAX) SlErrorCorrupt("Table chunk without header");
+	}
+
+	switch (_sl.chunk_type) {
+		case ChunkType::Table, ChunkType::Array:
+			_sl.array_index = 0;
+			ch.Load();
+			if (_next_offs != 0) SlErrorCorrupt("Invalid array length");
+		case ChunkType::SparseTable, ChunkType::SparseArray:
+			ch.Load();
+			if (_next_offs != 0) SlErrorCorrupt("Invalid array length");
+		case ChunkType::Riff: {
+			/* Read length */
+			usize len = (SlReadByte() << 16) | ((m >> 4) << 24);
+			len += SlReadUint16();
+			_sl.obj_len = len;
+			usize start_pos = _sl.reader->GetSize();
+			usize endoffs = start_pos + len;
+			ch.Load();
+
+			if (_sl.reader->GetSize() != endoffs) {
+				SlErrorCorruptFmt("Invalid chunk size in RIFF in {} - expected {}, got {}", ch.GetName(), len, _sl.reader->GetSize() - start_pos);
+			}
+		}
+		default:
+			SlErrorCorrupt("Invalid chunk type");
+	}
+
+	if (_sl.expect_table_header) SlErrorCorrupt("Table chunk without header");
+}
+
+/**
+ * Load a chunk of data for checking savegames.
+ * If the chunkhandler is nullptr, the chunk is skipped.
+ * @param ch The chunkhandler that will be used for the operation
+ */
+private void SlLoadCheckChunk(const ChunkHandler &ch)
+{
+	u8 m = SlReadByte();
+
+	_sl.chunk_type = static_cast<ChunkType>(m & to_underlying(ChunkType::FileTypeMask));
+	_sl.obj_len = 0;
+	_sl.expect_table_header = (_sl.chunk_type == ChunkType::Table || _sl.chunk_type == ChunkType::SparseTable);
+
+	/* The header should always be at the start. Read the length; the
+	 * LoadCheck() should as first action process the header. */
+	if (_sl.expect_table_header) {
+		if (SlIterateArray() != INT32_MAX) SlErrorCorrupt("Table chunk without header");
+	}
+
+	switch (_sl.chunk_type) {
+		case ChunkType::Table, ChunkType::Array:
+			_sl.array_index = 0;
+			ch.LoadCheck();
+		case ChunkType::SparseTable, ChunkType::SparseArray:
+			ch.LoadCheck();
+		case ChunkType::Riff: {
+			/* Read length */
+			usize len = (SlReadByte() << 16) | ((m >> 4) << 24);
+			len += SlReadUint16();
+			_sl.obj_len = len;
+			usize start_pos = _sl.reader->GetSize();
+			usize endoffs = start_pos + len;
+			ch.LoadCheck(len);
+
+			if (_sl.reader->GetSize() != endoffs) {
+				SlErrorCorruptFmt("Invalid chunk size in RIFF in {} - expected {}, got {}", ch.GetName(), len, _sl.reader->GetSize() - start_pos);
+			}
+		}
+		default:
+			SlErrorCorrupt("Invalid chunk type");
+	}
+
+	if (_sl.expect_table_header) SlErrorCorrupt("Table chunk without header");
+}
+
+/**
+ * Save a chunk of data (eg. vehicles, stations, etc.). Each chunk is
+ * prefixed by an ID identifying it, followed by data, and terminator where appropriate
+ * @param ch The chunkhandler that will be used for the operation
+ */
+private void SlSaveChunk(const ChunkHandler &ch)
+{
+	if (ch.type == ChunkType::ReadOnly) return;
+
+	for (u8 b : ch.id) SlWriteByte(b);
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, fmt::format(FMT_STRING("Saving chunk {}") __VA_OPT__(,) ch.GetName()));
+
+	_sl.chunk_type = ch.type;
+	_sl.expect_table_header = (_sl.chunk_type == ChunkType::Table || _sl.chunk_type == ChunkType::SparseTable);
+
+	_sl.need_length = (_sl.expect_table_header || _sl.chunk_type == ChunkType::Riff) ? NeedLength::WantLength : NeedLength::None;
+
+	switch (_sl.chunk_type) {
+		case ChunkType::Riff:
+			ch.Save();
+		case ChunkType::Table, ChunkType::Array:
+			_sl.last_array_index = 0;
+			SlWriteByte(to_underlying(_sl.chunk_type));
+			ch.Save();
+			SlWriteArrayLength(0); // Terminate arrays
+		case ChunkType::SparseTable, ChunkType::SparseArray:
+			SlWriteByte(to_underlying(_sl.chunk_type));
+			ch.Save();
+			SlWriteArrayLength(0); // Terminate arrays
+		default: NOT_REACHED();
+	}
+
+	if (_sl.expect_table_header) SlErrorCorrupt("Table chunk without header");
+}
+
+/** Save all chunks */
+private void SlSaveChunks()
+{
+	for (auto &ch : ChunkHandlers()) {
+		SlSaveChunk(ch);
+	}
+
+	/* Terminator */
+	SlWriteUint32(0);
+}
+
+/**
+ * Find the ChunkHandler that will be used for processing the found
+ * chunk in the savegame or in memory
+ * @param id the chunk in question
+ * @return returns the appropriate chunkhandler
+ */
+private const ChunkHandler *SlFindChunkHandler(ChunkId id)
+{
+	for (const ChunkHandler &ch : ChunkHandlers()) if (ch.id == id) return &ch;
+	return nullptr;
+}
+
+/** Load all chunks */
+private void SlLoadChunks()
+{
+	for (ChunkId id = SlReadChunkId(); !id.Empty(); id = SlReadChunkId()) {
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, fmt::format(FMT_STRING("Loading chunk {}") __VA_OPT__(,) id.AsString()));
+
+		const ChunkHandler *ch = SlFindChunkHandler(id);
+		if (ch == nullptr) SlErrorCorrupt("Unknown chunk type");
+		SlLoadChunk(*ch);
+	}
+}
+
+/** Load all chunks for savegame checking */
+private void SlLoadCheckChunks()
+{
+	for (ChunkId id = SlReadChunkId(); !id.Empty(); id = SlReadChunkId()) {
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, fmt::format(FMT_STRING("Loading chunk {}") __VA_OPT__(,) id.AsString()));
+
+		const ChunkHandler *ch = SlFindChunkHandler(id);
+		if (ch == nullptr) SlErrorCorrupt("Unknown chunk type");
+		SlLoadCheckChunk(*ch);
+	}
+}
+
+/** Fix all pointers (convert index -> pointer) */
+private void SlFixPointers()
+{
+	_sl.action = SaveLoadAction::Ptrs;
+
+	for (const ChunkHandler &ch : ChunkHandlers()) {
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Notice))) DebugPrint(Facility::Sl, Severity::Notice, fmt::format(FMT_STRING("Fixing pointers for {}") __VA_OPT__(,) ch.GetName()));
+		ch.FixPointers();
+	}
+
+	assert(_sl.action == SaveLoadAction::Ptrs);
+}
+
+/** Yes, simply reading from a file. */
+class FileReader : public LoadFilter {
+public:
+	std::Optional<FileHandle> file; ///< The file to read from.
+	long begin; ///< The begin of the file.
+
+	/**
+	 * Create the file reader, so it reads from a specific file.
+	 * @param file The file to read from.
+	 */
+	implicit FileReader(FileHandle &&file) : LoadFilter(nullptr), file(std::move(file)), begin(ftell(*this.file))
+	{
+	}
+
+	/** Make sure everything is cleaned up. */
+	~FileReader() override
+	{
+		if (this.file.has_value()) {
+			_game_session_stats.savegame_size = ftell(*this.file) - this.begin;
+		}
+	}
+
+	usize Read(u8 *buf, usize size) override
+	{
+		/* We're in the process of shutting down, i.e. in "failure" mode. */
+		if (!this.file.has_value()) return 0;
+
+		return fread(buf, 1, size, *this.file);
+	}
+
+	void Reset() override
+	{
+		clearerr(*this.file);
+		if (fseek(*this.file, this.begin, SEEK_SET)) {
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, fmt::format(FMT_STRING("Could not reset the file reading") __VA_OPT__(,) ));
+		}
+	}
+};
+
+/** Yes, simply writing to a file. */
+class FileWriter : public SaveFilter {
+public:
+	std::Optional<FileHandle> file; ///< The file to write to.
+
+	/**
+	 * Create the file writer, so it writes to a specific file.
+	 * @param file The file to write to.
+	 */
+	implicit FileWriter(FileHandle &&file) : SaveFilter(nullptr), file(std::move(file))
+	{
+	}
+
+	/** Make sure everything is cleaned up. */
+	~FileWriter() override { this.Finish(); }
+
+	void Write(const u8 *buf, usize size) override
+	{
+		/* We're in the process of shutting down, i.e. in "failure" mode. */
+		if (!this.file.has_value()) return;
+
+		if (fwrite(buf, 1, size, *this.file) != size) SlError(STR_GAME_SAVELOAD_ERROR_FILE_NOT_WRITEABLE);
+	}
+
+	void Finish() override
+	{
+		if (this.file.has_value()) {
+			_game_session_stats.savegame_size = ftell(*this.file);
+			this.file.reset();
+		}
+	}
+};
+
+/*******************************************
+ ********** START OF LZO CODE **************
+ *******************************************/
+
+/*********************************************
+ ******** START OF NOCOMP CODE (uncompressed)*
+ *********************************************/
+
+/** Filter without any compression. */
+class NoCompLoadFilter : public LoadFilter {
+public:
+	/**
+	 * Initialise this filter.
+	 * @param chain The next filter in this chain.
+	 */
+	implicit NoCompLoadFilter(std::SharedPtr<LoadFilter> chain) : LoadFilter(std::move(chain))
+	{
+	}
+
+	usize Read(u8 *buf, usize size) override { return this.chain->Read(buf, size); }
+};
+
+/** Filter without any compression. */
+class NoCompSaveFilter : public SaveFilter {
+public:
+	/**
+	 * Initialise this filter.
+	 * @param chain             The next filter in this chain.
+	 */
+	NoCompSaveFilter(std::SharedPtr<SaveFilter> chain, u8) : SaveFilter(std::move(chain))
+	{
+	}
+
+	void Write(const u8 *buf, usize size) override { this.chain->Write(buf, size); }
+};
+
+/********************************************
+ ********** START OF ZLIB CODE **************
+ ********************************************/
+
+/** Filter using Zlib compression. */
+class ZlibLoadFilter : public LoadFilter {
+public:
+	z_stream z{}; ///< Stream state we are reading from.
+	u8 fread_buf[MEMORY_CHUNK_SIZE]; ///< Buffer for reading from the file.
+
+	/**
+	 * Initialise this filter.
+	 * @param chain The next filter in this chain.
+	 */
+	implicit ZlibLoadFilter(std::SharedPtr<LoadFilter> chain) : LoadFilter(std::move(chain))
+	{
+		if (inflateInit_((&this.z), ZLIB_VERSION, (i32)sizeof(z_stream)) != Z_OK) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "cannot initialize decompressor");
+	}
+
+	/** Clean everything up. */
+	~ZlibLoadFilter() override { inflateEnd(&this.z); }
+
+	usize Read(u8 *buf, usize size) override
+	{
+		this.z.next_out  = buf;
+		this.z.avail_out = static_cast<uint>(size);
+
+		do {
+			/* read more bytes from the file? */
+			if (this.z.avail_in == 0) {
+				this.z.next_in = this.fread_buf;
+				this.z.avail_in = static_cast<uint>(this.chain->Read(this.fread_buf, sizeof(this.fread_buf)));
+			}
+
+			/* inflate the data */
+			i32 r = inflate(&this.z, 0);
+			if (r == Z_STREAM_END) break;
+
+			if (r != Z_OK) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "inflate() failed");
+		} while (this.z.avail_out != 0);
+
+		return size - this.z.avail_out;
+	}
+};
+
+/** Filter using Zlib compression. */
+class ZlibSaveFilter : public SaveFilter {
+public:
+	z_stream z{}; ///< Stream state we are writing to.
+	u8 fwrite_buf[MEMORY_CHUNK_SIZE]; ///< Buffer for writing to the file.
+
+	/**
+	 * Initialise this filter.
+	 * @param chain             The next filter in this chain.
+	 * @param compression_level The requested level of compression.
+	 */
+	ZlibSaveFilter(std::SharedPtr<SaveFilter> chain, u8 compression_level) : SaveFilter(std::move(chain))
+	{
+		if (deflateInit(&this.z, compression_level) != Z_OK) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "cannot initialize compressor");
+	}
+
+	/** Clean up what we allocated. */
+	~ZlibSaveFilter() override { deflateEnd(&this.z); }
+
+	/**
+	 * Helper loop for writing the data.
+	 * @param p    The bytes to write.
+	 * @param len  Amount of bytes to write.
+	 * @param mode Mode for deflate.
+	 */
+	void WriteLoop(const u8 *p, usize len, i32 mode)
+	{
+		uint n;
+		this.z.next_in = const_cast<u8 *>(p); // zlib does not modify the data, but is non-const for legacy reasons
+		this.z.avail_in = static_cast<uInt>(len);
+		do {
+			this.z.next_out = this.fwrite_buf;
+			this.z.avail_out = sizeof(this.fwrite_buf);
+
+			/**
+			 * For the poor next soul who sees many valgrind warnings of the
+			 * "Conditional jump or move depends on uninitialised value(s)" kind:
+			 * According to the author of zlib it is not a bug and it won't be fixed.
+			 * http://groups.google.com/group/comp.compression/browse_thread/thread/b154b8def8c2a3ef/cdf9b8729ce17ee2
+			 * [Mark Adler, Feb 24 2004, 'zlib-1.2.1 valgrind warnings' in the newsgroup comp.compression]
+			 */
+			i32 r = deflate(&this.z, mode);
+
+			/* bytes were emitted? */
+			if ((n = sizeof(this.fwrite_buf) - this.z.avail_out) != 0) {
+				this.chain->Write(this.fwrite_buf, n);
+			}
+			if (r == Z_STREAM_END) break;
+
+			if (r != Z_OK) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "zlib returned error code");
+		} while (this.z.avail_in || !this.z.avail_out);
+	}
+
+	void Write(const u8 *buf, usize size) override { this.WriteLoop(buf, size, 0); }
+
+	void Finish() override
+	{
+		this.WriteLoop(nullptr, 0, Z_FINISH);
+		this.chain->Finish();
+	}
+};
+
+/********************************************
+ ********** START OF LZMA CODE **************
+ ********************************************/
+
+/**
+ * Have a copy of an initialised LZMA stream. We need this as it's
+ * impossible to "re"-assign LZMA_STREAM_INIT to a variable in some
+ * compilers, i.e. LZMA_STREAM_INIT can't be used to set something.
+ * This var has to be used instead.
+ */
+private const lzma_stream _lzma_init = LZMA_STREAM_INIT;
+
+/** Filter without any compression. */
+class LZMALoadFilter : public LoadFilter {
+public:
+	lzma_stream lzma;                  ///< Stream state that we are reading from.
+	u8 fread_buf[MEMORY_CHUNK_SIZE]; ///< Buffer for reading from the file.
+
+	/**
+	 * Initialise this filter.
+	 * @param chain The next filter in this chain.
+	 */
+	implicit LZMALoadFilter(std::SharedPtr<LoadFilter> chain) : LoadFilter(std::move(chain)), lzma(_lzma_init)
+	{
+		/* Allow saves up to 256 MB uncompressed */
+		if (lzma_auto_decoder(&this.lzma, 1 << 28, 0) != LZMA_OK) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "cannot initialize decompressor");
+	}
+
+	/** Clean everything up. */
+	~LZMALoadFilter() override { lzma_end(&this.lzma); }
+
+	usize Read(u8 *buf, usize size) override
+	{
+		this.lzma.next_out  = buf;
+		this.lzma.avail_out = size;
+
+		do {
+			/* read more bytes from the file? */
+			if (this.lzma.avail_in == 0) {
+				this.lzma.next_in  = this.fread_buf;
+				this.lzma.avail_in = this.chain->Read(this.fread_buf, sizeof(this.fread_buf));
+			}
+
+			/* inflate the data */
+			lzma_ret r = lzma_code(&this.lzma, LZMA_RUN);
+			if (r == LZMA_STREAM_END) break;
+			if (r != LZMA_OK) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "liblzma returned error code");
+		} while (this.lzma.avail_out != 0);
+
+		return size - this.lzma.avail_out;
+	}
+};
+
+/** Filter using LZMA compression. */
+class LZMASaveFilter : public SaveFilter {
+public:
+	lzma_stream lzma; ///< Stream state that we are writing to.
+	u8 fwrite_buf[MEMORY_CHUNK_SIZE]; ///< Buffer for writing to the file.
+
+	/**
+	 * Initialise this filter.
+	 * @param chain             The next filter in this chain.
+	 * @param compression_level The requested level of compression.
+	 */
+	LZMASaveFilter(std::SharedPtr<SaveFilter> chain, u8 compression_level) : SaveFilter(std::move(chain)), lzma(_lzma_init)
+	{
+		if (lzma_easy_encoder(&this.lzma, compression_level, LZMA_CHECK_CRC32) != LZMA_OK) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "cannot initialize compressor");
+	}
+
+	/** Clean up what we allocated. */
+	~LZMASaveFilter() override { lzma_end(&this.lzma); }
+
+	/**
+	 * Helper loop for writing the data.
+	 * @param p      The bytes to write.
+	 * @param len    Amount of bytes to write.
+	 * @param action Action for lzma_code.
+	 */
+	void WriteLoop(const u8 *p, usize len, lzma_action action)
+	{
+		usize n;
+		this.lzma.next_in = p;
+		this.lzma.avail_in = len;
+		do {
+			this.lzma.next_out = this.fwrite_buf;
+			this.lzma.avail_out = sizeof(this.fwrite_buf);
+
+			lzma_ret r = lzma_code(&this.lzma, action);
+
+			/* bytes were emitted? */
+			if ((n = sizeof(this.fwrite_buf) - this.lzma.avail_out) != 0) {
+				this.chain->Write(this.fwrite_buf, n);
+			}
+			if (r == LZMA_STREAM_END) break;
+			if (r != LZMA_OK) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "liblzma returned error code");
+		} while (this.lzma.avail_in || !this.lzma.avail_out);
+	}
+
+	void Write(const u8 *buf, usize size) override { this.WriteLoop(buf, size, LZMA_RUN); }
+
+	void Finish() override
+	{
+		this.WriteLoop(nullptr, 0, LZMA_FINISH);
+		this.chain->Finish();
+	}
+};
+
+/*******************************************
+ ************* END OF CODE *****************
+ *******************************************/
+
+/** Unique 4-letter tag for the different saveload formats. */
+using SaveLoadFormatTag = Label<struct SaveLoadFormatLabelTag>;
+
+/** The format for a reader/writer type of a savegame */
+struct SaveLoadFormat {
+	std::SharedPtr<LoadFilter> (*init_load)(std::SharedPtr<LoadFilter> chain); ///< Constructor for the load filter.
+	std::SharedPtr<SaveFilter> (*init_write)(std::SharedPtr<SaveFilter> chain, u8 compression); ///< Constructor for the save filter.
+
+	std::StringView name; ///< name of the compressor/decompressor (debug-only)
+	SaveLoadFormatTag tag; ///< the 4-letter tag by which it is identified in the savegame
+
+	u8 min_compression;                 ///< the minimum compression level of this format
+	u8 default_compression;             ///< the default compression level of this format
+	u8 max_compression;                 ///< the maximum compression level of this format
+};
+
+private const SaveLoadFormatTag SAVEGAME_TAG_LZO{"OTTD"}; ///< Tag for a game compressed with LZO
+private const SaveLoadFormatTag SAVEGAME_TAG_NONE{"OTTN"}; ///< Tag for a game without compression.
+private const SaveLoadFormatTag SAVEGAME_TAG_ZLIB{"OTTZ"}; ///< Tag for a game with zlib compression.
+private const SaveLoadFormatTag SAVEGAME_TAG_LZMA{"OTTX"}; ///< Tag for a game with lzma compression.
+
+/** The different saveload formats known/understood by OpenTTD. */
+private const SaveLoadFormat _saveload_formats[] = {
+	{nullptr, nullptr, "lzo", SAVEGAME_TAG_LZO, 0, 0, 0},
+	/* Roughly 5 times larger at only 1% of the CPU usage over zlib level 6. */
+	{CreateLoadFilter<NoCompLoadFilter>, CreateSaveFilter<NoCompSaveFilter>, "none", SAVEGAME_TAG_NONE, 0, 0, 0},
+	/* After level 6 the speed reduction is significant (1.5x to 2.5x slower per level), but the reduction in filesize is
+	 * fairly insignificant (~1% for each step). Lower levels become ~5-10% bigger by each level than level 6 while level
+	 * 1 is "only" 3 times as fast. Level 0 results in uncompressed savegames at about 8 times the cost of "none". */
+	{CreateLoadFilter<ZlibLoadFilter>, CreateSaveFilter<ZlibSaveFilter>, "zlib", SAVEGAME_TAG_ZLIB, 0, 6, 9},
+	/* Level 2 compression is speed wise as fast as zlib level 6 compression (old default), but results in ~10% smaller saves.
+	 * Higher compression levels are possible, and might improve savegame size by up to 25%, but are also up to 10 times slower.
+	 * The next significant reduction in file size is at level 4, but that is already 4 times slower. Level 3 is primarily 50%
+	 * slower while not improving the filesize, while level 0 and 1 are faster, but don't reduce savegame size much.
+	 * It's OTTX and not e.g. OTTL because liblzma is part of xz-utils and .tar.xz is preferred over .tar.lzma. */
+	{CreateLoadFilter<LZMALoadFilter>, CreateSaveFilter<LZMASaveFilter>, "lzma", SAVEGAME_TAG_LZMA, 0, 2, 9},
+};
+
+/**
+ * Return the savegameformat of the game. Whether it was created with ZLIB compression
+ * uncompressed, or another type
+ * @param full_name Name of the savegame format. If empty it picks the first available one
+ * @return Pair containing reference to SaveLoadFormat struct giving all characteristics of this type of savegame, and a compression level to use.
+ */
+private std::Pair<const SaveLoadFormat &, u8> GetSavegameFormat(std::StringView full_name)
+{
+	/* Find default savegame format, the highest one with which files can be written. */
+	auto it = std::findIf(std::rbegin(_saveload_formats), std::rend(_saveload_formats), [](const auto &slf) { return slf.init_write != nullptr; });
+	if (it == std::rend(_saveload_formats)) SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, "no writeable savegame formats");
+
+	const SaveLoadFormat &def = *it;
+
+	if (!full_name.empty()) {
+		/* Get the ":..." of the compression level out of the way */
+		usize separator = full_name.find(':');
+		bool has_comp_level = separator != std::String::npos;
+		std::StringView name = has_comp_level ? full_name.substr(0, separator) : full_name;
+
+		for (const auto &slf : _saveload_formats) {
+			if (slf.init_write != nullptr && name == slf.name) {
+				if (has_comp_level) {
+					auto complevel = full_name.substr(separator + 1);
+
+					/* Get the level and determine whether all went fine. */
+					auto level = ParseInteger<u8>(complevel);
+					if (!level.has_value() || *level != Clamp(*level, slf.min_compression, slf.max_compression)) {
+						ShowErrorMessage(
+							GetEncodedString(STR_CONFIG_ERROR),
+							GetEncodedString(STR_CONFIG_ERROR_INVALID_SAVEGAME_COMPRESSION_LEVEL, complevel),
+							WarningLevel::Critical);
+					} else {
+						return {slf, *level};
+					}
+				}
+				return {slf, slf.default_compression};
+			}
+		}
+
+		ShowErrorMessage(
+			GetEncodedString(STR_CONFIG_ERROR),
+			GetEncodedString(STR_CONFIG_ERROR_INVALID_SAVEGAME_COMPRESSION_ALGORITHM, name, def.name),
+			WarningLevel::Critical);
+	}
+	return {def, def.default_compression};
+}
+
+/* actual loader/saver function */
+
+/**
+ * Reset all settings to their default, so any settings missing in the savegame
+ * are their default, and not "value of last game". AfterLoad might still fix
+ * up values to become non-default, depending on the saveload version.
+ */
+private void ResetSettings()
+{
+	for (auto &desc : GetSaveLoadSettingTable()) {
+		const SettingDesc *sd = GetSettingDesc(desc);
+		if (sd->flags.Test(SettingFlag::NotInSave)) continue;
+		if (sd->flags.Test(SettingFlag::NoNetworkSync) && _networking && !_network_server) continue;
+
+		sd->ResetToDefault(&_settings_game);
+	}
+}
+
+/**
+ * Clear temporary data that is passed between various saveload phases.
+ */
+private void ResetSaveloadData()
+{
+	_old_order_saveload_pool.Clear();
+	_old_engine_renew_saveload_pool.Clear();
+	ResetTempEngineData();
+	ClearRailTypeLabelList();
+	ClearRoadTypeLabelList();
+	ResetOldWaypoints();
+	ResetSettings();
+}
+
+/**
+ * Clear/free saveload state.
+ */
+private inline void ClearSaveLoadState()
+{
+	_sl.dumper = nullptr;
+	_sl.sf = nullptr;
+	_sl.reader = nullptr;
+	_sl.lf = nullptr;
+}
+
+/** Update the gui accordingly when starting saving and set locks on saveload. */
+private void SaveFileStart()
+{
+	SetMouseCursorBusy(true);
+
+	InvalidateWindowData(WindowClass::Statusbar, 0, SBI_SAVELOAD_START);
+	_sl.saveinprogress = true;
+}
+
+/** Update the gui accordingly when saving is done and release locks on saveload. */
+private void SaveFileDone()
+{
+	SetMouseCursorBusy(false);
+
+	InvalidateWindowData(WindowClass::Statusbar, 0, SBI_SAVELOAD_FINISH);
+	_sl.saveinprogress = false;
+}
+
+/**
+ * Set the error message from outside of the actual loading/saving of the game (AfterLoadGame and friends).
+ * @param str The string describing the error.
+ */
+void SetSaveLoadError(StringID str) { _sl.error_str = str; }
+
+/**
+ * Return the appropriate initial string for an error depending on whether we are saving or loading.
+ * @return The encoded string with the error type.
+ */
+EncodedString GetSaveLoadErrorType()
+{
+	return GetEncodedString(_sl.action == SaveLoadAction::Save ? STR_ERROR_GAME_SAVE_FAILED : STR_ERROR_GAME_LOAD_FAILED);
+}
+
+/**
+ * Return the description of the error.
+ * @return The encoded string with the error message.
+ */
+EncodedString GetSaveLoadErrorMessage() { return GetEncodedString(_sl.error_str, _sl.extra_msg); }
+
+/** Show a gui message when saving has failed */
+private void SaveFileError()
+{
+	ShowErrorMessage(GetSaveLoadErrorType(), GetSaveLoadErrorMessage(), WarningLevel::Error);
+	SaveFileDone();
+}
+
+/**
+ * We have written the whole game into memory, _memory_savegame, now find
+ * and appropriate compressor and start writing to file.
+ * @param threaded Whether to run the compression in the background or not.
+ * @return SaveLoadResult::Ok when everything went okay, otherwise an error.
+ */
+private SaveLoadResult SaveFileToDisk(bool threaded)
+{
+	try {
+		auto [fmt, compression] = GetSavegameFormat(_savegame_format);
+
+		/* We have written our stuff to memory, now write it to file! */
+		_sl.sf->Write(fmt.tag.data(), fmt.tag.size());
+
+		u32 version = TO_BE32(to_underlying(SAVEGAME_VERSION) << 16);
+		_sl.sf->Write(reinterpret_cast<u8 *>(&version), sizeof(version));
+
+		_sl.sf = fmt.init_write(_sl.sf, compression);
+		_sl.dumper->Flush(_sl.sf);
+
+		ClearSaveLoadState();
+
+		if (threaded) SetAsyncSaveFinish(SaveFileDone);
+
+		return SaveLoadResult::Ok;
+	} catch (...) {
+		ClearSaveLoadState();
+
+		AsyncSaveFinishProc asfp = SaveFileDone;
+
+		/* We don't want to shout when saving is just
+		 * cancelled due to a client disconnecting. */
+		if (_sl.error_str != STR_NETWORK_ERROR_LOSTCONNECTION) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("{} {}") __VA_OPT__(,) GetSaveLoadErrorType().GetDecodedString(), GetSaveLoadErrorMessage().GetDecodedString()));
+			asfp = SaveFileError;
+		}
+
+		if (threaded) {
+			SetAsyncSaveFinish(asfp);
+		} else {
+			asfp();
+		}
+		return SaveLoadResult::Error;
+	}
+}
+
+void WaitTillSaved()
+{
+	if (!_save_thread.joinable()) return;
+
+	_save_thread.join();
+
+	/* Make sure every other state is handled properly as well. */
+	ProcessAsyncSaveFinish();
+}
+
+/**
+ * Actually perform the saving of the savegame.
+ * General tactics is to first save the game to memory, then write it to file
+ * using the writer, either in threaded mode if possible, or single-threaded.
+ * @param writer   The filter to write the savegame to.
+ * @param threaded Whether to try to perform the saving asynchronously.
+ * @return Return the result of the action. #SaveLoadResult::Ok or #SaveLoadResult::Error
+ */
+private SaveLoadResult DoSave(std::SharedPtr<SaveFilter> writer, bool threaded)
+{
+	assert(!_sl.saveinprogress);
+
+	_sl.dumper = std::makeUnique<MemoryDumper>();
+	_sl.sf = std::move(writer);
+
+	_sl_version = SAVEGAME_VERSION;
+
+	SaveViewportBeforeSaveGame();
+	SlSaveChunks();
+
+	SaveFileStart();
+
+	if (!threaded || !StartNewThread(&_save_thread, "ottd:savegame", &SaveFileToDisk, true)) {
+		if (threaded) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, fmt::format(FMT_STRING("Cannot create savegame thread, reverting to single-threaded mode...") __VA_OPT__(,) ));
+
+		SaveLoadResult result = SaveFileToDisk(false);
+		SaveFileDone();
+
+		return result;
+	}
+
+	return SaveLoadResult::Ok;
+}
+
+/**
+ * Save the game using a (writer) filter.
+ * @param writer   The filter to write the savegame to.
+ * @param threaded Whether to try to perform the saving asynchronously.
+ * @return Return the result of the action. #SaveLoadResult::Ok or #SaveLoadResult::Error
+ */
+SaveLoadResult SaveWithFilter(std::SharedPtr<SaveFilter> writer, bool threaded)
+{
+	try {
+		_sl.action = SaveLoadAction::Save;
+		return DoSave(std::move(writer), threaded);
+	} catch (...) {
+		ClearSaveLoadState();
+		return SaveLoadResult::Error;
+	}
+}
+
+/**
+ * Determines the SaveLoadFormat that is connected to the given tag.
+ * When the given tag is known, that format is chosen and a check on the validity of the version is performed.
+ * Otherwise a fallback to an ancient buggy format using LZO is chosen.
+ * @param tag The tag from the header describing the savegame compression/format.
+ * @param raw_version The raw version from the savegame header.
+ * @return The SaveLoadFormat to use for attempting to open the savegame.
+ */
+private const SaveLoadFormat *DetermineSaveLoadFormat(SaveLoadFormatTag tag, u32 raw_version)
+{
+	auto fmt = std::find(_saveload_formats, tag, &SaveLoadFormat::tag);
+	if (fmt != std::end(_saveload_formats)) {
+		/* Check version number */
+		_sl_version = (SaveLoadVersion)(TO_BE32(raw_version) >> 16);
+		/* Minor is not used anymore from version 18.0, but it is still needed
+		 * in versions before that (4 cases) which can't be removed easy.
+		 * Therefore it is loaded, but never saved (or, it saves a 0 in any scenario). */
+		_sl_minor_version = (TO_BE32(raw_version) >> 8) & 0xFF;
+
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, fmt::format(FMT_STRING("Loading savegame version {}") __VA_OPT__(,) _sl_version));
+
+		/* Is the version higher than the current? */
+		if (_sl_version > SAVEGAME_VERSION) SlError(STR_GAME_SAVELOAD_ERROR_TOO_NEW_SAVEGAME);
+		if (_sl_version >= SaveLoadVersion::StartPatchpacks && _sl_version <= SaveLoadVersion::EndPatchpacks) SlError(STR_GAME_SAVELOAD_ERROR_PATCHPACK);
+		return fmt;
+	}
+
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("Unknown savegame type, trying to load it as the buggy format") __VA_OPT__(,) ));
+	_sl.lf->Reset();
+	_sl_version = SaveLoadVersion::MinVersion;
+	_sl_minor_version = 0;
+
+	/* Try to find the LZO savegame format; it uses 'OTTD' as tag. */
+	fmt = std::find(_saveload_formats, SAVEGAME_TAG_LZO, &SaveLoadFormat::tag);
+	if (fmt == std::end(_saveload_formats)) {
+		/* Who removed the LZO savegame format definition? When built without LZO support,
+		 * the formats must still list it just without a method to read the file.
+		 * The caller of this function has to check for the existence of load function. */
+		NOT_REACHED();
+	}
+	return fmt;
+}
+
+/**
+ * Actually perform the loading of a "non-old" savegame.
+ * @param reader     The filter to read the savegame from.
+ * @param load_check Whether to perform the checking ("preview") or actually load the game.
+ * @return Return the result of the action. #SaveLoadResult::Ok or #SaveLoadResult::ReInit ("unload" the game)
+ */
+private SaveLoadResult DoLoad(std::SharedPtr<LoadFilter> reader, bool load_check)
+{
+	_sl.lf = std::move(reader);
+
+	if (load_check) {
+		/* Clear previous check data */
+		_load_check_data.Clear();
+		/* Mark SL_LOAD_CHECK as supported for this savegame. */
+		_load_check_data.checkable = true;
+	}
+
+	SaveLoadFormatTag tag{};
+	if (_sl.lf->Read(tag.data(), tag.size()) != tag.size()) SlError(STR_GAME_SAVELOAD_ERROR_FILE_NOT_READABLE);
+
+	u32 version;
+	if (_sl.lf->Read(reinterpret_cast<u8*>(&version), sizeof(version)) != sizeof(version)) SlError(STR_GAME_SAVELOAD_ERROR_FILE_NOT_READABLE);
+
+	/* see if we have any loader for this type. */
+	const SaveLoadFormat *fmt = DetermineSaveLoadFormat(tag, version);
+
+	/* loader for this savegame type is not implemented? */
+	if (fmt->init_load == nullptr) {
+		SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, fmt::format("Loader for '{}' is not available.", fmt->name));
+	}
+
+	_sl.lf = fmt->init_load(_sl.lf);
+	_sl.reader = std::makeUnique<ReadBuffer>(_sl.lf);
+	_next_offs = 0;
+
+	if (!load_check) {
+		ResetSaveloadData();
+
+		/* Old maps were hardcoded to 256x256 and thus did not contain
+		 * any mapsize information. Pre-initialize to 256x256 to not to
+		 * confuse old games */
+		InitializeGame(256, 256, true, true);
+
+		_gamelog.Reset();
+
+		if (IsSavegameVersionBefore(SaveLoadVersion::TownTolerancePauseMode)) {
+			/*
+			 * NewGRFs were introduced between 0.3,4 and 0.3.5, which both
+			 * shared savegame version 4. Anything before that 'obviously'
+			 * does not have any NewGRFs. Between the introduction and
+			 * savegame version 41 (just before 0.5) the NewGRF settings
+			 * were not stored in the savegame and they were loaded by
+			 * using the settings from the main menu.
+			 * So, to recap:
+			 * - savegame version  <  4:  do not load any NewGRFs.
+			 * - savegame version >= 41:  load NewGRFs from savegame, which is
+			 *                            already done at this stage by
+			 *                            overwriting the main menu settings.
+			 * - other savegame versions: use main menu settings.
+			 *
+			 * This means that users *can* crash savegame version 4..40
+			 * savegames if they set incompatible NewGRFs in the main menu,
+			 * but can't crash anymore for savegame version < 4 savegames.
+			 *
+			 * Note: this is done here because AfterLoadGame is also called
+			 * for TTO/TTD/TTDP savegames which have their own NewGRF logic.
+			 */
+			ClearGRFConfigList(_grfconfig);
+		}
+	}
+
+	if (load_check) {
+		/* Load chunks into _load_check_data.
+		 * No pools are loaded. References are not possible, and thus do not need resolving. */
+		SlLoadCheckChunks();
+	} else {
+		/* Load chunks and resolve references */
+		SlLoadChunks();
+		SlFixPointers();
+	}
+
+	ClearSaveLoadState();
+
+	_savegame_type = SavegameType::OTTD;
+
+	if (load_check) {
+		/* The only part from AfterLoadGame() we need */
+		_load_check_data.grf_compatibility = IsGoodGRFConfigList(_load_check_data.grfconfig);
+	} else {
+		_gamelog.StartAction(GamelogActionType::Load);
+
+		/* After loading fix up savegame for any internal changes that
+		 * might have occurred since then. If it fails, load back the old game. */
+		if (!AfterLoadGame()) {
+			_gamelog.StopAction();
+			return SaveLoadResult::ReInit;
+		}
+
+		_gamelog.StopAction();
+	}
+
+	return SaveLoadResult::Ok;
+}
+
+/**
+ * Load the game using a (reader) filter.
+ * @param reader   The filter to read the savegame from.
+ * @return Return the result of the action. #SaveLoadResult::Ok or #SaveLoadResult::ReInit ("unload" the game)
+ */
+SaveLoadResult LoadWithFilter(std::SharedPtr<LoadFilter> reader)
+{
+	try {
+		_sl.action = SaveLoadAction::Load;
+		return DoLoad(std::move(reader), false);
+	} catch (...) {
+		ClearSaveLoadState();
+		return SaveLoadResult::ReInit;
+	}
+}
+
+/**
+ * Main Save or Load function where the high-level saveload functions are
+ * handled. It opens the savegame, selects format and checks versions
+ * @param filename The name of the savegame being created/loaded
+ * @param fop Save or load mode. Load can also be a TTD(Patch) game.
+ * @param dft The type of file to save or load.
+ * @param sb The sub directory to save the savegame in
+ * @param threaded True when threaded saving is allowed
+ * @return Return the result of the action. #SaveLoadResult::Ok, #SaveLoadResult::Error, or #SaveLoadResult::ReInit ("unload" the game)
+ */
+SaveLoadResult SaveOrLoad(std::StringView filename, SaveLoadOperation fop, DetailedFileType dft, Subdirectory sb, bool threaded = true)
+{
+	/* An instance of saving is already active, so don't go saving again */
+	if (_sl.saveinprogress && fop == SaveLoadOperation::Save && dft == DetailedFileType::GameFile && threaded) {
+		/* if not an autosave, but a user action, show error message */
+		if (!_do_autosave) ShowErrorMessage(GetEncodedString(STR_ERROR_SAVE_STILL_IN_PROGRESS), EncodedString{}, WarningLevel::Error);
+		return SaveLoadResult::Ok;
+	}
+	WaitTillSaved();
+
+	try {
+		/* Load a TTDLX or TTDPatch game */
+		if (fop == SaveLoadOperation::Load && dft == DetailedFileType::OldGameFile) {
+			ResetSaveloadData();
+
+			InitializeGame(256, 256, true, true); // set a mapsize of 256x256 for TTDPatch games or it might get confused
+
+			/* TTD/TTO savegames have no NewGRFs, TTDP savegame have them
+			 * and if so a new NewGRF list will be made in LoadOldSaveGame.
+			 * Note: this is done here because AfterLoadGame is also called
+			 * for OTTD savegames which have their own NewGRF logic. */
+			ClearGRFConfigList(_grfconfig);
+			_gamelog.Reset();
+			if (!LoadOldSaveGame(filename)) return SaveLoadResult::ReInit;
+			_sl_version = SaveLoadVersion::MinVersion;
+			_sl_minor_version = 0;
+			_gamelog.StartAction(GamelogActionType::Load);
+			if (!AfterLoadGame()) {
+				_gamelog.StopAction();
+				return SaveLoadResult::ReInit;
+			}
+			_gamelog.StopAction();
+			return SaveLoadResult::Ok;
+		}
+
+		assert(dft == DetailedFileType::GameFile);
+		switch (fop) {
+			case SaveLoadOperation::Check:
+				_sl.action = SaveLoadAction::LoadCheck;
+
+			case SaveLoadOperation::Load:
+				_sl.action = SaveLoadAction::Load;
+
+			case SaveLoadOperation::Save:
+				_sl.action = SaveLoadAction::Save;
+
+			default: NOT_REACHED();
+		}
+
+		auto fh = (fop == SaveLoadOperation::Save) ? FioFOpenFile(filename, "wb", sb) : FioFOpenFile(filename, "rb", sb);
+
+		/* Make it a little easier to load savegames from the console */
+		if (!fh.has_value() && fop != SaveLoadOperation::Save) fh = FioFOpenFile(filename, "rb", Subdirectory::Save);
+		if (!fh.has_value() && fop != SaveLoadOperation::Save) fh = FioFOpenFile(filename, "rb", Subdirectory::Base);
+		if (!fh.has_value() && fop != SaveLoadOperation::Save) fh = FioFOpenFile(filename, "rb", Subdirectory::Scenario);
+
+		if (!fh.has_value()) {
+			SlError(fop == SaveLoadOperation::Save ? STR_GAME_SAVELOAD_ERROR_FILE_NOT_WRITEABLE : STR_GAME_SAVELOAD_ERROR_FILE_NOT_READABLE);
+		}
+
+		if (fop == SaveLoadOperation::Save) { // SAVE game
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("save: {:08x}; {:02x}; {}") __VA_OPT__(,) TimerGameEconomy::date, TimerGameEconomy::date_fract, filename));
+			if (!_settings_client.gui.threaded_saves) threaded = false;
+
+			return DoSave(std::makeShared<FileWriter>(std::move(*fh)), threaded);
+		}
+
+		/* LOAD game */
+		assert(fop == SaveLoadOperation::Load || fop == SaveLoadOperation::Check);
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("load: {}") __VA_OPT__(,) filename));
+		return DoLoad(std::makeShared<FileReader>(std::move(*fh)), fop == SaveLoadOperation::Check);
+	} catch (...) {
+		/* This code may be executed both for old and new save games. */
+		ClearSaveLoadState();
+
+		if (fop != SaveLoadOperation::Check) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("{} {}") __VA_OPT__(,) GetSaveLoadErrorType().GetDecodedString(), GetSaveLoadErrorMessage().GetDecodedString()));
+
+		/* A saver/loader exception!! reinitialize all variables to prevent crash! */
+		return (fop == SaveLoadOperation::Load) ? SaveLoadResult::ReInit : SaveLoadResult::Error;
+	}
+}
+
+/**
+ * Create an autosave or netsave.
+ * @param counter A reference to the counter variable to be used for rotating the file name.
+ */
+void DoAutoOrNetsave(FiosNumberedSaveName &counter)
+{
+	std::String filename;
+
+	if (_settings_client.gui.keep_all_autosave) {
+		filename = GenerateDefaultSaveName() + counter.Extension();
+	} else {
+		filename = counter.Filename();
+	}
+
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, fmt::format(FMT_STRING("Autosaving to '{}'") __VA_OPT__(,) filename));
+	if (SaveOrLoad(filename, SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Autosave) != SaveLoadResult::Ok) {
+		ShowErrorMessage(GetEncodedString(STR_ERROR_AUTOSAVE_FAILED), EncodedString{}, WarningLevel::Error);
+	}
+}
+
+/** Do a save when exiting the game (_settings_client.gui.autosave_on_exit) */
+void DoExitSave() { SaveOrLoad("exit.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Autosave); }
+
+/**
+ * Get the default name for a savegame *or* screenshot.
+ * @return The default name, i.e. company name and (play) time.
+ */
+std::String GenerateDefaultSaveName()
+{
+	/* Check if we have a name for this map, which is the name of the first
+	 * available company. When there's no company available we'll use
+	 * 'Spectator' as "company" name. */
+	CompanyID cid = _local_company;
+	if (!Company::IsValidID(cid)) {
+		for (const Company *c : Company::Iterate()) {
+			cid = c->index;
+			break;
+		}
+	}
+
+	std::Array<StringParameter, 4> params{};
+	auto it = params.begin();
+	*it++ = cid;
+
+	/* We show the current game time differently depending on the timekeeping units used by this game. */
+	if (TimerGameEconomy::UsingWallclockUnits()) {
+		/* Insert time played. */
+		const auto play_time = TimerGameTick::counter / Ticks::TICKS_PER_SECOND;
+		*it++ = STR_SAVEGAME_DURATION_REALTIME;
+		*it++ = play_time / 60 / 60;
+		*it++ = (play_time / 60) % 60;
+	} else {
+		/* Insert current date */
+		switch (_settings_client.gui.date_format_in_default_names) {
+			case 0: *it++ = STR_JUST_DATE_LONG;
+			case 1: *it++ = STR_JUST_DATE_TINY;
+			case 2: *it++ = STR_JUST_DATE_ISO;
+			default: NOT_REACHED();
+		}
+		*it++ = TimerGameEconomy::date;
+	}
+
+	/* Get the correct string (special string for when there's not company) */
+	std::String filename = GetStringWithArgs(!Company::IsValidID(cid) ? STR_SAVEGAME_NAME_SPECTATOR : STR_SAVEGAME_NAME_DEFAULT, params);
+	SanitizeFilename(filename);
+	return filename;
+}
+
+/**
+ * Set the mode and file type of the file to save or load.
+ * @param ft File type.
+ * @param fop File operation being performed.
+ */
+void FileToSaveLoad::SetMode(const FiosType &ft, SaveLoadOperation fop)
+{
+	if (ft.abstract == AbstractFileType::Invalid || ft.abstract == AbstractFileType::None) {
+		this.file_op = SaveLoadOperation::Invalid;
+		this.ftype = FIOS_TYPE_INVALID;
+		return;
+	}
+
+	this.file_op = fop;
+	this.ftype = ft;
+}
+
+/**
+ * Set the mode, title and name of the file.
+ * @param item Container with mode, title and name.
+ */
+void FileToSaveLoad::Set(const FiosItem &item)
+{
+	this.SetMode(item.type);
+	this.name = item.name;
+	this.title = item.title;
+}

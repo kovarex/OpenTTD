@@ -1,0 +1,108 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file labelmaps_sl.cpp Code handling saving and loading of rail type label mappings. */
+
+extern std::Vector<LabelObject<RailTypeLabel>> _railtype_list;
+extern std::Vector<LabelObject<RoadTypeLabel>> _roadtype_list;
+
+/** Perform rail type and road type conversion if necessary. */
+void AfterLoadLabelMaps()
+{
+	ConvertRailTypes();
+	ConvertRoadTypes();
+
+	SetCurrentRailTypeLabelList();
+	SetCurrentRoadTypeLabelList();
+}
+
+class RAILChunkHandler : public ChunkHandler {
+public:
+	RAILChunkHandler() : ChunkHandler("RAIL", ChunkType::Table) {}
+
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::Label>("label", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const LabelObject<RailTypeLabel> *>(b)->label); }),
+	};
+
+	void Save() const override
+	{
+		SlTableHeader(This::description);
+
+		LabelObject<RailTypeLabel> lo;
+		for (RailType r : EnumRange(RAILTYPE_END)) {
+			lo.label = GetRailTypeInfo(r)->label;
+
+			SlSetArrayIndex(r);
+			SlObject(&lo, This::description);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(This::description, _label_object_sl_compat);
+
+		_railtype_list.reserve(RAILTYPE_END);
+
+		LabelObject<RailTypeLabel> lo;
+
+		while (SlIterateArray() != -1) {
+			SlObject(&lo, slt);
+			 if (IsSavegameVersionBefore(SaveLoadVersion::LabelOrientationUnification)) ranges::reverse(lo.label);
+			_railtype_list.push_back(lo);
+		}
+	}
+};
+
+class ROTTChunkHandler : public ChunkHandler {
+public:
+	ROTTChunkHandler() : ChunkHandler("ROTT", ChunkType::Table) {}
+
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::Label>("label", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const LabelObject<RoadTypeLabel> *>(b)->label); }),
+		SaveLoad::Variable<VarFileType::U8>("subtype", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const LabelObject<RoadTypeLabel> *>(b)->subtype); }),
+	};
+
+	void Save() const override
+	{
+		SlTableHeader(This::description);
+
+		LabelObject<RoadTypeLabel> lo;
+		for (RoadType r : EnumRange(ROADTYPE_END)) {
+			const RoadTypeInfo *rti = GetRoadTypeInfo(r);
+			lo.label = rti->label;
+			lo.subtype = to_underlying(GetRoadTramType(r));
+
+			SlSetArrayIndex(r);
+			SlObject(&lo, This::description);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(This::description, _label_object_sl_compat);
+
+		_roadtype_list.reserve(ROADTYPE_END);
+
+		LabelObject<RoadTypeLabel> lo;
+
+		while (SlIterateArray() != -1) {
+			SlObject(&lo, slt);
+			 if (IsSavegameVersionBefore(SaveLoadVersion::LabelOrientationUnification)) ranges::reverse(lo.label);
+			_roadtype_list.push_back(lo);
+		}
+	}
+};
+
+private const RAILChunkHandler RAIL;
+private const ROTTChunkHandler ROTT;
+
+private const ChunkHandlerRef labelmaps_chunk_handlers[] = {
+	RAIL,
+	ROTT,
+};
+
+extern const ChunkHandlerTable _labelmaps_chunk_handlers = ChunkHandlerTable(labelmaps_chunk_handlers);

@@ -1,0 +1,1153 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_admin.h Server part of the admin network protocol. */
+
+// macro written out at its uses: NETWORK_ADMIN_H
+
+extern AdminID _redirect_console_to_admin;
+
+/** Pool type for admin connections. */
+using NetworkAdminSocketPool = Pool<ServerNetworkAdminSocketHandler, AdminID, 2, PoolType::NetworkAdmin>;
+/** Pool with all admin connections. */
+extern NetworkAdminSocketPool _networkadminsocket_pool;
+
+/** Class for handling the server side of the game connection. */
+class ServerNetworkAdminSocketHandler : public NetworkAdminSocketPool::PoolItem<&_networkadminsocket_pool>, public NetworkAdminSocketHandler, public TCPListenHandler<ServerNetworkAdminSocketHandler, PacketAdminType, PacketAdminType::ServerFull, PacketAdminType::ServerBanned> {
+private:
+	std::UniquePtr<NetworkAuthenticationServerHandler> authentication_handler = nullptr; ///< The handler for the authentication.
+protected:
+	NetworkRecvStatus ReceiveAdminJoin(Packet &p) override
+	{
+		if (this.status != AdminStatus::Inactive) return this.SendError(NetworkErrorCode::NotExpected);
+
+		if (!_settings_client.network.allow_insecure_admin_login) {
+			/* You're not authorized to login using this method. */
+			return this.SendError(NetworkErrorCode::NotAuthorized);
+		}
+
+		std::String password = p.Recv_string(NETWORK_PASSWORD_LENGTH);
+
+		if (_settings_client.network.admin_password.empty() || _settings_client.network.admin_password != password) {
+			/* Password is invalid */
+			return this.SendError(NetworkErrorCode::WrongPassword);
+		}
+
+		this.admin_name = p.Recv_string(NETWORK_CLIENT_NAME_LENGTH);
+		this.admin_version = p.Recv_string(NETWORK_REVISION_LENGTH);
+
+		if (this.admin_name.empty() || this.admin_version.empty()) {
+			/* no name or version supplied */
+			return this.SendError(NetworkErrorCode::IllegalPacket);
+		}
+
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) has connected") __VA_OPT__(,) this.admin_name, this.admin_version));
+
+		return this.SendProtocol();
+	}
+	NetworkRecvStatus ReceiveAdminQuit(Packet &) override
+	{
+		/* The admin is leaving nothing else to do */
+		return this.CloseConnection();
+	}
+	NetworkRecvStatus ReceiveAdminUpdateFrequency(Packet &p) override
+	{
+		if (this.status <= AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		AdminUpdateType type = static_cast<AdminUpdateType>(p.Recv_uint16());
+		AdminUpdateFrequencies freq = static_cast<AdminUpdateFrequencies>(p.Recv_uint16());
+
+		if (type >= AdminUpdateType::End || !_admin_update_type_frequencies[type].All(freq)) {
+			/* The server does not know of this UpdateType. */
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Not supported update frequency {} ({}) from '{}' ({})") __VA_OPT__(,) type, freq, this.admin_name, this.admin_version));
+			return this.SendError(NetworkErrorCode::IllegalPacket);
+		}
+
+		this.update_frequency[type] = freq;
+
+		if (type == AdminUpdateType::Console) DebugReconsiderSendRemoteMessages();
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveAdminPoll(Packet &p) override
+	{
+		if (this.status <= AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		AdminUpdateType type = static_cast<AdminUpdateType>(p.Recv_uint8());
+		u32 d1 = p.Recv_uint32();
+
+		switch (type) {
+			case AdminUpdateType::Date:
+				/* The admin is requesting the current date. */
+				this.SendDate();
+
+			case AdminUpdateType::ClientInfo:
+				/* The admin is requesting client info. */
+				if (d1 == UINT32_MAX) {
+					this.SendClientInfo(nullptr, NetworkClientInfo::GetByClientID(ClientID::Server));
+					for (const NetworkClientSocket *cs : NetworkClientSocket::Iterate()) {
+						this.SendClientInfo(cs, cs->GetInfo());
+					}
+				} else {
+					ClientID client{d1};
+					if (client == ClientID::Server) {
+						this.SendClientInfo(nullptr, NetworkClientInfo::GetByClientID(ClientID::Server));
+					} else {
+						const NetworkClientSocket *cs = NetworkClientSocket::GetByClientID(client);
+						if (cs != nullptr) this.SendClientInfo(cs, cs->GetInfo());
+					}
+				}
+
+			case AdminUpdateType::CompanyInfo:
+				/* The admin is asking for company info. */
+				if (d1 == UINT32_MAX) {
+					for (const Company *company : Company::Iterate()) {
+						this.SendCompanyInfo(company);
+					}
+				} else {
+					const Company *company = Company::GetIfValid(d1);
+					if (company != nullptr) this.SendCompanyInfo(company);
+				}
+
+			case AdminUpdateType::CompanyEconomy:
+				/* The admin is requesting economy info. */
+				this.SendCompanyEconomy();
+
+			case AdminUpdateType::CompanyStats:
+				/* the admin is requesting company stats. */
+				this.SendCompanyStats();
+
+			case AdminUpdateType::CmdNames:
+				/* The admin is requesting the names of DoCommands. */
+				this.SendCmdNames();
+
+			default:
+				/* An unsupported "poll" update type. */
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Not supported poll {} ({}) from '{}' ({}).") __VA_OPT__(,) type, d1, this.admin_name, this.admin_version));
+				return this.SendError(NetworkErrorCode::IllegalPacket);
+		}
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveAdminChat(Packet &p) override
+	{
+		if (this.status <= AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		NetworkAction action = static_cast<NetworkAction>(p.Recv_uint8());
+		NetworkChatDestinationType desttype = static_cast<NetworkChatDestinationType>(p.Recv_uint8());
+		i32 dest = p.Recv_uint32();
+
+		std::String msg = p.Recv_string(NETWORK_CHAT_LENGTH);
+
+		switch (action) {
+			case NetworkAction::ChatBroadcast, NetworkAction::ChatClient, NetworkAction::ChatTeam, NetworkAction::ServerMessage:
+				NetworkServerSendChat(action, desttype, dest, msg, _network_own_client_id, 0, true);
+
+			default:
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Invalid chat action {} from admin '{}' ({}).") __VA_OPT__(,) action, this.admin_name, this.admin_version));
+				return this.SendError(NetworkErrorCode::IllegalPacket);
+		}
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveAdminExternalChat(Packet &p) override
+	{
+		if (this.status <= AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		std::String source = p.Recv_string(NETWORK_CHAT_LENGTH);
+		ExtendedTextColour colour = ExtendedTextColour::FromNetwork(p.Recv_uint16());
+		std::String user = p.Recv_string(NETWORK_CHAT_LENGTH);
+		std::String msg = p.Recv_string(NETWORK_CHAT_LENGTH);
+
+		if (!IsValidConsoleColour(colour)) {
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Not supported chat colour {} ({}, {}, {}) from '{}' ({}).") __VA_OPT__(,) colour.ToNetwork(), source, user, msg, this.admin_name, this.admin_version));
+			return this.SendError(NetworkErrorCode::IllegalPacket);
+		}
+
+		NetworkServerSendExternalChat(source, colour, user, msg);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveAdminRemoteConsoleCommand(Packet &p) override
+	{
+		if (this.status <= AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		std::String command = p.Recv_string(NETWORK_RCONCOMMAND_LENGTH);
+
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] Rcon command from '{}' ({}): {}") __VA_OPT__(,) this.admin_name, this.admin_version, command));
+
+		_redirect_console_to_admin = this.index;
+		IConsoleCmdExec(command);
+		_redirect_console_to_admin = AdminID::Invalid();
+		return this.SendRconEnd(command);
+	}
+	NetworkRecvStatus ReceiveAdminGameScript(Packet &p) override
+	{
+		if (this.status <= AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		std::String json = p.Recv_string(NETWORK_GAMESCRIPT_JSON_LENGTH);
+
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("[admin] GameScript JSON from '{}' ({}): {}") __VA_OPT__(,) this.admin_name, this.admin_version, json));
+
+		Game::NewEvent(new ScriptEventAdminPort(json));
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveAdminPing(Packet &p) override
+	{
+		if (this.status <= AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		u32 d1 = p.Recv_uint32();
+
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("[admin] Ping from '{}' ({}): {}") __VA_OPT__(,) this.admin_name, this.admin_version, d1));
+
+		return this.SendPong(d1);
+	}
+	NetworkRecvStatus ReceiveAdminJoinSecure(Packet &p) override
+	{
+		if (this.status != AdminStatus::Inactive) return this.SendError(NetworkErrorCode::NotExpected);
+
+		this.admin_name = p.Recv_string(NETWORK_CLIENT_NAME_LENGTH);
+		this.admin_version = p.Recv_string(NETWORK_REVISION_LENGTH);
+		NetworkAuthenticationMethodMask method_mask{p.Recv_uint16()};
+
+		/* Always exclude key exchange only, as that provides no credential checking. */
+		method_mask.Reset(NetworkAuthenticationMethod::X25519_KeyExchangeOnly);
+
+		if (this.admin_name.empty() || this.admin_version.empty()) {
+			/* No name or version supplied. */
+			return this.SendError(NetworkErrorCode::IllegalPacket);
+		}
+
+		auto handler = NetworkAuthenticationServerHandler::Create(&_admin_password_provider, &_admin_authorized_key_handler, method_mask);
+		if (!handler->CanBeUsed()) return this.SendError(NetworkErrorCode::NoAuthenticationMethodAvailable);
+
+		this.authentication_handler = std::move(handler);
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) has connected") __VA_OPT__(,) this.admin_name, this.admin_version));
+
+		return this.SendAuthRequest();
+	}
+	NetworkRecvStatus ReceiveAdminAuthenticationResponse(Packet &p) override
+	{
+		if (this.status != AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		switch (this.authentication_handler->ReceiveResponse(p)) {
+			case NetworkAuthenticationServerHandler::ResponseResult::Authenticated:
+				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) authenticated") __VA_OPT__(,) this.admin_name, this.admin_version));
+
+				this.SendEnableEncryption();
+
+				this.receive_encryption_handler = this.authentication_handler->CreateClientToServerEncryptionHandler();
+				this.send_encryption_handler = this.authentication_handler->CreateServerToClientEncryptionHandler();
+				this.authentication_handler = nullptr;
+				return this.SendProtocol();
+
+			case NetworkAuthenticationServerHandler::ResponseResult::RetryNextMethod:
+				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("[admin] '{}' ({}) authentication failed, trying next method") __VA_OPT__(,) this.admin_name, this.admin_version));
+				return this.SendAuthRequest();
+
+			case NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated:
+				fallthrough;
+			default:
+				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) authentication failed") __VA_OPT__(,) this.admin_name, this.admin_version));
+				return this.SendError(NetworkErrorCode::WrongPassword);
+		}
+	}
+
+	NetworkRecvStatus SendProtocol()
+	{
+		this.status = AdminStatus::Active;
+
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerProtocol);
+
+		/* announce the protocol version */
+		p->Send_uint8(NETWORK_GAME_ADMIN_VERSION);
+
+		for (AdminUpdateType i : EnumRange(AdminUpdateType::End)) {
+			p->Send_bool  (true);
+			p->Send_uint16(to_underlying(i));
+			p->Send_uint16(_admin_update_type_frequencies[i].base());
+		}
+
+		p->Send_bool(false);
+		this.SendPacket(std::move(p));
+
+		return this.SendWelcome();
+	}
+	NetworkRecvStatus SendPong(u32 d1)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerPong);
+
+		p->Send_uint32(d1);
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendAuthRequest()
+	{
+		this.status = AdminStatus::Authenticate;
+
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("[admin] '{}' ({}) authenticating using {}") __VA_OPT__(,) this.admin_name, this.admin_version, this.authentication_handler->GetName()));
+
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerAuthenticationRequest);
+		this.authentication_handler->SendRequest(*p);
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendEnableEncryption()
+	{
+		if (this.status != AdminStatus::Authenticate) return this.SendError(NetworkErrorCode::NotExpected);
+
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerEnableEncryption);
+		this.authentication_handler->SendEnableEncryption(*p);
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+public:
+	EnumIndexArray<AdminUpdateFrequencies, AdminUpdateType, AdminUpdateType::End> update_frequency{}; ///< Admin requested update intervals.
+	std::SteadyClock::time_point connect_time{}; ///< Time of connection.
+	NetworkAddress address{}; ///< Address of the admin.
+
+	ServerNetworkAdminSocketHandler(AdminID index, i32 s) :
+		NetworkAdminSocketPool::PoolItem<&_networkadminsocket_pool>(index), NetworkAdminSocketHandler(s)
+	{
+		this.status = AdminStatus::Inactive;
+		this.connect_time = std::SteadyClock::now();
+	}
+	~ServerNetworkAdminSocketHandler() override
+	{
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) has disconnected") __VA_OPT__(,) this.admin_name, this.admin_version));
+		if (_redirect_console_to_admin == this.index) _redirect_console_to_admin = AdminID::Invalid();
+
+		if (this.update_frequency[AdminUpdateType::Console].Test(AdminUpdateFrequency::Automatic)) {
+			this.update_frequency[AdminUpdateType::Console] = {};
+			DebugReconsiderSendRemoteMessages();
+		}
+	}
+
+	NetworkRecvStatus SendError(NetworkErrorCode error)
+	{
+		/* Whatever the error might be, authentication (keys) must be released as soon as possible. */
+		this.authentication_handler = nullptr;
+
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerError);
+
+		p->Send_uint8(to_underlying(error));
+		this.SendPacket(std::move(p));
+
+		std::String error_message = GetString(GetNetworkErrorMsg(error));
+
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] The admin '{}' ({}) made an error and has been disconnected: '{}'") __VA_OPT__(,) this.admin_name, this.admin_version, error_message));
+
+		return this.CloseConnection(true);
+	}
+	NetworkRecvStatus SendWelcome()
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerWelcome);
+
+		p->Send_string(_settings_client.network.server_name);
+		p->Send_string(GetNetworkRevisionString());
+		p->Send_bool  (_network_dedicated);
+
+		p->Send_string(""); // Used to be map-name.
+		p->Send_uint32(_settings_game.game_creation.generation_seed);
+		p->Send_uint8 (to_underlying(_settings_game.game_creation.landscape));
+		p->Send_uint32(TimerGameCalendar::ConvertYMDToDate(_settings_game.game_creation.starting_year, 0, 1).base());
+		p->Send_uint16(Map::SizeX());
+		p->Send_uint16(Map::SizeY());
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendNewGame()
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerNewGame);
+		this.SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendShutdown()
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerShutdown);
+		this.SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+
+	NetworkRecvStatus SendDate()
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerDate);
+
+		p->Send_uint32(TimerGameCalendar::date.base());
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendClientJoin(ClientID client_id)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerClientJoin);
+
+		p->Send_uint32(to_underlying(client_id));
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendClientInfo(const NetworkClientSocket *cs, const NetworkClientInfo *ci)
+	{
+		/* Only send data when we're a proper client, not just someone trying to query the server. */
+		if (ci == nullptr) return NetworkRecvStatus::Okay;
+
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerClientInfo);
+
+		p->Send_uint32(to_underlying(ci->client_id));
+		p->Send_string(cs == nullptr ? "" : const_cast<NetworkAddress &>(cs->client_address).GetHostname());
+		p->Send_string(ci->client_name);
+		p->Send_uint8 (0); // Used to be language
+		p->Send_uint32(ci->join_date.base());
+		p->Send_uint8 (ci->client_playas);
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendClientUpdate(const NetworkClientInfo *ci)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerClientUpdate);
+
+		p->Send_uint32(to_underlying(ci->client_id));
+		p->Send_string(ci->client_name);
+		p->Send_uint8 (ci->client_playas);
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendClientQuit(ClientID client_id)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerClientQuit);
+
+		p->Send_uint32(to_underlying(client_id));
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendClientError(ClientID client_id, NetworkErrorCode error)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerClientError);
+
+		p->Send_uint32(to_underlying(client_id));
+		p->Send_uint8(to_underlying(error));
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendCompanyNew(CompanyID company_id)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCompanyNew);
+		p->Send_uint8(company_id);
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendCompanyInfo(const Company *c)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCompanyInfo);
+
+		p->Send_uint8 (c->index);
+		p->Send_string(GetString(STR_COMPANY_NAME, c->index));
+		p->Send_string(GetString(STR_PRESIDENT_NAME, c->index));
+		p->Send_uint8(to_underlying(c->colour));
+		p->Send_bool  (true);
+		p->Send_uint32(c->inaugurated_year.base());
+		p->Send_bool  (c->is_ai);
+		p->Send_uint8 (CeilDiv(c->months_of_bankruptcy, 3)); // send as quarters_of_bankruptcy
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendCompanyUpdate(const Company *c)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCompanyUpdate);
+
+		p->Send_uint8 (c->index);
+		p->Send_string(GetString(STR_COMPANY_NAME, c->index));
+		p->Send_string(GetString(STR_PRESIDENT_NAME, c->index));
+		p->Send_uint8(to_underlying(c->colour));
+		p->Send_bool  (true);
+		p->Send_uint8 (CeilDiv(c->months_of_bankruptcy, 3)); // send as quarters_of_bankruptcy
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendCompanyRemove(CompanyID company_id, AdminCompanyRemoveReason acrr)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCompanyRemove);
+
+		p->Send_uint8(company_id);
+		p->Send_uint8(to_underlying(acrr));
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendCompanyEconomy()
+	{
+		for (const Company *company : Company::Iterate()) {
+			/* Get the income. */
+			Money income = -reduce(std::begin(company->yearly_expenses[0]), std::end(company->yearly_expenses[0]));
+
+			auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCompanyEconomy);
+
+			p->Send_uint8(company->index);
+
+			/* Current information. */
+			p->Send_uint64(company->money.base());
+			p->Send_uint64(company->current_loan.base());
+			p->Send_uint64(income.base());
+			p->Send_uint16(ClampTo<u16>(company->cur_economy.delivered_cargo.GetSum<OverflowSafeInt64>()));
+
+			/* Send stats for the last 2 quarters. */
+			for (uint i = 0; i < 2; i++) {
+				p->Send_uint64(company->old_economy[i].company_value.base());
+				p->Send_uint16(company->old_economy[i].performance_history);
+				p->Send_uint16(ClampTo<u16>(company->old_economy[i].delivered_cargo.GetSum<OverflowSafeInt64>()));
+			}
+
+			this.SendPacket(std::move(p));
+		}
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendCompanyStats()
+	{
+		/* Fetch the latest version of the stats. */
+		NetworkCompanyStatsArray company_stats = NetworkGetCompanyStats();
+
+		/* Go through all the companies. */
+		for (const Company *company : Company::Iterate()) {
+			auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCompanyStatistics);
+
+			/* Send the information. */
+			p->Send_uint8(company->index);
+			for (u16 value : company_stats[company->index].num_vehicle) p->Send_uint16(value);
+			for (u16 value : company_stats[company->index].num_station) p->Send_uint16(value);
+
+			this.SendPacket(std::move(p));
+		}
+
+		return NetworkRecvStatus::Okay;
+	}
+
+	NetworkRecvStatus SendChat(NetworkAction action, NetworkChatDestinationType desttype, ClientID client_id, std::StringView msg, i64 data)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerChat);
+
+		p->Send_uint8(to_underlying(action));
+		p->Send_uint8(to_underlying(desttype));
+		p->Send_uint32(to_underlying(client_id));
+		p->Send_string(msg);
+		p->Send_uint64(data);
+
+		this.SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendRcon(u16 colour, std::StringView result)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerRemoteConsoleCommand);
+
+		p->Send_uint16(colour);
+		p->Send_string(result);
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendConsole(std::StringView origin, std::StringView string)
+	{
+		/* If the length of both strings, plus the 2 '\0' terminations and 3 bytes of the packet
+		 * are bigger than the MTU, just ignore the message. Better safe than sorry. It should
+		 * never occur though as the longest strings are chat messages, which are still 30%
+		 * smaller than COMPAT_MTU. */
+		if (origin.size() + string.size() + 2 + 3 >= COMPAT_MTU) return NetworkRecvStatus::Okay;
+
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerConsole);
+
+		p->Send_string(origin);
+		p->Send_string(string);
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendGameScript(std::StringView json)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerGameScript);
+
+		p->Send_string(json);
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendCmdNames()
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCommandNames);
+
+		for (u16 i = 0; i < to_underlying(Commands::End); i++) {
+			std::StringView cmdname = GetCommandName(static_cast<Commands>(i));
+
+			/* Should COMPAT_MTU be exceeded, start a new packet
+			 * (magic 5: 1 bool "more data" and one uint16_t "command id", one
+			 * byte for string '\0' termination and 1 bool "no more data" */
+			if (!p->CanWriteToPacket(cmdname.size() + 5)) {
+				p->Send_bool(false);
+				this.SendPacket(std::move(p));
+
+				p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCommandNames);
+			}
+
+			p->Send_bool(true);
+			p->Send_uint16(i);
+			p->Send_string(cmdname);
+		}
+
+		/* Marker to notify the end of the packet has been reached. */
+		p->Send_bool(false);
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendCmdLogging(ClientID client_id, const CommandPacket &cp)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCommandLogging);
+
+		p->Send_uint32(to_underlying(client_id));
+		p->Send_uint8 (cp.company);
+		p->Send_uint16(to_underlying(cp.cmd));
+		p->Send_buffer(cp.data);
+		p->Send_uint32(cp.frame);
+
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus SendRconEnd(std::StringView command)
+	{
+		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerRemoteConsoleCommandEnd);
+
+		p->Send_string(command);
+		this.SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+
+	static void Send()
+	{
+		for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::Iterate()) {
+			if (as->status <= AdminStatus::Authenticate && std::SteadyClock::now() > as->connect_time + ADMIN_AUTHORISATION_TIMEOUT) {
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Warning))) DebugPrint(Facility::Net, Severity::Warning, fmt::format(FMT_STRING("[admin] Admin did not send its authorisation within {} seconds") __VA_OPT__(,) std::durationCast<std::Seconds>(ADMIN_AUTHORISATION_TIMEOUT).count()));
+				as->CloseConnection(true);
+				continue;
+			}
+			if (as->writable) {
+				as->SendPackets();
+			}
+		}
+	}
+	static void AcceptConnection(i32 s, const NetworkAddress &address)
+	{
+		ServerNetworkAdminSocketHandler *as = ServerNetworkAdminSocketHandler::Create(s);
+		as->address = address; // Save the IP of the client
+	}
+	static bool AllowConnection()
+	{
+		return _settings_client.network.AdminAuthenticationConfigured() && ServerNetworkAdminSocketHandler::CanAllocateItem();
+	}
+	static void WelcomeAll()
+	{
+		for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+			as->SendWelcome();
+		}
+	}
+
+	/**
+	 * Get the name used by the listener.
+	 * @return the name to show in debug logs and the like.
+	 */
+	static std::StringView GetName() { return "admin"; }
+
+	/** Filter for the #IterateActive iterator. */
+	struct ServerNetworkAdminSocketHandlerFilter {
+		/**
+		 * Check whether the given admin is active.
+		 * @param index The index of the admin.
+		 * @return \c true iff the admin's status is #AdminStatus::Active.
+		 */
+		bool operator() (usize index) { return ServerNetworkAdminSocketHandler::Get(index)->GetAdminStatus() == AdminStatus::Active; }
+	};
+
+	/**
+	 * Returns an iterable ensemble of all active admin sockets
+	 * @param from index of the first socket to consider
+	 * @return an iterable ensemble of all active admin sockets
+	 */
+	static Pool::IterateWrapperFiltered<ServerNetworkAdminSocketHandler, ServerNetworkAdminSocketHandlerFilter> IterateActive(usize from = 0)
+	{
+		return Pool::IterateWrapperFiltered<ServerNetworkAdminSocketHandler, ServerNetworkAdminSocketHandlerFilter>(from, ServerNetworkAdminSocketHandlerFilter{});
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_admin.cpp Server part of the admin network protocol. */
+
+/* This file handles all the admin network commands. */
+
+/** Redirection of the (remote) console to the admin. */
+AdminID _redirect_console_to_admin = AdminID::Invalid();
+
+/** The pool with sockets/clients. */
+NetworkAdminSocketPool _networkadminsocket_pool = NetworkAdminSocketPool("NetworkAdminSocket");
+template AllocationResult<NetworkAdminSocketPool::IndexType> NetworkAdminSocketPool::GetNew(usize size);
+template AllocationResult<NetworkAdminSocketPool::IndexType> NetworkAdminSocketPool::GetNew(usize size, usize index);
+template void NetworkAdminSocketPool::FreeItem(usize size, usize index);
+template void NetworkAdminSocketPool::CleanPool();
+
+static NetworkAuthenticationDefaultPasswordProvider _admin_password_provider{_settings_client.network.admin_password}; ///< Provides the password validation for the game's password.
+private NetworkAuthenticationDefaultAuthorizedKeyHandler _admin_authorized_key_handler{_settings_client.network.admin_authorized_keys}; ///< Provides the authorized key handling for the game authentication.
+
+/** The timeout for authorisation of the client. */
+private const std::Seconds ADMIN_AUTHORISATION_TIMEOUT{10};
+
+/** Frequencies, which may be registered for a certain update type. */
+private const EnumIndexArray<AdminUpdateFrequencies, AdminUpdateType, AdminUpdateType::End> _admin_update_type_frequencies{{{
+	{AdminUpdateFrequency::Poll, AdminUpdateFrequency::Daily, AdminUpdateFrequency::Weekly, AdminUpdateFrequency::Monthly, AdminUpdateFrequency::Quarterly, AdminUpdateFrequency::Annually}, // AdminUpdateType::Date
+	{AdminUpdateFrequency::Poll, AdminUpdateFrequency::Automatic,                                                                                                                         }, // AdminUpdateType::ClientInfo
+	{AdminUpdateFrequency::Poll, AdminUpdateFrequency::Automatic,                                                                                                                         }, // AdminUpdateType::CompanyInfo
+	{AdminUpdateFrequency::Poll,                              AdminUpdateFrequency::Weekly, AdminUpdateFrequency::Monthly, AdminUpdateFrequency::Quarterly, AdminUpdateFrequency::Annually}, // AdminUpdateType::CompanyEconomy
+	{AdminUpdateFrequency::Poll,                              AdminUpdateFrequency::Weekly, AdminUpdateFrequency::Monthly, AdminUpdateFrequency::Quarterly, AdminUpdateFrequency::Annually}, // AdminUpdateType::CompanyStats
+	{                            AdminUpdateFrequency::Automatic,                                                                                                                         }, // AdminUpdateType::Chat
+	{                            AdminUpdateFrequency::Automatic,                                                                                                                         }, // AdminUpdateType::Console
+	{AdminUpdateFrequency::Poll,                                                                                                                                                          }, // AdminUpdateType::CmdNames
+	{                            AdminUpdateFrequency::Automatic,                                                                                                                         }, // AdminUpdateType::CmdLogging
+	{                            AdminUpdateFrequency::Automatic,                                                                                                                         }, // AdminUpdateType::Gamescript
+}}};
+
+/**
+ * Create a new socket for the server side of the admin network.
+ * @param index The index in the admin pool.
+ * @param s The socket to connect with.
+ */
+
+/**
+ * Clear everything related to this admin.
+ */
+
+/**
+ * Whether a connection is allowed or not at this moment.
+ * @return Whether the connection is allowed.
+ */
+
+/** Send the packets for the server sockets. */
+
+/**
+ * Handle the acceptance of a connection.
+ * @param s The socket of the new connection.
+ * @param address The address of the peer.
+ */
+
+/***********
+ * Sending functions for admin network
+ ************/
+
+/**
+ * Send an error to the admin.
+ * @param error The error to send.
+ * @return The new state the network.
+ */
+
+/**
+ * Send the protocol version to the admin.
+ * @return The new state the network.
+ */
+
+/**
+ * Send a welcome message to the admin.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the admin we started a new game.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the admin we're shutting down.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the admin the date.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the admin that a client joined.
+ * @param client_id The client that joined.
+ * @return The new state the network.
+ */
+
+/**
+ * Send an initial set of data from some client's information.
+ * @param cs The socket of the client.
+ * @param ci The information about the client.
+ * @return The new state the network.
+ */
+
+/**
+ * Send an update for some client's information.
+ * @param ci The information about a client.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the admin that a client quit.
+ * @param client_id The client that quit.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the admin that a client made an error.
+ * @param client_id The client that made the error.
+ * @param error The error that was made.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the admin that a new company was founded.
+ * @param company_id The company that was founded.
+ * @return The new state the network.
+ */
+
+/**
+ * Send the admin some information about a company.
+ * @param c The company to send the information about.
+ * @return The new state the network.
+ */
+
+/**
+ * Send an update about a company.
+ * @param c The company to send the update of.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the admin that a company got removed.
+ * @param company_id The company that got removed.
+ * @param acrr The reason for removal, e.g. bankruptcy or merger.
+ * @return The new state the network.
+ */
+
+/**
+ * Send economic information of all companies.
+ * @return The new state the network.
+ */
+
+/**
+ * Send statistics about the companies.
+ * @return The new state the network.
+ */
+
+/**
+ * Send a chat message.
+ * @param action The action associated with the message.
+ * @param desttype The destination type.
+ * @param client_id The origin of the chat message.
+ * @param msg The actual message.
+ * @param data Arbitrary extra data.
+ * @return The new state the network.
+ */
+
+/**
+ * Send a notification indicating the rcon command has completed.
+ * @param command The original command sent.
+ * @return The new state the network.
+ */
+
+/**
+ * Send the reply of an rcon command.
+ * @param colour The colour of the text.
+ * @param result The result of the command.
+ * @return The new state the network.
+ */
+
+/**
+ * Send console output of other clients.
+ * @param origin The origin of the string.
+ * @param string The string that's put on the console.
+ * @return The new state the network.
+ */
+
+/**
+ * Send GameScript JSON output.
+ * @param json The JSON string.
+ * @return The new state the network.
+ */
+
+/**
+ * Send ping-reply (pong) to admin.
+ * @param d1 Request ID from the admin, to return back to them.
+ * @return The new state the network.
+ */
+
+/**
+ * Send the names of the commands.
+ * @return The new state the network.
+ */
+
+/**
+ * Send a command for logging purposes.
+ * @param client_id The client executing the command.
+ * @param cp The command that would be executed.
+ * @return The new state the network.
+ */
+
+/***********
+ * Receiving functions
+ ************/
+
+/*
+ * Secure authentication send and receive methods.
+ */
+
+/**
+ * Send the client a request to authenticate.
+ * @return The state the network should have.
+ */
+
+/**
+ * Send the client the message to enable encryption.
+ * @return The state the network should have.
+ */
+
+/*
+ * Useful wrapper functions
+ */
+
+/**
+ * Notify the admin network of a new client (if they did opt in for the respective update).
+ * @param cs the client info.
+ * @param new_client if this is a new client, send the respective packet too.
+ */
+void NetworkAdminClientInfo(const NetworkClientSocket *cs, bool new_client = false)
+{
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::ClientInfo].Test(AdminUpdateFrequency::Automatic)) {
+			as->SendClientInfo(cs, cs->GetInfo());
+			if (new_client) {
+				as->SendClientJoin(cs->client_id);
+			}
+		}
+	}
+}
+
+/**
+ * Notify the admin network of a client update (if they did opt in for the respective update).
+ * @param ci the client info.
+ */
+void NetworkAdminClientUpdate(const NetworkClientInfo *ci)
+{
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::ClientInfo].Test(AdminUpdateFrequency::Automatic)) {
+			as->SendClientUpdate(ci);
+		}
+	}
+}
+
+/**
+ * Notify the admin network that a client quit (if they have opt in for the respective update).
+ * @param client_id of the client that quit.
+ */
+void NetworkAdminClientQuit(ClientID client_id)
+{
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::ClientInfo].Test(AdminUpdateFrequency::Automatic)) {
+			as->SendClientQuit(client_id);
+		}
+	}
+}
+
+/**
+ * Notify the admin network of a client error (if they have opt in for the respective update).
+ * @param client_id the client that made the error.
+ * @param error_code the error that was caused.
+ */
+void NetworkAdminClientError(ClientID client_id, NetworkErrorCode error_code)
+{
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::ClientInfo].Test(AdminUpdateFrequency::Automatic)) {
+			as->SendClientError(client_id, error_code);
+		}
+	}
+}
+
+/**
+ * Notify the admin network of a new company.
+ * @param company the company of which details will be sent into the admin network.
+ */
+void NetworkAdminCompanyNew(const Company *company)
+{
+	if (company == nullptr) {
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Empty company given for update") __VA_OPT__(,) ));
+		return;
+	}
+
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::CompanyInfo] != AdminUpdateFrequency::Automatic) continue;
+
+		as->SendCompanyNew(company->index);
+		as->SendCompanyInfo(company);
+	}
+}
+
+/**
+ * Notify the admin network of company updates.
+ * @param company company of which updates are going to be sent into the admin network.
+ */
+void NetworkAdminCompanyUpdate(const Company *company)
+{
+	if (company == nullptr) return;
+
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::CompanyInfo] != AdminUpdateFrequency::Automatic) continue;
+
+		as->SendCompanyUpdate(company);
+	}
+}
+
+/**
+ * Notify the admin network of a company to be removed (including the reason why).
+ * @param company_id ID of the company that got removed.
+ * @param bcrr the reason why the company got removed (e.g. bankruptcy).
+ */
+void NetworkAdminCompanyRemove(CompanyID company_id, AdminCompanyRemoveReason bcrr)
+{
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		as->SendCompanyRemove(company_id, bcrr);
+	}
+}
+
+/**
+ * Send chat to the admin network (if they did opt in for the respective update).
+ * @param action The action that's performed.
+ * @param desttype The type of destination.
+ * @param client_id The destination client.
+ * @param msg The actual message.
+ * @param data Arbitrary data.
+ * @param from_admin Whether the message is coming from the admin.
+ */
+void NetworkAdminChat(NetworkAction action, NetworkChatDestinationType desttype, ClientID client_id, std::StringView msg, i64 data = 0, bool from_admin = false)
+{
+	if (from_admin) return;
+
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::Chat].Test(AdminUpdateFrequency::Automatic)) {
+			as->SendChat(action, desttype, client_id, msg, data);
+		}
+	}
+}
+
+/**
+ * Pass the rcon reply to the admin.
+ * @param admin_index The admin to give the reply.
+ * @param colour_code The colour of the string.
+ * @param string      The string to show.
+ */
+void NetworkServerSendAdminRcon(AdminID admin_index, ExtendedTextColour colour_code, std::StringView string)
+{
+	ServerNetworkAdminSocketHandler::Get(admin_index)->SendRcon(colour_code.ToNetwork(), string);
+}
+
+/**
+ * Send console to the admin network (if they did opt in for the respective update).
+ * @param origin the origin of the message.
+ * @param string the message as printed on the console.
+ */
+void NetworkAdminConsole(std::StringView origin, std::StringView string)
+{
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::Console].Test(AdminUpdateFrequency::Automatic)) {
+			as->SendConsole(origin, string);
+		}
+	}
+}
+
+/**
+ * Send GameScript JSON to the admin network (if they did opt in for the respective update).
+ * @param json The JSON data as received from the GameScript.
+ */
+void NetworkAdminGameScript(std::StringView json)
+{
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::Gamescript].Test(AdminUpdateFrequency::Automatic)) {
+			as->SendGameScript(json);
+		}
+	}
+}
+
+/**
+ * Distribute CommandPacket details over the admin network for logging purposes.
+ * @param owner The owner of the CommandPacket (who sent us the CommandPacket).
+ * @param cp    The CommandPacket to be distributed.
+ */
+void NetworkAdminCmdLogging(const NetworkClientSocket *owner, const CommandPacket &cp)
+{
+	ClientID client_id = owner == nullptr ? _network_own_client_id : owner->client_id;
+
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		if (as->update_frequency[AdminUpdateType::CmdLogging].Test(AdminUpdateFrequency::Automatic)) {
+			as->SendCmdLogging(client_id, cp);
+		}
+	}
+}
+
+/**
+ * Send a Welcome packet to all connected admins
+ */
+
+/**
+ * Send (push) updates to the admin network as they have registered for these updates.
+ * @param freq the frequency to be processed.
+ */
+void NetworkAdminUpdate(AdminUpdateFrequency freq)
+{
+	for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::IterateActive()) {
+		for (AdminUpdateType i : EnumRange(AdminUpdateType::End)) {
+			if (as->update_frequency[i].Test(freq)) {
+				/* Update the admin for the required details */
+				switch (i) {
+					case AdminUpdateType::Date:
+						as->SendDate();
+
+					case AdminUpdateType::CompanyEconomy:
+						as->SendCompanyEconomy();
+
+					case AdminUpdateType::CompanyStats:
+						as->SendCompanyStats();
+
+					default: NOT_REACHED();
+				}
+			}
+		}
+	}
+}

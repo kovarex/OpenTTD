@@ -1,0 +1,30 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file spritecache_type.h Types related to the sprite cache. */
+
+// macro written out at its uses: SPRITECACHE_TYPE_H
+
+/** Data structure describing a sprite. */
+struct Sprite {
+	u16 height; ///< Height of the sprite.
+	u16 width;  ///< Width of the sprite.
+	i16 x_offs;  ///< Number of pixels to shift the sprite to the right.
+	i16 y_offs;  ///< Number of pixels to shift the sprite downwards.
+	u8 data[]; ///< Sprite data.
+};
+
+/** Flags to control the sprite caching behaviour of large sprites. */
+enum class SpriteCacheCtrlFlag : u8 {
+	AllowZoomMin1xPal, ///< Allow use of sprite min zoom setting at 1x in palette mode.
+	AllowZoomMin1x32bpp, ///< Allow use of sprite min zoom setting at 1x in 32bpp mode.
+	AllowZoomMin2xPal, ///< Allow use of sprite min zoom setting at 2x in palette mode.
+	AllowZoomMin2x32bpp, ///< Allow use of sprite min zoom setting at 2x in 32bpp mode.
+};
+
+/** Bitset of \c SpriteCacheCtrlFlag elements. */
+using SpriteCacheCtrlFlags = EnumBitSet<SpriteCacheCtrlFlag, u8>;

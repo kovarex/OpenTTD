@@ -1,0 +1,1359 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_client.h Client part of the network protocol. */
+
+// macro written out at its uses: NETWORK_CLIENT_H
+
+/** Class for handling the client side of the game connection. */
+class ClientNetworkGameSocketHandler : public NetworkGameSocketHandler {
+private:
+	std::UniquePtr<class NetworkAuthenticationClientHandler> authentication_handler = nullptr; ///< The handler for the authentication.
+	std::String connection_string; ///< Address we are connected to.
+	std::SharedPtr<struct PacketReader> savegame = nullptr; ///< Packet reader for reading the savegame.
+	u8 token = 0; ///< The token we need to send back to the server to prove we're the right client.
+
+	/** Status of the connection with the server. */
+	enum class ServerStatus : u8 {
+		Inactive, ///< The client is not connected nor active.
+		Join, ///< We are trying to join a server.
+		AuthGame, ///< Last action was requesting game (server) password.
+		Encrypted, ///< The game authentication has completed and from here on the connection to the server is encrypted.
+		NewGRFsCheck, ///< Last action was checking NewGRFs.
+		Authorized, ///< The client is authorized at the server.
+		MapWait, ///< The client is waiting as someone else is downloading the map.
+		Map, ///< The client is downloading the map.
+		Active, ///< The client is active within in the game.
+		End, ///< Must ALWAYS be on the end of this list!! (period)
+	};
+
+	ServerStatus status = ServerStatus::Inactive; ///< Status of the connection with the server.
+
+protected:
+	friend void NetworkExecuteLocalCommandQueue();
+	friend void NetworkClose(bool close_admins);
+	static ClientNetworkGameSocketHandler *my_client; ///< This is us!
+
+	NetworkRecvStatus ReceiveServerFull(Packet &) override
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerFull()") __VA_OPT__(,) ));
+
+		/* We try to join a server which is full */
+		ShowErrorMessage(GetEncodedString(STR_NETWORK_ERROR_SERVER_FULL), EncodedString{}, WarningLevel::Critical);
+
+		return NetworkRecvStatus::ServerFull;
+	}
+	NetworkRecvStatus ReceiveServerBanned(Packet &) override
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerBanned()") __VA_OPT__(,) ));
+
+		/* We try to join a server where we are banned */
+		ShowErrorMessage(GetEncodedString(STR_NETWORK_ERROR_SERVER_BANNED), EncodedString{}, WarningLevel::Critical);
+
+		return NetworkRecvStatus::ServerBanned;
+	}
+	NetworkRecvStatus ReceiveServerError(Packet &p) override
+	{
+		NetworkErrorCode error = static_cast<NetworkErrorCode>(p.Recv_uint8());
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerError(): error={}") __VA_OPT__(,) error));
+
+		StringID err = GetLongNetworkErrorString(error);
+		/* In case of kicking a client, we assume there is a kick message in the packet if we can read one byte */
+		if (error == NetworkErrorCode::Kicked && p.CanReadFromPacket(1)) {
+			ShowErrorMessage(GetEncodedString(err),
+				GetEncodedString(STR_NETWORK_ERROR_KICK_MESSAGE, p.Recv_string(NETWORK_CHAT_LENGTH)),
+				WarningLevel::Critical);
+		} else {
+			ShowErrorMessage(GetEncodedString(err), EncodedString{}, WarningLevel::Critical);
+		}
+
+		/* Perform an emergency save if we had already entered the game */
+		if (this.status == ServerStatus::Active) ClientNetworkEmergencySave();
+
+		return NetworkRecvStatus::ServerError;
+	}
+	NetworkRecvStatus ReceiveServerClientInfo(Packet &p) override
+	{
+		NetworkClientInfo *ci;
+		ClientID client_id = (ClientID)p.Recv_uint32();
+		CompanyID playas = (CompanyID)p.Recv_uint8();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerClientInfo(): client_id={}, playas={}") __VA_OPT__(,) client_id, playas));
+
+		std::String name = p.Recv_string(NETWORK_NAME_LENGTH);
+		std::String public_key = p.Recv_string(NETWORK_PUBLIC_KEY_LENGTH);
+
+		if (this.status < ServerStatus::Authorized) return NetworkRecvStatus::MalformedPacket;
+		if (this.HasClientQuit()) return NetworkRecvStatus::ClientQuit;
+		/* The server validates the name when receiving it from clients, so when it is wrong
+		 * here something went really wrong. In the best case the packet got malformed on its
+		 * way too us, in the worst case the server is broken or compromised. */
+		if (!NetworkIsValidClientName(name)) return NetworkRecvStatus::MalformedPacket;
+
+		ci = NetworkClientInfo::GetByClientID(client_id);
+		if (ci != nullptr) {
+			if (playas == ci->client_playas && name != ci->client_name) {
+				/* Client name changed, display the change */
+				NetworkTextMessage(NetworkAction::ClientNameChange, CC_DEFAULT, false, ci->client_name, name);
+			} else if (playas != ci->client_playas) {
+				/* The client changed from client-player..
+				 * Do not display that for now */
+			}
+
+			/* Make sure we're in the company the server tells us to be in,
+			 * for the rare case that we get moved while joining. */
+			if (client_id == _network_own_client_id) SetLocalCompany(!Company::IsValidID(playas) ? COMPANY_SPECTATOR : playas);
+
+			ci->client_playas = playas;
+			ci->client_name = std::move(name);
+			ci->public_key = std::move(public_key);
+
+			InvalidateWindowData(WindowClass::NetworkClientList, 0);
+
+			return NetworkRecvStatus::Okay;
+		}
+
+		/* There are at most as many ClientInfo as ClientSocket objects in a
+		 * server. Having more info than a server can have means something
+		 * has gone wrong somewhere, i.e. the server has more info than it
+		 * has actual clients. That means the server is feeding us an invalid
+		 * state. So, bail out! This server is broken. */
+		if (!NetworkClientInfo::CanAllocateItem()) return NetworkRecvStatus::MalformedPacket;
+
+		/* We don't have this client_id yet, find an empty client_id, and put the data there */
+		ci = NetworkClientInfo::Create(client_id);
+		ci->client_playas = playas;
+		if (client_id == _network_own_client_id) this.SetInfo(ci);
+
+		ci->client_name = std::move(name);
+		ci->public_key = std::move(public_key);
+
+		InvalidateWindowData(WindowClass::NetworkClientList, 0);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerAuthenticationRequest(Packet &p) override
+	{
+		if (this.status != ServerStatus::Join && this.status != ServerStatus::AuthGame) return NetworkRecvStatus::MalformedPacket;
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::status = AUTH_GAME") __VA_OPT__(,) ));
+		this.status = ServerStatus::AuthGame;
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerAuthenticationRequest()") __VA_OPT__(,) ));
+
+		if (this.authentication_handler == nullptr) {
+			this.authentication_handler = NetworkAuthenticationClientHandler::Create(std::makeShared<ClientGamePasswordRequestHandler>(),
+					_settings_client.network.client_secret_key, _settings_client.network.client_public_key);
+		}
+		switch (this.authentication_handler->ReceiveRequest(p)) {
+			case NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse:
+				return This::SendAuthResponse();
+
+			case NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput:
+				return NetworkRecvStatus::Okay;
+
+			case NetworkAuthenticationClientHandler::RequestResult::Invalid:
+				fallthrough;
+			default:
+				return NetworkRecvStatus::MalformedPacket;
+		}
+	}
+	NetworkRecvStatus ReceiveServerEnableEncryption(Packet &p) override
+	{
+		if (this.status != ServerStatus::AuthGame || this.authentication_handler == nullptr) return NetworkRecvStatus::MalformedPacket;
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerEnableEncryption()") __VA_OPT__(,) ));
+
+		if (!this.authentication_handler->ReceiveEnableEncryption(p)) return NetworkRecvStatus::MalformedPacket;
+
+		this.receive_encryption_handler = this.authentication_handler->CreateServerToClientEncryptionHandler();
+		this.send_encryption_handler = this.authentication_handler->CreateClientToServerEncryptionHandler();
+		this.authentication_handler = nullptr;
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::status = ENCRYPTED") __VA_OPT__(,) ));
+		this.status = ServerStatus::Encrypted;
+
+		return this.SendIdentify();
+	}
+	NetworkRecvStatus ReceiveServerWelcome(Packet &p) override
+	{
+		if (this.status < ServerStatus::Encrypted || this.status >= ServerStatus::Authorized) return NetworkRecvStatus::MalformedPacket;
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::status = AUTHORIZED") __VA_OPT__(,) ));
+		this.status = ServerStatus::Authorized;
+
+		_network_own_client_id = (ClientID)p.Recv_uint32();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerWelcome(): client_id={}") __VA_OPT__(,) _network_own_client_id));
+
+		/* Start receiving the map */
+		return This::SendGetMap();
+	}
+	NetworkRecvStatus ReceiveServerWaitForMap(Packet &p) override
+	{
+		/* We set the internal wait state when requesting the map. */
+		if (this.status != ServerStatus::MapWait) return NetworkRecvStatus::MalformedPacket;
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerWaitForMap()") __VA_OPT__(,) ));
+
+		/* But... only now we set the join status to waiting, instead of requesting. */
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::join_status = Waiting") __VA_OPT__(,) ));
+		_network_join_status = NetworkJoinStatus::Waiting;
+		_network_join_waiting = p.Recv_uint8();
+		SetWindowDirty(WindowClass::NetworkStatus, NetworkStatusWindowNumber::Join);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerMapBegin(Packet &p) override
+	{
+		if (this.status < ServerStatus::Authorized || this.status >= ServerStatus::Map) return NetworkRecvStatus::MalformedPacket;
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::status = MAP") __VA_OPT__(,) ));
+		this.status = ServerStatus::Map;
+
+		if (this.savegame != nullptr) return NetworkRecvStatus::MalformedPacket;
+
+		this.savegame = std::makeShared<PacketReader>();
+
+		_frame_counter = _frame_counter_server = _frame_counter_max = p.Recv_uint32();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerMapBegin(): frame_counter={}") __VA_OPT__(,) _frame_counter));
+
+		_network_join_bytes = 0;
+		_network_join_bytes_total = 0;
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::join_status = Downloading") __VA_OPT__(,) ));
+		_network_join_status = NetworkJoinStatus::Downloading;
+		SetWindowDirty(WindowClass::NetworkStatus, NetworkStatusWindowNumber::Join);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerMapSize(Packet &p) override
+	{
+		if (this.status != ServerStatus::Map) return NetworkRecvStatus::MalformedPacket;
+		if (this.savegame == nullptr) return NetworkRecvStatus::MalformedPacket;
+
+		_network_join_bytes_total = p.Recv_uint32();
+		SetWindowDirty(WindowClass::NetworkStatus, NetworkStatusWindowNumber::Join);
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerMapSize(): bytes_total={}") __VA_OPT__(,) _network_join_bytes_total));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerMapData(Packet &p) override
+	{
+		if (this.status != ServerStatus::Map) return NetworkRecvStatus::MalformedPacket;
+		if (this.savegame == nullptr) return NetworkRecvStatus::MalformedPacket;
+
+		/* We are still receiving data, put it to the file */
+		this.savegame->AddPacket(p);
+
+		_network_join_bytes = static_cast<u32>(this.savegame->buffer.size());
+		SetWindowDirty(WindowClass::NetworkStatus, NetworkStatusWindowNumber::Join);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerMapDone(Packet &) override
+	{
+		if (this.status != ServerStatus::Map) return NetworkRecvStatus::MalformedPacket;
+		if (this.savegame == nullptr) return NetworkRecvStatus::MalformedPacket;
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerMapDone()") __VA_OPT__(,) ));
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::join_status = Processing") __VA_OPT__(,) ));
+		_network_join_status = NetworkJoinStatus::Processing;
+		SetWindowDirty(WindowClass::NetworkStatus, NetworkStatusWindowNumber::Join);
+
+		this.savegame->Reset();
+
+		/* The map is done downloading, load it */
+		ClearErrorMessages();
+
+		/* Set the abstract filetype. This is read during savegame load. */
+		_file_to_saveload.SetMode(FIOS_TYPE_FILE, SaveLoadOperation::Load);
+
+		bool load_success = SafeLoad(std::String{}, SaveLoadOperation::Load, DetailedFileType::GameFile, GameMode::Normal, Subdirectory::None, this.savegame);
+		this.savegame = nullptr;
+
+		/* Long savegame loads shouldn't affect the lag calculation! */
+		this.last_packet = std::SteadyClock::now();
+
+		if (!load_success) {
+			ShowErrorMessage(GetEncodedString(STR_NETWORK_ERROR_SAVEGAMEERROR), EncodedString{}, WarningLevel::Critical);
+			return NetworkRecvStatus::Savegame;
+		}
+		/* If the savegame has successfully loaded, ALL windows have been removed,
+		 * only toolbar/statusbar and gamefield are visible */
+
+		/* Say we received the map and loaded it correctly! */
+		This::SendMapOk();
+
+		/* As we skipped switch-mode, update the time we "switched". */
+		_game_session_stats.start_time = std::SteadyClock::now();
+		_game_session_stats.savegame_size = std::nullopt;
+
+		ShowClientList();
+
+		/* New company/spectator (invalid company) or company we want to join is not active
+		 * Switch local company to spectator and await the server's judgement */
+		if (_network_join.company == COMPANY_NEW_COMPANY || !Company::IsValidID(_network_join.company)) {
+			SetLocalCompany(COMPANY_SPECTATOR, true);
+
+			if (_network_join.company != COMPANY_SPECTATOR) {
+				/* We have arrived and ready to start playing; send a command to make a new company;
+				 * the server will give us a client-id and let us in */
+				if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::join_status = Registering") __VA_OPT__(,) ));
+				_network_join_status = NetworkJoinStatus::Registering;
+				ShowJoinStatusWindow();
+				Command<Commands::CompanyControl>::Post(CompanyCtrlAction::New, CompanyID::Invalid(), CompanyRemoveReason::None, _network_own_client_id);
+			}
+		} else {
+			/* take control over an existing company */
+			SetLocalCompany(_network_join.company, true);
+		}
+
+		SocialIntegration::EventEnterMultiplayer(Map::SizeX(), Map::SizeY());
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerClientJoined(Packet &p) override
+	{
+		if (this.status < ServerStatus::Authorized) return NetworkRecvStatus::MalformedPacket;
+
+		ClientID client_id = (ClientID)p.Recv_uint32();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerClientJoined(): client_id={}") __VA_OPT__(,) client_id));
+
+		NetworkClientInfo *ci = NetworkClientInfo::GetByClientID(client_id);
+		if (ci != nullptr) {
+			NetworkTextMessage(NetworkAction::ClientJoin, CC_DEFAULT, false, ci->client_name);
+		}
+
+		InvalidateWindowData(WindowClass::NetworkClientList, 0);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerFrame(Packet &p) override
+	{
+		if (this.status != ServerStatus::Active) return NetworkRecvStatus::MalformedPacket;
+
+		_frame_counter_server = p.Recv_uint32();
+		_frame_counter_max = p.Recv_uint32();
+		/* Receive the token. */
+		if (p.CanReadFromPacket(sizeof(u8))) this.token = p.Recv_uint8();
+
+		/* Let the server know that we received this frame correctly
+		 *  We do this only once per day, to save some bandwidth ;) */
+		if (!_network_first_time && last_ack_frame < _frame_counter) {
+			last_ack_frame = _frame_counter + Ticks::DAY_TICKS;
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace1))) DebugPrint(Facility::Net, Severity::Trace1, fmt::format(FMT_STRING("Sent ACK at {}") __VA_OPT__(,) _frame_counter));
+			This::SendAck();
+		}
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerSync(Packet &p) override
+	{
+		if (this.status != ServerStatus::Active) return NetworkRecvStatus::MalformedPacket;
+
+		_sync_frame = p.Recv_uint32();
+		_sync_seed_1 = p.Recv_uint32();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerSync(): sync_frame={}, sync_seed_1={}") __VA_OPT__(,) _sync_frame, _sync_seed_1));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerCommand(Packet &p) override
+	{
+		if (this.status != ServerStatus::Active) return NetworkRecvStatus::MalformedPacket;
+
+		CommandPacket cp;
+		auto err = this.ReceiveCommand(p, cp);
+		cp.frame    = p.Recv_uint32();
+		cp.my_cmd   = p.Recv_bool();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerCommand(): cmd={}, frame={}") __VA_OPT__(,) cp.cmd, cp.frame));
+
+		if (err.has_value()) {
+			IConsolePrint(CC_WARNING, "Dropping server connection due to {}.", *err);
+			return NetworkRecvStatus::MalformedPacket;
+		}
+
+		this.incoming_queue.push_back(std::move(cp));
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerChat(Packet &p) override
+	{
+		if (this.status != ServerStatus::Active) return NetworkRecvStatus::MalformedPacket;
+
+		std::String name;
+		const NetworkClientInfo *ci = nullptr, *ci_to;
+
+		NetworkAction action = static_cast<NetworkAction>(p.Recv_uint8());
+		ClientID client_id = static_cast<ClientID>(p.Recv_uint32());
+		bool self_send = p.Recv_bool();
+		std::String msg = p.Recv_string(NETWORK_CHAT_LENGTH);
+		i64 data = p.Recv_uint64();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerChat(): action={}, client_id={}, self_send={}") __VA_OPT__(,) action, client_id, self_send));
+
+		ci_to = NetworkClientInfo::GetByClientID(client_id);
+		if (ci_to == nullptr) return NetworkRecvStatus::Okay;
+
+		/* Did we initiate the action locally? */
+		if (self_send) {
+			switch (action) {
+				case NetworkAction::ChatClient:
+					/* For speaking to client we need the client-name */
+					name = ci_to->client_name;
+					ci = NetworkClientInfo::GetByClientID(_network_own_client_id);
+
+				/* For speaking to company, we need the company-name */
+				case NetworkAction::ChatTeam: {
+					StringID str = Company::IsValidID(ci_to->client_playas) ? STR_COMPANY_NAME : STR_NETWORK_SPECTATORS;
+
+					name = GetString(str, ci_to->client_playas);
+					ci = NetworkClientInfo::GetByClientID(_network_own_client_id);
+				}
+
+				default: return NetworkRecvStatus::MalformedPacket;
+			}
+		} else {
+			/* Display message from somebody else */
+			name = ci_to->client_name;
+			ci = ci_to;
+		}
+
+		if (ci != nullptr) {
+			NetworkTextMessage(action, GetDrawStringCompanyColour(ci->client_playas), self_send, name, msg, data);
+		}
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerExternalChat(Packet &p) override
+	{
+		if (this.status != ServerStatus::Active) return NetworkRecvStatus::MalformedPacket;
+
+		std::String source = p.Recv_string(NETWORK_CHAT_LENGTH);
+		ExtendedTextColour colour = ExtendedTextColour::FromNetwork(p.Recv_uint16());
+		std::String user = p.Recv_string(NETWORK_CHAT_LENGTH);
+		std::String msg = p.Recv_string(NETWORK_CHAT_LENGTH);
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerExternalChat(): source={}") __VA_OPT__(,) source));
+
+		if (!IsValidConsoleColour(colour)) return NetworkRecvStatus::MalformedPacket;
+
+		NetworkTextMessage(NetworkAction::ChatExternal, colour, false, user, msg, source);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerQuit(Packet &p) override
+	{
+		if (this.status < ServerStatus::Authorized) return NetworkRecvStatus::MalformedPacket;
+
+		ClientID client_id = (ClientID)p.Recv_uint32();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerQuit(): client_id={}") __VA_OPT__(,) client_id));
+
+		NetworkClientInfo *ci = NetworkClientInfo::GetByClientID(client_id);
+		if (ci != nullptr) {
+			NetworkTextMessage(NetworkAction::ClientLeave, CC_DEFAULT, false, ci->client_name, "", STR_NETWORK_MESSAGE_CLIENT_LEAVING);
+			delete ci;
+		} else {
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Unknown client ({}) is leaving the game") __VA_OPT__(,) client_id));
+		}
+
+		InvalidateWindowData(WindowClass::NetworkClientList, 0);
+
+		/* If we come here it means we could not locate the client.. strange :s */
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerErrorQuit(Packet &p) override
+	{
+		if (this.status < ServerStatus::Authorized) return NetworkRecvStatus::MalformedPacket;
+
+		ClientID client_id = (ClientID)p.Recv_uint32();
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerErrorQuit(): client_id={}") __VA_OPT__(,) client_id));
+
+		NetworkClientInfo *ci = NetworkClientInfo::GetByClientID(client_id);
+		if (ci != nullptr) {
+			NetworkTextMessage(NetworkAction::ClientLeave, CC_DEFAULT, false, ci->client_name, "", GetNetworkErrorMsg(static_cast<NetworkErrorCode>(p.Recv_uint8())));
+			delete ci;
+		}
+
+		InvalidateWindowData(WindowClass::NetworkClientList, 0);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerShutdown(Packet &) override
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerShutdown()") __VA_OPT__(,) ));
+
+		/* Only when we're trying to join we really
+		 * care about the server shutting down. */
+		if (this.status >= ServerStatus::Join) {
+			ShowErrorMessage(GetEncodedString(STR_NETWORK_MESSAGE_SERVER_SHUTDOWN), EncodedString{}, WarningLevel::Critical);
+		}
+
+		if (this.status == ServerStatus::Active) ClientNetworkEmergencySave();
+
+		return NetworkRecvStatus::ServerError;
+	}
+	NetworkRecvStatus ReceiveServerNewGame(Packet &) override
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerNewGame()") __VA_OPT__(,) ));
+
+		/* Only when we're trying to join we really
+		 * care about the server shutting down. */
+		if (this.status >= ServerStatus::Join) {
+			/* To throttle the reconnects a bit, every clients waits its
+			 * Client ID modulo 16 + 1 (value 0 means no reconnect).
+			 * This way reconnects should be spread out a bit. */
+			_network_reconnect = to_underlying(_network_own_client_id) % 16 + 1;
+			ShowErrorMessage(GetEncodedString(STR_NETWORK_MESSAGE_SERVER_REBOOT), EncodedString{}, WarningLevel::Critical);
+		}
+
+		if (this.status == ServerStatus::Active) ClientNetworkEmergencySave();
+
+		return NetworkRecvStatus::ServerError;
+	}
+	NetworkRecvStatus ReceiveServerRemoteConsoleCommand(Packet &p) override
+	{
+		if (this.status < ServerStatus::Authorized) return NetworkRecvStatus::MalformedPacket;
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerRemoteConsoleCommand()") __VA_OPT__(,) ));
+
+		ExtendedTextColour colour = ExtendedTextColour::FromNetwork(p.Recv_uint16());
+		if (!IsValidConsoleColour(colour)) return NetworkRecvStatus::MalformedPacket;
+
+		std::String rcon_out = p.Recv_string(NETWORK_RCONCOMMAND_LENGTH);
+
+		IConsolePrint(colour, rcon_out);
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerCheckNewGRFs(Packet &p) override
+	{
+		if (this.status != ServerStatus::Encrypted) return NetworkRecvStatus::MalformedPacket;
+
+		uint grf_count = p.Recv_uint8();
+		NetworkRecvStatus ret = NetworkRecvStatus::Okay;
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerCheckNewGRFs(): grf_count={}") __VA_OPT__(,) grf_count));
+
+		/* Check all GRFs */
+		for (; grf_count > 0; grf_count--) {
+			GRFIdentifier c;
+			DeserializeGRFIdentifier(p, c);
+
+			/* Check whether we know this GRF */
+			const GRFConfig *f = FindGRFConfig(c.grfid, FindGRFConfigMode::Exact, &c.md5sum);
+			if (f == nullptr) {
+				/* We do not know this GRF, bail out of initialization */
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("NewGRF {} not found; checksum {}") __VA_OPT__(,) FormatArrayAsHex(c.grfid), FormatArrayAsHex(c.md5sum)));
+				ret = NetworkRecvStatus::NewGRFMismatch;
+			}
+		}
+
+		if (ret == NetworkRecvStatus::Okay) {
+			/* Start receiving the map */
+			return This::SendNewGRFsOk();
+		}
+
+		/* NewGRF mismatch, bail out */
+		ShowErrorMessage(GetEncodedString(STR_NETWORK_ERROR_NEWGRF_MISMATCH), EncodedString{}, WarningLevel::Critical);
+		return ret;
+	}
+	NetworkRecvStatus ReceiveServerMove(Packet &p) override
+	{
+		if (this.status < ServerStatus::Authorized) return NetworkRecvStatus::MalformedPacket;
+
+		/* Nothing more in this packet... */
+		ClientID client_id{p.Recv_uint32()};
+		CompanyID company_id{p.Recv_uint8()};
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerMove(): client_id={}, company_id={}") __VA_OPT__(,) client_id, company_id));
+
+		if (client_id == ClientID::Invalid) {
+			/* definitely an invalid client id, debug message and do nothing. */
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Received invalid client index = 0") __VA_OPT__(,) ));
+			return NetworkRecvStatus::MalformedPacket;
+		}
+
+		const NetworkClientInfo *ci = NetworkClientInfo::GetByClientID(client_id);
+		/* Just make sure we do not try to use a client_index that does not exist */
+		if (ci == nullptr) return NetworkRecvStatus::Okay;
+
+		/* if not valid player, force spectator, else check player exists */
+		if (!Company::IsValidID(company_id)) company_id = COMPANY_SPECTATOR;
+
+		if (client_id == _network_own_client_id) {
+			SetLocalCompany(company_id);
+		}
+
+		return NetworkRecvStatus::Okay;
+	}
+	NetworkRecvStatus ReceiveServerConfigurationUpdate(Packet &p) override
+	{
+		if (this.status < ServerStatus::Active) return NetworkRecvStatus::MalformedPacket;
+
+		_network_server_max_companies = p.Recv_uint8();
+		_network_server_name = p.Recv_string(NETWORK_NAME_LENGTH);
+
+		InvalidateWindowData(WindowClass::NetworkClientList, 0);
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::ReceiveServerConfigurationUpdate(): max_companies={}") __VA_OPT__(,) _network_server_max_companies));
+
+		return NetworkRecvStatus::Okay;
+	}
+
+	static NetworkRecvStatus SendNewGRFsOk()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendNewGRFsOk()") __VA_OPT__(,) ));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientNewGRFsChecked);
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendGetMap()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendGetMap()") __VA_OPT__(,) ));
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::status = MAP_WAIT") __VA_OPT__(,) ));
+		This::my_client->status = ServerStatus::MapWait;
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientGetMap);
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendMapOk()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendMapOk()") __VA_OPT__(,) ));
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::status = ACTIVE") __VA_OPT__(,) ));
+		This::my_client->status = ServerStatus::Active;
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientMapOk);
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendIdentify()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendIdentify()") __VA_OPT__(,) ));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientIdentify);
+		p->Send_string(_settings_client.network.client_name); // Client name
+		p->Send_uint8(_network_join.company); // PlayAs
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	void CheckConnection()
+	{
+		/* Only once we're authorized we can expect a steady stream of packets. */
+		if (this.status < ServerStatus::Authorized) return;
+
+		/* 5 seconds are roughly twice the server's "you're slow" threshold (1 game day). */
+		std::SteadyClock::duration lag = std::SteadyClock::now() - this.last_packet;
+		if (lag < std::Seconds(5)) return;
+
+		/* 20 seconds are (way) more than 4 game days after which
+		 * the server will forcefully disconnect you. */
+		if (lag > std::Seconds(20)) {
+			this.NetworkGameSocketHandler::CloseConnection();
+			return;
+		}
+
+		/* Prevent showing the lag message every tick; just update it when needed. */
+		static std::SteadyClock::duration last_lag = {};
+		if (std::durationCast<std::Seconds>(last_lag) == std::durationCast<std::Seconds>(lag)) return;
+
+		last_lag = lag;
+		ShowErrorMessage(
+			GetEncodedString(STR_NETWORK_ERROR_CLIENT_GUI_LOST_CONNECTION_CAPTION),
+			GetEncodedString(STR_NETWORK_ERROR_CLIENT_GUI_LOST_CONNECTION, std::durationCast<std::Seconds>(lag).count()),
+			WarningLevel::Info);
+	}
+public:
+	ClientNetworkGameSocketHandler(i32 s, std::StringView connection_string) : NetworkGameSocketHandler(s), connection_string(connection_string)
+	{
+		assert(ClientNetworkGameSocketHandler::my_client == nullptr);
+		ClientNetworkGameSocketHandler::my_client = &this;
+	}
+	~ClientNetworkGameSocketHandler() override
+	{
+		assert(ClientNetworkGameSocketHandler::my_client == &this);
+		ClientNetworkGameSocketHandler::my_client = nullptr;
+
+		delete this.GetInfo();
+	}
+
+	NetworkRecvStatus CloseConnection(NetworkRecvStatus status) override
+	{
+		assert(status != NetworkRecvStatus::Okay);
+		if (this.IsPendingDeletion()) return status;
+
+		assert(this.sock != INVALID_SOCKET);
+
+		if (!this.HasClientQuit()) {
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Closed client connection {}") __VA_OPT__(,) this.client_id));
+
+			this.SendPackets(true);
+
+			/* Wait a number of ticks so our leave message can reach the server.
+			 * This is especially needed for Windows servers as they seem to get
+			 * the "socket is closed" message before receiving our leave message,
+			 * which would trigger the server to close the connection as well. */
+			CSleep(3 * MILLISECONDS_PER_TICK);
+		}
+
+		this.DeferDeletion();
+
+		return status;
+	}
+	void ClientError(NetworkRecvStatus res)
+	{
+		if (this.IsPendingDeletion()) return;
+
+		/* We just want to close the connection.. */
+		if (res == NetworkRecvStatus::CloseQuery) {
+			this.NetworkSocketHandler::MarkClosed();
+			this.CloseConnection(res);
+			_networking = false;
+
+			CloseWindowById(WindowClass::NetworkStatus, NetworkStatusWindowNumber::Join);
+			return;
+		}
+
+		/* Send a CLIENT_ERROR to the server, so it knows we are disconnected (and why!) */
+		NetworkErrorCode errorno;
+		switch (res) {
+			case NetworkRecvStatus::Desync: errorno = NetworkErrorCode::Desync;
+			case NetworkRecvStatus::Savegame: errorno = NetworkErrorCode::SavegameFailed;
+			case NetworkRecvStatus::NewGRFMismatch: errorno = NetworkErrorCode::NewGRFMismatch;
+			default: errorno = NetworkErrorCode::General;
+		}
+
+		if (res == NetworkRecvStatus::ServerError || res == NetworkRecvStatus::ServerFull ||
+				res == NetworkRecvStatus::ServerBanned) {
+			/* This means the server closed the connection. Emergency save is
+			 * already created if this was appropriate during handling of the
+			 * disconnect. */
+			this.CloseConnection(res);
+		} else {
+			/* This means we as client made a boo-boo. */
+			This::SendError(errorno);
+
+			/* Close connection before we make an emergency save, as the save can
+			 * take a bit of time; better that the server doesn't stall while we
+			 * are doing the save, and already disconnects us. */
+			this.CloseConnection(res);
+			ClientNetworkEmergencySave();
+		}
+
+		CloseWindowById(WindowClass::NetworkStatus, NetworkStatusWindowNumber::Join);
+
+		if (_game_mode != GameMode::Menu) _switch_mode = SwitchMode::Menu;
+		_networking = false;
+	}
+
+	static NetworkRecvStatus SendJoin()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendJoin()") __VA_OPT__(,) ));
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::status = JOIN") __VA_OPT__(,) ));
+		This::my_client->status = ServerStatus::Join;
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::join_status = Authorizing") __VA_OPT__(,) ));
+		_network_join_status = NetworkJoinStatus::Authorizing;
+		SetWindowDirty(WindowClass::NetworkStatus, NetworkStatusWindowNumber::Join);
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientJoin);
+		p->Send_string(GetNetworkRevisionString());
+		p->Send_uint32(_openttd_newgrf_version);
+		This::my_client->SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendCommand(const CommandPacket &cp)
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendCommand(): cmd={}") __VA_OPT__(,) cp.cmd));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientCommand);
+		This::my_client->NetworkGameSocketHandler::SendCommand(*p, cp);
+
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendError(NetworkErrorCode errorno)
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendError(): errorno={}") __VA_OPT__(,) errorno));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientError);
+
+		p->Send_uint8(to_underlying(errorno));
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendQuit()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendQuit()") __VA_OPT__(,) ));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientQuit);
+
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendAck()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendAck()") __VA_OPT__(,) ));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientAck);
+
+		p->Send_uint32(_frame_counter);
+		p->Send_uint8 (This::my_client->token);
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+
+	static NetworkRecvStatus SendAuthResponse()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendAuthResponse()") __VA_OPT__(,) ));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientAuthenticationResponse);
+		This::my_client->authentication_handler->SendResponse(*p);
+		This::my_client->SendPacket(std::move(p));
+
+		return NetworkRecvStatus::Okay;
+	}
+
+	static NetworkRecvStatus SendChat(NetworkAction action, NetworkChatDestinationType type, i32 dest, std::StringView msg, i64 data)
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendChat(): action={}, type={}, dest={}") __VA_OPT__(,) action, type, dest));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientChat);
+
+		p->Send_uint8(to_underlying(action));
+		p->Send_uint8(to_underlying(type));
+		p->Send_uint32(dest);
+		p->Send_string(msg);
+		p->Send_uint64(data);
+
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendSetName(const std::String &name)
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendSetName()") __VA_OPT__(,) ));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientSetName);
+
+		p->Send_string(name);
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendRCon(std::StringView pass, std::StringView command)
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendRCon()") __VA_OPT__(,) ));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientRemoteConsoleCommand);
+		p->Send_string(pass);
+		p->Send_string(command);
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+	static NetworkRecvStatus SendMove(CompanyID company)
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::SendMove(): company={}") __VA_OPT__(,) company));
+
+		auto p = std::makeUnique<Packet>(This::my_client, PacketGameType::ClientMove);
+		p->Send_uint8(company);
+		This::my_client->SendPacket(std::move(p));
+		return NetworkRecvStatus::Okay;
+	}
+
+	static bool IsConnected() { return This::my_client != nullptr && This::my_client->status == ServerStatus::Active; }
+
+	static void Send()
+	{
+		This::my_client->SendPackets();
+		if (This::my_client != nullptr) This::my_client->CheckConnection();
+	}
+	static bool Receive()
+	{
+		if (This::my_client->CanSendReceive()) {
+			NetworkRecvStatus res = This::my_client->ReceivePackets();
+			if (res != NetworkRecvStatus::Okay) {
+				/* The client made an error of which we can not recover.
+				 * Close the connection and drop back to the main menu. */
+				This::my_client->ClientError(res);
+				return false;
+			}
+		}
+		return _networking;
+	}
+	static bool GameLoop()
+	{
+		_frame_counter++;
+
+		NetworkExecuteLocalCommandQueue();
+
+		StateGameLoop();
+
+		/* Check if we are in sync! */
+		if (_sync_frame != 0) {
+			if (_sync_frame == _frame_counter) {
+				if (_sync_seed_1 != _random.state[0]) {
+					ShowNetworkError(STR_NETWORK_ERROR_DESYNC);
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("sync_err: {:08x}; {:02x}") __VA_OPT__(,) TimerGameEconomy::date, TimerGameEconomy::date_fract));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Sync error detected") __VA_OPT__(,) ));
+					This::my_client->ClientError(NetworkRecvStatus::Desync);
+					return false;
+				}
+
+				/* If this is the first time we have a sync-frame, we
+				 *   need to let the server know that we are ready and at the same
+				 *   frame as it is.. so we can start playing! */
+				if (_network_first_time) {
+					_network_first_time = false;
+					This::SendAck();
+				}
+
+				_sync_frame = 0;
+			} else if (_sync_frame < _frame_counter) {
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Missed frame for sync-test: {} / {}") __VA_OPT__(,) _sync_frame, _frame_counter));
+				_sync_frame = 0;
+			}
+		}
+
+		return true;
+	}
+};
+
+/** Helper to make the code look somewhat nicer. */
+typedef ClientNetworkGameSocketHandler MyClient;
+
+/** Information required to join a server. */
+struct NetworkJoinInfo {
+	NetworkJoinInfo() : company(COMPANY_SPECTATOR) {}
+	std::String connection_string; ///< The address of the server to join.
+	CompanyID company;             ///< The company to join.
+	std::String server_password;   ///< The password of the server to join.
+};
+
+extern NetworkJoinInfo _network_join;
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_client.cpp Client part of the network protocol. */
+
+/* This file handles all the client-commands */
+
+/** Read some packets, and when do use that data as initial load filter. */
+class PacketReader : public LoadFilter {
+public:
+	using Buffer = std::Deque<u8>; ///< The underlying buffer type that's being use.
+
+	Buffer buffer; ///< Buffer with the raw save game data.
+	Buffer::const_iterator iterator; ///< Buffer we're going to write to/read from.
+	usize read_bytes = 0; ///< The total number of read bytes.
+
+	/** Initialise everything. */
+	PacketReader() : LoadFilter(nullptr)
+	{
+	}
+
+	/**
+	 * Add a packet to this buffer.
+	 * @param p The packet to add.
+	 */
+	void AddPacket(Packet &p)
+	{
+		assert(this.read_bytes == 0);
+		p.TransferOut([&this](std::Span<const u8> source) {
+			ranges::copy(source, std::backInserter(this.buffer));
+			return source.size();
+		});
+	}
+
+	usize Read(u8 *rbuf, usize size) override
+	{
+		/* Limit the amount to read to whatever we still have. */
+		usize read_size = std::min(this.buffer.size() - this.read_bytes, size);
+
+		std::copyN(this.iterator, read_size, rbuf);
+		std::advance(this.iterator, read_size);
+		this.read_bytes += read_size;
+
+		return read_size;
+	}
+
+	void Reset() override
+	{
+		this.read_bytes = 0;
+		this.iterator = this.buffer.cbegin();
+	}
+};
+
+/**
+ * Create an emergency savegame when the network connection is lost.
+ */
+void ClientNetworkEmergencySave()
+{
+	static FiosNumberedSaveName _netsave_ctr("netsave");
+	DoAutoOrNetsave(_netsave_ctr);
+}
+
+/**
+ * Create a new socket for the client side of the game connection.
+ * @param s The socket to connect with.
+ * @param connection_string The connection string that the connection was made with.
+ */
+
+/** Clear whatever we assigned. */
+
+/**
+ * Handle an error coming from the client side.
+ * @param res The "error" that happened.
+ */
+
+/**
+ * Check whether we received/can send some data from/to the server and
+ * when that's the case handle it appropriately.
+ * @return true when everything went okay.
+ */
+
+/** Send the packets of this socket handler. */
+
+/**
+ * Actual game loop for the client.
+ * @return Whether everything went okay, or not.
+ */
+
+/** Our client's connection. */
+ClientNetworkGameSocketHandler * ClientNetworkGameSocketHandler::my_client = nullptr;
+
+/** Last frame we performed an ack. */
+private u32 last_ack_frame;
+
+/** Maximum number of companies of the currently joined server. */
+private u8 _network_server_max_companies;
+/** The current name of the server you are on. */
+std::String _network_server_name;
+
+/** Information about the game to join to. */
+NetworkJoinInfo _network_join;
+
+/***********
+ * Sending functions
+ ************/
+
+/**
+ * Tell the server we would like to join.
+ * @return The new state the network.
+ */
+
+/**
+ * Identify ourselves to the server.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the server we got all the NewGRFs.
+ * @return The new state the network.
+ */
+
+/**
+ * Set the game password as requested.
+ * @return The new state the network.
+ */
+
+/**
+ * Request the map from the server.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the server we received the complete map.
+ * @return The new state the network.
+ */
+
+/**
+ * Send an acknowledgement from the server's ticks.
+ * @return The new state the network.
+ */
+
+/**
+ * Send a command to the server.
+ * @param cp The command to send.
+ * @return The new state the network.
+ */
+
+/**
+ * Send a chat-packet over the network.
+ * @param action The associated action.
+ * @param type The type of destination (all, team, client).
+ * @param dest The destination team/client.
+ * @param msg The actual message.
+ * @param data Optional arbitrary extra data.
+ * @return The new state the network.
+ */
+
+/**
+ * Send an error-packet over the network.
+ * @param errorno The numeric error.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the server that we like to change the name of the client.
+ * @param name The new name.
+ * @return The new state the network.
+ */
+
+/**
+ * Tell the server we would like to quit.
+ * @return The new state the network.
+ */
+
+/**
+ * Send a console command.
+ * @param pass The password for the remote command.
+ * @param command The actual command.
+ * @return The new state the network.
+ */
+
+/**
+ * Ask the server to move us.
+ * @param company The company to move to.
+ * @return The new state the network.
+ */
+
+/**
+ * Check whether the client is actually connected (and in the game).
+ * @return True when the client is connected.
+ */
+
+/***********
+ * Receiving functions
+ ************/
+
+/* This packet contains info about the client (playas and name)
+ *  as client we save this in NetworkClientInfo, linked via 'client_id'
+ *  which is always an unique number on a server. */
+
+/**
+ * Get a long form translateable string for a \c NetworkErrorCode.
+ * Any invalid errors will get \c STR_NETWORK_ERROR_LOSTCONNECTION.
+ * @param error The error code.
+ * @return The \c StringID.
+ */
+private StringID GetLongNetworkErrorString(NetworkErrorCode error)
+{
+	switch (error) {
+		case NetworkErrorCode::General, NetworkErrorCode::Desync, NetworkErrorCode::SavegameFailed, NetworkErrorCode::ConnectionLost, NetworkErrorCode::IllegalPacket, NetworkErrorCode::NewGRFMismatch, NetworkErrorCode::NameInUse:
+			fallthrough;
+		default:
+			return STR_NETWORK_ERROR_LOSTCONNECTION;
+
+		case NetworkErrorCode::NotAuthorized, NetworkErrorCode::NotExpected, NetworkErrorCode::CompanyMismatch, NetworkErrorCode::NoAuthenticationMethodAvailable:
+			return STR_NETWORK_ERROR_SERVER_ERROR;
+
+		case NetworkErrorCode::WrongRevision: return STR_NETWORK_ERROR_WRONG_REVISION;
+		case NetworkErrorCode::WrongPassword: return STR_NETWORK_ERROR_WRONG_PASSWORD;
+		case NetworkErrorCode::Kicked: return STR_NETWORK_ERROR_KICKED;
+		case NetworkErrorCode::Cheater: return STR_NETWORK_ERROR_CHEATER;
+		case NetworkErrorCode::ServerFull: return STR_NETWORK_ERROR_SERVER_FULL;
+		case NetworkErrorCode::TooManyCommands: return STR_NETWORK_ERROR_TOO_MANY_COMMANDS;
+		case NetworkErrorCode::TimeoutPassword: return STR_NETWORK_ERROR_TIMEOUT_PASSWORD;
+		case NetworkErrorCode::TimeoutComputer: return STR_NETWORK_ERROR_TIMEOUT_COMPUTER;
+		case NetworkErrorCode::TimeoutMap: return STR_NETWORK_ERROR_TIMEOUT_MAP;
+		case NetworkErrorCode::TimeoutJoin: return STR_NETWORK_ERROR_TIMEOUT_JOIN;
+		case NetworkErrorCode::InvalidClientName: return STR_NETWORK_ERROR_INVALID_CLIENT_NAME;
+		case NetworkErrorCode::NotOnAllowList: return STR_NETWORK_ERROR_NOT_ON_ALLOW_LIST;
+	}
+}
+
+/** Handles requests by immediately returning the server password, or show the user to password window. */
+class ClientGamePasswordRequestHandler : public NetworkAuthenticationPasswordRequestHandler {
+	void SendResponse() override { MyClient::SendAuthResponse(); }
+	void AskUserForPassword(std::SharedPtr<NetworkAuthenticationPasswordRequest> request) override
+	{
+		if (!_network_join.server_password.empty()) {
+			request->Reply(_network_join.server_password);
+		} else {
+			ShowNetworkNeedPassword(std::move(request));
+		}
+	}
+};
+
+/**
+ * Check the connection's state, i.e. is the connection still up?
+ */
+
+/** Is called after a client is connected to the server */
+void NetworkClient_Connected()
+{
+	/* Set the frame-counter to 0 so nothing happens till we are ready */
+	_frame_counter = 0;
+	_frame_counter_server = 0;
+	last_ack_frame = 0;
+
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::NetworkClient_Connected()") __VA_OPT__(,) ));
+
+	/* Request the game-info */
+	MyClient::SendJoin();
+}
+
+/**
+ * Send a remote console command.
+ * @param password The password.
+ * @param command The command to execute.
+ */
+void NetworkClientSendRcon(std::StringView password, std::StringView command) { MyClient::SendRCon(password, command); }
+
+/**
+ * Notify the server of this client wanting to be moved to another company.
+ * @param company_id id of the company the client wishes to be moved to.
+ */
+void NetworkClientRequestMove(CompanyID company_id) { MyClient::SendMove(company_id); }
+
+/**
+ * Move the clients of a company to the spectators.
+ * @param cid The company to move the clients of.
+ */
+void NetworkClientsToSpectators(CompanyID cid)
+{
+	AutoRestoreBackup cur_company(_current_company, _current_company);
+	/* If our company is changing owner, go to spectators */
+	if (cid == _local_company) SetLocalCompany(COMPANY_SPECTATOR);
+
+	for (NetworkClientInfo *ci : NetworkClientInfo::Iterate()) {
+		if (ci->client_playas != cid) continue;
+		NetworkTextMessage(NetworkAction::CompanySpectator, CC_DEFAULT, false, ci->client_name);
+		ci->client_playas = COMPANY_SPECTATOR;
+	}
+}
+
+/**
+ * Check whether the given client name is deemed valid for use in network games.
+ * An empty name (null or '') is not valid as that is essentially no name at all.
+ * A name starting with white space is not valid for tab completion purposes.
+ * @param client_name The client name to check for validity.
+ * @return True iff the name is valid.
+ */
+bool NetworkIsValidClientName(std::StringView client_name)
+{
+	if (client_name.empty()) return false;
+	if (client_name[0] == ' ') return false;
+	return true;
+}
+
+/**
+ * Trim the given client name in place, i.e. remove leading and trailing spaces.
+ * After the trim check whether the client name is valid. A client name is valid
+ * whenever the name is not empty and does not start with spaces. This check is
+ * done via \c NetworkIsValidClientName.
+ * When the client name is valid, this function returns true.
+ * When the client name is not valid a GUI error message is shown telling the
+ * user to set the client name and this function returns false.
+ *
+ * This function is not suitable for ensuring a valid client name at the server
+ * as the error message will then be shown to the host instead of the client.
+ * @param client_name The client name to validate. It will be trimmed of leading
+ *                    and trailing spaces.
+ * @return True iff the client name is valid.
+ */
+bool NetworkValidateClientName(std::String &client_name)
+{
+	StrTrimInPlace(client_name);
+	if (NetworkIsValidClientName(client_name)) return true;
+
+	ShowErrorMessage(GetEncodedString(STR_NETWORK_ERROR_BAD_PLAYER_NAME), EncodedString{}, WarningLevel::Error);
+	return false;
+}
+
+/**
+ * Convenience method for NetworkValidateClientName on _settings_client.network.client_name.
+ * It trims the client name and checks whether it is empty. When it is empty
+ * an error message is shown to the GUI user.
+ * See \c NetworkValidateClientName(std::String&) for details about the functionality.
+ * @return True iff the client name is valid.
+ */
+bool NetworkValidateOurClientName() { return NetworkValidateClientName(_settings_client.network.client_name); }
+
+/**
+ * Send the server our name as callback from the setting.
+ * @param client_name The new client name.
+ */
+void NetworkUpdateClientName(const std::String &client_name)
+{
+	NetworkClientInfo *ci = NetworkClientInfo::GetByClientID(_network_own_client_id);
+	if (ci == nullptr) return;
+
+	/* Don't change the name if it is the same as the old name */
+	if (client_name == ci->client_name) return;
+
+	if (!_network_server) {
+		MyClient::SendSetName(client_name);
+	} else {
+		/* Copy to a temporary buffer so no #n gets added after our name in the settings when there are duplicate names. */
+		std::String temporary_name = client_name;
+		if (NetworkMakeClientNameUnique(temporary_name)) {
+			NetworkTextMessage(NetworkAction::ClientNameChange, CC_DEFAULT, false, ci->client_name, temporary_name);
+			ci->client_name = std::move(temporary_name);
+			NetworkUpdateClientInfo(ClientID::Server);
+			InvalidateWindowData(WindowClass::NetworkClientList, 0);
+		}
+	}
+}
+
+/**
+ * Send a chat message.
+ * @param action The action associated with the message.
+ * @param type The destination type.
+ * @param dest The destination index, be it a company index or client id.
+ * @param msg The actual message.
+ * @param data Arbitrary extra data.
+ */
+void NetworkClientSendChat(NetworkAction action, NetworkChatDestinationType type, i32 dest, std::StringView msg, i64 data = 0)
+{
+	MyClient::SendChat(action, type, dest, msg, data);
+}
+
+/**
+ * Tell whether the client has team members who they can chat to.
+ * @param cio client to check members of.
+ * @return true if there is at least one team member.
+ */
+bool NetworkClientPreferTeamChat(const NetworkClientInfo *cio)
+{
+	/* Only companies actually playing can speak to team. Eg spectators cannot */
+	if (!_settings_client.gui.prefer_teamchat || !Company::IsValidID(cio->client_playas)) return false;
+
+	for (const NetworkClientInfo *ci : NetworkClientInfo::Iterate()) {
+		if (ci->client_playas == cio->client_playas && ci != cio) return true;
+	}
+
+	return false;
+}
+
+/**
+ * Get the maximum number of companies that are allowed by the server.
+ * @return The number of companies allowed.
+ */
+uint NetworkMaxCompaniesAllowed()
+{
+	return _network_server ? _settings_client.network.max_companies : _network_server_max_companies;
+}
+
+/**
+ * Check if max_companies has been reached on the server (local check only).
+ * @return true if the max value has been reached or exceeded, false otherwise.
+ */
+bool NetworkMaxCompaniesReached() { return Company::GetNumItems() >= NetworkMaxCompaniesAllowed(); }

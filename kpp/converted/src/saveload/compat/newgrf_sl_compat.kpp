@@ -1,0 +1,28 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_sl_compat.h Loading of newgrf chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_NEWGRF_H
+
+/** Original field order for _newgrf_mapping_desc. */
+const SaveLoadCompat _newgrf_mapping_sl_compat[] = {
+	{"grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"entity_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"substitute_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for _newgrf_desc. */
+const SaveLoadCompat _grfconfig_sl_compat[] = {
+	{"filename", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"ident.grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"ident.md5sum", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"version", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"param", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"num_params", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"palette", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

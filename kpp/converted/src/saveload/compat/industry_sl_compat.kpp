@@ -1,0 +1,85 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file industry_sl_compat.h Loading of industry chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_INDUSTRY_H
+
+const SaveLoadCompat _industry_accepts_sl_compat[] = {
+	{"cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"waiting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_accepted", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+const SaveLoadCompat _industry_produced_history_sl_compat[] = {
+	{"production", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"transported", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+const SaveLoadCompat _industry_produced_sl_compat[] = {
+	{"cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"waiting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"rate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for _industry_desc. */
+const SaveLoadCompat _industry_sl_compat[] = {
+	{"location.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"location.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"location.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"neutral_station", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadTypes},
+	{"produced_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"incoming_cargo_waiting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"produced_cargo_waiting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"production_rate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 3, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadTypes},
+	{"accepts_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"prod_level", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"this_month_production", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"this_month_transported", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::ExtendIndustryCargoSlots},
+	{{}, 16, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise},
+	{"last_month_production", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_month_transported", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"random_colour", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_prod_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"was_cargo_delivered", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"ctlflags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"founder", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"construction_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"construction_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_cargo_accepted_at[0]", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_cargo_accepted_at", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"selected_layout", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"exclusive_supplier", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"exclusive_consumer", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"storage", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"psa", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::NewGRFIndustryRandomTriggers, SaveLoadVersion::StoreMapVariety},
+	{"random", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"text", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 32, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for _industry_builder_desc. */
+const SaveLoadCompat _industry_builder_sl_compat[] = {
+	{"wanted_inds", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for _industrytype_builder_desc. */
+const SaveLoadCompat _industrytype_builder_sl_compat[] = {
+	{"probability", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"min_number", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"target_count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"max_wait", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"wait_count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

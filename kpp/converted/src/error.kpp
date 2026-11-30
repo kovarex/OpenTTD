@@ -1,0 +1,60 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file error.h Functions related to errors. */
+
+// macro written out at its uses: ERROR_H
+
+/** Message severity/type */
+enum class WarningLevel : u8 {
+	Info, ///< Used for DoCommand-like (and some non-fatal AI GUI) errors/information
+	Warning, ///< Other information
+	Error, ///< Errors (eg. saving/loading failed)
+	Critical, ///< Critical errors, the MessageBox is shown in all cases
+};
+
+/** The data of the error message. */
+class ErrorMessageData {
+protected:
+	bool is_critical;               ///< Whether the error message is critical.
+	EncodedString summary_msg; ///< General error message showed in first line. Must be valid.
+	EncodedString detailed_msg; ///< Detailed error message showed in second line. Can be #INVALID_STRING_ID.
+	EncodedString extra_msg; ///< Extra error message shown in third line. Can be #INVALID_STRING_ID.
+	Point position;                 ///< Position of the error message window.
+	CompanyID company; ///< Company belonging to the face being shown. #CompanyID::Invalid() if no face present.
+
+public:
+	ErrorMessageData(EncodedString &&summary_msg, EncodedString &&detailed_msg, bool is_critical = false, i32 x = 0, i32 y = 0, EncodedString &&extra_msg = {}, CompanyID company = CompanyID::Invalid());
+
+	/**
+	 * Check whether error window shall display a company manager face.
+	 * @return \c true if the company of this error message is valid.
+	 */
+	bool HasFace() const { return this.company != CompanyID::Invalid(); }
+};
+
+/** Define a queue with errors. */
+typedef std::List<ErrorMessageData> ErrorList;
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file error.cpp Reporting of errors. */
+
+[[noreturn]] void NOT_REACHED([[maybe_unused]] const std::CallerLocation location = std::CallerLocation::current())
+{
+	FatalErrorI(fmt::format(FMT_STRING("NOT_REACHED triggered at line {} of {}") __VA_OPT__(,) location.line(), location.file_name()));
+}
+
+[[noreturn]] void AssertFailedError([[maybe_unused]] std::StringView expression, [[maybe_unused]] const std::CallerLocation location = std::CallerLocation::current())
+{
+	FatalErrorI(fmt::format(FMT_STRING("Assertion failed at line {} of {}: {}") __VA_OPT__(,) location.line(), location.file_name(), expression));
+}

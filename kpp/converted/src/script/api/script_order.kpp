@@ -1,0 +1,1247 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_order.hpp Everything to query and build orders. */
+
+// macro written out at its uses: SCRIPT_ORDER_HPP
+
+/**
+ * Class that handles all order related functions.
+ * @api ai game
+ */
+class ScriptOrder : public ScriptObject {
+public:
+	/**
+	 * All order related error messages.
+	 *
+	 * @see ScriptErrorType
+	 */
+	enum ErrorMessages {
+		/** Base for all order related errors */
+		ERR_ORDER_BASE = ScriptError::ERR_CAT_ORDER << ScriptError::ERR_CAT_BIT_SIZE,
+
+		/** No more space for orders */
+		ERR_ORDER_TOO_MANY,                                  // [STR_ERROR_NO_MORE_SPACE_FOR_ORDERS]
+
+		/** Destination of new order is too far away from the previous order */
+		ERR_ORDER_TOO_FAR_AWAY_FROM_PREVIOUS_DESTINATION,    // [STR_ERROR_TOO_FAR_FROM_PREVIOUS_DESTINATION]
+
+		/** Aircraft has not enough range to copy/share orders. */
+		ERR_ORDER_AIRCRAFT_NOT_ENOUGH_RANGE,                 // [STR_ERROR_AIRCRAFT_NOT_ENOUGH_RANGE]
+	};
+
+	/**
+	 * Flags that can be used to modify the behaviour of orders.
+	 */
+	enum ScriptOrderFlags {
+		/** Just go to the station/depot, stop unload if possible and load if needed. */
+		OF_NONE              = 0,
+
+		/** Do not stop at the stations that are passed when going to the destination. Only for trains and road vehicles. */
+		OF_NON_STOP_INTERMEDIATE = 1 << 0,
+		/** Do not stop at the destination station. Only for trains and road vehicles. */
+		OF_NON_STOP_DESTINATION  = 1 << 1,
+
+		/** Always unload the vehicle; only for stations. Cannot be set when OF_TRANSFER or OF_NO_UNLOAD is set. */
+		OF_UNLOAD            = 1 << 2,
+		/** Transfer instead of deliver the goods; only for stations. Cannot be set when OF_UNLOAD or OF_NO_UNLOAD is set. */
+		OF_TRANSFER          = 1 << 3,
+		/** Never unload the vehicle; only for stations. Cannot be set when OF_UNLOAD, OF_TRANSFER or OF_NO_LOAD is set. */
+		OF_NO_UNLOAD         = 1 << 4,
+
+		/** Wait till the vehicle is fully loaded; only for stations. Cannot be set when OF_NO_LOAD is set. */
+		OF_FULL_LOAD         = 2 << 5,
+		/** Wait till at least one cargo of the vehicle is fully loaded; only for stations. Cannot be set when OF_NO_LOAD is set. */
+		OF_FULL_LOAD_ANY     = 3 << 5,
+		/** Do not load any cargo; only for stations. Cannot be set when OF_NO_UNLOAD, OF_FULL_LOAD or OF_FULL_LOAD_ANY is set. */
+		OF_NO_LOAD           = 1 << 7,
+
+		/** Service the vehicle when needed, otherwise skip this order; only for depots. */
+		OF_SERVICE_IF_NEEDED = 1 << 2,
+		/** Stop in the depot instead of only go there for servicing; only for depots. */
+		OF_STOP_IN_DEPOT     = 1 << 3,
+		/** Go to nearest depot. */
+		OF_GOTO_NEAREST_DEPOT = 1 << 8,
+
+		/** All flags related to non-stop settings. */
+		OF_NON_STOP_FLAGS    = OF_NON_STOP_INTERMEDIATE | OF_NON_STOP_DESTINATION,
+		/** All flags related to unloading. */
+		OF_UNLOAD_FLAGS      = OF_TRANSFER | OF_UNLOAD | OF_NO_UNLOAD,
+		/** All flags related to loading. */
+		OF_LOAD_FLAGS        = OF_FULL_LOAD | OF_FULL_LOAD_ANY | OF_NO_LOAD,
+		/** All flags related to depots. */
+		OF_DEPOT_FLAGS       = OF_SERVICE_IF_NEEDED | OF_STOP_IN_DEPOT | OF_GOTO_NEAREST_DEPOT,
+
+		/** For marking invalid order flags */
+		OF_INVALID           = 0xFFFF,
+	};
+
+	/**
+	 * All conditions a conditional order can depend on.
+	 */
+	enum OrderCondition {
+		/* Note: these values represent part of the in-game OrderConditionVariable enum */
+		OC_LOAD_PERCENTAGE     = to_underlying(::OrderConditionVariable::LoadPercentage), ///< Skip based on the amount of load, value is in tons.
+		OC_RELIABILITY         = to_underlying(::OrderConditionVariable::Reliability), ///< Skip based on the reliability, value is percent (0..100).
+		OC_MAX_RELIABILITY     = to_underlying(::OrderConditionVariable::MaxReliability), ///< Skip based on the maximum reliability.  Value in percent
+		OC_MAX_SPEED           = to_underlying(::OrderConditionVariable::MaxSpeed), ///< Skip based on the maximum speed, value is in OpenTTD's internal speed unit, see ScriptEngine::GetMaxSpeed.
+		OC_AGE                 = to_underlying(::OrderConditionVariable::Age), ///< Skip based on the age, value is in calendar-years. @see \ref ScriptCalendarTime
+		OC_REQUIRES_SERVICE    = to_underlying(::OrderConditionVariable::RequiresService), ///< Skip when the vehicle requires service, no value.
+		OC_UNCONDITIONALLY     = to_underlying(::OrderConditionVariable::Unconditionally), ///< Always skip, no compare function, no value.
+		OC_REMAINING_LIFETIME  = to_underlying(::OrderConditionVariable::RemainingLifetime), ///< Skip based on the remaining lifetime in calendar-years. @see \ref ScriptCalendarTime
+		OC_IS_REVERSING        = to_underlying(::OrderConditionVariable::DrivingBackwards), ///< Skip when the vehicle is reversing.
+
+		/* Custom added value, only valid for this API */
+		OC_INVALID             = -1,                       ///< An invalid condition, do not use.
+	};
+
+	/**
+	 * Comparators for conditional orders.
+	 */
+	enum CompareFunction {
+		/* Note: these values represent part of the in-game OrderConditionComparator enum */
+		CF_EQUALS        = to_underlying(::OrderConditionComparator::Equal), ///< Skip if both values are equal
+		CF_NOT_EQUALS    = to_underlying(::OrderConditionComparator::NotEqual), ///< Skip if both values are not equal
+		CF_LESS_THAN     = to_underlying(::OrderConditionComparator::LessThan), ///< Skip if the value is less than the limit
+		CF_LESS_EQUALS   = to_underlying(::OrderConditionComparator::LessThanOrEqual), ///< Skip if the value is less or equal to the limit
+		CF_MORE_THAN     = to_underlying(::OrderConditionComparator::MoreThan), ///< Skip if the value is more than the limit
+		CF_MORE_EQUALS   = to_underlying(::OrderConditionComparator::MoreThanOrEqual), ///< Skip if the value is more or equal to the limit
+		CF_IS_TRUE       = to_underlying(::OrderConditionComparator::IsTrue), ///< Skip if the variable is true
+		CF_IS_FALSE      = to_underlying(::OrderConditionComparator::IsFalse), ///< Skip if the variable is false
+
+		/* Custom added value, only valid for this API */
+		CF_INVALID       = -1,                 ///< Invalid compare function, do not use.
+	};
+
+	/**
+	 * Index in the list of orders for a vehicle. The first order has index 0, the second
+	 * order index 1, etc. The current order can be queried by using ORDER_CURRENT. Do not
+	 * use ORDER_INVALID yourself, it's used as return value by for example ResolveOrderPosition.
+	 * @note Automatic orders are hidden from scripts, so OrderPosition 0 will always be the first
+	 * manual order.
+	 */
+	enum OrderPosition {
+		ORDER_CURRENT = 0xFF, ///< Constant that gets resolved to the current order.
+		ORDER_INVALID = -1,   ///< An invalid order.
+	};
+
+	/** Where to stop trains in a station that's longer than the train */
+	enum StopLocation {
+		STOPLOCATION_NEAR,         ///< Stop the train as soon as it's completely in the station
+		STOPLOCATION_MIDDLE,       ///< Stop the train in the middle of the station
+		STOPLOCATION_FAR,          ///< Stop the train at the far end of the station
+		STOPLOCATION_INVALID = -1, ///< An invalid stop location
+	};
+
+	/**
+	 * Checks whether the given order id is valid for the given vehicle.
+	 * @param vehicle_id The vehicle to check the order index for.
+	 * @param order_position The order index to check.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @return True if and only if the order_position is valid for the given vehicle.
+	 */
+	static bool IsValidVehicleOrder(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		return ScriptVehicle::IsPrimaryVehicle(vehicle_id) && order_position >= 0 && (order_position < ::Vehicle::Get(vehicle_id)->GetNumManualOrders() || order_position == ORDER_CURRENT);
+	}
+
+	/**
+	 * Checks whether the given order is a goto-station order.
+	 * @param vehicle_id The vehicle to check.
+	 * @param order_position The order index to check.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @return True if and only if the order is a goto-station order.
+	 */
+	static bool IsGotoStationOrder(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return false;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return order != nullptr && order->GetType() == OT_GOTO_STATION;
+	}
+
+	/**
+	 * Checks whether the given order is a goto-depot order.
+	 * @param vehicle_id The vehicle to check.
+	 * @param order_position The order index to check.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @return True if and only if the order is a goto-depot order.
+	 */
+	static bool IsGotoDepotOrder(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return false;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return order != nullptr && order->GetType() == OT_GOTO_DEPOT;
+	}
+
+	/**
+	 * Checks whether the given order is a goto-waypoint order.
+	 * @param vehicle_id The vehicle to check.
+	 * @param order_position The order index to check.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @return True if and only if the order is a goto-waypoint order.
+	 */
+	static bool IsGotoWaypointOrder(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return false;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return order != nullptr && order->GetType() == OT_GOTO_WAYPOINT;
+	}
+
+	/**
+	 * Checks whether the given order is a conditional order.
+	 * @param vehicle_id The vehicle to check.
+	 * @param order_position The order index to check.
+	 * @pre order_position != ORDER_CURRENT && IsValidVehicleOrder(vehicle_id, order_position).
+	 * @return True if and only if the order is a conditional order.
+	 */
+	static bool IsConditionalOrder(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (order_position == ORDER_CURRENT) return false;
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return false;
+
+		const Order *order = ::Vehicle::Get(vehicle_id)->GetOrder(ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position));
+		assert(order != nullptr);
+		return order->GetType() == OT_CONDITIONAL;
+	}
+
+	/**
+	 * Checks whether the given order is a void order.
+	 * A void order is an order that used to be a goto station, depot or waypoint order but
+	 * its destination got removed. In OpenTTD these orders as shown as "(Invalid Order)"
+	 * in the order list of a vehicle.
+	 * @param vehicle_id The vehicle to check.
+	 * @param order_position The order index to check.
+	 * @pre order_position != ORDER_CURRENT && IsValidVehicleOrder(vehicle_id, order_position).
+	 * @return True if and only if the order is a void order.
+	 */
+	static bool IsVoidOrder(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (order_position == ORDER_CURRENT) return false;
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return false;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		assert(order != nullptr);
+		return order->GetType() == OT_DUMMY;
+	}
+
+	/**
+	 * Checks whether the given order has a valid refit cargo.
+	 * @param vehicle_id The vehicle to check.
+	 * @param order_position The order index to check.
+	 * @pre order_position != ORDER_CURRENT && IsValidVehicleOrder(vehicle_id, order_position).
+	 * @return True if and only if the order is has a valid refit cargo.
+	 */
+	static bool IsRefitOrder(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return false;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return order != nullptr && order->IsRefit();
+	}
+
+	/**
+	 * Checks whether the current order is part of the orderlist.
+	 * @param vehicle_id The vehicle to check.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @return True if and only if the current order is part of the order list.
+	 * @note If the order is a non-'non-stop' order, and the vehicle is currently
+	 * (un)loading at a station that is not the final destination, this function
+	 * will still return true.
+	 */
+	static bool IsCurrentOrderPartOfOrderList(VehicleID vehicle_id)
+	{
+		if (!ScriptVehicle::IsPrimaryVehicle(vehicle_id)) return false;
+		if (This::GetOrderCount(vehicle_id) == 0) return false;
+
+		const Order *order = &::Vehicle::Get(vehicle_id)->current_order;
+		if (order->GetType() != OT_GOTO_DEPOT) return true;
+		return order->GetDepotOrderType().Test(OrderDepotTypeFlag::PartOfOrders);
+	}
+
+	/**
+	 * Resolves the given order index to the correct index for the given vehicle.
+	 *  If the order index was ORDER_CURRENT it will be resolved to the index of
+	 *  the current order (as shown in the order list). If the order with the
+	 *  given index does not exist it will return ORDER_INVALID.
+	 * @param vehicle_id The vehicle to check the order index for.
+	 * @param order_position The order index to resolve.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @return The resolved order index.
+	 */
+	static OrderPosition ResolveOrderPosition(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!ScriptVehicle::IsPrimaryVehicle(vehicle_id)) return ORDER_INVALID;
+
+		i32 num_manual_orders = ::Vehicle::Get(vehicle_id)->GetNumManualOrders();
+		if (num_manual_orders == 0) return ORDER_INVALID;
+
+		if (order_position == ORDER_CURRENT) {
+			i32 cur_order_pos = ::Vehicle::Get(vehicle_id)->cur_real_order_index;
+			OrderPosition order_pos = ::RealOrderPositionToScriptOrderPosition(vehicle_id, cur_order_pos);
+			assert(order_pos < num_manual_orders);
+			return order_pos;
+		}
+		return (order_position >= 0 && order_position < num_manual_orders) ? order_position : ORDER_INVALID;
+	}
+
+	/**
+	 * Checks whether the given order flags are valid for the given destination.
+	 * @param destination The destination of the order.
+	 * @param order_flags The flags given to the order.
+	 * @return True if and only if the order_flags are valid for the given location.
+	 */
+	static bool AreOrderFlagsValid(TileIndex destination, ScriptOrderFlags order_flags)
+	{
+		OrderType ot = (order_flags & OF_GOTO_NEAREST_DEPOT) ? OT_GOTO_DEPOT : ::GetOrderTypeByTile(destination);
+		switch (ot) {
+			case OT_GOTO_STATION:
+				return (order_flags & ~(OF_NON_STOP_FLAGS | OF_UNLOAD_FLAGS | OF_LOAD_FLAGS)) == 0 &&
+						/* Test the different mutual exclusive flags. */
+						HasAtMostOneBit(order_flags & (OF_TRANSFER | OF_UNLOAD | OF_NO_UNLOAD)) &&
+						HasAtMostOneBit(order_flags & (OF_NO_UNLOAD | OF_NO_LOAD)) &&
+						HasAtMostOneBit(order_flags & (OF_FULL_LOAD | OF_NO_LOAD)) &&
+						/* "Full load any" is "Full load" plus a bit. On its own that bit is invalid. */
+						((order_flags & OF_FULL_LOAD_ANY) != (OF_FULL_LOAD_ANY & ~OF_FULL_LOAD));
+
+			case OT_GOTO_DEPOT:
+				return (order_flags & ~(OF_NON_STOP_FLAGS | OF_DEPOT_FLAGS)) == 0 &&
+						((order_flags & OF_SERVICE_IF_NEEDED) == 0 || (order_flags & OF_STOP_IN_DEPOT) == 0);
+
+			case OT_GOTO_WAYPOINT: return (order_flags & ~(OF_NON_STOP_FLAGS)) == 0;
+			default:               return false;
+		}
+	}
+
+	/**
+	 * Checks whether the given combination of condition and compare function is valid.
+	 * @param condition The condition to check.
+	 * @param compare The compare function to check.
+	 * @return True if and only if the combination of condition and compare function is valid.
+	 */
+	static bool IsValidConditionalOrder(OrderCondition condition, CompareFunction compare)
+	{
+		switch (condition) {
+			case OC_LOAD_PERCENTAGE, OC_RELIABILITY, OC_MAX_RELIABILITY, OC_MAX_SPEED, OC_AGE, OC_REMAINING_LIFETIME:
+				return compare >= CF_EQUALS && compare <= CF_MORE_EQUALS;
+
+			case OC_REQUIRES_SERVICE:
+				return compare == CF_IS_TRUE || compare == CF_IS_FALSE;
+
+			case OC_UNCONDITIONALLY:
+				return true;
+
+			default: return false;
+		}
+	}
+
+	/**
+	 * Returns the number of orders for the given vehicle.
+	 * @param vehicle_id The vehicle to get the order count of.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @return The number of orders for the given vehicle or a negative
+	 *   value when the vehicle does not exist.
+	 */
+	static SQInteger GetOrderCount(VehicleID vehicle_id)
+	{
+		if (!ScriptVehicle::IsPrimaryVehicle(vehicle_id)) return -1;
+
+		return ::Vehicle::Get(vehicle_id)->GetNumManualOrders();
+	}
+
+	/**
+	 * Gets the destination of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to get the destination for.
+	 * @param order_position The order to get the destination for.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position == ORDER_CURRENT || !IsConditionalOrder(vehicle_id, order_position).
+	 * @note Giving ORDER_CURRENT as order_position will give the order that is
+	 *  currently being executed by the vehicle. This is not necessarily the
+	 *  current order as given by ResolveOrderPosition (the current index in the
+	 *  order list) as manual or autoservicing depot orders do not show up
+	 *  in the orderlist, but they can be the current order of a vehicle.
+	 * @return The destination tile of the order.
+	 */
+	static TileIndex GetOrderDestination(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return INVALID_TILE;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		if (order == nullptr || order->GetType() == OT_CONDITIONAL) return INVALID_TILE;
+		const Vehicle *v = ::Vehicle::Get(vehicle_id);
+
+		switch (order->GetType()) {
+			case OT_GOTO_DEPOT: {
+				/* We don't know where the nearest depot is... (yet) */
+				if (order->GetDepotActionType().Test(OrderDepotActionFlag::NearestDepot)) return INVALID_TILE;
+
+				if (v->type != VehicleType::Aircraft) return ::Depot::Get(order->GetDestination().ToDepotID())->xy;
+				/* Aircraft's hangars are referenced by StationID, not DepotID */
+				const Station *st = ::Station::Get(order->GetDestination().ToStationID());
+				if (!st->airport.HasHangar()) return INVALID_TILE;
+				return st->airport.GetHangarTile(0);
+			}
+
+			case OT_GOTO_STATION: {
+				const Station *st = ::Station::Get(order->GetDestination().ToStationID());
+				if (!st->train_station.IsEmpty()) {
+					for (TileIndex t : st->train_station) {
+						if (st->TileBelongsToRailStation(t)) return t;
+					}
+				} else if (!st->ship_station.IsEmpty()) {
+					for (TileIndex t : st->ship_station) {
+						if (IsTileType(t, TileType::Station) && (IsDock(t) || IsOilRig(t)) && GetStationIndex(t) == st->index) return t;
+					}
+				} else if (st->bus_stops != nullptr) {
+					return st->bus_stops->xy;
+				} else if (st->truck_stops != nullptr) {
+					return st->truck_stops->xy;
+				} else if (!st->airport.IsEmpty()) {
+					for (TileIndex tile : st->airport) {
+						if (st->TileBelongsToAirport(tile) && !::IsHangar(tile)) return tile;
+					}
+				}
+				return INVALID_TILE;
+			}
+
+			case OT_GOTO_WAYPOINT: {
+				const Waypoint *wp = ::Waypoint::Get(order->GetDestination().ToStationID());
+				if (!wp->train_station.IsEmpty()) {
+					for (TileIndex t : wp->train_station) {
+						if (wp->TileBelongsToRailStation(t)) return t;
+					}
+				} else if (!wp->road_waypoint_area.IsEmpty()) {
+					for (TileIndex t : wp->road_waypoint_area) {
+						if (::IsRoadWaypointTile(t) && ::GetStationIndex(t) == wp->index) return t;
+					}
+				}
+				/* If the waypoint has no rail or road waypoint tiles, it must have a buoy */
+				return wp->xy;
+			}
+			default:               return INVALID_TILE;
+		}
+	}
+
+	/**
+	 * Gets the ScriptOrderFlags of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to get the destination for.
+	 * @param order_position The order to get the destination for.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position == ORDER_CURRENT || (!IsConditionalOrder(vehicle_id, order_position) && !IsVoidOrder(vehicle_id, order_position)).
+	 * @note Giving ORDER_CURRENT as order_position will give the order that is
+	 *  currently being executed by the vehicle. This is not necessarily the
+	 *  current order as given by ResolveOrderPosition (the current index in the
+	 *  order list) as manual or autoservicing depot orders do not show up
+	 *  in the orderlist, but they can be the current order of a vehicle.
+	 * @return The ScriptOrderFlags of the order.
+	 */
+	static ScriptOrderFlags GetOrderFlags(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return OF_INVALID;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		if (order == nullptr || order->GetType() == OT_CONDITIONAL || order->GetType() == OT_DUMMY) return OF_INVALID;
+
+		ScriptOrderFlags order_flags = OF_NONE;
+		order_flags |= static_cast<ScriptOrderFlags>(order->GetNonStopType().base());
+		switch (order->GetType()) {
+			case OT_GOTO_DEPOT:
+				if (order->GetDepotOrderType().Test(OrderDepotTypeFlag::Service)) order_flags |= OF_SERVICE_IF_NEEDED;
+				if (order->GetDepotActionType().Test(OrderDepotActionFlag::Halt)) order_flags |= OF_STOP_IN_DEPOT;
+				if (order->GetDepotActionType().Test(OrderDepotActionFlag::NearestDepot)) order_flags |= OF_GOTO_NEAREST_DEPOT;
+
+			case OT_GOTO_STATION:
+				order_flags |= static_cast<ScriptOrderFlags>(to_underlying(order->GetLoadType())   << 5);
+				order_flags |= static_cast<ScriptOrderFlags>(to_underlying(order->GetUnloadType()) << 2);
+
+			default:
+		}
+
+		return order_flags;
+	}
+
+	/**
+	 * Gets the OrderPosition to jump to if the check succeeds of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to get the OrderPosition for.
+	 * @param order_position The order to get the OrderPosition for.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position != ORDER_CURRENT && IsConditionalOrder(vehicle_id, order_position).
+	 * @return The target of the conditional jump.
+	 */
+	static OrderPosition GetOrderJumpTo(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return ORDER_INVALID;
+		if (order_position == ORDER_CURRENT || !This::IsConditionalOrder(vehicle_id, order_position)) return ORDER_INVALID;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return ::RealOrderPositionToScriptOrderPosition(vehicle_id, order->GetConditionSkipToOrder());
+	}
+
+	/**
+	 * Gets the OrderCondition of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to get the condition type for.
+	 * @param order_position The order to get the condition type for.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position != ORDER_CURRENT && IsConditionalOrder(vehicle_id, order_position).
+	 * @return The OrderCondition of the order.
+	 */
+	static OrderCondition GetOrderCondition(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return OC_INVALID;
+		if (order_position == ORDER_CURRENT || !This::IsConditionalOrder(vehicle_id, order_position)) return OC_INVALID;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return (OrderCondition)order->GetConditionVariable();
+	}
+
+	/**
+	 * Gets the CompareFunction of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to get the compare function for.
+	 * @param order_position The order to get the compare function for.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position != ORDER_CURRENT && IsConditionalOrder(vehicle_id, order_position).
+	 * @return The CompareFunction of the order.
+	 */
+	static CompareFunction GetOrderCompareFunction(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return CF_INVALID;
+		if (order_position == ORDER_CURRENT || !This::IsConditionalOrder(vehicle_id, order_position)) return CF_INVALID;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return (CompareFunction)order->GetConditionComparator();
+	}
+
+	/**
+	 * Gets the value to compare against of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to get the value for.
+	 * @param order_position The order to get the value for.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position != ORDER_CURRENT && IsConditionalOrder(vehicle_id, order_position).
+	 * @return The value to compare against of the order.
+	 */
+	static SQInteger GetOrderCompareValue(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return -1;
+		if (order_position == ORDER_CURRENT || !This::IsConditionalOrder(vehicle_id, order_position)) return -1;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		SQInteger value = order->GetConditionValue();
+		if (order->GetConditionVariable() == OrderConditionVariable::MaxSpeed) value = value * 16 / 10;
+		return value;
+	}
+
+	/**
+	 * Gets the stoplocation of the given order for the given train.
+	 * @param vehicle_id The vehicle to get the value for.
+	 * @param order_position The order to get the value for.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre ScriptVehicle::GetVehicleType(vehicle_id) == ScriptVehicle::VT_RAIL.
+	 * @pre IsGotoStationOrder(vehicle_id, order_position).
+	 * @return The relative position where the train will stop inside a station.
+	 */
+	static StopLocation GetStopLocation(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return STOPLOCATION_INVALID;
+		if (ScriptVehicle::GetVehicleType(vehicle_id) != ScriptVehicle::VT_RAIL) return STOPLOCATION_INVALID;
+		if (!This::IsGotoStationOrder(vehicle_id, order_position)) return STOPLOCATION_INVALID;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return (ScriptOrder::StopLocation)order->GetStopLocation();
+	}
+
+	/**
+	 * Gets the refit cargo type of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to get the refit cargo for.
+	 * @param order_position The order to get the refit cargo for.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position == ORDER_CURRENT || IsGotoStationOrder(vehicle_id, order_position) || IsGotoDepotOrder(vehicle_id, order_position).
+	 * @note Giving ORDER_CURRENT as order_position will give the order that is
+	 *  currently being executed by the vehicle. This is not necessarily the
+	 *  current order as given by ResolveOrderPosition (the current index in the
+	 *  order list) as manual or autoservicing depot orders do not show up
+	 *  in the orderlist, but they can be the current order of a vehicle.
+	 * @return The refit cargo of the order or CT_NO_REFIT if no refit is set.
+	 */
+	static CargoType GetOrderRefit(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		if (!This::IsValidVehicleOrder(vehicle_id, order_position)) return CARGO_NO_REFIT;
+		if (order_position != ORDER_CURRENT && !This::IsGotoStationOrder(vehicle_id, order_position) && !This::IsGotoDepotOrder(vehicle_id, order_position)) return CARGO_NO_REFIT;
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		return order->IsRefit() ? order->GetRefitCargo() : CARGO_NO_REFIT;
+	}
+
+	/**
+	 * Sets the OrderPosition to jump to if the check succeeds of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to set the OrderPosition for.
+	 * @param order_position The order to set the OrderPosition for.
+	 * @param jump_to The order to jump to if the check succeeds.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre IsValidVehicleOrder(vehicle_id, jump_to).
+	 * @pre order_position != ORDER_CURRENT && IsConditionalOrder(vehicle_id, order_position).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the order has been/can be changed.
+	 */
+	static bool SetOrderJumpTo(VehicleID vehicle_id, OrderPosition order_position, OrderPosition jump_to)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(order_position != ORDER_CURRENT && This::IsConditionalOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, jump_to) && jump_to != ORDER_CURRENT)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+		i32 jump_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, jump_to);
+		return ScriptObject::Command<Commands::ModifyOrder>::Do(0, vehicle_id, order_pos, MOF_COND_DESTINATION, jump_pos);
+	}
+
+	/**
+	 * Sets the OrderCondition of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to set the condition type for.
+	 * @param order_position The order to set the condition type for.
+	 * @param condition The condition to compare on.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position != ORDER_CURRENT && IsConditionalOrder(vehicle_id, order_position).
+	 * @pre condition >= OC_LOAD_PERCENTAGE && condition <= OC_UNCONDITIONALLY.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the order has been/can be changed.
+	 */
+	static bool SetOrderCondition(VehicleID vehicle_id, OrderPosition order_position, OrderCondition condition)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(order_position != ORDER_CURRENT && This::IsConditionalOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(condition >= OC_LOAD_PERCENTAGE && condition <= OC_REMAINING_LIFETIME)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+		return ScriptObject::Command<Commands::ModifyOrder>::Do(0, vehicle_id, order_pos, MOF_COND_VARIABLE, condition);
+	}
+
+	/**
+	 * Sets the CompareFunction of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to set the compare function for.
+	 * @param order_position The order to set the compare function for.
+	 * @param compare The new compare function of the order.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position != ORDER_CURRENT && IsConditionalOrder(vehicle_id, order_position).
+	 * @pre compare >= CF_EQUALS && compare <= CF_IS_FALSE.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the order has been/can be changed.
+	 */
+	static bool SetOrderCompareFunction(VehicleID vehicle_id, OrderPosition order_position, CompareFunction compare)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(order_position != ORDER_CURRENT && This::IsConditionalOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(compare >= CF_EQUALS && compare <= CF_IS_FALSE)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+		return ScriptObject::Command<Commands::ModifyOrder>::Do(0, vehicle_id, order_pos, MOF_COND_COMPARATOR, compare);
+	}
+
+	/**
+	 * Sets the value to compare against of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to set the value for.
+	 * @param order_position The order to set the value for.
+	 * @param value The value to compare against.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre order_position != ORDER_CURRENT && IsConditionalOrder(vehicle_id, order_position).
+	 * @pre value >= 0 && value < 2048.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the order has been/can be changed.
+	 */
+	static bool SetOrderCompareValue(VehicleID vehicle_id, OrderPosition order_position, SQInteger value)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(order_position != ORDER_CURRENT && This::IsConditionalOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(value >= 0 && value < 2048)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (This::GetOrderCondition(vehicle_id, order_position) == OC_MAX_SPEED) value = value * 10 / 16;
+
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+		return ScriptObject::Command<Commands::ModifyOrder>::Do(0, vehicle_id, order_pos, MOF_COND_VALUE, value);
+	}
+
+	/**
+	 * Sets the stoplocation of the given order for the given train.
+	 * @param vehicle_id The vehicle to get the value for.
+	 * @param order_position The order to get the value for.
+	 * @param stop_location The relative position where a train will stop inside a station.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre ScriptVehicle::GetVehicleType(vehicle_id) == ScriptVehicle::VT_RAIL.
+	 * @pre IsGotoStationOrder(vehicle_id, order_position).
+	 * @pre stop_location >= STOPLOCATION_NEAR && stop_location <= STOPLOCATION_FAR
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the order has been/can be changed.
+	 */
+	static bool SetStopLocation(VehicleID vehicle_id, OrderPosition order_position, StopLocation stop_location)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(ScriptVehicle::GetVehicleType(vehicle_id) == ScriptVehicle::VT_RAIL)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsGotoStationOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(stop_location >= STOPLOCATION_NEAR && stop_location <= STOPLOCATION_FAR)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		order_position = ScriptOrder::ResolveOrderPosition(vehicle_id, order_position);
+
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+		return ScriptObject::Command<Commands::ModifyOrder>::Do(0, vehicle_id, order_pos, MOF_STOP_LOCATION, stop_location);
+	}
+
+	/**
+	 * Sets the refit cargo type of the given order for the given vehicle.
+	 * @param vehicle_id The vehicle to set the refit cargo for.
+	 * @param order_position The order to set the refit cargo for.
+	 * @param refit_cargo The cargo to refit to. The refit can be cleared by passing CT_NO_REFIT.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre IsGotoStationOrder(vehicle_id, order_position) || (IsGotoDepotOrder(vehicle_id, order_position) && refit_cargo != CT_AUTO_REFIT).
+	 * @pre ScriptCargo::IsValidCargo(refit_cargo) || refit_cargo == CT_AUTO_REFIT || refit_cargo == CT_NO_REFIT
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the order has been/can be changed.
+	 */
+	static bool SetOrderRefit(VehicleID vehicle_id, OrderPosition order_position, CargoType refit_cargo)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsGotoStationOrder(vehicle_id, order_position) || (This::IsGotoDepotOrder(vehicle_id, order_position) && refit_cargo != CARGO_AUTO_REFIT))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(ScriptCargo::IsValidCargo(refit_cargo) || refit_cargo == CARGO_AUTO_REFIT || refit_cargo == CARGO_NO_REFIT)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		return ScriptObject::Command<Commands::OrderRefit>::Do(0, vehicle_id, ScriptOrderPositionToRealOrderPosition(vehicle_id, ScriptOrder::ResolveOrderPosition(vehicle_id, order_position)), refit_cargo);
+	}
+
+	/**
+	 * Appends an order to the end of the vehicle's order list.
+	 * @param vehicle_id The vehicle to append the order to.
+	 * @param destination The destination of the order.
+	 * @param order_flags The flags given to the order.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @pre AreOrderFlagsValid(destination, order_flags).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @exception ScriptOrder::ERR_ORDER_TOO_MANY
+	 * @exception ScriptOrder::ERR_ORDER_TOO_FAR_AWAY_FROM_PREVIOUS_DESTINATION
+	 * @return True if and only if the order was appended.
+	 */
+	static bool AppendOrder(VehicleID vehicle_id, TileIndex destination, ScriptOrderFlags order_flags)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(ScriptVehicle::IsPrimaryVehicle(vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::AreOrderFlagsValid(destination, order_flags))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		return InsertOrder(vehicle_id, (ScriptOrder::OrderPosition)::Vehicle::Get(vehicle_id)->GetNumManualOrders(), destination, order_flags);
+	}
+
+	/**
+	 * Appends a conditional order to the end of the vehicle's order list.
+	 * @param vehicle_id The vehicle to append the order to.
+	 * @param jump_to The OrderPosition to jump to if the condition is true.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @pre IsValidVehicleOrder(vehicle_id, jump_to).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @exception ScriptOrder::ERR_ORDER_TOO_MANY
+	 * @return True if and only if the order was appended.
+	 */
+	static bool AppendConditionalOrder(VehicleID vehicle_id, OrderPosition jump_to)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(ScriptVehicle::IsPrimaryVehicle(vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, jump_to))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		return This::InsertConditionalOrder(vehicle_id, (ScriptOrder::OrderPosition)::Vehicle::Get(vehicle_id)->GetNumManualOrders(), jump_to);
+	}
+
+	/**
+	 * Inserts an order before the given order_position into the vehicle's order list.
+	 * @param vehicle_id The vehicle to add the order to.
+	 * @param order_position The order to place the new order before.
+	 * @param destination The destination of the order.
+	 * @param order_flags The flags given to the order.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id)
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre AreOrderFlagsValid(destination, order_flags).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @exception ScriptOrder::ERR_ORDER_TOO_MANY
+	 * @exception ScriptOrder::ERR_ORDER_TOO_FAR_AWAY_FROM_PREVIOUS_DESTINATION
+	 * @return True if and only if the order was inserted.
+	 */
+	static bool InsertOrder(VehicleID vehicle_id, OrderPosition order_position, TileIndex destination, ScriptOrderFlags order_flags);
+
+	/**
+	 * Appends a conditional order before the given order_position into the vehicle's order list.
+	 * @param vehicle_id The vehicle to add the order to.
+	 * @param order_position The order to place the new order before.
+	 * @param jump_to The OrderPosition to jump to if the condition is true.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre IsValidVehicleOrder(vehicle_id, jump_to).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @exception ScriptOrder::ERR_ORDER_TOO_MANY
+	 * @return True if and only if the order was inserted.
+	 */
+	static bool InsertConditionalOrder(VehicleID vehicle_id, OrderPosition order_position, OrderPosition jump_to)
+	{
+		/* IsValidVehicleOrder is not good enough because it does not allow appending. */
+		if (order_position == ORDER_CURRENT) order_position = ScriptOrder::ResolveOrderPosition(vehicle_id, order_position);
+
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(ScriptVehicle::IsPrimaryVehicle(vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(order_position >= 0 && order_position <= ::Vehicle::Get(vehicle_id)->GetNumManualOrders())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, jump_to) && jump_to != ORDER_CURRENT)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		Order order;
+		i32 jump_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, jump_to);
+		order.MakeConditional(jump_pos);
+
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+		return ScriptObject::Command<Commands::InsertOrder>::Do(0, vehicle_id, order_pos, order);
+	}
+
+	/**
+	 * Removes an order from the vehicle's order list.
+	 * @param vehicle_id The vehicle to remove the order from.
+	 * @param order_position The order to remove from the order list.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @return True if and only if the order was removed.
+	 */
+	static bool RemoveOrder(VehicleID vehicle_id, OrderPosition order_position)
+	{
+		order_position = ScriptOrder::ResolveOrderPosition(vehicle_id, order_position);
+
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+		return ScriptObject::Command<Commands::DeleteOrder>::Do(0, vehicle_id, order_pos);
+	}
+
+	/**
+	 * Internal function to help SetOrderFlags.
+	 * @api -all
+	 */
+	static bool _SetOrderFlags()
+	{
+		/* Make sure we don't go into an infinite loop */
+		i32 retry = ScriptObject::GetCallbackVariable(3) - 1;
+		if (retry < 0) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("Possible infinite loop in SetOrderFlags() detected") __VA_OPT__(,) ));
+			return false;
+		}
+		ScriptObject::SetCallbackVariable(3, retry);
+
+		VehicleID vehicle_id = (VehicleID)ScriptObject::GetCallbackVariable(0);
+		OrderPosition order_position = (OrderPosition)ScriptObject::GetCallbackVariable(1);
+		ScriptOrderFlags order_flags = (ScriptOrderFlags)ScriptObject::GetCallbackVariable(2);
+
+		order_position = ScriptOrder::ResolveOrderPosition(vehicle_id, order_position);
+
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::AreOrderFlagsValid(This::GetOrderDestination(vehicle_id, order_position), order_flags))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		const Order *order = ::ResolveOrder(vehicle_id, order_position);
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+
+		ScriptOrderFlags current = This::GetOrderFlags(vehicle_id, order_position);
+
+		if (!((order_flags & OF_GOTO_NEAREST_DEPOT) == (current & OF_GOTO_NEAREST_DEPOT))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		if ((current & OF_NON_STOP_FLAGS) != (order_flags & OF_NON_STOP_FLAGS)) {
+			return ScriptObject::Command<Commands::ModifyOrder>::Do(&::_DoCommandReturnSetOrderFlags, vehicle_id, order_pos, MOF_NON_STOP, order_flags & OF_NON_STOP_FLAGS);
+		}
+
+		switch (order->GetType()) {
+			case OT_GOTO_DEPOT:
+				if ((current & OF_DEPOT_FLAGS) != (order_flags & OF_DEPOT_FLAGS)) {
+					OrderDepotAction data = OrderDepotAction::AlwaysGo;
+					if ((order_flags & OF_SERVICE_IF_NEEDED) != 0) data = OrderDepotAction::Service;
+					if ((order_flags & OF_STOP_IN_DEPOT) != 0) data = OrderDepotAction::Stop;
+					return ScriptObject::Command<Commands::ModifyOrder>::Do(&::_DoCommandReturnSetOrderFlags, vehicle_id, order_pos, MOF_DEPOT_ACTION, to_underlying(data));
+				}
+
+			case OT_GOTO_STATION:
+				if ((current & OF_UNLOAD_FLAGS) != (order_flags & OF_UNLOAD_FLAGS)) {
+					return ScriptObject::Command<Commands::ModifyOrder>::Do(&::_DoCommandReturnSetOrderFlags, vehicle_id, order_pos, MOF_UNLOAD, (order_flags & OF_UNLOAD_FLAGS) >> 2);
+				}
+				if ((current & OF_LOAD_FLAGS) != (order_flags & OF_LOAD_FLAGS)) {
+					return ScriptObject::Command<Commands::ModifyOrder>::Do(&::_DoCommandReturnSetOrderFlags, vehicle_id, order_pos, MOF_LOAD, (order_flags & OF_LOAD_FLAGS) >> 5);
+				}
+
+			default:
+		}
+
+		assert(This::GetOrderFlags(vehicle_id, order_position) == order_flags);
+
+		return true;
+	}
+
+	/**
+	 * Changes the order flags of the given order.
+	 * @param vehicle_id The vehicle to change the order of.
+	 * @param order_position The order to change.
+	 * @param order_flags The new flags given to the order.
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position).
+	 * @pre AreOrderFlagsValid(GetOrderDestination(vehicle_id, order_position), order_flags).
+	 * @pre (order_flags & OF_GOTO_NEAREST_DEPOT) == (GetOrderFlags(vehicle_id, order_position) & OF_GOTO_NEAREST_DEPOT).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @return True if and only if the order was changed.
+	 */
+	static bool SetOrderFlags(VehicleID vehicle_id, OrderPosition order_position, ScriptOrderFlags order_flags);
+
+	/**
+	 * Move an order inside the orderlist
+	 * @param vehicle_id The vehicle to move the orders.
+	 * @param order_position_move The order to move.
+	 * @param order_position_target The target order
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position_move).
+	 * @pre IsValidVehicleOrder(vehicle_id, order_position_target).
+	 * @pre order_position_move != order_position_target.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @return True if and only if the order was moved.
+	 * @note If the order is moved to a lower place (e.g. from 7 to 2)
+	 *  the target order is moved upwards (e.g. 3). If the order is moved
+	 *  to a higher place (e.g. from 7 to 9) the target will be moved
+	 *  downwards (e.g. 8).
+	 */
+	static bool MoveOrder(VehicleID vehicle_id, OrderPosition order_position_move, OrderPosition order_position_target)
+	{
+		order_position_move   = ScriptOrder::ResolveOrderPosition(vehicle_id, order_position_move);
+		order_position_target = ScriptOrder::ResolveOrderPosition(vehicle_id, order_position_target);
+
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position_move))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, order_position_target))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(order_position_move != order_position_target)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		i32 order_pos_move = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position_move);
+		i32 order_pos_target = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position_target);
+		return ScriptObject::Command<Commands::MoveOrder>::Do(0, vehicle_id, order_pos_move, order_pos_target);
+	}
+
+	/**
+	 * Make a vehicle execute next_order instead of its current order.
+	 * @param vehicle_id The vehicle that should skip some orders.
+	 * @param next_order The order the vehicle should skip to.
+	 * @pre IsValidVehicleOrder(vehicle_id, next_order).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @return True if and only the current order was changed.
+	 */
+	static bool SkipToOrder(VehicleID vehicle_id, OrderPosition next_order)
+	{
+		next_order = ScriptOrder::ResolveOrderPosition(vehicle_id, next_order);
+
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(This::IsValidVehicleOrder(vehicle_id, next_order))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, next_order);
+		return ScriptObject::Command<Commands::SkipToOrder>::Do(0, vehicle_id, order_pos);
+	}
+
+	/**
+	 * Copies the orders from another vehicle. The orders of the main vehicle
+	 *  are going to be the orders of the changed vehicle.
+	 * @param vehicle_id The vehicle to copy the orders to.
+	 * @param main_vehicle_id The vehicle to copy the orders from.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @pre ScriptVehicle::IsPrimaryVehicle(main_vehicle_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @exception ScriptOrder::ERR_ORDER_TOO_MANY
+	 * @exception ScriptOrder::ERR_ORDER_AIRCRAFT_NOT_ENOUGH_RANGE
+	 * @return True if and only if the copying succeeded.
+	 */
+	static bool CopyOrders(VehicleID vehicle_id, VehicleID main_vehicle_id)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(ScriptVehicle::IsPrimaryVehicle(vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(ScriptVehicle::IsPrimaryVehicle(main_vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		return ScriptObject::Command<Commands::CloneOrder>::Do(0, CO_COPY, vehicle_id, main_vehicle_id);
+	}
+
+	/**
+	 * Shares the orders between two vehicles. The orders of the main
+	 * vehicle are going to be the orders of the changed vehicle.
+	 * @param vehicle_id The vehicle to add to the shared order list.
+	 * @param main_vehicle_id The vehicle to share the orders with.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @pre ScriptVehicle::IsPrimaryVehicle(main_vehicle_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_OWNED_BY_ANOTHER_COMPANY
+	 * @exception ScriptOrder::ERR_ORDER_AIRCRAFT_NOT_ENOUGH_RANGE
+	 * @return True if and only if the sharing succeeded.
+	 */
+	static bool ShareOrders(VehicleID vehicle_id, VehicleID main_vehicle_id)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(ScriptVehicle::IsPrimaryVehicle(vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(ScriptVehicle::IsPrimaryVehicle(main_vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		return ScriptObject::Command<Commands::CloneOrder>::Do(0, CO_SHARE, vehicle_id, main_vehicle_id);
+	}
+
+	/**
+	 * Removes the given vehicle from a shared orders list.
+	 * After unsharing orders, the orders list of the vehicle is empty.
+	 * @param vehicle_id The vehicle to remove from the shared order list.
+	 * @pre ScriptVehicle::IsPrimaryVehicle(vehicle_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if and only if the unsharing succeeded.
+	 */
+	static bool UnshareOrders(VehicleID vehicle_id)
+	{
+		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+		if (!(ScriptVehicle::IsPrimaryVehicle(vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+		return ScriptObject::Command<Commands::CloneOrder>::Do(0, CO_UNSHARE, vehicle_id, VehicleID::Invalid());
+	}
+
+	/**
+	 * Get the distance between two points for a vehicle type.
+	 * Use this function to compute the distance between two tiles wrt. a vehicle type.
+	 * These vehicle-type specific distances are independent from other map distances, you may
+	 * use the result of this function to compare it with the result of
+	 * ScriptEngine::GetMaximumOrderDistance or ScriptVehicle::GetMaximumOrderDistance.
+	 * @param vehicle_type The vehicle type to get the distance for.
+	 * @param origin_tile Origin, can be any tile or a tile of a specific station.
+	 * @param dest_tile Destination, can be any tile or a tile of a specific station.
+	 * @return The distance between the origin and the destination for a
+	 *         vehicle of the given vehicle type.
+	 * @note   The unit of the order distances is unspecified and should
+	 *         not be compared with map distances
+	 * @see ScriptEngine::GetMaximumOrderDistance and ScriptVehicle::GetMaximumOrderDistance
+	 */
+	static SQInteger GetOrderDistance(ScriptVehicle::VehicleType vehicle_type, TileIndex origin_tile, TileIndex dest_tile)
+	{
+		if (vehicle_type == ScriptVehicle::VT_AIR) {
+			if (ScriptTile::IsStationTile(origin_tile)) {
+				const Station *orig_station = ::Station::GetByTile(origin_tile);
+				if (orig_station != nullptr && !orig_station->airport.IsEmpty()) origin_tile = orig_station->airport.tile;
+			}
+			if (ScriptTile::IsStationTile(dest_tile)) {
+				const Station *dest_station = ::Station::GetByTile(dest_tile);
+				if (dest_station != nullptr && !dest_station->airport.IsEmpty()) dest_tile = dest_station->airport.tile;
+			}
+
+			return ScriptMap::DistanceSquare(origin_tile, dest_tile);
+		} else {
+			return ScriptMap::DistanceManhattan(origin_tile, dest_tile);
+		}
+	}
+};
+constexpr ScriptOrder::ScriptOrderFlags operator | (ScriptOrder::ScriptOrderFlags m1, ScriptOrder::ScriptOrderFlags m2)
+{
+  return static_cast<ScriptOrder::ScriptOrderFlags>(to_underlying(m1) | to_underlying(m2));
+}
+constexpr ScriptOrder::ScriptOrderFlags operator & (ScriptOrder::ScriptOrderFlags m1, ScriptOrder::ScriptOrderFlags m2)
+{
+  return static_cast<ScriptOrder::ScriptOrderFlags>(to_underlying(m1) & to_underlying(m2));
+}
+constexpr ScriptOrder::ScriptOrderFlags operator ^ (ScriptOrder::ScriptOrderFlags m1, ScriptOrder::ScriptOrderFlags m2)
+{
+  return static_cast<ScriptOrder::ScriptOrderFlags>(to_underlying(m1) ^ to_underlying(m2));
+}
+constexpr ScriptOrder::ScriptOrderFlags& operator |= (ScriptOrder::ScriptOrderFlags& m1, ScriptOrder::ScriptOrderFlags m2)
+{
+  m1 = m1 | m2;
+  return m1;
+}
+constexpr ScriptOrder::ScriptOrderFlags& operator &= (ScriptOrder::ScriptOrderFlags& m1, ScriptOrder::ScriptOrderFlags m2)
+{
+  m1 = m1 & m2;
+  return m1;
+}
+constexpr ScriptOrder::ScriptOrderFlags& operator ^= (ScriptOrder::ScriptOrderFlags& m1, ScriptOrder::ScriptOrderFlags m2)
+{
+  m1 = m1 ^ m2;
+  return m1;
+}
+constexpr ScriptOrder::ScriptOrderFlags operator ~(ScriptOrder::ScriptOrderFlags m)
+{
+  return static_cast<ScriptOrder::ScriptOrderFlags>(~to_underlying(m));
+}
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_order.cpp Implementation of ScriptOrder. */
+
+/**
+ * Gets the order type given a tile
+ * @param t the tile to get the order from
+ * @return the order type, or OT_END when there is no order
+ */
+private OrderType GetOrderTypeByTile(TileIndex t)
+{
+	if (!::IsValidTile(t)) return OT_END;
+
+	switch (::GetTileType(t)) {
+		default:
+		case TileType::Station:
+			if (IsBuoy(t) || IsRailWaypoint(t) || IsRoadWaypoint(t)) return OT_GOTO_WAYPOINT;
+			if (IsHangar(t)) return OT_GOTO_DEPOT;
+			return OT_GOTO_STATION;
+
+		case TileType::Water:   if (::IsShipDepot(t)) return OT_GOTO_DEPOT;
+		case TileType::Road:    if (::GetRoadTileType(t) == RoadTileType::Depot) return OT_GOTO_DEPOT;
+		case TileType::Railway:
+			if (IsRailDepot(t)) return OT_GOTO_DEPOT;
+	}
+
+	return OT_END;
+}
+
+/**
+ * Get the current order the vehicle is executing. If the current order is in
+ *  the order list, return the order from the orderlist. If the current order
+ *  was a manual order, return the current order.
+ */
+private const Order *ResolveOrder(VehicleID vehicle_id, ScriptOrder::OrderPosition order_position)
+{
+	const Vehicle *v = ::Vehicle::Get(vehicle_id);
+	if (order_position == ScriptOrder::ORDER_CURRENT) {
+		const Order *order = &v->current_order;
+		if (order->GetType() == OT_GOTO_DEPOT && !order->GetDepotOrderType().Test(OrderDepotTypeFlag::PartOfOrders)) return order;
+		order_position = ScriptOrder::ResolveOrderPosition(vehicle_id, order_position);
+		if (order_position == ScriptOrder::ORDER_INVALID) return nullptr;
+	}
+
+	auto real_orders = v->Orders() | views::filter([](const Order &order) { return !order.IsType(OT_IMPLICIT); });
+	auto it = ranges::next(std::begin(real_orders), order_position, std::end(real_orders));
+	if (it != std::end(real_orders)) return &*it;
+
+	return nullptr;
+}
+
+/**
+ * Convert an ScriptOrder::OrderPosition (which is the manual order index) to an order index
+ * as expected by the OpenTTD commands.
+ * @param order_position The OrderPosition to convert.
+ * @return An OpenTTD-internal index for the same order.
+ */
+private i32 ScriptOrderPositionToRealOrderPosition(VehicleID vehicle_id, ScriptOrder::OrderPosition order_position)
+{
+	const Vehicle *v = ::Vehicle::Get(vehicle_id);
+	if (order_position == v->GetNumManualOrders()) return v->GetNumOrders();
+
+	assert(ScriptOrder::IsValidVehicleOrder(vehicle_id, order_position));
+
+	auto orders = v->Orders();
+	auto real_orders = orders | views::filter([](const Order &order) { return !order.IsType(OT_IMPLICIT); });
+	auto it = ranges::next(std::begin(real_orders), order_position, std::end(real_orders));
+	return static_cast<i32>(std::distance(std::begin(orders), it.base()));
+}
+
+/**
+ * Convert an order index from OpenTTD to a ScriptOrder::OrderPosition (which is the manual order index)
+ * @param order_position The OpenTTD-internal index to convert.
+ * @return An OrderPosition for the same order.
+ */
+private ScriptOrder::OrderPosition RealOrderPositionToScriptOrderPosition(VehicleID vehicle_id, i32 order_position)
+{
+	const Vehicle *v = ::Vehicle::Get(vehicle_id);
+
+	auto orders = v->Orders();
+	auto first = std::begin(orders);
+	auto last = ranges::next(first, order_position, std::end(orders));
+	i32 num_implicit = static_cast<i32>(std::countIf(first, last, [](const Order &order) { return order.IsType(OT_IMPLICIT); }));
+	return static_cast<ScriptOrder::OrderPosition>(order_position - num_implicit);
+}
+
+/* static */ bool ScriptOrder::InsertOrder(VehicleID vehicle_id, OrderPosition order_position, TileIndex destination, ScriptOrder::ScriptOrderFlags order_flags)
+{
+	/* IsValidVehicleOrder is not good enough because it does not allow appending. */
+	if (order_position == ORDER_CURRENT) order_position = ScriptOrder::ResolveOrderPosition(vehicle_id, order_position);
+
+	if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+	if (!(ScriptVehicle::IsPrimaryVehicle(vehicle_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+	if (!(order_position >= 0 && order_position <= ::Vehicle::Get(vehicle_id)->GetNumManualOrders())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+	if (!(This::AreOrderFlagsValid(destination, order_flags))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+	Order order;
+	OrderType ot = (order_flags & OF_GOTO_NEAREST_DEPOT) ? OT_GOTO_DEPOT : ::GetOrderTypeByTile(destination);
+	switch (ot) {
+		case OT_GOTO_DEPOT: {
+			OrderDepotTypeFlags odtf = OrderDepotTypeFlag::PartOfOrders;
+			if ((order_flags & OF_SERVICE_IF_NEEDED) != 0) odtf.Set(OrderDepotTypeFlag::Service);
+
+			OrderDepotActionFlags odaf{};
+			if ((order_flags & OF_STOP_IN_DEPOT) != 0) odaf.Set(OrderDepotActionFlag::Halt);
+			if ((order_flags & OF_GOTO_NEAREST_DEPOT) != 0) odaf.Set(OrderDepotActionFlag::NearestDepot);
+
+			OrderNonStopFlags onsf{};
+			if ((order_flags & OF_NON_STOP_INTERMEDIATE) != 0) onsf.Set(OrderNonStopFlag::NonStop);
+			if ((order_flags & OF_GOTO_NEAREST_DEPOT) != 0) {
+				order.MakeGoToDepot(DepotID::Invalid(), odtf, onsf, odaf);
+			} else {
+				/* Check explicitly if the order is to a station (for aircraft) or
+				 * to a depot (other vehicle types). */
+				if (::Vehicle::Get(vehicle_id)->type == VehicleType::Aircraft) {
+					if (!::IsTileType(destination, TileType::Station)) return false;
+					order.MakeGoToDepot(::GetStationIndex(destination), odtf, onsf, odaf);
+				} else {
+					if (::IsTileType(destination, TileType::Station)) return false;
+					order.MakeGoToDepot(::GetDepotIndex(destination), odtf, onsf, odaf);
+				}
+			}
+		}
+
+		case OT_GOTO_STATION:
+			order.MakeGoToStation(::GetStationIndex(destination));
+			order.SetLoadType(static_cast<OrderLoadType>(GB(order_flags, 5, 3)));
+			order.SetUnloadType(static_cast<OrderUnloadType>(GB(order_flags, 2, 3)));
+			order.SetStopLocation(OrderStopLocation::FarEnd);
+
+		case OT_GOTO_WAYPOINT:
+			order.MakeGoToWaypoint(::GetStationIndex(destination));
+
+		default:
+			return false;
+	}
+
+	order.SetNonStopType(static_cast<OrderNonStopFlags>(GB(order_flags, 0, 2)));
+
+	i32 order_pos = ScriptOrderPositionToRealOrderPosition(vehicle_id, order_position);
+	return ScriptObject::Command<Commands::InsertOrder>::Do(0, vehicle_id, order_pos, order);
+}
+
+/**
+ * Callback handler as SetOrderFlags possibly needs multiple DoCommand calls
+ * to be able to set all order flags correctly. As we need to wait till the
+ * command has completed before we know the next bits to change we need to
+ * call the function multiple times. Each time it'll reduce the difference
+ * between the wanted and the current order.
+ * @param instance The script instance we are doing the callback for.
+ */
+private void _DoCommandReturnSetOrderFlags(class ScriptInstance &instance)
+{
+	ScriptObject::SetLastCommandRes(ScriptOrder::_SetOrderFlags());
+	ScriptInstance::DoCommandReturn(instance);
+}
+
+/* static */ bool ScriptOrder::SetOrderFlags(VehicleID vehicle_id, OrderPosition order_position, ScriptOrder::ScriptOrderFlags order_flags)
+{
+	ScriptObject::SetCallbackVariable(0, vehicle_id.base());
+	ScriptObject::SetCallbackVariable(1, order_position);
+	ScriptObject::SetCallbackVariable(2, order_flags);
+	/* In case another client(s) change orders at the same time we could
+	 * end in an infinite loop. This stops that from happening ever. */
+	ScriptObject::SetCallbackVariable(3, 8);
+	return ScriptOrder::_SetOrderFlags();
+}

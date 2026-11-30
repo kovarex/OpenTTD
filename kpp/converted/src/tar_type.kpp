@@ -1,0 +1,21 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tar_type.h Structs, typedefs and macros used for TAR file handling. */
+
+// macro written out at its uses: TAR_TYPE_H
+
+struct TarFileListEntry {
+	std::String tar_filename;
+	usize size;
+	usize position;
+};
+
+using TarList = std::Map<std::String, std::String, std::Less<>>; ///< Map of tar file to tar directory.
+using TarFileList = std::Map<std::String, TarFileListEntry, std::Less<>> ;
+extern EnumIndexArray<TarList, Subdirectory, Subdirectory::End> _tar_list;
+extern EnumIndexArray<TarFileList, Subdirectory, Subdirectory::End> _tar_filelist;

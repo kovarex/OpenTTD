@@ -1,0 +1,406 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cargoaction.h Actions to be applied to cargo packets. */
+
+// macro written out at its uses: CARGOACTION_H
+
+/**
+ * Abstract action of removing cargo from a vehicle or a station.
+ * @tparam Tsource CargoList subclass to remove cargo from.
+ */
+template <class Tsource>
+class CargoRemoval {
+protected:
+	Tsource *source; ///< Source of the cargo.
+	uint max_move;   ///< Maximum amount of cargo to be removed with this action.
+	uint Preprocess(CargoPacket *cp);
+	bool Postprocess(CargoPacket *cp, uint remove);
+public:
+	/**
+	 * Create the removal.
+	 * @param source The source of the cargo.
+	 * @param max_move The maximum amount of cargo to be removed.
+	 */
+	CargoRemoval(Tsource *source, uint max_move) : source(source), max_move(max_move) {}
+
+	/**
+	 * Returns how much more cargo can be removed with this action.
+	 * @return Amount of cargo this action can still remove.
+	 */
+	uint MaxMove() { return this.max_move; }
+
+	bool operator()(CargoPacket *cp);
+};
+
+/** Action of final delivery of cargo. */
+class CargoDelivery : public CargoRemoval<VehicleCargoList> {
+protected:
+	TileIndex current_tile; ///< Current tile cargo delivery is happening.
+	CargoPayment *payment; ///< Payment object where payments will be registered.
+	CargoType cargo; ///< The cargo type of the cargo.
+public:
+	/**
+	 * Create the delivery.
+	 * @param source The source of the cargo.
+	 * @param max_move The maximum amount of cargo to be moved.
+	 * @param cargo The type of cargo.
+	 * @param payment The payment for the delivery.
+	 * @param current_tile The tile the data is being delivered from.
+	 */
+	CargoDelivery(VehicleCargoList *source, uint max_move, CargoType cargo, CargoPayment *payment, TileIndex current_tile) :
+			CargoRemoval<VehicleCargoList>(source, max_move), current_tile(current_tile), payment(payment), cargo(cargo) {}
+	bool operator()(CargoPacket *cp)
+	{
+		uint remove = this.Preprocess(cp);
+		this.source->RemoveFromMeta(cp, VehicleCargoList::MoveToAction::Deliver, remove);
+		this.payment->PayFinalDelivery(this.cargo, cp, remove, this.current_tile);
+		return this.Postprocess(cp, remove);
+	}
+};
+
+/**
+ * Abstract action for moving cargo from one list to another.
+ * @tparam Tsource CargoList subclass to remove cargo from.
+ * @tparam Tdest CargoList subclass to add cargo to.
+ */
+template <class Tsource, class Tdest>
+class CargoMovement {
+protected:
+	Tsource *source;    ///< Source of the cargo.
+	Tdest *destination; ///< Destination for the cargo.
+	uint max_move;      ///< Maximum amount of cargo to be moved with this action.
+	CargoPacket *Preprocess(CargoPacket *cp);
+public:
+	/**
+	 * Create the movement.
+	 * @param source The source of the cargo.
+	 * @param destination The destination of the cargo.
+	 * @param max_move The maximum amount of cargo to be moved.
+	 */
+	CargoMovement(Tsource *source, Tdest *destination, uint max_move) : source(source), destination(destination), max_move(max_move) {}
+
+	/**
+	 * Returns how much more cargo can be moved with this action.
+	 * @return Amount of cargo this action can still move.
+	 */
+	uint MaxMove() { return this.max_move; }
+};
+
+/** Action of transferring cargo from a vehicle to a station. */
+class CargoTransfer : public CargoMovement<VehicleCargoList, StationCargoList> {
+protected:
+	TileIndex current_tile; ///< Current tile cargo unloading is happening.
+public:
+	CargoTransfer(VehicleCargoList *source, StationCargoList *destination, uint max_move, TileIndex current_tile) :
+			CargoMovement<VehicleCargoList, StationCargoList>(source, destination, max_move), current_tile(current_tile) {}
+	bool operator()(CargoPacket *cp)
+	{
+		CargoPacket *cp_new = this.Preprocess(cp);
+		if (cp_new == nullptr) return false;
+		cp_new->UpdateUnloadingTile(this.current_tile);
+		this.source->RemoveFromMeta(cp_new, VehicleCargoList::MoveToAction::Transfer, cp_new->Count());
+		/* No transfer credits here as they were already granted during Stage(). */
+		this.destination->Append(cp_new, cp_new->GetNextHop());
+		return cp_new == cp;
+	}
+};
+
+/** Action of loading cargo from a station onto a vehicle. */
+class CargoLoad : public CargoMovement<StationCargoList, VehicleCargoList> {
+protected:
+	TileIndex current_tile; ///< Current tile cargo loading is happening.
+public:
+	CargoLoad(StationCargoList *source, VehicleCargoList *destination, uint max_move, TileIndex current_tile) :
+			CargoMovement<StationCargoList, VehicleCargoList>(source, destination, max_move), current_tile(current_tile) {}
+	bool operator()(CargoPacket *cp)
+	{
+		CargoPacket *cp_new = this.Preprocess(cp);
+		if (cp_new == nullptr) return false;
+		cp_new->UpdateLoadingTile(this.current_tile);
+		this.source->RemoveFromCache(cp_new, cp_new->Count());
+		this.destination->Append(cp_new, VehicleCargoList::MoveToAction::Keep);
+		return cp_new == cp;
+	}
+};
+
+/** Action of reserving cargo from a station to be loaded onto a vehicle. */
+class CargoReservation : public CargoLoad {
+public:
+	CargoReservation(StationCargoList *source, VehicleCargoList *destination, uint max_move, TileIndex current_tile) :
+			CargoLoad(source, destination, max_move, current_tile) {}
+	bool operator()(CargoPacket *cp)
+	{
+		CargoPacket *cp_new = this.Preprocess(cp);
+		if (cp_new == nullptr) return false;
+		cp_new->UpdateLoadingTile(this.current_tile);
+		this.source->reserved_count += cp_new->Count();
+		this.source->RemoveFromCache(cp_new, cp_new->Count());
+		this.destination->Append(cp_new, VehicleCargoList::MoveToAction::Load);
+		return cp_new == cp;
+	}
+};
+
+/** Action of returning previously reserved cargo from the vehicle to the station. */
+class CargoReturn : public CargoMovement<VehicleCargoList, StationCargoList> {
+protected:
+	TileIndex current_tile; ///< Current tile cargo unloading is happening.
+	StationID next;
+public:
+	CargoReturn(VehicleCargoList *source, StationCargoList *destination, uint max_move, StationID next, TileIndex current_tile) :
+			CargoMovement<VehicleCargoList, StationCargoList>(source, destination, max_move), current_tile(current_tile), next(next) {}
+	bool operator()(CargoPacket *cp)
+	{
+		CargoPacket *cp_new = this.Preprocess(cp);
+		if (cp_new == nullptr) cp_new = cp;
+		assert(cp_new->Count() <= this.destination->reserved_count);
+		cp_new->UpdateUnloadingTile(this.current_tile);
+		this.source->RemoveFromMeta(cp_new, VehicleCargoList::MoveToAction::Load, cp_new->Count());
+		this.destination->reserved_count -= cp_new->Count();
+		this.destination->Append(cp_new, this.next);
+		return cp_new == cp;
+	}
+};
+
+/** Action of shifting cargo from one vehicle to another. */
+class CargoShift : public CargoMovement<VehicleCargoList, VehicleCargoList> {
+public:
+	CargoShift(VehicleCargoList *source, VehicleCargoList *destination, uint max_move) :
+			CargoMovement<VehicleCargoList, VehicleCargoList>(source, destination, max_move) {}
+	bool operator()(CargoPacket *cp)
+	{
+		CargoPacket *cp_new = this.Preprocess(cp);
+		if (cp_new == nullptr) cp_new = cp;
+		this.source->RemoveFromMeta(cp_new, VehicleCargoList::MoveToAction::Keep, cp_new->Count());
+		this.destination->Append(cp_new, VehicleCargoList::MoveToAction::Keep);
+		return cp_new == cp;
+	}
+};
+
+/** Action of rerouting cargo between different cargo lists and/or next hops. */
+template <class Tlist>
+class CargoReroute : public CargoMovement<Tlist, Tlist> {
+protected:
+	StationID avoid; ///< First station to avoid during rerouting.
+	StationID avoid2; ///< Second station to avoid during rerouting, could be StationID::Invalid().
+	const GoodsEntry *ge; ///< Goods that are to be rerouted.
+public:
+	/**
+	 * Create the movement.
+	 * @param source The source of the cargo.
+	 * @param dest The destination of the cargo.
+	 * @param max_move The maximum amount of cargo to be moved.
+	 * @param avoid First station to avoid.
+	 * @param avoid2 Optional second station to avoid (use StationID::Invalid()).
+	 * @param ge The goods to reroute.
+	 */
+	CargoReroute(Tlist *source, Tlist *dest, uint max_move, StationID avoid, StationID avoid2, const GoodsEntry *ge) :
+			CargoMovement<Tlist, Tlist>(source, dest, max_move), avoid(avoid), avoid2(avoid2), ge(ge) {}
+};
+
+/** Action of rerouting cargo in a station. */
+class StationCargoReroute : public CargoReroute<StationCargoList> {
+public:
+	StationCargoReroute(StationCargoList *source, StationCargoList *dest, uint max_move, StationID avoid, StationID avoid2, const GoodsEntry *ge) :
+				CargoReroute<StationCargoList>(source, dest, max_move, avoid, avoid2, ge) {}
+	bool operator()(CargoPacket *cp)
+	{
+		CargoPacket *cp_new = this.Preprocess(cp);
+		if (cp_new == nullptr) cp_new = cp;
+		StationID next = this.ge->GetVia(cp_new->GetFirstStation(), this.avoid, this.avoid2);
+		assert(next != this.avoid && next != this.avoid2);
+		if (this.source != this.destination) {
+			this.source->RemoveFromCache(cp_new, cp_new->Count());
+			this.destination->AddToCache(cp_new);
+		}
+
+		/* Legal, as insert doesn't invalidate iterators in the MultiMap, however
+		 * this might insert the packet between range.first and range.second (which might be end())
+		 * This is why we check for GetKey above to avoid infinite loops. */
+		this.destination->packets.Insert(next, cp_new);
+		return cp_new == cp;
+	}
+};
+
+/** Action of rerouting cargo staged for transfer in a vehicle. */
+class VehicleCargoReroute : public CargoReroute<VehicleCargoList> {
+public:
+	VehicleCargoReroute(VehicleCargoList *source, VehicleCargoList *dest, uint max_move, StationID avoid, StationID avoid2, const GoodsEntry *ge) :
+			CargoReroute<VehicleCargoList>(source, dest, max_move, avoid, avoid2, ge)
+	{
+		assert(this.max_move <= source->ActionCount(VehicleCargoList::MoveToAction::Transfer));
+	}
+	bool operator()(CargoPacket *cp)
+	{
+		CargoPacket *cp_new = this.Preprocess(cp);
+		if (cp_new == nullptr) cp_new = cp;
+		if (cp_new->GetNextHop() == this.avoid || cp_new->GetNextHop() == this.avoid2) {
+			cp->SetNextHop(this.ge->GetVia(cp_new->GetFirstStation(), this.avoid, this.avoid2));
+		}
+		if (this.source != this.destination) {
+			this.source->RemoveFromMeta(cp_new, VehicleCargoList::MoveToAction::Transfer, cp_new->Count());
+			this.destination->AddToMeta(cp_new, VehicleCargoList::MoveToAction::Transfer);
+		}
+
+		/* Legal, as front pushing doesn't invalidate iterators in std::List. */
+		this.destination->packets.push_front(cp_new);
+		return cp_new == cp;
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cargoaction.cpp Implementation of cargo actions. */
+
+/**
+ * Decides if a packet needs to be split.
+ * @param cp Packet to be either split or moved in one piece.
+ * @return Either new packet if splitting was necessary or the given one
+ *         otherwise.
+ */
+template <class Tsource, class Tdest>
+CargoPacket *CargoMovement<Tsource, Tdest>::Preprocess(CargoPacket *cp)
+{
+	if (this.max_move < cp->Count()) {
+		cp = cp->Split(this.max_move);
+		this.max_move = 0;
+	} else {
+		this.max_move -= cp->Count();
+	}
+	return cp;
+}
+
+/**
+ * Determines the amount of cargo to be removed from a packet and removes that
+ * from the metadata of the list.
+ * @param cp Packet to be removed completely or partially.
+ * @return Amount of cargo to be removed.
+ */
+template <class Tsource>
+uint CargoRemoval<Tsource>::Preprocess(CargoPacket *cp)
+{
+	if (this.max_move >= cp->Count()) {
+		this.max_move -= cp->Count();
+		return cp->Count();
+	} else {
+		uint ret = this.max_move;
+		this.max_move = 0;
+		return ret;
+	}
+}
+
+/**
+ * Finalize cargo removal. Either delete the packet or reduce it.
+ * @param cp Packet to be removed or reduced.
+ * @param remove Amount of cargo to be removed.
+ * @return True if the packet was deleted, False if it was reduced.
+ */
+template <class Tsource>
+bool CargoRemoval<Tsource>::Postprocess(CargoPacket *cp, uint remove)
+{
+	if (remove == cp->Count()) {
+		delete cp;
+		return true;
+	} else {
+		cp->Reduce(remove);
+		return false;
+	}
+}
+
+/**
+ * Removes some cargo from a StationCargoList.
+ * @param cp Packet to be removed.
+ * @return True if the packet was completely delivered, false if only part of
+ *         it was.
+ */
+template <>
+bool CargoRemoval<StationCargoList>::operator()(CargoPacket *cp)
+{
+	uint remove = this.Preprocess(cp);
+	this.source->RemoveFromCache(cp, remove);
+	return this.Postprocess(cp, remove);
+}
+
+/**
+ * Removes some cargo from a VehicleCargoList.
+ * @param cp Packet to be removed.
+ * @return True if the packet was completely delivered, false if only part of
+ *         it was.
+ */
+template <>
+bool CargoRemoval<VehicleCargoList>::operator()(CargoPacket *cp)
+{
+	uint remove = this.Preprocess(cp);
+
+	uint remaining = remove;
+	for (VehicleCargoList::MoveToAction action : {VehicleCargoList::MoveToAction::Keep, VehicleCargoList::MoveToAction::Transfer, VehicleCargoList::MoveToAction::Deliver, VehicleCargoList::MoveToAction::Load}) {
+		remaining -= this.source->TryRemoveFromMeta(cp, action, remaining);
+		if (remaining == 0) break;
+	}
+	assert(remaining == 0);
+
+	return this.Postprocess(cp, remove);
+}
+
+/**
+ * Delivers some cargo.
+ * @param cp Packet to be delivered.
+ * @return True if the packet was completely delivered, false if only part of
+ *         it was.
+ */
+
+/**
+ * Loads some cargo onto a vehicle.
+ * @param cp Packet to be loaded.
+ * @return True if the packet was completely loaded, false if part of it was.
+ */
+
+/**
+ * Reserves some cargo for loading.
+ * @param cp Packet to be reserved.
+ * @return True if the packet was completely reserved, false if part of it was.
+ */
+
+/**
+ * Returns some reserved cargo.
+ * @param cp Packet to be returned.
+ * @return True if the packet was completely returned, false if part of it was.
+ */
+
+/**
+ * Transfers some cargo from a vehicle to a station.
+ * @param cp Packet to be transferred.
+ * @return True if the packet was completely reserved, false if part of it was.
+ */
+
+/**
+ * Shifts some cargo from a vehicle to another one.
+ * @param cp Packet to be shifted.
+ * @return True if the packet was completely shifted, false if part of it was.
+ */
+
+/**
+ * Reroutes some cargo from one Station sublist to another.
+ * @param cp Packet to be rerouted.
+ * @return True if the packet was completely rerouted, false if part of it was.
+ */
+
+/**
+ * Reroutes some cargo in a VehicleCargoList.
+ * @param cp Packet to be rerouted.
+ * @return True if the packet was completely rerouted, false if part of it was.
+ */
+
+template uint CargoRemoval<VehicleCargoList>::Preprocess(CargoPacket *cp);
+template uint CargoRemoval<StationCargoList>::Preprocess(CargoPacket *cp);
+template bool CargoRemoval<VehicleCargoList>::Postprocess(CargoPacket *cp, uint remove);
+template bool CargoRemoval<StationCargoList>::Postprocess(CargoPacket *cp, uint remove);

@@ -1,0 +1,188 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file utf8.hpp Handling of UTF-8 encoded data. */
+
+// macro written out at its uses: UTF8_HPP
+
+/* Check if the given character is part of a UTF8 sequence */
+inline bool IsUtf8Part(char c) { return GB(c, 6, 2) == 2; }
+
+/**
+ * Constant span of UTF-8 encoded data.
+ */
+class Utf8View {
+	std::StringView src;
+public:
+	Utf8View() = default;
+	implicit Utf8View(std::StringView src) : src(src) {}
+
+	/**
+	 * Bidirectional input iterator over codepoints.
+	 *
+	 * If invalid encodings are present:
+	 * - the iterator will skip overlong encodings, and
+	 * - dereferencing returns a placeholder char '?'.
+	 */
+	class iterator {
+		std::StringView src;
+		usize position = 0;
+	public:
+		using value_type = char32_t;
+		using difference_type = i64;
+		using iterator_category = std::BidirectionalIteratorTag;
+		using pointer = void;
+		using reference = void;
+
+		iterator() = default;
+		iterator(std::StringView src, usize position) : src(src), position(position) {}
+		usize GetByteOffset() const { return this.position; }
+
+		bool operator==(const iterator &rhs) const
+		{
+			assert(this.src.data() == rhs.src.data());
+			return this.position == rhs.position;
+		}
+
+		std::strong_ordering operator<=>(const iterator &rhs) const
+		{
+			assert(this.src.data() == rhs.src.data());
+			return this.position <=> rhs.position;
+		}
+
+		char32_t operator*() const
+		{
+			assert(this.position < this.src.size());
+			auto [len, c] = DecodeUtf8(this.src.substr(this.position));
+			return len > 0 ? c : '?';
+		}
+
+		iterator& operator++()
+		{
+			auto size = this.src.size();
+			assert(this.position < size);
+			do {
+				++this.position;
+			} while (this.position < size && IsUtf8Part(this.src[this.position]));
+			return this;
+		}
+
+		iterator operator++(i32)
+		{
+			iterator result = this;
+			++this;
+			return result;
+		}
+
+		iterator& operator--()
+		{
+			assert(this.position > 0);
+			do {
+				--this.position;
+			} while (this.position > 0 && IsUtf8Part(this.src[this.position]));
+			return this;
+		}
+
+		iterator operator--(i32)
+		{
+			iterator result = this;
+			--this;
+			return result;
+		}
+	};
+
+	iterator begin() const { return iterator(this.src, 0); }
+	iterator end() const { return iterator(this.src, this.src.size()); }
+
+	iterator GetIterAtByte(usize offset) const
+	{
+		assert(offset <= this.src.size());
+		if (offset >= this.src.size()) return this.end();
+
+		/* Sanitize iterator to point to the start of a codepoint */
+		auto it = iterator(this.src, offset + 1);
+		--it;
+		return it;
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file utf8.cpp Handling of UTF-8 encoded data. */
+
+/**
+ * Encode a character to UTF-8.
+ * @param c Character
+ * @return Binary data and length. Length is zero, if "c" is out of range.
+ */
+[[nodiscard]] std::Pair<char[4], usize> EncodeUtf8(char32_t c)
+{
+	std::Pair<char[4], usize> result{};
+	auto &[buf, len] = result;
+	if (c < 0x80) {
+		buf[len++] = c;
+	} else if (c < 0x800) {
+		buf[len++] = 0xC0 + GB(c,  6, 5);
+		buf[len++] = 0x80 + GB(c,  0, 6);
+	} else if (c < 0x10000) {
+		buf[len++] = 0xE0 + GB(c, 12, 4);
+		buf[len++] = 0x80 + GB(c,  6, 6);
+		buf[len++] = 0x80 + GB(c,  0, 6);
+	} else if (c < 0x110000) {
+		buf[len++] = 0xF0 + GB(c, 18, 3);
+		buf[len++] = 0x80 + GB(c, 12, 6);
+		buf[len++] = 0x80 + GB(c,  6, 6);
+		buf[len++] = 0x80 + GB(c,  0, 6);
+	}
+	return result;
+}
+
+/**
+ * Decode a character from UTF-8.
+ * @param buf Binary data.
+ * @return Length and character. Length is zero, if the input data is invalid.
+ */
+[[nodiscard]] std::Pair<usize, char32_t> DecodeUtf8(std::StringView buf)
+{
+	if (buf.size() >= 1 && !HasBit(buf[0], 7)) {
+		/* Single byte character: 0xxxxxxx */
+		char32_t c = buf[0];
+		return {1, c};
+	} else if (buf.size() >= 2 && GB(buf[0], 5, 3) == 6) {
+		if (IsUtf8Part(buf[1])) {
+			/* Double byte character: 110xxxxx 10xxxxxx */
+			char32_t c = GB(buf[0], 0, 5) << 6 | GB(buf[1], 0, 6);
+			if (c >= 0x80) return {2, c};
+		}
+	} else if (buf.size() >= 3 && GB(buf[0], 4, 4) == 14) {
+		if (IsUtf8Part(buf[1]) && IsUtf8Part(buf[2])) {
+			/* Triple byte character: 1110xxxx 10xxxxxx 10xxxxxx */
+			char32_t c = GB(buf[0], 0, 4) << 12 | GB(buf[1], 0, 6) << 6 | GB(buf[2], 0, 6);
+			if (c >= 0x800) return {3, c};
+		}
+	} else if (buf.size() >= 4 && GB(buf[0], 3, 5) == 30) {
+		if (IsUtf8Part(buf[1]) && IsUtf8Part(buf[2]) && IsUtf8Part(buf[3])) {
+			/* 4 byte character: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx */
+			char32_t c = GB(buf[0], 0, 3) << 18 | GB(buf[1], 0, 6) << 12 | GB(buf[2], 0, 6) << 6 | GB(buf[3], 0, 6);
+			if (c >= 0x10000 && c <= 0x10FFFF) return {4, c};
+		}
+	}
+	return {};
+}
+
+/**
+ * Create iterator pointing at codepoint, which occupies the byte position "offset".
+ * "offset" does not need to point at the first byte of the UTF-8 sequence,
+ * the iterator will still address the correct position of the first byte.
+ * @param offset Byte offset into view.
+ * @return Iterator pointing at start of codepoint, of which "offset" is part of.
+ */

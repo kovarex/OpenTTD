@@ -1,0 +1,67 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_waypointlist.hpp List all the waypoints (you own). */
+
+// macro written out at its uses: SCRIPT_WAYPOINTLIST_HPP
+
+/**
+ * Creates a list of waypoints of which you are the owner.
+ * @api ai game
+ * @ingroup ScriptList
+ */
+class ScriptWaypointList : public ScriptList {
+public:
+	/**
+	 * @param waypoint_type The type of waypoint to make a list of waypoints for.
+	 */
+	implicit ScriptWaypointList(ScriptWaypoint::WaypointType waypoint_type)
+	{
+		if (!(ScriptCompanyMode::IsDeity() || ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return; };
+
+		bool is_deity = ScriptCompanyMode::IsDeity();
+		::CompanyID owner = ScriptObject::GetCompany();
+		ScriptList::FillList<Waypoint>(&this,
+			[is_deity, owner, waypoint_type](const Waypoint *wp) {
+				return (is_deity || wp->owner == owner || wp->owner == OWNER_NONE) && wp->facilities.Any(static_cast<StationFacilities>(waypoint_type));
+			}
+		);
+	}
+};
+
+/**
+ * Creates a list of waypoints which the vehicle has in its orders.
+ * @api ai game
+ * @ingroup ScriptList
+ */
+class ScriptWaypointList_Vehicle : public ScriptList {
+public:
+	/**
+	 * Get the waypoints from the orders of the given vehicle. Duplicates are
+	 * not added. Waypoints are added in the order of the vehicle's orders.
+	 * @param vehicle_id The vehicle to get the list of waypoints for.
+	 */
+	implicit ScriptWaypointList_Vehicle(VehicleID vehicle_id)
+	{
+		if (!ScriptVehicle::IsPrimaryVehicle(vehicle_id)) return;
+
+		const Vehicle *v = ::Vehicle::Get(vehicle_id);
+
+		for (const Order &o : v->Orders()) {
+			if (o.IsType(OT_GOTO_WAYPOINT)) this.AddItem(o.GetDestination().ToStationID().base());
+		}
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_waypointlist.cpp Implementation of ScriptWaypointList and friends. */

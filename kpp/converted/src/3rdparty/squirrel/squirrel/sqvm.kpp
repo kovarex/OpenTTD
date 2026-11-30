@@ -1,0 +1,1548 @@
+/*	see copyright notice in squirrel.h */
+// macro written out at its uses: _SQVM_H_
+
+const auto MAX_NATIVE_CALLS = 100;
+const auto MIN_STACK_OVERHEAD = 10;
+
+const auto SQ_SUSPEND_FLAG = -666;
+//base lib
+
+struct SQExceptionTrap{
+	SQExceptionTrap(SQInteger ss, SQInteger stackbase,SQInstruction *ip, SQInteger ex_target)
+		: _stackbase(stackbase), _stacksize(ss), _ip(ip), _extarget(ex_target) {}
+	SQInteger _stackbase;
+	SQInteger _stacksize;
+	SQInstruction *_ip;
+	SQInteger _extarget;
+};
+
+// macro written out at its uses: _INLINE
+
+// TODO(kpp) macro: #define TARGET _stack._vals[_stackbase+arg0]
+
+typedef sqvector<SQExceptionTrap> ExceptionsTraps;
+
+class SQVM : public CHAINABLE_OBJ
+{
+public:
+	struct VarArgs {
+		VarArgs() { this.size = 0; this.base = 0; }
+		u16 size;
+		u16 base;
+	};
+
+	struct CallInfo{
+		SQInstruction *_ip;
+		SQObjectPtr *_literals;
+		SQObjectPtr _closure;
+		SQGenerator *_generator;
+		SQInt32 _etraps;
+		SQInt32 _prevstkbase;
+		SQInt32 _prevtop;
+		SQInt32 _target;
+		SQInt32 _ncalls;
+		SQBool _root;
+		VarArgs _vargs;
+	};
+
+typedef sqvector<CallInfo> CallInfoVec;
+public:
+	enum ExecutionType { ET_CALL, ET_RESUME_GENERATOR, ET_RESUME_VM, ET_RESUME_THROW_VM, ET_RESUME_OPENTTD };
+	implicit SQVM(SQSharedState *ss)
+	{
+		this._sharedstate=ss;
+		this._suspended = SQFalse;
+		this._suspended_target=-1;
+		this._suspended_root = SQFalse;
+		this._suspended_traps=0;
+		this._foreignptr=nullptr;
+		this._nnativecalls=0;
+		this._lasterror = _null_;
+		this._errorhandler = _null_;
+		this._debughook = _null_;
+		this._can_suspend = false;
+		this._in_stackoverflow = false;
+		this._ops_till_suspend = 0;
+		this._ops_till_suspend_error_threshold = INT64_MIN;
+		this._callsstack = nullptr;
+		this._callsstacksize = 0;
+		this._alloccallsstacksize = 0;
+		this._top = 0;
+		this._stackbase = 0;
+		this.ci = nullptr;
+		{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;};This::AddToChain(&(&this)->_sharedstate->_gc_chain,&this);
+	}
+	~SQVM()
+	{
+		this.Finalize();
+		{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&(&this)->_sharedstate->_gc_chain,&this);};
+	}
+	bool Init(SQVM *friendvm, SQInteger stacksize)
+	{
+		this._stack.resize(stacksize);
+		this._alloccallsstacksize = 4;
+		this._callstackdata.resize(this._alloccallsstacksize);
+		this._callsstacksize = 0;
+		this._callsstack = &this._callstackdata[0];
+		this._stackbase = 0;
+		this._top = 0;
+		if(!friendvm)
+			this._roottable = SQTable::Create((&this)->_sharedstate, 0);
+		else {
+			this._roottable = friendvm->_roottable;
+			this._errorhandler = friendvm->_errorhandler;
+			this._debughook = friendvm->_debughook;
+		}
+
+		sq_base_register(&this);
+		return true;
+	}
+	bool Execute(SQObjectPtr &closure, SQInteger target, SQInteger nargs, SQInteger stackbase, SQObjectPtr &outres, SQBool raiseerror, ExecutionType et = ET_CALL)
+	{
+		if ((this._nnativecalls + 1) > MAX_NATIVE_CALLS) { this.Raise_Error("Native stack overflow"); return false; }
+		this._nnativecalls++;
+		AutoDec ad(&this._nnativecalls);
+		SQInteger traps = 0;
+		//temp_reg vars for OP_CALL
+		SQInteger ct_target;
+		SQInteger ct_stackbase;
+		bool ct_tailcall;
+
+		switch(et) {
+			case ET_CALL: {
+				SQInteger last_top = this._top;
+				this.temp_reg = closure;
+				if(!this.StartCall(((this.temp_reg)._unVal.pClosure), this._top - nargs, nargs, stackbase, false)) {
+					//call the handler if there are no calls in the stack, if not relies on the previous node
+					if(this.ci == nullptr) this.CallErrorHandler(this._lasterror);
+					return false;
+				}
+				if (((((this.temp_reg)._unVal.pClosure)->_function)._unVal.pFunctionProto)->_bgenerator) {
+					SQGenerator *gen = SQGenerator::Create((&this)->_sharedstate, ((this.temp_reg)._unVal.pClosure));
+					{ if(!gen->Yield(&this)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+					this.Return(1, this.ci->_target, this.temp_reg);
+					outres = gen;
+					{ if((last_top) >= this._top) this.ClearStack(last_top); };
+					return true;
+				}
+				this.ci->_root = SQTrue;
+						  }
+			case ET_RESUME_GENERATOR: ((closure)._unVal.pGenerator)->Resume(&this, target); this.ci->_root = SQTrue; traps += this.ci->_etraps;
+			case ET_RESUME_VM, ET_RESUME_THROW_VM:
+				traps = this._suspended_traps;
+				this.ci->_root = this._suspended_root;
+				this.ci->_vargs = this._suspend_varargs;
+				this._suspended = SQFalse;
+				if(et  == ET_RESUME_THROW_VM) { { goto exception_trap; }; }
+			case ET_RESUME_OPENTTD:
+				traps = this._suspended_traps;
+				this._suspended = SQFalse;
+		}
+
+	exception_restore:
+		//
+		{
+			for(;;)
+			{
+				this.DecreaseOps(1);
+				if (this.ShouldSuspend()) { this._suspended = SQTrue; this._suspended_traps = traps; return true; }
+				if (this.IsOpsTillSuspendError()) {
+					this.Raise_Error(fmt::format("excessive CPU usage in {}", this._ops_till_suspend_error_label));
+					{ goto exception_trap; };
+				}
+
+				const SQInstruction &_i_ = *this.ci->_ip++;
+				switch(_i_.op)
+				{
+				case _OP_LINE:
+					if(((this._debughook)._type) != OT_NULL && ((this._debughook)._unVal.raw) != ((this.ci->_closure)._unVal.raw))
+						this.CallDebugHook('l',arg1);
+					continue;
+				case _OP_LOAD: TARGET = this.ci->_literals[arg1]; continue;
+				case _OP_LOADINT: TARGET = (SQInteger)arg1; continue;
+				case _OP_LOADFLOAT: TARGET = bit_cast<SQFloat>(arg1); continue;
+				case _OP_DLOAD: TARGET = this.ci->_literals[arg1]; this._stack._vals[this._stackbase+(arg2)] = this.ci->_literals[arg3];continue;
+				case _OP_TAILCALL:
+					this.temp_reg = this._stack._vals[this._stackbase+(arg1)];
+					if (((this.temp_reg)._type) == OT_CLOSURE && !((((this.temp_reg)._unVal.pClosure)->_function)._unVal.pFunctionProto)->_bgenerator){
+						ct_tailcall = true;
+						if(this.ci->_vargs.size) this.PopVarArgs(this.ci->_vargs);
+						for (SQInteger i = 0; i < arg3; i++) this._stack._vals[this._stackbase+(i)] = this._stack._vals[this._stackbase+(arg2 + i)];
+						ct_target = this.ci->_target;
+						ct_stackbase = this._stackbase;
+						goto common_call;
+					}
+					fallthrough;
+				case _OP_CALL: {
+						ct_tailcall = false;
+						ct_target = arg0;
+						this.temp_reg = this._stack._vals[this._stackbase+(arg1)];
+						ct_stackbase = this._stackbase+arg2;
+
+	common_call:
+						SQObjectPtr clo = this.temp_reg;
+						SQInteger last_top = this._top;
+						switch (((clo)._type)) {
+						case OT_CLOSURE:{
+							{ if(!this.StartCall(((clo)._unVal.pClosure), ct_target, arg3, ct_stackbase, ct_tailcall)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+							if (((((clo)._unVal.pClosure)->_function)._unVal.pFunctionProto)->_bgenerator) {
+								SQGenerator *gen = SQGenerator::Create((&this)->_sharedstate, ((clo)._unVal.pClosure));
+								{ if(!gen->Yield(&this)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+								this.Return(1, ct_target, clo);
+								this._stack._vals[this._stackbase+(ct_target)] = gen;
+							}
+							{ if((last_top) >= this._top) this.ClearStack(last_top); };
+							}
+							continue;
+						case OT_NATIVECLOSURE: {
+							bool suspend;
+							this._suspended_target = ct_target;
+							try {
+								{ if(!this.CallNative(((clo)._unVal.pNativeClosure), arg3, ct_stackbase, clo,suspend)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+							} catch (...) {
+								this._suspended = SQTrue;
+								this._suspended_target = ct_target;
+								this._suspended_root = this.ci->_root;
+								this._suspended_traps = traps;
+								this._suspend_varargs = this.ci->_vargs;
+								throw;
+							}
+							if(suspend){
+								this._suspended = SQTrue;
+								this._suspended_target = ct_target;
+								this._suspended_root = this.ci->_root;
+								this._suspended_traps = traps;
+								this._suspend_varargs = this.ci->_vargs;
+								outres = clo;
+								return true;
+							}
+							if(ct_target != -1) { //skip return value for constructors
+								this._stack._vals[this._stackbase+(ct_target)] = clo;
+							}
+											   }
+							continue;
+						case OT_CLASS:{
+							SQObjectPtr inst;
+							{ if(!this.CreateClassInstance(((clo)._unVal.pClass),inst,this.temp_reg)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+							this._stack._vals[this._stackbase+(ct_target)] = inst;
+							ct_target = -1; //fakes return value target so that is not overwritten by the constructor
+							if(((this.temp_reg)._type) != OT_NULL) {
+								this._stack._vals[ct_stackbase] = inst;
+								goto common_call; //hard core spaghetti code(reissues the OP_CALL to invoke the constructor)
+							}
+							}
+						case OT_TABLE, OT_USERDATA, OT_INSTANCE:
+							{
+							this.Push(clo);
+							for (SQInteger i = 0; i < arg3; i++) this.Push(this._stack._vals[this._stackbase+(arg2 + i)]);
+							if (((SQDelegable *)(clo)._unVal.pDelegable) && this.CallMetaMethod(((SQDelegable *)(clo)._unVal.pDelegable), MT_CALL, arg3+1, clo)){
+								this._stack._vals[this._stackbase+(ct_target)] = clo;
+								break;
+							}
+							this.Raise_Error(fmt::format("attempt to call '{}'", GetTypeName(clo)));
+							{ goto exception_trap; };
+						  }
+							fallthrough;
+						default:
+							this.Raise_Error(fmt::format("attempt to call '{}'", GetTypeName(clo)));
+							{ goto exception_trap; };
+						}
+					}
+					  continue;
+				case _OP_PREPCALL, _OP_PREPCALLK:
+					{
+						SQObjectPtr &key = _i_.op == _OP_PREPCALLK?(this.ci->_literals)[arg1]:this._stack._vals[this._stackbase+(arg1)];
+						SQObjectPtr &o = this._stack._vals[this._stackbase+(arg2)];
+						if (!this.Get(o, key, this.temp_reg,false,true)) {
+							if(((o)._type) == OT_CLASS) { //hack?
+								if(_class_ddel->Get(key,this.temp_reg)) {
+									this._stack._vals[this._stackbase+(arg3)] = o;
+									TARGET = this.temp_reg;
+									continue;
+								}
+							}
+							{ this.Raise_IdxError(key); { goto exception_trap; };}
+						}
+
+						this._stack._vals[this._stackbase+(arg3)] = ((o)._type) == OT_CLASS?this._stack._vals[this._stackbase+(0)]:o;
+						TARGET = this.temp_reg;
+					}
+					continue;
+				case _OP_SCOPE_END:
+				{
+					SQInteger from = arg0;
+					SQInteger count = arg1 - arg0 + 2;
+					/* When 'return' is executed, it happens that the stack is already cleaned
+					 *  (by Return()), but this OP-code is still executed. So check for this
+					 *  situation, and ignore the cleanup */
+					if (this._stackbase + count + from <= this._top) {
+						while (--count >= 0) this._stack._vals[this._stackbase + count + from].Null();
+					}
+				} continue;
+				case _OP_GETK:
+					if (!this.Get(this._stack._vals[this._stackbase+(arg2)], this.ci->_literals[arg1], this.temp_reg, false,true)) { this.Raise_IdxError(this.ci->_literals[arg1]); { goto exception_trap; };}
+					TARGET = this.temp_reg;
+					continue;
+				case _OP_MOVE: TARGET = this._stack._vals[this._stackbase+(arg1)]; continue;
+				case _OP_NEWSLOT:
+					{ if(!this.NewSlot(this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)], this._stack._vals[this._stackbase+(arg3)],false)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+					if(arg0 != arg3) TARGET = this._stack._vals[this._stackbase+(arg3)];
+					continue;
+				case _OP_DELETE: { if(!this.DeleteSlot(this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)], TARGET)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; continue;
+				case _OP_SET:
+					if (!this.Set(this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)], this._stack._vals[this._stackbase+(arg3)],true)) { this.Raise_IdxError(this._stack._vals[this._stackbase+(arg2)]); { goto exception_trap; }; }
+					if (arg0 != arg3) TARGET = this._stack._vals[this._stackbase+(arg3)];
+					continue;
+				case _OP_GET:
+					if (!this.Get(this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)], this.temp_reg, false,true)) { this.Raise_IdxError(this._stack._vals[this._stackbase+(arg2)]); { goto exception_trap; }; }
+					TARGET = this.temp_reg;
+					continue;
+				case _OP_EQ:{
+					bool res;
+					if(!this.IsEqual(this._stack._vals[this._stackbase+(arg2)],COND_LITERAL,res)) { { goto exception_trap; }; }
+					TARGET = res?_true_:_false_;
+					}continue;
+				case _OP_NE:{
+					bool res;
+					if(!this.IsEqual(this._stack._vals[this._stackbase+(arg2)],COND_LITERAL,res)) { { goto exception_trap; }; }
+					TARGET = (!res)?_true_:_false_;
+					} continue;
+				case _OP_ARITH: { if(!this.ARITH_OP( arg3 , this.temp_reg, this._stack._vals[this._stackbase+(arg2)], this._stack._vals[this._stackbase+(arg1)])) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; TARGET = this.temp_reg; continue;
+				case _OP_BITW:	{ if(!this.BW_OP( arg3,TARGET,this._stack._vals[this._stackbase+(arg2)],this._stack._vals[this._stackbase+(arg1)])) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; continue;
+				case _OP_RETURN:
+					if(this.ci->_generator) {
+						this.ci->_generator->Kill();
+					}
+					if(this.Return(arg0, arg1, this.temp_reg)){
+						assert(traps==0);
+						outres = this.temp_reg;
+						return true;
+					}
+					continue;
+				case _OP_LOADNULLS:{ for(SQInt32 n=0; n < arg1; n++) this._stack._vals[this._stackbase+(arg0+n)] = _null_; }continue;
+				case _OP_LOADROOTTABLE:	TARGET = this._roottable; continue;
+				case _OP_LOADBOOL: TARGET = arg1?_true_:_false_; continue;
+				case _OP_DMOVE: this._stack._vals[this._stackbase+(arg0)] = this._stack._vals[this._stackbase+(arg1)]; this._stack._vals[this._stackbase+(arg2)] = this._stack._vals[this._stackbase+(arg3)]; continue;
+				case _OP_JMP: this.ci->_ip += (sarg1); continue;
+				case _OP_JNZ: if(!this.IsFalse(this._stack._vals[this._stackbase+(arg0)])) this.ci->_ip+=(sarg1); continue;
+				case _OP_JZ: if(this.IsFalse(this._stack._vals[this._stackbase+(arg0)])) this.ci->_ip+=(sarg1); continue;
+				case _OP_LOADFREEVAR: TARGET = ((this.ci->_closure)._unVal.pClosure)->_outervalues[arg1]; continue;
+				case _OP_VARGC: TARGET = SQInteger(this.ci->_vargs.size); continue;
+				case _OP_GETVARGV:
+					if(!this.GETVARGV_OP(TARGET,this._stack._vals[this._stackbase+(arg1)],this.ci)) { { goto exception_trap; }; }
+					continue;
+				case _OP_NEWTABLE: TARGET = SQTable::Create((&this)->_sharedstate, arg1); continue;
+				case _OP_NEWARRAY: TARGET = SQArray::Create((&this)->_sharedstate, 0); ((TARGET)._unVal.pArray)->Reserve(arg1); continue;
+				case _OP_APPENDARRAY: ((this._stack._vals[this._stackbase+(arg0)])._unVal.pArray)->Append(COND_LITERAL);	continue;
+				case _OP_GETPARENT: { if(!this.GETPARENT_OP(this._stack._vals[this._stackbase+(arg1)],TARGET)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; continue;
+				case _OP_COMPARITH: { if(!this.DerefInc(arg3, TARGET, this._stack._vals[this._stackbase+((((SQUnsignedInteger)arg1&0xFFFF0000)>>16))], this._stack._vals[this._stackbase+(arg2)], this._stack._vals[this._stackbase+(arg1&0x0000FFFF)], false)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; continue;
+				case _OP_COMPARITHL: { if(!this.LOCAL_INC(arg3, TARGET, this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)])) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; continue;
+				case _OP_INC: {SQObjectPtr o(sarg3); { if(!this.DerefInc('+',TARGET, this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)], o, false)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };} continue;
+				case _OP_INCL: {SQObjectPtr o(sarg3); { if(!this.LOCAL_INC('+',TARGET, this._stack._vals[this._stackbase+(arg1)], o)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };} continue;
+				case _OP_PINC: {SQObjectPtr o(sarg3); { if(!this.DerefInc('+',TARGET, this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)], o, true)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };} continue;
+				case _OP_PINCL:	{SQObjectPtr o(sarg3); { if(!this.PLOCAL_INC('+',TARGET, this._stack._vals[this._stackbase+(arg1)], o)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };} continue;
+				case _OP_CMP:	{ if(!this.CMP_OP((CmpOP)arg3,this._stack._vals[this._stackbase+(arg2)],this._stack._vals[this._stackbase+(arg1)],TARGET)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }	continue;
+				case _OP_EXISTS: TARGET = this.Get(this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)], this.temp_reg, true,false)?_true_:_false_;continue;
+				case _OP_INSTANCEOF:
+					if(((this._stack._vals[this._stackbase+(arg1)])._type) != OT_CLASS || ((this._stack._vals[this._stackbase+(arg2)])._type) != OT_INSTANCE)
+					{this.Raise_Error(fmt::format("cannot apply instanceof between a {} and a {}",GetTypeName(this._stack._vals[this._stackbase+(arg1)]),GetTypeName(this._stack._vals[this._stackbase+(arg2)]))); { goto exception_trap; };}
+					TARGET = ((this._stack._vals[this._stackbase+(arg2)])._unVal.pInstance)->InstanceOf(((this._stack._vals[this._stackbase+(arg1)])._unVal.pClass))?_true_:_false_;
+					continue;
+				case _OP_AND:
+					if(this.IsFalse(this._stack._vals[this._stackbase+(arg2)])) {
+						TARGET = this._stack._vals[this._stackbase+(arg2)];
+						this.ci->_ip += (sarg1);
+					}
+					continue;
+				case _OP_OR:
+					if(!this.IsFalse(this._stack._vals[this._stackbase+(arg2)])) {
+						TARGET = this._stack._vals[this._stackbase+(arg2)];
+						this.ci->_ip += (sarg1);
+					}
+					continue;
+				case _OP_NEG: { if(!this.NEG_OP(TARGET,this._stack._vals[this._stackbase+(arg1)])) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; continue;
+				case _OP_NOT: TARGET = (this.IsFalse(this._stack._vals[this._stackbase+(arg1)])?_true_:_false_); continue;
+				case _OP_BWNOT:
+					if(((this._stack._vals[this._stackbase+(arg1)])._type) == OT_INTEGER) {
+						SQInteger t = ((this._stack._vals[this._stackbase+(arg1)])._unVal.nInteger);
+						TARGET = SQInteger(~t);
+						continue;
+					}
+					this.Raise_Error(fmt::format("attempt to perform a bitwise op on a {}", GetTypeName(this._stack._vals[this._stackbase+(arg1)])));
+					{ goto exception_trap; };
+				case _OP_CLOSURE: {
+					SQClosure *c = this.ci->_closure._unVal.pClosure;
+					SQFunctionProto *fp = c->_function._unVal.pFunctionProto;
+					if(!this.CLOSURE_OP(TARGET,fp->_functions[arg1]._unVal.pFunctionProto)) { { goto exception_trap; }; }
+					continue;
+				}
+				case _OP_YIELD:{
+					if(this.ci->_generator) {
+						if(sarg1 != MAX_FUNC_STACKSIZE) this.temp_reg = this._stack._vals[this._stackbase+(arg1)];
+						{ if(!this.ci->_generator->Yield(&this)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+						traps -= this.ci->_etraps;
+						if(sarg1 != MAX_FUNC_STACKSIZE) this._stack._vals[this._stackbase+(arg1)] = this.temp_reg;
+					}
+					else { this.Raise_Error(fmt::format("trying to yield a '{}',only genenerator can be yielded", GetTypeName(this.ci->_closure))); { goto exception_trap; };}
+					if(this.Return(arg0, arg1, this.temp_reg)){
+						assert(traps == 0);
+						outres = this.temp_reg;
+						return true;
+					}
+					}
+					continue;
+				case _OP_RESUME:
+					if(((this._stack._vals[this._stackbase+(arg1)])._type) != OT_GENERATOR){ this.Raise_Error(fmt::format("trying to resume a '{}',only genenerator can be resumed", GetTypeName(this._stack._vals[this._stackbase+(arg1)]))); { goto exception_trap; };}
+					{ if(!((this._stack._vals[this._stackbase+(arg1)])._unVal.pGenerator)->Resume(&this, arg0)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+					traps += this.ci->_etraps;
+	                continue;
+				case _OP_FOREACH:{ i32 tojump;
+					{ if(!this.FOREACH_OP(this._stack._vals[this._stackbase+(arg0)],this._stack._vals[this._stackbase+(arg2)],this._stack._vals[this._stackbase+(arg2+1)],this._stack._vals[this._stackbase+(arg2+2)],arg2,sarg1,tojump)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+					this.ci->_ip += tojump; }
+					continue;
+				case _OP_POSTFOREACH:
+					assert(((this._stack._vals[this._stackbase+(arg0)])._type) == OT_GENERATOR);
+					if(((this._stack._vals[this._stackbase+(arg0)])._unVal.pGenerator)->_state == SQGenerator::eDead)
+						this.ci->_ip += (sarg1 - 1);
+					continue;
+				case _OP_DELEGATE: { if(!this.DELEGATE_OP(TARGET,this._stack._vals[this._stackbase+(arg1)],this._stack._vals[this._stackbase+(arg2)])) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; continue;
+				case _OP_CLONE:
+					if(!this.Clone(this._stack._vals[this._stackbase+(arg1)], TARGET))
+					{ this.Raise_Error(fmt::format("cloning a {}", GetTypeName(this._stack._vals[this._stackbase+(arg1)]))); { goto exception_trap; };}
+					continue;
+				case _OP_TYPEOF: this.TypeOf(this._stack._vals[this._stackbase+(arg1)], TARGET); continue;
+				case _OP_PUSHTRAP:{
+					SQInstruction *_iv = ((((this.ci->_closure)._unVal.pClosure)->_function)._unVal.pFunctionProto)->_instructions;
+					this._etraps.push_back(SQExceptionTrap(this._top,this._stackbase, &_iv[(this.ci->_ip-_iv)+arg1], arg0)); traps++;
+					this.ci->_etraps++;
+								  }
+					continue;
+				case _OP_POPTRAP: {
+					for(SQInteger i = 0; i < arg0; i++) {
+						this._etraps.pop_back(); traps--;
+						this.ci->_etraps--;
+					}
+								  }
+					continue;
+				case _OP_THROW:	this.Raise_Error(TARGET); { goto exception_trap; };
+				case _OP_CLASS: { if(!this.CLASS_OP(TARGET,arg1,arg2)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} }; continue;
+				case _OP_NEWSLOTA:
+					bool bstatic = (arg0&NEW_SLOT_STATIC_FLAG) != 0;
+					if(((this._stack._vals[this._stackbase+(arg1)])._type) == OT_CLASS) {
+						if(((((this._stack._vals[this._stackbase+(arg1)])._unVal.pClass)->_metamethods[MT_NEWMEMBER])._type) != OT_NULL ) {
+							this.Push(this._stack._vals[this._stackbase+(arg1)]); this.Push(this._stack._vals[this._stackbase+(arg2)]); this.Push(this._stack._vals[this._stackbase+(arg3)]);
+							this.Push((arg0&NEW_SLOT_ATTRIBUTES_FLAG) ? this._stack._vals[this._stackbase+(arg2-1)] : _null_);
+							this.Push(bstatic);
+							i32 nparams = 5;
+							if(this.Call(((this._stack._vals[this._stackbase+(arg1)])._unVal.pClass)->_metamethods[MT_NEWMEMBER], nparams, this._top - nparams, this.temp_reg,SQFalse,SQFalse)) {
+								this.Pop(nparams);
+								continue;
+							}
+						}
+					}
+					{ if(!this.NewSlot(this._stack._vals[this._stackbase+(arg1)], this._stack._vals[this._stackbase+(arg2)], this._stack._vals[this._stackbase+(arg3)],bstatic)) { this.Raise_Error(this._lasterror); { goto exception_trap; };} };
+					if((arg0&NEW_SLOT_ATTRIBUTES_FLAG)) {
+						((this._stack._vals[this._stackbase+(arg1)])._unVal.pClass)->SetAttributes(this._stack._vals[this._stackbase+(arg2)],this._stack._vals[this._stackbase+(arg2-1)]);
+					}
+					continue;
+				}
+			}
+		}
+	exception_trap:
+		{
+			SQObjectPtr currerror = this._lasterror;
+			SQInteger n = 0;
+			SQInteger last_top = this._top;
+			if(this.ci) {
+				if((&this)->_sharedstate->_notifyallexceptions) this.CallErrorHandler(currerror);
+
+				if(traps) {
+					do {
+						if(this.ci->_etraps > 0) {
+							SQExceptionTrap &trap = this._etraps.top();
+							this.ci->_ip = trap._ip;
+							this._top = trap._stacksize;
+							this._stackbase = trap._stackbase;
+							this._stack._vals[this._stackbase+trap._extarget] = currerror;
+							this._etraps.pop_back(); traps--; this.ci->_etraps--;
+							{ if((last_top) >= this._top) this.ClearStack(last_top); };
+							goto exception_restore;
+						}
+						//if is a native closure
+						if(((this.ci->_closure)._type) != OT_CLOSURE && n)
+							break;
+						if(this.ci->_generator) this.ci->_generator->Kill();
+						this.PopVarArgs(this.ci->_vargs);
+						{ this._callsstacksize--; this.ci->_closure.Null(); if(this._callsstacksize) this.ci = &this._callsstack[this._callsstacksize-1] ; else this.ci = nullptr; };
+						n++;
+					} while(this._callsstacksize);
+				}
+				else {
+					//call the hook
+					if(raiseerror && !(&this)->_sharedstate->_notifyallexceptions)
+						this.CallErrorHandler(currerror);
+				}
+				//remove call stack until a C function is found or the cstack is empty
+				if(this.ci) do {
+					SQBool exitafterthisone = this.ci->_root;
+					if(this.ci->_generator) this.ci->_generator->Kill();
+					this._stackbase -= this.ci->_prevstkbase;
+					this._top = this._stackbase + this.ci->_prevtop;
+					this.PopVarArgs(this.ci->_vargs);
+					{ this._callsstacksize--; this.ci->_closure.Null(); if(this._callsstacksize) this.ci = &this._callsstack[this._callsstacksize-1] ; else this.ci = nullptr; };
+					if( (this.ci && ((this.ci->_closure)._type) != OT_CLOSURE) || exitafterthisone) break;
+				} while(this._callsstacksize);
+
+				{ if((last_top) >= this._top) this.ClearStack(last_top); };
+			}
+			this._lasterror = currerror;
+			return false;
+		}
+		NOT_REACHED();
+	}
+	//starts a native call return when the NATIVE closure returns
+	bool CallNative(SQNativeClosure *nclosure, SQInteger nargs, SQInteger stackbase, SQObjectPtr &retval,bool &suspend)
+	{
+		if (this._nnativecalls + 1 > MAX_NATIVE_CALLS) { this.Raise_Error("Native stack overflow"); return false; }
+		SQInteger nparamscheck = nclosure->_nparamscheck;
+		if(((nparamscheck > 0) && (nparamscheck != nargs))
+			|| ((nparamscheck < 0) && (nargs < (-nparamscheck)))) {
+			this.Raise_Error("wrong number of parameters");
+			return false;
+			}
+
+		SQInteger tcs;
+		if((tcs = nclosure->_typecheck.size())) {
+			for(SQInteger i = 0; i < nargs && i < tcs; i++)
+				if((nclosure->_typecheck._vals[i] != -1) && !(((this._stack._vals[stackbase+i])._type) & nclosure->_typecheck[i])) {
+	                this.Raise_ParamTypeError(i,nclosure->_typecheck._vals[i],((this._stack._vals[stackbase+i])._type));
+					return false;
+				}
+		}
+		this._nnativecalls++;
+		if ((this._top + MIN_STACK_OVERHEAD) > (SQInteger)this._stack.size()) {
+			this._stack.resize(this._stack.size() + (MIN_STACK_OVERHEAD<<1));
+		}
+		SQInteger oldtop = this._top;
+		SQInteger oldstackbase = this._stackbase;
+		this._top = stackbase + nargs;
+		CallInfo lci = {};
+		lci._closure = nclosure;
+		lci._generator = nullptr;
+		lci._etraps = 0;
+		lci._prevstkbase = (SQInt32) (stackbase - this._stackbase);
+		lci._ncalls = 1;
+		lci._prevtop = (SQInt32) (oldtop - oldstackbase);
+		{ if(this._callsstacksize == this._alloccallsstacksize) { if (this._callsstacksize > 65535 && !this._in_stackoverflow) { this._in_stackoverflow = true; this.Raise_Error("stack overflow"); this.CallErrorHandler(this._lasterror); return false; } this.GrowCallStack(); } this.ci = &this._callsstack[this._callsstacksize]; *(this.ci) = lci; this._callsstacksize++; };
+		this._stackbase = stackbase;
+		//push free variables
+		SQInteger outers = nclosure->_outervalues.size();
+		for (SQInteger i = 0; i < outers; i++) {
+			this.Push(nclosure->_outervalues[i]);
+		}
+
+		if(((nclosure->_env)._type) == OT_WEAKREF) {
+			this._stack[stackbase] = ((nclosure->_env)._unVal.pWeakRef)->_obj;
+		}
+
+		/* Store the call stack size, so we can restore that */
+		SQInteger cstksize = this._callsstacksize;
+		SQInteger ret;
+		try {
+			SQBool can_suspend = this._can_suspend;
+			this._can_suspend = false;
+			ret = (nclosure->_function)(&this);
+			this._can_suspend = can_suspend;
+		} catch (...) {
+			this._nnativecalls--;
+			suspend = false;
+
+			this._callsstacksize = cstksize;
+			this._stackbase = oldstackbase;
+			this._top = oldtop;
+
+			{ this._callsstacksize--; this.ci->_closure.Null(); if(this._callsstacksize) this.ci = &this._callsstack[this._callsstacksize-1] ; else this.ci = nullptr; };
+
+			while(oldtop > this._stackbase + stackbase) this._stack._vals[oldtop--].Null();
+			throw;
+		}
+
+		this._callsstacksize = cstksize;
+
+		this._nnativecalls--;
+		suspend = false;
+		if( ret == SQ_SUSPEND_FLAG) suspend = true;
+		else if (ret < 0) {
+			this._stackbase = oldstackbase;
+			this._top = oldtop;
+			{ this._callsstacksize--; this.ci->_closure.Null(); if(this._callsstacksize) this.ci = &this._callsstack[this._callsstacksize-1] ; else this.ci = nullptr; };
+			while(oldtop > this._stackbase + stackbase) this._stack._vals[oldtop--].Null();
+			this.Raise_Error(this._lasterror);
+			return false;
+		}
+
+		if (ret != 0){ retval = (this._stack._vals[this._top-1]); (this._stack._vals[this._top-1]).Null(); }
+		else { retval = _null_; }
+		this._stackbase = oldstackbase;
+		this._top = oldtop;
+		{ this._callsstacksize--; this.ci->_closure.Null(); if(this._callsstacksize) this.ci = &this._callsstack[this._callsstacksize-1] ; else this.ci = nullptr; };
+		while(oldtop > this._stackbase + stackbase) this._stack._vals[oldtop--].Null();
+		return true;
+	}
+	//starts a SQUIRREL call in the same "Execution loop"
+	bool StartCall(SQClosure *closure, SQInteger target, SQInteger args, SQInteger stackbase, bool tailcall)
+	{
+		SQFunctionProto *func = ((closure->_function)._unVal.pFunctionProto);
+
+		const SQInteger paramssize = func->_nparameters;
+		const SQInteger newtop = stackbase + func->_stacksize;
+		SQInteger nargs = args;
+		if (paramssize != nargs) {
+			SQInteger ndef = func->_ndefaultparams;
+			SQInteger diff;
+			if(ndef && nargs < paramssize && (diff = paramssize - nargs) <= ndef) {
+				for(SQInteger n = ndef - diff; n < ndef; n++) {
+					this._stack._vals[stackbase + (nargs++)] = closure->_defaultparams[n];
+				}
+			}
+			else if(func->_varparams)
+			{
+				if (nargs < paramssize) {
+					this.Raise_Error("wrong number of parameters");
+					return false;
+				}
+				for(SQInteger n = 0; n < nargs - paramssize; n++) {
+					this._vargsstack.push_back(this._stack._vals[stackbase+paramssize+n]);
+					this._stack._vals[stackbase+paramssize+n] = _null_;
+				}
+			}
+			else {
+				this.Raise_Error("wrong number of parameters");
+				return false;
+			}
+		}
+
+		if(((closure->_env)._type) == OT_WEAKREF) {
+			this._stack._vals[stackbase] = ((closure->_env)._unVal.pWeakRef)->_obj;
+		}
+
+		if (!tailcall) {
+			CallInfo lc = {};
+			lc._generator = nullptr;
+			lc._etraps = 0;
+			lc._prevstkbase = (SQInt32) ( stackbase - this._stackbase );
+			lc._target = (SQInt32) target;
+			lc._prevtop = (SQInt32) (this._top - this._stackbase);
+			lc._ncalls = 1;
+			lc._root = SQFalse;
+			{ if(this._callsstacksize == this._alloccallsstacksize) { if (this._callsstacksize > 65535 && !this._in_stackoverflow) { this._in_stackoverflow = true; this.Raise_Error("stack overflow"); this.CallErrorHandler(this._lasterror); return false; } this.GrowCallStack(); } this.ci = &this._callsstack[this._callsstacksize]; *(this.ci) = lc; this._callsstacksize++; };
+		}
+		else {
+			this.ci->_ncalls++;
+		}
+		this.ci->_vargs.size = (SQInt32)(nargs - paramssize);
+		this.ci->_vargs.base = (SQInt32)(this._vargsstack.size()-(this.ci->_vargs.size));
+		this.ci->_closure = closure;
+		this.ci->_literals = func->_literals;
+		this.ci->_ip = func->_instructions;
+		//grows the stack if needed
+		if (((SQUnsignedInteger)newtop + (func->_stacksize<<1)) > this._stack.size()) {
+			this._stack.resize(this._stack.size() + (func->_stacksize<<1));
+		}
+
+		this._top = newtop;
+		this._stackbase = stackbase;
+		if (((this._debughook)._type) != OT_NULL && ((this._debughook)._unVal.raw) != ((this.ci->_closure)._unVal.raw))
+			this.CallDebugHook('c');
+		return true;
+	}
+	bool CreateClassInstance(SQClass *theclass, SQObjectPtr &inst, SQObjectPtr &constructor)
+	{
+		inst = theclass->CreateInstance();
+		if(!theclass->Get((&this)->_sharedstate->_constructoridx,constructor)) {
+			constructor = _null_;
+		}
+		return true;
+	}
+	//call a generic closure pure SQUIRREL or NATIVE
+	bool Call(SQObjectPtr &closure, SQInteger nparams, SQInteger stackbase, SQObjectPtr &outres,SQBool raiseerror,SQBool can_suspend)
+	{
+		switch(((closure)._type)) {
+		case OT_CLOSURE: {
+			assert(!can_suspend || this._can_suspend);
+			SQBool backup_suspend = this._can_suspend;
+			this._can_suspend = can_suspend;
+			bool ret = this.Execute(closure, this._top - nparams, nparams, stackbase,outres,raiseerror);
+			this._can_suspend = backup_suspend;
+			return ret;
+		}
+
+		case OT_NATIVECLOSURE: {
+			bool suspend;
+			return this.CallNative(((closure)._unVal.pNativeClosure), nparams, stackbase, outres,suspend);
+		}
+
+		case OT_CLASS: {
+			SQObjectPtr constr;
+			SQObjectPtr temp;
+			this.CreateClassInstance(((closure)._unVal.pClass),outres,constr);
+			if(((constr)._type) != OT_NULL) {
+				this._stack[stackbase] = outres;
+				return this.Call(constr,nparams,stackbase,temp,raiseerror,false);
+			}
+			return true;
+		}
+
+		default:
+			return false;
+		}
+	}
+	SQRESULT Suspend()
+	{
+		if (this._suspended)
+			return sq_throwerror(&this, "cannot suspend an already suspended vm");
+		if (this._nnativecalls!=2)
+			return sq_throwerror(&this, "cannot suspend through native calls/metamethods");
+		return SQ_SUSPEND_FLAG;
+	}
+
+	void CallDebugHook(SQInteger type,SQInteger forcedline=0)
+	{
+		SQObjectPtr temp_reg;
+		SQInteger nparams=5;
+		SQFunctionProto *func=((((this.ci->_closure)._unVal.pClosure)->_function)._unVal.pFunctionProto);
+		this.Push(this._roottable); this.Push(type); this.Push(func->_sourcename); this.Push(forcedline?forcedline:func->GetLine(this.ci->_ip)); this.Push(func->_name);
+		this.Call(this._debughook,nparams,this._top-nparams,temp_reg,SQFalse,SQFalse);
+		this.Pop(nparams);
+	}
+	void CallErrorHandler(SQObjectPtr &error)
+	{
+		if(((this._errorhandler)._type) != OT_NULL) {
+			SQObjectPtr out;
+			this.Push(this._roottable); this.Push(error);
+			this.Call(this._errorhandler, 2, this._top-2, out,SQFalse,SQFalse);
+			this.Pop(2);
+		}
+	}
+	bool Get(const SQObjectPtr &self, const SQObjectPtr &key, SQObjectPtr &dest, bool raw, bool fetchroot)
+	{
+		switch(((self)._type)){
+		case OT_TABLE:
+			if(((self)._unVal.pTable)->Get(key,dest))return true;
+		case OT_ARRAY:
+			if(((key)._type&SQOBJECT_NUMERIC)){
+				return ((self)._unVal.pArray)->Get(( (((key)._type)==OT_FLOAT)?(SQInteger)((key)._unVal.fFloat):((key)._unVal.nInteger)),dest);
+			}
+		case OT_INSTANCE:
+			if(((self)._unVal.pInstance)->Get(key,dest)) return true;
+		default: //shut up compiler
+		}
+		if(this.FallBackGet(self,key,dest,raw)) return true;
+
+		if(fetchroot) {
+			if(((this._stack._vals[this._stackbase+(0)])._unVal.raw) == ((self)._unVal.raw) &&
+				((this._stack._vals[this._stackbase+(0)])._type) == ((self)._type)) {
+					if (((this._roottable)._unVal.pTable)->Get(key,dest)) return true;
+					return (((&this)->_sharedstate->_consts)._unVal.pTable)->Get(key,dest);
+			}
+		}
+		return false;
+	}
+	bool FallBackGet(const SQObjectPtr &self,const SQObjectPtr &key,SQObjectPtr &dest,bool raw)
+	{
+		switch(((self)._type)){
+		case OT_CLASS:
+			return ((self)._unVal.pClass)->Get(key,dest);
+		case OT_TABLE, OT_USERDATA:
+	        //delegation
+			if(((SQDelegable *)(self)._unVal.pDelegable)->_delegate) {
+				if(this.Get(SQObjectPtr(((SQDelegable *)(self)._unVal.pDelegable)->_delegate),key,dest,raw,false))
+					return true;
+				if(raw)return false;
+				this.Push(self);this.Push(key);
+				if(this.CallMetaMethod(((SQDelegable *)(self)._unVal.pDelegable),MT_GET,2,dest))
+					return true;
+			}
+			if(((self)._type) == OT_TABLE) {
+				if(raw) return false;
+				return _table_ddel->Get(key,dest);
+			}
+			return false;
+		case OT_ARRAY:
+			if(raw)return false;
+			return _array_ddel->Get(key,dest);
+		case OT_STRING:
+			if(((key)._type&SQOBJECT_NUMERIC)){
+				SQInteger n=( (((key)._type)==OT_FLOAT)?(SQInteger)((key)._unVal.fFloat):((key)._unVal.nInteger));
+				std::StringView str = (self)._unVal.pString->View();
+				if (n < 0) n = str.size() + n;
+				if (n >= 0 && n < static_cast<SQInteger>(str.size())) {
+					dest=SQInteger(str[n]);
+					return true;
+				}
+				return false;
+			}
+			else {
+				if(raw)return false;
+				return _string_ddel->Get(key,dest);
+			}
+		case OT_INSTANCE:
+			if(raw)return false;
+			this.Push(self);this.Push(key);
+			if(!this.CallMetaMethod(((SQDelegable *)(self)._unVal.pDelegable),MT_GET,2,dest)) {
+				return _instance_ddel->Get(key,dest);
+			}
+			return true;
+		case OT_INTEGER, OT_FLOAT, OT_BOOL:
+			if(raw)return false;
+			return _number_ddel->Get(key,dest);
+		case OT_GENERATOR:
+			if(raw)return false;
+			return _generator_ddel->Get(key,dest);
+		case OT_CLOSURE, OT_NATIVECLOSURE:
+			if(raw)return false;
+			return _closure_ddel->Get(key,dest);
+		case OT_THREAD:
+			if(raw)return false;
+			return  _thread_ddel->Get(key,dest);
+		case OT_WEAKREF:
+			if(raw)return false;
+			return  _weakref_ddel->Get(key,dest);
+		default:return false;
+		}
+		return false;
+	}
+	bool Set(const SQObjectPtr &self, const SQObjectPtr &key, const SQObjectPtr &val, bool fetchroot)
+	{
+		switch(((self)._type)){
+		case OT_TABLE:
+			if(((self)._unVal.pTable)->Set(key,val))
+				return true;
+			if(((self)._unVal.pTable)->_delegate) {
+				if(this.Set(((self)._unVal.pTable)->_delegate,key,val,false)) {
+					return true;
+				}
+			}
+			fallthrough;
+		case OT_USERDATA:
+			if(((SQDelegable *)(self)._unVal.pDelegable)->_delegate) {
+				SQObjectPtr t;
+				this.Push(self);this.Push(key);this.Push(val);
+				if(this.CallMetaMethod(((SQDelegable *)(self)._unVal.pDelegable),MT_SET,3,t)) return true;
+			}
+		case OT_INSTANCE:{
+			if(((self)._unVal.pInstance)->Set(key,val))
+				return true;
+			SQObjectPtr t;
+			this.Push(self);this.Push(key);this.Push(val);
+			if(this.CallMetaMethod(((SQDelegable *)(self)._unVal.pDelegable),MT_SET,3,t)) return true;
+			}
+		case OT_ARRAY:
+			if(!((key)._type&SQOBJECT_NUMERIC)) {this.Raise_Error(fmt::format("indexing {} with {}",GetTypeName(self),GetTypeName(key))); return false; }
+			return ((self)._unVal.pArray)->Set(( (((key)._type)==OT_FLOAT)?(SQInteger)((key)._unVal.fFloat):((key)._unVal.nInteger)),val);
+		default:
+			this.Raise_Error(fmt::format("trying to set '{}'",GetTypeName(self)));
+			return false;
+		}
+		if(fetchroot) {
+			if(((this._stack._vals[this._stackbase+(0)])._unVal.raw) == ((self)._unVal.raw) &&
+				((this._stack._vals[this._stackbase+(0)])._type) == ((self)._type)) {
+					return ((this._roottable)._unVal.pTable)->Set(key,val);
+				}
+		}
+		return false;
+	}
+	bool NewSlot(const SQObjectPtr &self, const SQObjectPtr &key, const SQObjectPtr &val,bool bstatic)
+	{
+		if(((key)._type) == OT_NULL) { this.Raise_Error("null cannot be used as index"); return false; }
+		switch(((self)._type)) {
+		case OT_TABLE: {
+			bool rawcall = true;
+			if(((self)._unVal.pTable)->_delegate) {
+				SQObjectPtr res;
+				if(!((self)._unVal.pTable)->Get(key,res)) {
+					this.Push(self);this.Push(key);this.Push(val);
+					rawcall = !this.CallMetaMethod(((self)._unVal.pTable),MT_NEWSLOT,3,res);
+				}
+			}
+			if(rawcall) ((self)._unVal.pTable)->NewSlot(key,val); //cannot fail
+			}
+		case OT_INSTANCE: {
+			SQObjectPtr res;
+			this.Push(self);this.Push(key);this.Push(val);
+			if(!this.CallMetaMethod(((self)._unVal.pInstance),MT_NEWSLOT,3,res)) {
+				this.Raise_Error("class instances do not support the new slot operator");
+				return false;
+			}
+			}
+		case OT_CLASS:
+			if(!((self)._unVal.pClass)->NewSlot((&this)->_sharedstate,key,val,bstatic)) {
+				if(((self)._unVal.pClass)->_locked) {
+					this.Raise_Error("trying to modify a class that has already been instantiated");
+					return false;
+				}
+				else {
+					SQObjectPtr oval = this.PrintObjVal(key);
+					this.Raise_Error(fmt::format("the property '{}' already exists",(oval)._unVal.pString->View()));
+					return false;
+				}
+			}
+		default:
+			this.Raise_Error(fmt::format("indexing {} with {}",GetTypeName(self),GetTypeName(key)));
+			return false;
+		}
+		return true;
+	}
+	bool DeleteSlot(const SQObjectPtr &self, const SQObjectPtr &key, SQObjectPtr &res)
+	{
+		switch(((self)._type)) {
+		case OT_TABLE, OT_INSTANCE, OT_USERDATA: {
+			SQObjectPtr t;
+			bool handled = false;
+			if(((SQDelegable *)(self)._unVal.pDelegable)->_delegate) {
+				this.Push(self);this.Push(key);
+				handled = this.CallMetaMethod(((SQDelegable *)(self)._unVal.pDelegable),MT_DELSLOT,2,t);
+			}
+
+			if(!handled) {
+				if(((self)._type) == OT_TABLE) {
+					if(((self)._unVal.pTable)->Get(key,t)) {
+						((self)._unVal.pTable)->Remove(key);
+					}
+					else {
+						this.Raise_IdxError((const SQObject &)key);
+						return false;
+					}
+				}
+				else {
+					this.Raise_Error(fmt::format("cannot delete a slot from {}",GetTypeName(self)));
+					return false;
+				}
+			}
+			res = t;
+		}
+		default:
+			this.Raise_Error(fmt::format("attempt to delete a slot from a {}",GetTypeName(self)));
+			return false;
+		}
+		return true;
+	}
+	bool Clone(const SQObjectPtr &self, SQObjectPtr &target)
+	{
+		SQObjectPtr temp_reg;
+		SQObjectPtr newobj;
+		switch(((self)._type)){
+		case OT_TABLE:
+			newobj = ((self)._unVal.pTable)->Clone();
+			goto cloned_mt;
+		case OT_INSTANCE:
+			newobj = ((self)._unVal.pInstance)->Clone((&this)->_sharedstate);
+	cloned_mt:
+			if(((SQDelegable *)(newobj)._unVal.pDelegable)->_delegate){
+				this.Push(newobj);
+				this.Push(self);
+				this.CallMetaMethod(((SQDelegable *)(newobj)._unVal.pDelegable),MT_CLONED,2,temp_reg);
+			}
+			target = newobj;
+			return true;
+		case OT_ARRAY:
+			target = ((self)._unVal.pArray)->Clone();
+			return true;
+		default: return false;
+		}
+	}
+	bool ObjCmp(const SQObjectPtr &o1, const SQObjectPtr &o2,SQInteger &result)
+	{
+		if(((o1)._type)==((o2)._type)){
+			if(((o1)._unVal.raw)==((o2)._unVal.raw)){ result = (0); return true; };
+			SQObjectPtr res;
+			switch(((o1)._type)){
+			case OT_STRING:
+				{ result = ((o1)._unVal.pString->View().compare((o2)._unVal.pString->View())); return true; };
+			case OT_INTEGER:
+				/* FS#3954: wrong integer comparison */
+				{ result = ((((o1)._unVal.nInteger)<((o2)._unVal.nInteger))?-1:(((o1)._unVal.nInteger)==((o2)._unVal.nInteger))?0:1); return true; };
+			case OT_FLOAT:
+				{ result = ((((o1)._unVal.fFloat)<((o2)._unVal.fFloat))?-1:1); return true; };
+			case OT_TABLE, OT_USERDATA, OT_INSTANCE:
+				if(((SQDelegable *)(o1)._unVal.pDelegable)->_delegate) {
+					this.Push(o1);this.Push(o2);
+					if(this.CallMetaMethod(((SQDelegable *)(o1)._unVal.pDelegable),MT_CMP,2,res)) {
+						if(((res)._type) != OT_INTEGER) {
+							this.Raise_Error("_cmp must return an integer");
+							return false;
+						}
+						{ result = (((res)._unVal.nInteger)); return true; }
+					}
+				}
+				fallthrough;
+			default:
+				{ result = (((o1)._unVal.pUserPointer) < ((o2)._unVal.pUserPointer)?-1:1); return true; };
+			}
+			assert(0);
+		}
+		else{
+			if(((o1)._type&SQOBJECT_NUMERIC) && ((o2)._type&SQOBJECT_NUMERIC)){
+				if((((o1)._type)==OT_INTEGER) && (((o2)._type)==OT_FLOAT)) {
+					if( ((o1)._unVal.nInteger)==((o2)._unVal.fFloat) ) { { result = (0); return true; }; }
+					else if( ((o1)._unVal.nInteger)<((o2)._unVal.fFloat) ) { { result = (-1); return true; }; }
+					{ result = (1); return true; };
+				}
+				else{
+					if( ((o1)._unVal.fFloat)==((o2)._unVal.nInteger) ) { { result = (0); return true; }; }
+					else if( ((o1)._unVal.fFloat)<((o2)._unVal.nInteger) ) { { result = (-1); return true; }; }
+					{ result = (1); return true; };
+				}
+			}
+			else if(((o1)._type)==OT_NULL) {{ result = (-1); return true; };}
+			else if(((o2)._type)==OT_NULL) {{ result = (1); return true; };}
+			else { this.Raise_CompareError(o1,o2); return false; }
+		}
+		assert(0);
+		{ result = (0); return true; }; //cannot happen
+	}
+	bool StringCat(const SQObjectPtr &str, const SQObjectPtr &obj, SQObjectPtr &dest)
+	{
+		SQObjectPtr a, b;
+		this.ToString(str, a);
+		this.ToString(obj, b);
+		dest = SQString::Create((&this)->_sharedstate, fmt::format("{}{}", (a)._unVal.pString->View(), (b)._unVal.pString->View()));
+		return true;
+	}
+	bool IsEqual(SQObjectPtr &o1,SQObjectPtr &o2,bool &res)
+	{
+		if(((o1)._type) == ((o2)._type)) {
+			res = ((((o1)._unVal.raw) == ((o2)._unVal.raw)));
+		}
+		else {
+			if(((o1)._type&SQOBJECT_NUMERIC) && ((o2)._type&SQOBJECT_NUMERIC)) {
+				SQInteger cmpres;
+				if(!this.ObjCmp(o1, o2,cmpres)) return false;
+				res = (cmpres == 0);
+			}
+			else {
+				res = false;
+			}
+		}
+		return true;
+	}
+	void ToString(const SQObjectPtr &o,SQObjectPtr &res)
+	{
+		std::String str;
+		switch(((o)._type)) {
+		case OT_STRING:
+			res = o;
+			return;
+		case OT_FLOAT:
+			str = fmt::format("{}",((o)._unVal.fFloat));
+		case OT_INTEGER:
+			str = fmt::format("{}",((o)._unVal.nInteger));
+		case OT_BOOL:
+			str = ((o)._unVal.nInteger)?"true":"false";
+		case OT_TABLE, OT_USERDATA, OT_INSTANCE:
+			if(((SQDelegable *)(o)._unVal.pDelegable)->_delegate) {
+				this.Push(o);
+				if(this.CallMetaMethod(((SQDelegable *)(o)._unVal.pDelegable),MT_TOSTRING,1,res)) {
+					if(((res)._type) == OT_STRING)
+						return;
+					//else keeps going to the default
+				}
+			}
+			fallthrough;
+		default:
+			str = fmt::format("({} : 0x{:08X})",GetTypeName(o),(usize)(void*)((o)._unVal.raw));
+		}
+		res = SQString::Create((&this)->_sharedstate,str);
+	}
+	SQString *PrintObjVal(const SQObject &o);
+
+	void Raise_Error(const std::String &msg);
+	void Raise_Error(SQObjectPtr &desc);
+	void Raise_IdxError(const SQObject &o);
+	void Raise_CompareError(const SQObject &o1, const SQObject &o2);
+	void Raise_ParamTypeError(SQInteger nparam,SQInteger typemask,SQInteger type);
+
+	void TypeOf(const SQObjectPtr &obj1, SQObjectPtr &dest)
+	{
+		if((((obj1)._type)&SQOBJECT_DELEGABLE) && ((SQDelegable *)(obj1)._unVal.pDelegable)->_delegate) {
+			this.Push(obj1);
+			if(this.CallMetaMethod(((SQDelegable *)(obj1)._unVal.pDelegable),MT_TYPEOF,1,dest))
+				return;
+		}
+		dest = SQString::Create((&this)->_sharedstate,GetTypeName(obj1));
+	}
+	bool CallMetaMethod(SQDelegable *del, SQMetaMethod mm, SQInteger nparams, SQObjectPtr &outres)
+	{
+		SQObjectPtr closure;
+		if(del->GetMetaMethod(&this, mm, closure)) {
+			if(this.Call(closure, nparams, this._top - nparams, outres, SQFalse, SQFalse)) {
+				this.Pop(nparams);
+				return true;
+			}
+		}
+		this.Pop(nparams);
+		return false;
+	}
+	bool ArithMetaMethod(SQInteger op, const SQObjectPtr &o1, const SQObjectPtr &o2, SQObjectPtr &dest)
+	{
+		SQMetaMethod mm;
+		switch(op){
+			case '+': mm=MT_ADD;
+			case '-': mm=MT_SUB;
+			case '/': mm=MT_DIV;
+			case '*': mm=MT_MUL;
+			case '%': mm=MT_MODULO;
+			default: mm = MT_ADD; assert(0); //shutup compiler
+		}
+		if((((o1)._type)&SQOBJECT_DELEGABLE) && ((SQDelegable *)(o1)._unVal.pDelegable)->_delegate) {
+			this.Push(o1);this.Push(o2);
+			return this.CallMetaMethod(((SQDelegable *)(o1)._unVal.pDelegable),mm,2,dest);
+		}
+		return false;
+	}
+	bool Return(SQInteger _arg0, SQInteger _arg1, SQObjectPtr &retval)
+	{
+		if (((this._debughook)._type) != OT_NULL && ((this._debughook)._unVal.raw) != ((this.ci->_closure)._unVal.raw))
+			for(SQInteger i=0;i<this.ci->_ncalls;i++)
+				this.CallDebugHook('r');
+
+		SQBool broot = this.ci->_root;
+		SQInteger last_top = this._top;
+		SQInteger target = this.ci->_target;
+		SQInteger oldstackbase = this._stackbase;
+		this._stackbase -= this.ci->_prevstkbase;
+		this._top = this._stackbase + this.ci->_prevtop;
+		if(this.ci->_vargs.size) this.PopVarArgs(this.ci->_vargs);
+		{ this._callsstacksize--; this.ci->_closure.Null(); if(this._callsstacksize) this.ci = &this._callsstack[this._callsstacksize-1] ; else this.ci = nullptr; };
+		if (broot) {
+			if (_arg0 != MAX_FUNC_STACKSIZE) retval = this._stack._vals[oldstackbase+_arg1];
+			else retval = _null_;
+		}
+		else {
+			if(target != -1) { //-1 is when a class constructor ret value has to be ignored
+				if (_arg0 != MAX_FUNC_STACKSIZE)
+					this._stack._vals[this._stackbase+(target)] = this._stack._vals[oldstackbase+_arg1];
+				else
+					this._stack._vals[this._stackbase+(target)] = _null_;
+			}
+		}
+
+		while (last_top > oldstackbase) this._stack._vals[last_top--].Null();
+		assert(oldstackbase >= this._stackbase);
+		return broot != 0;
+	}
+	//new stuff
+	 bool ARITH_OP(SQUnsignedInteger op,SQObjectPtr &trg,const SQObjectPtr &o1,const SQObjectPtr &o2)
+	 {
+	 	if(((o1)._type&SQOBJECT_NUMERIC) && ((o2)._type&SQOBJECT_NUMERIC)) {
+	 			if((((o1)._type)==OT_INTEGER) && (((o2)._type)==OT_INTEGER)) {
+	 				SQInteger res, i1 = ((o1)._unVal.nInteger), i2 = ((o2)._unVal.nInteger);
+	 				switch(op) {
+	 				case '+': res = i1 + i2;
+	 				case '-': res = i1 - i2;
+	 				case '/': if(i2 == 0) { this.Raise_Error("division by zero"); return false; }
+	 					res = i1 / i2;
+	 				case '*': res = i1 * i2;
+	 				case '%': if(i2 == 0) { this.Raise_Error("modulo by zero"); return false; }
+	 					res = i1 % i2;
+	 				default: res = 0xDEADBEEF;
+	 				}
+	 				trg = res;
+	 			}else{
+	 				SQFloat res, f1 = ((((o1)._type)==OT_INTEGER)?(SQFloat)((o1)._unVal.nInteger):((o1)._unVal.fFloat)), f2 = ((((o2)._type)==OT_INTEGER)?(SQFloat)((o2)._unVal.nInteger):((o2)._unVal.fFloat));
+	 				switch(op) {
+	 				case '+': res = f1 + f2;
+	 				case '-': res = f1 - f2;
+	 				case '/': res = f1 / f2;
+	 				case '*': res = f1 * f2;
+	 				case '%': res = SQFloat(std::fmod((f64)f1,(f64)f2));
+	 				default: res = 0x0f;
+	 				}
+	 				trg = res;
+	 			}
+	 		} else {
+	 			if(op == '+' &&	(((o1)._type) == OT_STRING || ((o2)._type) == OT_STRING)){
+	 					if(!this.StringCat(o1, o2, trg)) return false;
+	 			}
+	 			else if(!this.ArithMetaMethod(op,o1,o2,trg)) {
+	 				this.Raise_Error(fmt::format("arith op {} on between '{}' and '{}'",(char)op,GetTypeName(o1),GetTypeName(o2))); return false;
+	 			}
+	 		}
+	 		return true;
+	 }
+	 bool BW_OP(SQUnsignedInteger op,SQObjectPtr &trg,const SQObjectPtr &o1,const SQObjectPtr &o2)
+	 {
+	 	SQInteger res;
+	 	SQInteger i1 = ((o1)._unVal.nInteger), i2 = ((o2)._unVal.nInteger);
+	 	if((((o1)._type)==OT_INTEGER) && (((o2)._type)==OT_INTEGER))
+	 	{
+	 		switch(op) {
+	 			case BW_AND:	res = i1 & i2;
+	 			case BW_OR:		res = i1 | i2;
+	 			case BW_XOR:	res = i1 ^ i2;
+	 			case BW_SHIFTL:	res = i1 << i2;
+	 			case BW_SHIFTR:	res = i1 >> i2;
+	 			case BW_USHIFTR:res = (SQInteger)(bit_cast<SQUnsignedInteger>(i1) >> i2);
+	 			default: { this.Raise_Error("internal vm error bitwise op failed"); return false; }
+	 		}
+	 	}
+	 	else { this.Raise_Error(fmt::format("bitwise op between '{}' and '{}'",GetTypeName(o1),GetTypeName(o2))); return false;}
+	 	trg = res;
+	 	return true;
+	 }
+	 bool NEG_OP(SQObjectPtr &trg,const SQObjectPtr &o)
+	 {
+	 	switch(((o)._type)) {
+	 	case OT_INTEGER:
+	 		trg = -((o)._unVal.nInteger);
+	 		return true;
+	 	case OT_FLOAT:
+	 		trg = -((o)._unVal.fFloat);
+	 		return true;
+	 	case OT_TABLE, OT_USERDATA, OT_INSTANCE:
+	 		if(((SQDelegable *)(o)._unVal.pDelegable)->_delegate) {
+	 			this.Push(o);
+	 			if(this.CallMetaMethod(((SQDelegable *)(o)._unVal.pDelegable), MT_UNM, 1, this.temp_reg)) {
+	 				trg = this.temp_reg;
+	 				return true;
+	 			}
+	 		}
+	 		fallthrough;
+	 	default: //shutup compiler
+	 	}
+	 	this.Raise_Error(fmt::format("attempt to negate a {}", GetTypeName(o)));
+	 	return false;
+	 }
+	 bool CMP_OP(CmpOP op, const SQObjectPtr &o1,const SQObjectPtr &o2,SQObjectPtr &res)
+	 {
+	 	SQInteger r;
+	 	if(this.ObjCmp(o1,o2,r)) {
+	 		switch(op) {
+	 			case CMP_G: res = (r > 0)?_true_:_false_; return true;
+	 			case CMP_GE: res = (r >= 0)?_true_:_false_; return true;
+	 			case CMP_L: res = (r < 0)?_true_:_false_; return true;
+	 			case CMP_LE: res = (r <= 0)?_true_:_false_; return true;
+	 		}
+	 		assert(0);
+	 	}
+	 	return false;
+	 }
+	bool CLOSURE_OP(SQObjectPtr &target, SQFunctionProto *func)
+	{
+		SQInteger nouters;
+		SQClosure *closure = SQClosure::Create((&this)->_sharedstate, func);
+		if((nouters = func->_noutervalues)) {
+			closure->_outervalues.reserve(nouters);
+			for(SQInteger i = 0; i<nouters; i++) {
+				SQOuterVar &v = func->_outervalues[i];
+				switch(v._type){
+				case otSYMBOL:
+					closure->_outervalues.push_back(_null_);
+					if(!this.Get(this._stack._vals[this._stackbase]/*STK(0)*/, v._src, closure->_outervalues.top(), false,true))
+					{this.Raise_IdxError(v._src); return false; }
+				case otLOCAL:
+					closure->_outervalues.push_back(this._stack._vals[this._stackbase+((v._src)._unVal.nInteger)]);
+				case otOUTER:
+					closure->_outervalues.push_back(((this.ci->_closure)._unVal.pClosure)->_outervalues[((v._src)._unVal.nInteger)]);
+				}
+			}
+		}
+		SQInteger ndefparams;
+		if((ndefparams = func->_ndefaultparams)) {
+			closure->_defaultparams.reserve(ndefparams);
+			for(SQInteger i = 0; i < ndefparams; i++) {
+				SQInteger spos = func->_defaultparams[i];
+				closure->_defaultparams.push_back(this._stack._vals[this._stackbase + spos]);
+			}
+		}
+		target = closure;
+		return true;
+	}
+	bool GETVARGV_OP(SQObjectPtr &target,SQObjectPtr &index,CallInfo *ci)
+	{
+		if(ci->_vargs.size == 0) {
+			this.Raise_Error("the function doesn't have var args");
+			return false;
+		}
+		if(!((index)._type&SQOBJECT_NUMERIC)){
+			this.Raise_Error(fmt::format("indexing 'vargv' with {}",GetTypeName(index)));
+			return false;
+		}
+		SQInteger idx = ( (((index)._type)==OT_FLOAT)?(SQInteger)((index)._unVal.fFloat):((index)._unVal.nInteger));
+		if(idx < 0 || idx >= ci->_vargs.size){ this.Raise_Error("vargv index out of range"); return false; }
+		target = this._vargsstack[ci->_vargs.base+idx];
+		return true;
+	}
+	bool CLASS_OP(SQObjectPtr &target,SQInteger baseclass,SQInteger attributes)
+	{
+		SQClass *base = nullptr;
+		SQObjectPtr attrs;
+		if(baseclass != -1) {
+			if(((this._stack._vals[this._stackbase+baseclass])._type) != OT_CLASS) { this.Raise_Error(fmt::format("trying to inherit from a {}",GetTypeName(this._stack._vals[this._stackbase+baseclass]))); return false; }
+			base = ((this._stack._vals[this._stackbase + baseclass])._unVal.pClass);
+		}
+		if(attributes != MAX_FUNC_STACKSIZE) {
+			attrs = this._stack._vals[this._stackbase+attributes];
+		}
+		target = SQClass::Create((&this)->_sharedstate,base);
+		if(((((target)._unVal.pClass)->_metamethods[MT_INHERITED])._type) != OT_NULL) {
+			i32 nparams = 2;
+			SQObjectPtr ret;
+			this.Push(target); this.Push(attrs);
+			this.Call(((target)._unVal.pClass)->_metamethods[MT_INHERITED],nparams,this._top - nparams, ret, false, false);
+			this.Pop(nparams);
+		}
+		((target)._unVal.pClass)->_attributes = attrs;
+		return true;
+	}
+	bool GETPARENT_OP(SQObjectPtr &o,SQObjectPtr &target)
+	{
+		switch(((o)._type)) {
+			case OT_TABLE: target = ((o)._unVal.pTable)->_delegate?SQObjectPtr(((o)._unVal.pTable)->_delegate):_null_;
+			case OT_CLASS: target = ((o)._unVal.pClass)->_base?((o)._unVal.pClass)->_base:_null_;
+			default:
+				this.Raise_Error(fmt::format("the {} type doesn't have a parent slot", GetTypeName(o)));
+				return false;
+		}
+		return true;
+	}
+	//return true if the loop is finished
+	bool FOREACH_OP(SQObjectPtr &o1,SQObjectPtr &o2,SQObjectPtr &o3,SQObjectPtr &o4,SQInteger arg_2,i32 exitpos,i32 &jump)
+	{
+		SQInteger nrefidx;
+		switch(((o1)._type)) {
+		case OT_TABLE:
+			if((nrefidx = ((o1)._unVal.pTable)->Next(false,o4, o2, o3)) == -1) {jump = exitpos; return true; };
+			o4 = (SQInteger)nrefidx; {jump = 1; return true; };
+		case OT_ARRAY:
+			if((nrefidx = ((o1)._unVal.pArray)->Next(o4, o2, o3)) == -1) {jump = exitpos; return true; };
+			o4 = (SQInteger) nrefidx; {jump = 1; return true; };
+		case OT_STRING:
+			if((nrefidx = ((o1)._unVal.pString)->Next(o4, o2, o3)) == -1){jump = exitpos; return true; };
+			o4 = (SQInteger)nrefidx; {jump = 1; return true; };
+		case OT_CLASS:
+			if((nrefidx = ((o1)._unVal.pClass)->Next(o4, o2, o3)) == -1){jump = exitpos; return true; };
+			o4 = (SQInteger)nrefidx; {jump = 1; return true; };
+		case OT_USERDATA, OT_INSTANCE:
+			if(((SQDelegable *)(o1)._unVal.pDelegable)->_delegate) {
+				SQObjectPtr itr;
+				this.Push(o1);
+				this.Push(o4);
+				if(this.CallMetaMethod(((SQDelegable *)(o1)._unVal.pDelegable), MT_NEXTI, 2, itr)){
+					o4 = o2 = itr;
+					if(((itr)._type) == OT_NULL) {jump = exitpos; return true; };
+					if(!this.Get(o1, itr, o3, false,false)) {
+						this.Raise_Error("_nexti returned an invalid idx");
+						return false;
+					}
+					{jump = 1; return true; };
+				}
+				this.Raise_Error("_nexti failed");
+				return false;
+			}
+		case OT_GENERATOR:
+			if(((o1)._unVal.pGenerator)->_state == SQGenerator::eDead) {jump = exitpos; return true; };
+			if(((o1)._unVal.pGenerator)->_state == SQGenerator::eSuspended) {
+				SQInteger idx = 0;
+				if(((o4)._type) == OT_INTEGER) {
+					idx = ((o4)._unVal.nInteger) + 1;
+				}
+				o2 = idx;
+				o4 = idx;
+				((o1)._unVal.pGenerator)->Resume(&this, arg_2+1);
+				{jump = 0; return true; };
+			}
+			fallthrough;
+		default:
+			this.Raise_Error(fmt::format("cannot iterate {}", GetTypeName(o1)));
+		}
+		return false; //cannot be hit(just to avoid warnings)
+	}
+	bool DELEGATE_OP(SQObjectPtr &trg,SQObjectPtr &o1,SQObjectPtr &o2)
+	{
+		if(((o1)._type) != OT_TABLE) { this.Raise_Error(fmt::format("delegating a '{}'", GetTypeName(o1))); return false; }
+		switch(((o2)._type)) {
+		case OT_TABLE:
+			if(!((o1)._unVal.pTable)->SetDelegate(((o2)._unVal.pTable))){
+				this.Raise_Error("delegate cycle detected");
+				return false;
+			}
+		case OT_NULL:
+			((o1)._unVal.pTable)->SetDelegate(nullptr);
+		default:
+			this.Raise_Error(fmt::format("using '{}' as delegate", GetTypeName(o2)));
+			return false;
+		}
+		trg = o1;
+		return true;
+	}
+	 bool LOCAL_INC(SQInteger op,SQObjectPtr &target, SQObjectPtr &a, SQObjectPtr &incr)
+	 {
+	 	{ if(!this.ARITH_OP( op , target, a, incr)) return false; };
+	 	a = target;
+	 	return true;
+	 }
+	 bool PLOCAL_INC(SQInteger op,SQObjectPtr &target, SQObjectPtr &a, SQObjectPtr &incr)
+	 {
+	 	SQObjectPtr trg;
+	 	{ if(!this.ARITH_OP( op , trg, a, incr)) return false; };
+	 	target = a;
+	 	a = trg;
+	 	return true;
+	 }
+	 bool DerefInc(SQInteger op,SQObjectPtr &target, SQObjectPtr &self, SQObjectPtr &key, SQObjectPtr &incr, bool postfix)
+	 {
+	 	SQObjectPtr tmp, tself = self, tkey = key;
+	 	if (!this.Get(tself, tkey, tmp, false, true)) { this.Raise_IdxError(tkey); return false; }
+	 	{ if(!this.ARITH_OP( op , target, tmp, incr)) return false; }
+	 	this.Set(tself, tkey, target,true);
+	 	if (postfix) target = tmp;
+	 	return true;
+	 }
+	void PopVarArgs(VarArgs &vargs)
+	{
+		for(SQInteger n = 0; n< vargs.size; n++)
+			this._vargsstack.pop_back();
+	}
+	void ClearStack(SQInteger last_top)
+	{
+		SQObjectType tOldType;
+		SQObjectValue unOldVal;
+		while (last_top >= this._top) {
+			SQObjectPtr &o = this._stack._vals[last_top--];
+			tOldType = o._type;
+			unOldVal = o._unVal;
+			o._type = OT_NULL;
+			o._unVal.pUserPointer = nullptr;
+			if((tOldType&SQOBJECT_REF_COUNTED) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
+		}
+	}
+
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override
+	{
+		this._roottable = _null_;
+		this._lasterror = _null_;
+		this._errorhandler = _null_;
+		this._debughook = _null_;
+		this.temp_reg = _null_;
+		this._callstackdata.resize(0);
+		SQInteger size=this._stack.size();
+		for(SQInteger i=size - 1;i>=0;i--)
+			this._stack[i]=_null_;
+	}
+	void GrowCallStack() {
+		SQInteger newsize = this._alloccallsstacksize*2;
+		this._callstackdata.resize(newsize);
+		this._callsstack = &this._callstackdata[0];
+		this._alloccallsstacksize = newsize;
+	}
+	void Release() override { {this.~SQVM();sq_vm_free(&this,sizeof(SQVM));}; } //does nothing
+////////////////////////////////////////////////////////////////////////////
+	//stack functions for the api
+	void Remove(SQInteger n) {
+		n = (n >= 0)?n + this._stackbase - 1:this._top + n;
+		for(SQInteger i = n; i < this._top; i++){
+			this._stack[i] = this._stack[i+1];
+		}
+		this._stack[this._top] = _null_;
+		this._top--;
+	}
+
+	bool IsFalse(SQObjectPtr &o)
+	{
+		if(((((o)._type) & SQOBJECT_CANBEFALSE) && ( (((o)._type) == OT_FLOAT) && (((o)._unVal.fFloat) == SQFloat(0.0)) ))
+			|| (((o)._unVal.nInteger) == 0) ) { //OT_NULL|OT_INTEGER|OT_BOOL
+			return true;
+		}
+		return false;
+	}
+
+	void Pop() {
+		this._stack[--this._top] = _null_;
+	}
+	void Pop(SQInteger n) {
+		for(SQInteger i = 0; i < n; i++){
+			this._stack[--this._top] = _null_;
+		}
+	}
+	void Push(const SQObjectPtr &o) {
+		/* Normally the stack shouldn't get this full, sometimes it might. As of now
+		 * all cases have been bugs in "our" (OpenTTD) code. Trigger an assert for
+		 * all debug builds and for the release builds just increase the stack size.
+		 * This way getting a false positive isn't that bad (releases work fine) and
+		 * if there is something fishy it can be caught in RCs/nightlies. */
+		assert(this._top < (i32)this._stack.capacity());
+		this._stack[this._top++] = o;
+	}
+	SQObjectPtr &Top() { return this._stack[this._top-1]; }
+	SQObjectPtr &PopGet() { return this._stack[--this._top]; }
+	SQObjectPtr &GetUp(SQInteger n) { return this._stack[this._top+n]; }
+	SQObjectPtr &GetAt(SQInteger n) { return this._stack[n]; }
+
+	SQObjectPtrVec _stack;
+	SQObjectPtrVec _vargsstack;
+	SQInteger _top;
+	SQInteger _stackbase;
+	SQObjectPtr _roottable;
+	SQObjectPtr _lasterror;
+	SQObjectPtr _errorhandler;
+	SQObjectPtr _debughook;
+
+	SQObjectPtr temp_reg;
+
+	CallInfo* _callsstack;
+	SQInteger _callsstacksize;
+	SQInteger _alloccallsstacksize;
+	sqvector<CallInfo>  _callstackdata;
+
+	ExceptionsTraps _etraps;
+	CallInfo *ci;
+	void *_foreignptr;
+	//VMs sharing the same state
+	SQSharedState *_sharedstate;
+	SQInteger _nnativecalls;
+	//suspend infos
+	SQBool _suspended;
+	SQBool _suspended_root;
+	SQInteger _suspended_target;
+	SQInteger _suspended_traps;
+	VarArgs _suspend_varargs;
+
+	SQBool _can_suspend;
+	SQInteger _ops_till_suspend;
+	SQInteger _ops_till_suspend_error_threshold;
+	std::StringView _ops_till_suspend_error_label;
+	SQBool _in_stackoverflow;
+
+	bool ShouldSuspend() { return this._can_suspend && this._ops_till_suspend <= 0; }
+	bool IsOpsTillSuspendError() { return this._ops_till_suspend < this._ops_till_suspend_error_threshold; }
+
+	void DecreaseOps(SQInteger amount)
+	{
+		if (this._ops_till_suspend - amount < this._ops_till_suspend) this._ops_till_suspend -= amount;
+	}
+};
+
+struct AutoDec{
+	implicit AutoDec(SQInteger *n) { this._n = n; }
+	~AutoDec() { (*this._n)--; }
+	SQInteger *_n;
+};
+
+inline SQObjectPtr &stack_get(HSQUIRRELVM v,SQInteger idx){return ((idx>=0)?(v->GetAt(idx+v->_stackbase-1)):(v->GetUp(idx)));}
+
+/*
+ * see copyright notice in squirrel.h
+ */
+
+extern SQInstructionDesc g_InstrDesc[];
+
+private const auto arg0 = (_i_._arg0);
+private const auto arg1 = (_i_._arg1);
+// TODO(kpp) macro: #define sarg1 (std::bit_cast<SQInt32>(_i_._arg1))
+private const auto arg2 = (_i_._arg2);
+private const auto arg3 = (_i_._arg3);
+// TODO(kpp) macro: #define sarg3 ((SQInteger)std::bit_cast<char>(_i_._arg3))
+
+// TODO(kpp) macro: #define COND_LITERAL (arg3!=0?ci->_literals[arg1]:STK(arg1))

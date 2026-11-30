@@ -1,0 +1,43 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file engine_sl_compat.h Loading for engine chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_ENGINE_H
+
+/** Original field order for _engine_desc. */
+const SaveLoadCompat _engine_sl_compat[] = {
+	{"intro_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"reliability", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"reliability_spd_dec", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"reliability_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"reliability_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"reliability_final", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"duration_phase_1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"duration_phase_2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"duration_phase_3", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::CargoPayments},
+	{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::RobustEnginePreview},
+	{"preview_asked", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"preview_company", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"preview_wait", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::CountPaidForCargo},
+	{"company_avail", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"company_hidden", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 16, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved},
+};
+
+/** Original field order for _engine_id_mapping_desc. */
+const SaveLoadCompat _engine_id_mapping_sl_compat[] = {
+	{"grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"internal_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"substitute_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

@@ -1,0 +1,208 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_query.h Query part of the network protocol. */
+
+// macro written out at its uses: NETWORK_QUERY_H
+
+/** Class for handling the client side of querying a game server. */
+class QueryNetworkGameSocketHandler : public NetworkGameSocketHandler {
+private:
+	static std::Vector<std::UniquePtr<QueryNetworkGameSocketHandler>> queries; ///< Pending queries.
+	std::String connection_string; ///< Address we are connected to.
+
+protected:
+	NetworkRecvStatus ReceiveServerFull(Packet &) override
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::ReceiveServerFull()") __VA_OPT__(,) ));
+
+		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+		item->status = NetworkGameStatus::Full;
+		item->refreshing = false;
+
+		UpdateNetworkGameWindow();
+
+		return NetworkRecvStatus::CloseQuery;
+	}
+	NetworkRecvStatus ReceiveServerBanned(Packet &) override
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::ReceiveServerBanned()") __VA_OPT__(,) ));
+
+		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+		item->status = NetworkGameStatus::Banned;
+		item->refreshing = false;
+
+		UpdateNetworkGameWindow();
+
+		return NetworkRecvStatus::CloseQuery;
+	}
+	NetworkRecvStatus ReceiveServerError(Packet &p) override
+	{
+		NetworkErrorCode error = static_cast<NetworkErrorCode>(p.Recv_uint8());
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::ReceiveServerError(): error={}") __VA_OPT__(,) error));
+
+		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+
+		if (error == NetworkErrorCode::NotExpected) {
+			/* If we query a server that is 1.11.1 or older, we get an
+			 * NetworkErrorCode::NotExpected on requesting the game info. Show to the
+			 * user this server is too old to query.
+			 */
+			item->status = NetworkGameStatus::TooOld;
+		} else {
+			item->status = NetworkGameStatus::Offline;
+		}
+		item->refreshing = false;
+
+		UpdateNetworkGameWindow();
+
+		return NetworkRecvStatus::CloseQuery;
+	}
+	NetworkRecvStatus ReceiveServerGameInfo(Packet &p) override
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::ReceiveServerGameInfo()") __VA_OPT__(,) ));
+
+		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+
+		/* Clear any existing GRFConfig chain. */
+		ClearGRFConfigList(item->info.grfconfig);
+		/* Retrieve the NetworkGameInfo from the packet. */
+		DeserializeNetworkGameInfo(p, item->info);
+		/* Check for compatibility with the client. */
+		CheckGameCompatibility(item->info);
+		/* Ensure we consider the server online. */
+		item->status = NetworkGameStatus::Online;
+		item->refreshing = false;
+
+		UpdateNetworkGameWindow();
+
+		return NetworkRecvStatus::CloseQuery;
+	}
+
+	NetworkRecvStatus SendGameInfo()
+	{
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::SendGameInfo()") __VA_OPT__(,) ));
+
+		this.SendPacket(std::makeUnique<Packet>(&this, PacketGameType::ClientGameInfo));
+		return NetworkRecvStatus::Okay;
+	}
+
+	bool CheckConnection()
+	{
+		std::SteadyClock::duration lag = std::SteadyClock::now() - this.last_packet;
+
+		/* If there was no response in 5 seconds, terminate the query. */
+		if (lag > std::Seconds(5)) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Timeout while waiting for response from {}") __VA_OPT__(,) this.connection_string));
+			this.CloseConnection(NetworkRecvStatus::ConnectionLost);
+			return false;
+		}
+
+		return true;
+	}
+	void Send() { this.SendPackets(); }
+	bool Receive()
+	{
+		if (this.CanSendReceive()) {
+			NetworkRecvStatus res = this.ReceivePackets();
+			if (res != NetworkRecvStatus::Okay) {
+				this.CloseConnection(res);
+				return false;
+			}
+		}
+		return true;
+	}
+
+public:
+	/**
+	 * Create a new socket for the client side of querying game server.
+	 * @param s The socket to connect with.
+	 * @param connection_string The connection string of the server.
+	 */
+	QueryNetworkGameSocketHandler(i32 s, std::StringView connection_string) : NetworkGameSocketHandler(s), connection_string(connection_string) {}
+
+	/**
+	 * Start to query a server based on an open socket.
+	 * @param s The socket to connect with.
+	 * @param connection_string The connection string of the server.
+	 */
+	static void QueryServer(i32 s, std::StringView connection_string)
+	{
+		auto query = std::makeUnique<QueryNetworkGameSocketHandler>(s, connection_string);
+		query->SendGameInfo();
+
+		QueryNetworkGameSocketHandler::queries.push_back(std::move(query));
+	}
+
+	static void SendReceive()
+	{
+		for (auto it = QueryNetworkGameSocketHandler::queries.begin(); it != QueryNetworkGameSocketHandler::queries.end(); /* nothing */) {
+			if (!(*it)->Receive()) {
+				it = QueryNetworkGameSocketHandler::queries.erase(it);
+			} else if (!(*it)->CheckConnection()) {
+				it = QueryNetworkGameSocketHandler::queries.erase(it);
+			} else {
+				it++;
+			}
+		}
+
+		for (auto &query : QueryNetworkGameSocketHandler::queries) {
+			query->Send();
+		}
+	}
+
+	NetworkRecvStatus CloseConnection(NetworkRecvStatus status) override
+	{
+		assert(status != NetworkRecvStatus::Okay);
+		assert(this.sock != INVALID_SOCKET);
+
+		/* Connection is closed, but we never received a packet. Must be offline. */
+		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+		if (item->refreshing) {
+			item->status = NetworkGameStatus::Offline;
+			item->refreshing = false;
+
+			UpdateNetworkGameWindow();
+		}
+
+		return status;
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_query.cpp Query part of the network protocol. */
+
+std::Vector<std::UniquePtr<QueryNetworkGameSocketHandler>> QueryNetworkGameSocketHandler::queries = {};
+
+/**
+ * Check the connection's state, i.e. is the connection still up?
+ * @return \c true if the connection remains valid, otherwise it will be closed.
+ */
+
+/**
+ * Check whether we received/can send some data from/to the server and
+ * when that's the case handle it appropriately.
+ * @return true when everything went okay.
+ */
+
+/** Send the packets of this socket handler. */
+
+/**
+ * Query the server for server information.
+ * @return The status the network should have.
+ */
+
+/**
+ * Check if any query needs to send or receive.
+ */

@@ -1,0 +1,40 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_grouplist.hpp List all the groups (you own). */
+
+// macro written out at its uses: SCRIPT_GROUPLIST_HPP
+
+/**
+ * Creates a list of groups of which you are the owner.
+ * @note Neither ScriptGroup::GROUP_ALL nor ScriptGroup::GROUP_DEFAULT is in this list.
+ * @api ai game
+ * @ingroup ScriptList
+ */
+class ScriptGroupList : public ScriptList {
+public:
+	/**
+	 * The constructor wrapper from Squirrel.
+	 */
+	implicit ScriptGroupList(HSQUIRRELVM vm)
+	{
+		if (!ScriptCompanyMode::IsValid()) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return; };
+		::CompanyID owner = ScriptObject::GetCompany();
+		ScriptList::FillList<Group>(vm, &this,
+			[owner](const Group *g) { return g->owner == owner; }
+		);
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_grouplist.cpp Implementation of ScriptGroupList and friends. */

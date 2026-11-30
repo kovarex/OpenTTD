@@ -1,0 +1,49 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file dropdown_func.h Functions related to the drop down widget. */
+
+// macro written out at its uses: DROPDOWN_FUNC_H
+
+/* Show drop down menu containing a fixed list of strings */
+
+/* Helper functions for commonly used drop down list items. */
+
+/** @copydoc MakeDropDownListStringItem */
+template <typename EnumType> requires is_scoped_enum_v<EnumType>
+inline std::UniquePtr<DropDownListItem> MakeDropDownListStringItem(StringID str, EnumType value, bool masked = false, bool shaded = false)
+{
+	return MakeDropDownListStringItem(str, to_underlying(value), masked, shaded);
+}
+
+/** @copydoc MakeDropDownListStringItem */
+template <typename EnumType> requires is_scoped_enum_v<EnumType>
+inline std::UniquePtr<DropDownListItem> MakeDropDownListStringItem(std::String &&str, EnumType value, bool masked = false, bool shaded = false)
+{
+	return MakeDropDownListStringItem(std::move(str), to_underlying(value), masked, shaded);
+}
+
+/** @copydoc MakeDropDownListIconItem */
+template <typename EnumType> requires is_scoped_enum_v<EnumType>
+inline std::UniquePtr<DropDownListItem> MakeDropDownListIconItem(SpriteID sprite, PaletteID palette, StringID str, EnumType value, bool masked = false, bool shaded = false)
+{
+	return MakeDropDownListIconItem(sprite, palette, str, to_underlying(value), masked, shaded);
+}
+
+/** @copydoc MakeDropDownListIconItem(const Dimension &, SpriteID, PaletteID, StringID, int, bool, bool) */
+template <typename EnumType> requires is_scoped_enum_v<EnumType>
+inline std::UniquePtr<DropDownListItem> MakeDropDownListIconItem(const Dimension &dim, SpriteID sprite, PaletteID palette, StringID str, EnumType value, bool masked = false, bool shaded = false)
+{
+	return MakeDropDownListIconItem(dim, sprite, palette, str, to_underlying(value), masked, shaded);
+}
+
+/** @copydoc MakeDropDownListCheckedItem */
+template <typename EnumType> requires is_scoped_enum_v<EnumType>
+inline std::UniquePtr<DropDownListItem> MakeDropDownListCheckedItem(bool checked, StringID str, EnumType value, bool masked = false, bool shaded = false, uint indent = 0)
+{
+	return MakeDropDownListCheckedItem(checked, str, to_underlying(value), masked, shaded, indent);
+}

@@ -1,0 +1,89 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/**
+ * @file safeguards.h A number of safeguards to prevent using unsafe methods.
+ *
+ * Unsafe methods are, for example, strndup and strncpy because they may leave the
+ * string without a null termination, but also strdup and strndup because they can
+ * return nullptr and then all strdups would need to be guarded against.
+ */
+
+// macro written out at its uses: SAFEGUARDS_H
+
+/* Ignore everything in here for doxygen. These should not be used, so also not show up in the documentation. */
+
+/* Use std::Vector/std::UniquePtr/new instead. */
+// macro written out at its uses: malloc
+// macro written out at its uses: calloc
+// macro written out at its uses: realloc
+
+/* Use std::String/std::StringView instead. */
+// macro written out at its uses: strdup
+// macro written out at its uses: strndup
+
+// macro written out at its uses: strcpy
+// macro written out at its uses: strncpy
+
+// macro written out at its uses: strcat
+// macro written out at its uses: strncat
+
+// macro written out at its uses: sprintf
+// macro written out at its uses: snprintf
+// macro written out at its uses: vsprintf
+// macro written out at its uses: vsnprintf
+
+// macro written out at its uses: strcmp
+// macro written out at its uses: strncmp
+// macro written out at its uses: strcasecmp
+// macro written out at its uses: stricmp
+
+// macro written out at its uses: memcmp
+// macro written out at its uses: memcpy
+// macro written out at its uses: memmove
+/* Haiku uses memset for the FD_ZERO macro, meaning we cannot prevent it there. */
+// macro written out at its uses: memset
+
+/* Use fgets instead. */
+// macro written out at its uses: gets
+
+/* Use StringConsumer instead. */
+// macro written out at its uses: strtok
+// macro written out at its uses: sscanf
+// macro written out at its uses: from_string
+
+/* Use ParseInteger or StringConsumer instead. */
+// macro written out at its uses: atoi
+// macro written out at its uses: atol
+// macro written out at its uses: atoll
+// macro written out at its uses: strtol
+// macro written out at its uses: strtoll
+// macro written out at its uses: strtoul
+// macro written out at its uses: strtoull
+// macro written out at its uses: stoi
+// macro written out at its uses: stol
+// macro written out at its uses: stoll
+// macro written out at its uses: stoul
+// macro written out at its uses: stoull
+// macro written out at its uses: stoimax
+// macro written out at its uses: stoumax
+
+/* Use fmt::print instead. */
+// macro written out at its uses: printf
+// macro written out at its uses: fprintf
+// macro written out at its uses: puts
+// macro written out at its uses: fputs
+// macro written out at its uses: putchar
+
+/* Use fmt::format instead */
+// macro written out at its uses: to_string
+
+/* Use our own templated implementation instead of a macro or function with only one type. */
+
+/* Use our own templated implementation instead of a macro or function with only one type. */
+
+/* Use our own templated implementation instead of a macro or function with only one type. */

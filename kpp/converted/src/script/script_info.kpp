@@ -1,0 +1,434 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_info.hpp ScriptInfo keeps track of all information of a script, like Author, Description, ... */
+
+// macro written out at its uses: SCRIPT_INFO_HPP
+
+/** The maximum number of operations for saving or loading the data of a script. */
+const i32 MAX_SL_OPS             = 100000;
+/** The maximum number of operations for initial start of a script. */
+const i32 MAX_CONSTRUCTOR_OPS    = 100000;
+/** Number of operations to create an instance of a script. */
+const i32 MAX_CREATEINSTANCE_OPS = 100000;
+/** Number of operations to get the author and similar information. */
+const i32 MAX_GET_OPS            =   1000;
+/** Maximum number of operations allowed for getting a particular setting. */
+const i32 MAX_GET_SETTING_OPS    = 100000;
+
+/** All static information from an Script like name, version, etc. */
+class ScriptInfo : public SimpleCountedObject {
+public:
+	/**
+	 * Get the Author of the script.
+	 * @return The author's name.
+	 */
+	const std::String &GetAuthor() const { return this.author; }
+
+	/**
+	 * Get the Name of the script.
+	 * @return The script's name.
+	 */
+	const std::String &GetName() const { return this.name; }
+
+	/**
+	 * Get the 4 character long short name of the script.
+	 * @return The short name.
+	 */
+	const std::String &GetShortName() const { return this.short_name; }
+
+	/**
+	 * Get the description of the script.
+	 * @return The description.
+	 */
+	const std::String &GetDescription() const { return this.description; }
+
+	/**
+	 * Get the version of the script.
+	 * @return The numeric versionof the script.
+	 */
+	i32 GetVersion() const { return this.version; }
+
+	/**
+	 * Get the last-modified date of the script.
+	 * @return The date.
+	 */
+	const std::String &GetDate() const { return this.date; }
+
+	/**
+	 * Get the name of the instance of the script to create.
+	 * @return Name of the instance.
+	 */
+	const std::String &GetInstanceName() const { return this.instance_name; }
+
+	/**
+	 * Get the website for this script.
+	 * @return Optional URL.
+	 */
+	const std::String &GetURL() const { return this.url; }
+
+	/**
+	 * Get the filename of the main.nut script.
+	 * @return The path to the main script.
+	 */
+	const std::String &GetMainScript() const { return this.main_script; }
+
+	/**
+	 * Get the filename of the tar the script is in.
+	 * @return The tar file the script is in, or an empty string.
+	 */
+	const std::String &GetTarFile() const { return this.tar_file; }
+
+	/**
+	 * Check if a given method exists.
+	 * @param name The method name to look for.
+	 * @return \c true iff the method exists.
+	 */
+	bool CheckMethod(std::StringView name) const;
+
+	/**
+	 * Process the creation of a FileInfo object.
+	 * @param vm The virtual machine to work on.
+	 * @param info The metadata about the script.
+	 * @return \c 0 upon success, or anything other on failure.
+	 */
+	static SQInteger Constructor(HSQUIRRELVM vm, ScriptInfo &info);
+
+	/**
+	 * Get the scanner which has found this ScriptInfo.
+	 * @return The scanner for scripts.
+	 */
+	virtual class ScriptScanner *GetScanner() { return this.scanner; }
+
+	/**
+	 * Does this script have a 'GetSettings' function?
+	 * @return \c true iff the script has the GetSettings function.
+	 */
+	bool GetSettings();
+
+	/**
+	 * Get the config list for this Script.
+	 * @return The configuration list.
+	 */
+	const ScriptConfigItemList *GetConfigList() const;
+
+	/**
+	 * Get the description of a certain Script config option.
+	 * @param name The name of the setting.
+	 * @return The configuration item, or \c nullptr.
+	 */
+	const ScriptConfigItem *GetConfigItem(std::StringView name) const;
+
+	/**
+	 * Add a setting.
+	 * @param vm The virtual machine to work on.
+	 * @return \c 0 upon success, or anything other on failure.
+	 */
+	SQInteger AddSetting(HSQUIRRELVM vm);
+
+	/**
+	 * Add labels for a setting.
+	 * @param vm The virtual machine to work on.
+	 * @return \c 0 upon success, or anything other on failure.
+	 */
+	SQInteger AddLabels(HSQUIRRELVM vm);
+
+	/**
+	 * Get the default value for a setting.
+	 * @param name The name of the setting to get the default for.
+	 * @return The default value for the setting, or \c -1 when the setting does not exist.
+	 * @note \c -1 can be a valid default setting.
+	 */
+	i32 GetSettingDefaultValue(const std::String &name) const;
+
+	/**
+	 * Can this script be selected by developers only?
+	 * @return \c true iff the script should only be shown to script developers.
+	 */
+	virtual bool IsDeveloperOnly() const { return false; }
+
+protected:
+	class Squirrel *engine = nullptr; ///< Engine used to register for Squirrel.
+	HSQOBJECT SQ_instance{}; ///< The Squirrel instance created for this info.
+	ScriptConfigItemList config_list{}; ///< List of settings from this Script.
+
+private:
+	std::String main_script{}; ///< The full path of the script.
+	std::String tar_file{}; ///< If, which tar file the script was in.
+	std::String author{}; ///< Author of the script.
+	std::String name{}; ///< Full name of the script.
+	std::String short_name{}; ///< Short name (4 chars) which uniquely identifies the script.
+	std::String description{}; ///< Small description of the script.
+	std::String date{}; ///< The date the script was written at.
+	std::String instance_name{}; ///< Name of the main class in the script.
+	i32 version = 0; ///< Version of the script.
+	std::String url{}; ///< URL of the script.
+
+	class ScriptScanner *scanner = nullptr; ///< ScriptScanner object that was used to scan this script info.
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_info.cpp Implementation of ScriptInfo. */
+
+bool ScriptInfo::CheckMethod(std::StringView name) const
+{
+	if (!this.engine->MethodExists(this.SQ_instance, name)) {
+		this.engine->ThrowError(fmt::format("your info.nut/library.nut doesn't have the method '{}'", name));
+		return false;
+	}
+	return true;
+}
+
+/* static */ SQInteger ScriptInfo::Constructor(HSQUIRRELVM vm, ScriptInfo &info)
+{
+	/* Set some basic info from the parent */
+	Squirrel::GetInstance(vm, &info.SQ_instance, 2);
+	/* Make sure the instance stays alive over time */
+	sq_addref(vm, &info.SQ_instance);
+
+	info.scanner = (ScriptScanner *)Squirrel::GetGlobalPointer(vm);
+	info.engine = info.scanner->GetEngine();
+
+	/* Ensure the mandatory functions exist */
+	static const std::StringView required_functions[] = {
+		"GetAuthor",
+		"GetName",
+		"GetShortName",
+		"GetDescription",
+		"GetVersion",
+		"GetDate",
+		"CreateInstance",
+	};
+	for (const auto &required_function : required_functions) {
+		if (!info.CheckMethod(required_function)) return SQ_ERROR;
+	}
+
+	/* Get location information of the scanner */
+	info.main_script = info.scanner->GetMainScript();
+	info.tar_file = info.scanner->GetTarFile();
+
+	/* Cache the data the info file gives us. */
+	if (!info.engine->CallStringMethod(info.SQ_instance, "GetAuthor", &info.author, MAX_GET_OPS)) return SQ_ERROR;
+	if (!info.engine->CallStringMethod(info.SQ_instance, "GetName", &info.name, MAX_GET_OPS)) return SQ_ERROR;
+	if (!info.engine->CallStringMethod(info.SQ_instance, "GetShortName", &info.short_name, MAX_GET_OPS)) return SQ_ERROR;
+	if (!info.engine->CallStringMethod(info.SQ_instance, "GetDescription", &info.description, MAX_GET_OPS)) return SQ_ERROR;
+	if (!info.engine->CallStringMethod(info.SQ_instance, "GetDate", &info.date, MAX_GET_OPS)) return SQ_ERROR;
+	if (!info.engine->CallIntegerMethod(info.SQ_instance, "GetVersion", &info.version, MAX_GET_OPS)) return SQ_ERROR;
+	if (info.version < 0) return SQ_ERROR;
+	if (!info.engine->CallStringMethod(info.SQ_instance, "CreateInstance", &info.instance_name, MAX_CREATEINSTANCE_OPS)) return SQ_ERROR;
+
+	/* The GetURL function is optional. */
+	if (info.engine->MethodExists(info.SQ_instance, "GetURL")) {
+		if (!info.engine->CallStringMethod(info.SQ_instance, "GetURL", &info.url, MAX_GET_OPS)) return SQ_ERROR;
+	}
+
+	/* Check if we have settings */
+	if (info.engine->MethodExists(info.SQ_instance, "GetSettings")) {
+		if (!info.GetSettings()) return SQ_ERROR;
+	}
+
+	return 0;
+}
+
+bool ScriptInfo::GetSettings()
+{
+	return this.engine->CallMethod(this.SQ_instance, "GetSettings", nullptr, MAX_GET_SETTING_OPS);
+}
+
+/** Configuration items for a script. */
+enum class ScriptConfigItemKey : u8 {
+	Name, ///< Name of the configuration.
+	Description, ///< Description.
+	MinValue, ///< Minimum value.
+	MaxValue, ///< Maximum value.
+	MediumValue, ///< Used for reading the old medium difficulty setting, which is used as default when that does not exist.
+	DefaultValue, ///< Default value when nothing is entered.
+	Flags, ///< ScriptConfigFlags defining how/when to use this configuration.
+};
+using ScriptConfigItemKeys = EnumBitSet<ScriptConfigItemKey, u8>;
+
+SQInteger ScriptInfo::AddSetting(HSQUIRRELVM vm)
+{
+	ScriptConfigItem config;
+	ScriptConfigItemKeys present{};
+
+	i32 medium_value = INT32_MIN;
+
+	/* Read the table, and find all properties we care about */
+	sq_pushnull(vm);
+	while ((sq_next(vm, -2)>=0)) {
+		std::StringView key_string;
+		if ((sq_getstring(vm, -2, key_string)<0)) return SQ_ERROR;
+		std::String key = StrMakeValid(key_string);
+
+		if (key == "name") {
+			std::StringView sqvalue;
+			if ((sq_getstring(vm, -1, sqvalue)<0)) return SQ_ERROR;
+
+			/* Don't allow '=' and ',' in configure setting names, as we need those
+			 *  2 chars to nicely store the settings as a string. */
+			auto replace_with_underscore = [](auto c) { return c == '=' || c == ','; };
+			config.name = StrMakeValid(sqvalue);
+			std::replaceIf(config.name.begin(), config.name.end(), replace_with_underscore, '_');
+			present.Set(ScriptConfigItemKey::Name);
+		} else if (key == "description") {
+			std::StringView sqdescription;
+			if ((sq_getstring(vm, -1, sqdescription)<0)) return SQ_ERROR;
+			config.description = StrMakeValid(sqdescription);
+			present.Set(ScriptConfigItemKey::Description);
+		} else if (key == "min_value") {
+			SQInteger res;
+			if ((sq_getinteger(vm, -1, &res)<0)) return SQ_ERROR;
+			config.min_value = ClampTo<i32>(res);
+			present.Set(ScriptConfigItemKey::MinValue);
+		} else if (key == "max_value") {
+			SQInteger res;
+			if ((sq_getinteger(vm, -1, &res)<0)) return SQ_ERROR;
+			config.max_value = ClampTo<i32>(res);
+			present.Set(ScriptConfigItemKey::MaxValue);
+		} else if (key == "easy_value") {
+			/* No longer parsed. */
+		} else if (key == "medium_value") {
+			SQInteger res;
+			if ((sq_getinteger(vm, -1, &res)<0)) return SQ_ERROR;
+			medium_value = ClampTo<i32>(res);
+			present.Set(ScriptConfigItemKey::MediumValue);
+		} else if (key == "hard_value") {
+			/* No longer parsed. */
+		} else if (key == "custom_value") {
+			/* No longer parsed. */
+		} else if (key == "default_value") {
+			SQInteger res;
+			if ((sq_getinteger(vm, -1, &res)<0)) return SQ_ERROR;
+			config.default_value = ClampTo<i32>(res);
+			present.Set(ScriptConfigItemKey::DefaultValue);
+		} else if (key == "random_deviation") {
+			/* No longer parsed. */
+		} else if (key == "step_size") {
+			SQInteger res;
+			if ((sq_getinteger(vm, -1, &res)<0)) return SQ_ERROR;
+			config.step_size = ClampTo<i32>(res);
+		} else if (key == "flags") {
+			SQInteger res;
+			if ((sq_getinteger(vm, -1, &res)<0)) return SQ_ERROR;
+			config.flags = static_cast<ScriptConfigFlags>(res);
+			present.Set(ScriptConfigItemKey::Flags);
+		} else {
+			this.engine->ThrowError(fmt::format("unknown setting property '{}'", key));
+			return SQ_ERROR;
+		}
+
+		sq_pop(vm, 2);
+	}
+	sq_pop(vm, 1);
+
+	/* Check if default_value is set. Although required, this was changed with
+	 * 14.0, and as such, older AIs don't use it yet. So we convert the older
+	 * values into a default_value. */
+	if (!present.Test(ScriptConfigItemKey::DefaultValue)) {
+		/* Easy/medium/hard should all three be defined. */
+		if (!present.Test(ScriptConfigItemKey::MediumValue)) {
+			this.engine->ThrowError("please define all properties of a setting (min/max not allowed for booleans)");
+			return SQ_ERROR;
+		}
+
+		config.default_value = medium_value;
+		present.Set(ScriptConfigItemKey::DefaultValue);
+	}
+
+	/* Make sure all required properties are defined */
+	ScriptConfigItemKeys required = {ScriptConfigItemKey::Name, ScriptConfigItemKey::Description, ScriptConfigItemKey::DefaultValue, ScriptConfigItemKey::Flags};
+	if (!config.flags.Test(ScriptConfigFlag::Boolean)) required.Set(EnumBitSet<ScriptConfigItemKey, u8, 8>{ScriptConfigItemKey::MinValue, ScriptConfigItemKey::MaxValue});
+
+	if (!present.All(required)) {
+		this.engine->ThrowError("please define all properties of a setting (min/max not allowed for booleans)");
+		return SQ_ERROR;
+	}
+
+	this.config_list.emplace_back(config);
+	return 0;
+}
+
+SQInteger ScriptInfo::AddLabels(HSQUIRRELVM vm)
+{
+	std::StringView setting_name_view;
+	if ((sq_getstring(vm, -2, setting_name_view)<0)) return SQ_ERROR;
+	std::String setting_name = StrMakeValid(setting_name_view);
+
+	ScriptConfigItem *config = nullptr;
+	for (auto &item : this.config_list) {
+		if (item.name == setting_name) config = &item;
+	}
+
+	if (config == nullptr) {
+		this.engine->ThrowError(fmt::format("Trying to add labels for non-defined setting '{}'", setting_name));
+		return SQ_ERROR;
+	}
+	if (!config->labels.empty()) return SQ_ERROR;
+
+	/* Read the table and find all labels */
+	sq_pushnull(vm);
+	while ((sq_next(vm, -2)>=0)) {
+		std::StringView key_string;
+		std::StringView label;
+		if ((sq_getstring(vm, -2, key_string)<0)) return SQ_ERROR;
+		if ((sq_getstring(vm, -1, label)<0)) return SQ_ERROR;
+		/* Because squirrel doesn't support identifiers starting with a digit,
+		 * we skip the first character. */
+		key_string.remove_prefix(1);
+		i32 sign = 1;
+		if (key_string.starts_with('_')) {
+			/* When the second character is '_', it indicates the value is negative. */
+			sign = -1;
+			key_string.remove_prefix(1);
+		}
+		auto key = ParseInteger<i32>(key_string);
+		if (!key.has_value()) return SQ_ERROR;
+		config->labels[*key * sign] = StrMakeValid(label);
+
+		sq_pop(vm, 2);
+	}
+	sq_pop(vm, 1);
+
+	/* Check labels for completeness */
+	config->complete_labels = true;
+	for (i32 value = config->min_value; value <= config->max_value; value++) {
+		if (config->labels.find(value) == config->labels.end()) {
+			config->complete_labels = false;
+			break;
+		}
+	}
+
+	return 0;
+}
+
+const ScriptConfigItemList *ScriptInfo::GetConfigList() const { return &this.config_list; }
+
+const ScriptConfigItem *ScriptInfo::GetConfigItem(std::StringView name) const
+{
+	for (const auto &item : this.config_list) {
+		if (item.name == name) return &item;
+	}
+	return nullptr;
+}
+
+i32 ScriptInfo::GetSettingDefaultValue(const std::String &name) const
+{
+	for (const auto &item : this.config_list) {
+		if (item.name != name) continue;
+		return item.default_value;
+	}
+
+	/* There is no such setting */
+	return -1;
+}

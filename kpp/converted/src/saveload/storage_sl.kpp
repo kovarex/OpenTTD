@@ -1,0 +1,53 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file storage_sl.cpp Code handling saving and loading of persistent storages. */
+
+/** Description of the data to save and load in #PersistentStorage. */
+private const SaveLoad _storage_desc[] = {
+	SaveLoad::Variable<VarFileType::Label>("grfid", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const PersistentStorage *>(b)->grfid); }, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Array<VarFileType::U32, 16>("storage", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const PersistentStorage *>(b)->storage); }, SaveLoadVersion::PersistentStoragePool, SaveLoadVersion::ExtendPersistentStorage),
+	SaveLoad::Array<VarFileType::U32, 256>("storage", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const PersistentStorage *>(b)->storage); }, SaveLoadVersion::ExtendPersistentStorage),
+};
+
+/** Persistent storage data. */
+class PSACChunkHandler : public ChunkHandler {
+public:
+	PSACChunkHandler() : ChunkHandler("PSAC", ChunkType::Table) {}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_storage_desc, _storage_sl_compat);
+
+		i32 index;
+
+		while ((index = SlIterateArray()) != -1) {
+			assert(PersistentStorage::CanAllocateItem());
+			PersistentStorage *ps = PersistentStorage::CreateAtIndex(PersistentStorageID(index), GrfID{}, GrfSpecFeature::Invalid, TileIndex{});
+			SlObject(ps, slt);
+		}
+	}
+
+	void Save() const override
+	{
+		SlTableHeader(_storage_desc);
+
+		/* Write the industries */
+		for (PersistentStorage *ps : PersistentStorage::Iterate()) {
+			ps->ClearChanges();
+			SlSetArrayIndex(ps->index);
+			SlObject(ps, _storage_desc);
+		}
+	}
+};
+
+private const PSACChunkHandler PSAC;
+private const ChunkHandlerRef persistent_storage_chunk_handlers[] = {
+	PSAC,
+};
+
+extern const ChunkHandlerTable _persistent_storage_chunk_handlers = ChunkHandlerTable(persistent_storage_chunk_handlers);

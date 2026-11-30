@@ -1,0 +1,142 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file palettes.h The colour translation of the GRF palettes. */
+
+/** Colour palette (DOS) */
+const Palette _palette = {
+	{
+		/* transparent */
+		Colour(0, 0, 0, 0),
+		/* grey scale */
+		                  Colour(16, 16, 16), Colour(32, 32, 32), Colour(48, 48, 48),
+		Colour(65, 64, 65), Colour(82, 80, 82), Colour(98, 101, 98), Colour(115, 117, 115),
+		/* regular colours */
+		Colour(131, 133, 131), Colour(148, 149, 148), Colour(168, 168, 168), Colour(184, 184, 184),
+		Colour(200, 200, 200), Colour(216, 216, 216), Colour(232, 232, 232), Colour(252, 252, 252),
+		Colour(52, 60, 72), Colour(68, 76, 92), Colour(88, 96, 112), Colour(108, 116, 132),
+		Colour(132, 140, 152), Colour(156, 160, 172), Colour(176, 184, 196), Colour(204, 208, 220),
+		Colour(48, 44, 4), Colour(64, 60, 12), Colour(80, 76, 20), Colour(96, 92, 28),
+		Colour(120, 120, 64), Colour(148, 148, 100), Colour(176, 176, 132), Colour(204, 204, 168),
+		Colour(72, 44, 4), Colour(88, 60, 20), Colour(104, 80, 44), Colour(124, 104, 72),
+		Colour(152, 132, 92), Colour(184, 160, 120), Colour(212, 188, 148), Colour(244, 220, 176),
+		Colour(64, 0, 4), Colour(88, 4, 16), Colour(112, 16, 32), Colour(136, 32, 52),
+		Colour(160, 56, 76), Colour(188, 84, 108), Colour(204, 104, 124), Colour(220, 132, 144),
+		Colour(236, 156, 164), Colour(252, 188, 192), Colour(252, 212, 0), Colour(252, 232, 60),
+		Colour(252, 248, 128), Colour(76, 40, 0), Colour(96, 60, 8), Colour(116, 88, 28),
+		Colour(136, 116, 56), Colour(156, 136, 80), Colour(176, 156, 108), Colour(196, 180, 136),
+		Colour(68, 24, 0), Colour(96, 44, 4), Colour(128, 68, 8), Colour(156, 96, 16),
+		Colour(184, 120, 24), Colour(212, 156, 32), Colour(232, 184, 16), Colour(252, 212, 0),
+		Colour(252, 248, 128), Colour(252, 252, 192), Colour(32, 4, 0), Colour(64, 20, 8),
+		Colour(84, 28, 16), Colour(108, 44, 28), Colour(128, 56, 40), Colour(148, 72, 56),
+		Colour(168, 92, 76), Colour(184, 108, 88), Colour(196, 128, 108), Colour(212, 148, 128),
+		Colour(8, 52, 0), Colour(16, 64, 0), Colour(32, 80, 4), Colour(48, 96, 4),
+		Colour(64, 112, 12), Colour(84, 132, 20), Colour(104, 148, 28), Colour(128, 168, 44),
+		Colour(28, 52, 24), Colour(44, 68, 32), Colour(60, 88, 48), Colour(80, 104, 60),
+		Colour(104, 124, 76), Colour(128, 148, 92), Colour(152, 176, 108), Colour(180, 204, 124),
+		Colour(16, 52, 24), Colour(32, 72, 44), Colour(56, 96, 72), Colour(76, 116, 88),
+		Colour(96, 136, 108), Colour(120, 164, 136), Colour(152, 192, 168), Colour(184, 220, 200),
+		Colour(32, 24, 0), Colour(56, 28, 0), Colour(72, 40, 4), Colour(88, 52, 12),
+		Colour(104, 64, 24), Colour(124, 84, 44), Colour(140, 108, 64), Colour(160, 128, 88),
+		Colour(76, 40, 16), Colour(96, 52, 24), Colour(116, 68, 40), Colour(136, 84, 56),
+		Colour(164, 96, 64), Colour(184, 112, 80), Colour(204, 128, 96), Colour(212, 148, 112),
+		Colour(224, 168, 128), Colour(236, 188, 148), Colour(80, 28, 4), Colour(100, 40, 20),
+		Colour(120, 56, 40), Colour(140, 76, 64), Colour(160, 100, 96), Colour(184, 136, 136),
+		Colour(36, 40, 68), Colour(48, 52, 84), Colour(64, 64, 100), Colour(80, 80, 116),
+		Colour(100, 100, 136), Colour(132, 132, 164), Colour(172, 172, 192), Colour(212, 212, 224),
+		Colour(40, 20, 112), Colour(64, 44, 144), Colour(88, 64, 172), Colour(104, 76, 196),
+		Colour(120, 88, 224), Colour(140, 104, 252), Colour(160, 136, 252), Colour(188, 168, 252),
+		Colour(0, 24, 108), Colour(0, 36, 132), Colour(0, 52, 160), Colour(0, 72, 184),
+		Colour(0, 96, 212), Colour(24, 120, 220), Colour(56, 144, 232), Colour(88, 168, 240),
+		Colour(128, 196, 252), Colour(188, 224, 252), Colour(16, 64, 96), Colour(24, 80, 108),
+		Colour(40, 96, 120), Colour(52, 112, 132), Colour(80, 140, 160), Colour(116, 172, 192),
+		Colour(156, 204, 220), Colour(204, 240, 252), Colour(172, 52, 52), Colour(212, 52, 52),
+		Colour(252, 52, 52), Colour(252, 100, 88), Colour(252, 144, 124), Colour(252, 184, 160),
+		Colour(252, 216, 200), Colour(252, 244, 236), Colour(72, 20, 112), Colour(92, 44, 140),
+		Colour(112, 68, 168), Colour(140, 100, 196), Colour(168, 136, 224), Colour(204, 180, 252),
+		Colour(204, 180, 252), Colour(232, 208, 252), Colour(60, 0, 0), Colour(92, 0, 0),
+		Colour(128, 0, 0), Colour(160, 0, 0), Colour(196, 0, 0), Colour(224, 0, 0),
+		Colour(252, 0, 0), Colour(252, 80, 0), Colour(252, 108, 0), Colour(252, 136, 0),
+		Colour(252, 164, 0), Colour(252, 192, 0), Colour(252, 220, 0), Colour(252, 252, 0),
+		Colour(204, 136, 8), Colour(228, 144, 4), Colour(252, 156, 0), Colour(252, 176, 48),
+		Colour(252, 196, 100), Colour(252, 216, 152), Colour(8, 24, 88), Colour(12, 36, 104),
+		Colour(20, 52, 124), Colour(28, 68, 140), Colour(40, 92, 164), Colour(56, 120, 188),
+		Colour(72, 152, 216), Colour(100, 172, 224), Colour(92, 156, 52), Colour(108, 176, 64),
+		Colour(124, 200, 76), Colour(144, 224, 92), Colour(224, 244, 252), Colour(204, 240, 252),
+		Colour(180, 220, 236), Colour(132, 188, 216), Colour(88, 152, 172),
+		/* unused pink */
+		                                                      Colour(212, 0, 212),
+		Colour(212, 0, 212), Colour(212, 0, 212), Colour(212, 0, 212), Colour(212, 0, 212),
+		Colour(212, 0, 212), Colour(212, 0, 212), Colour(212, 0, 212), Colour(212, 0, 212),
+		Colour(212, 0, 212), Colour(212, 0, 212), Colour(212, 0, 212),
+		/* Palette animated colours (filled with data from #ExtraPaletteValues) */
+		                                                      Colour(0, 0, 0),
+		Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0),
+		Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0),
+		Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0),
+		Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0),
+		Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0),
+		Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0),
+		Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0),
+		/* pure white */
+		                                                      Colour(252, 252, 252)
+	},
+	0,  // First dirty
+	256 // Dirty count
+};
+
+/** Description of the length of the palette cycle animations */
+const uint EPV_CYCLES_DARK_WATER    =  5; ///< length of the dark blue water animation
+const uint EPV_CYCLES_LIGHTHOUSE    =  4; ///< length of the lighthouse/stadium animation
+const uint EPV_CYCLES_OIL_REFINERY  =  7; ///< length of the oil refinery's fire animation
+const uint EPV_CYCLES_FIZZY_DRINK   =  5; ///< length of the fizzy drinks animation
+const uint EPV_CYCLES_GLITTER_WATER = 15; ///< length of the glittery water animation
+
+/** Description of tables for the palette animation */
+struct ExtraPaletteValues {
+	Colour dark_water[EPV_CYCLES_DARK_WATER];               ///< dark blue water
+	Colour dark_water_toyland[EPV_CYCLES_DARK_WATER];       ///< dark blue water Toyland
+	Colour lighthouse[EPV_CYCLES_LIGHTHOUSE];               ///< lighthouse & stadium
+	Colour oil_refinery[EPV_CYCLES_OIL_REFINERY];           ///< oil refinery
+	Colour fizzy_drink[EPV_CYCLES_FIZZY_DRINK];             ///< fizzy drinks
+	Colour glitter_water[EPV_CYCLES_GLITTER_WATER];         ///< glittery water
+	Colour glitter_water_toyland[EPV_CYCLES_GLITTER_WATER]; ///< glittery water Toyland
+};
+
+/** Actual palette animation tables */
+const ExtraPaletteValues _extra_palette_values = {
+	/* dark blue water */
+	{ Colour(32, 68, 112), Colour(36, 72, 116), Colour(40, 76, 120), Colour(44, 80, 124),
+	  Colour(48, 84, 128) },
+
+	/* dark blue water Toyland */
+	{ Colour(28, 108, 124), Colour(32, 112, 128), Colour(36, 116, 132), Colour(40, 120, 136),
+	  Colour(44, 124, 140) },
+
+	/* lighthouse & stadium */
+	{ Colour(240, 208, 0), Colour(0, 0, 0), Colour(0, 0, 0), Colour(0, 0, 0) },
+
+	/* oil refinery */
+	{ Colour(252, 60, 0), Colour(252, 84, 0), Colour(252, 108, 0), Colour(252, 124, 0),
+	  Colour(252, 148, 0), Colour(252, 172, 0), Colour(252, 196, 0) },
+
+	/* fizzy drinks */
+	{ Colour(76, 24, 8), Colour(108, 44, 24), Colour(144, 72, 52), Colour(176, 108, 84),
+	  Colour(212, 148, 128) },
+
+	/* glittery water */
+	{ Colour(216, 244, 252), Colour(172, 208, 224), Colour(132, 172, 196), Colour(100, 132, 168),
+	  Colour(72, 100, 144), Colour(72, 100, 144), Colour(72, 100, 144), Colour(72, 100, 144),
+	  Colour(72, 100, 144), Colour(72, 100, 144), Colour(72, 100, 144), Colour(72, 100, 144),
+	  Colour(100, 132, 168), Colour(132, 172, 196), Colour(172, 208, 224) },
+
+	/* glittery water Toyland */
+	{ Colour(216, 244, 252), Colour(180, 220, 232), Colour(148, 200, 216), Colour(116, 180, 196),
+	  Colour(92, 164, 184), Colour(92, 164, 184), Colour(92, 164, 184), Colour(92, 164, 184),
+	  Colour(92, 164, 184), Colour(92, 164, 184), Colour(92, 164, 184), Colour(92, 164, 184),
+	  Colour(116, 180, 196), Colour(148, 200, 216), Colour(180, 220, 232) }
+};

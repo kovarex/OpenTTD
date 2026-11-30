@@ -1,0 +1,191 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_profiling.h Profiling of NewGRF action 2 handling. */
+
+// macro written out at its uses: NEWGRF_PROFILING_H
+
+/**
+ * Callback profiler for NewGRF development
+ */
+struct NewGRFProfiler {
+	implicit NewGRFProfiler(const GRFFile *grffile) : grffile(grffile)
+	{
+	}
+
+	void BeginResolve(const ResolverObject &resolver)
+	{
+		this.cur_call.root_sprite = resolver.root_spritegroup->nfo_line;
+		this.cur_call.subs = 0;
+		this.cur_call.time = (u32)time_point_cast<microseconds>(high_resolution_clock::now()).time_since_epoch().count();
+		this.cur_call.tick = TimerGameTick::counter;
+		this.cur_call.cb = resolver.callback;
+		this.cur_call.feat = resolver.GetFeature();
+		this.cur_call.item = resolver.GetDebugID();
+	}
+	void EndResolve(const ResolverResult &result)
+	{
+		this.cur_call.time = (u32)time_point_cast<microseconds>(high_resolution_clock::now()).time_since_epoch().count() - this.cur_call.time;
+
+		struct visitor {
+			u32 operator()(monostate) { return 0; }
+			u32 operator()(CallbackResult cb_result) { return cb_result; }
+			u32 operator()(const ResultSpriteGroup *group) { return group == nullptr ? 0 : GetSpriteLocalID(group->sprite); }
+			u32 operator()(const TileLayoutSpriteGroup *group) { return group == nullptr ? 0 : group->nfo_line; }
+			u32 operator()(const IndustryProductionSpriteGroup *group) { return group == nullptr ? 0 : group->nfo_line; }
+		};
+		this.cur_call.result = [&]() { auto visitor = visitor{}; auto&& value = result; switch (value) { case ::ResolverResult::Monostate: return visitor(value[::ResolverResult::Monostate]); case ::ResolverResult::CallbackResult: return visitor(value[::ResolverResult::CallbackResult]); case ::ResolverResult::ConstResultSpriteGroup: return visitor(value[::ResolverResult::ConstResultSpriteGroup]); case ::ResolverResult::ConstTileLayoutSpriteGroup: return visitor(value[::ResolverResult::ConstTileLayoutSpriteGroup]); case ::ResolverResult::ConstIndustryProductionSpriteGroup: return visitor(value[::ResolverResult::ConstIndustryProductionSpriteGroup]); } }();
+
+		this.calls.push_back(this.cur_call);
+	}
+	void RecursiveResolve() { this.cur_call.subs += 1; }
+
+	void Start()
+	{
+		this.Abort();
+		this.active = true;
+		this.start_tick = TimerGameTick::counter;
+	}
+	u32 Finish()
+	{
+		if (!this.active) return 0;
+
+		if (this.calls.empty()) {
+			IConsolePrint(CC_DEBUG, "Finished profile of NewGRF [{}], no events collected, not writing a file.", FormatArrayAsHex(this.grffile->grfid));
+
+			this.Abort();
+			return 0;
+		}
+
+		std::String filename = this.GetOutputFilename();
+		IConsolePrint(CC_DEBUG, "Finished profile of NewGRF [{}], writing {} events to '{}'.", FormatArrayAsHex(this.grffile->grfid), this.calls.size(), filename);
+
+		u32 total_microseconds = 0;
+
+		auto f = FioFOpenFile(filename, "wt", Subdirectory::None);
+
+		if (!f.has_value()) {
+			IConsolePrint(CC_ERROR, "Failed to open '{}' for writing.", filename);
+		} else {
+			fmt::print(*f, "Tick,Sprite,Feature,Item,CallbackID,Microseconds,Depth,Result\n");
+			for (const Call &c : this.calls) {
+				fmt::print(*f, "{},{},0x{:X},{},0x{:X},{},{},{}\n", c.tick, c.root_sprite, c.feat, c.item, (uint)c.cb, c.time, c.subs, c.result);
+				total_microseconds += c.time;
+			}
+		}
+
+		this.Abort();
+		return total_microseconds;
+	}
+	void Abort()
+	{
+		this.active = false;
+		this.calls.clear();
+	}
+	std::String GetOutputFilename() const;
+
+	static void StartTimer(u64 ticks)
+	{
+		_profiling_finish_timeout.Reset(TimerGameTick::TPeriod{ TimerGameTick::Priority::None, static_cast<uint>(ticks) });
+	}
+	static void AbortTimer() { _profiling_finish_timeout.Abort(); }
+	static u32 FinishAll()
+	{
+		NewGRFProfiler::AbortTimer();
+
+		u64 max_ticks = 0;
+		u32 total_microseconds = 0;
+		for (NewGRFProfiler &pr : _newgrf_profilers) {
+			if (pr.active) {
+				total_microseconds += pr.Finish();
+				max_ticks = std::max(max_ticks, TimerGameTick::counter - pr.start_tick);
+			}
+		}
+
+		if (total_microseconds > 0 && max_ticks > 0) {
+			IConsolePrint(CC_DEBUG, "Total NewGRF callback processing: {} microseconds over {} ticks.", total_microseconds, max_ticks);
+		}
+
+		return total_microseconds;
+	}
+
+	/** Measurement of a single sprite group resolution */
+	struct Call {
+		u32 root_sprite;  ///< Pseudo-sprite index in GRF file
+		u32 item;         ///< Local ID of item being resolved for
+		u32 result;       ///< Result of callback
+		u32 subs;         ///< Sub-calls to other sprite groups
+		u32 time;         ///< Time taken for resolution (microseconds)
+		u64 tick;         ///< Game tick
+		CallbackID cb;       ///< Callback ID
+		GrfSpecFeature feat; ///< GRF feature being resolved for
+	};
+
+	const GRFFile *grffile = nullptr; ///< Which GRF is being profiled
+	bool active = false; ///< Is this profiler collecting data
+	u64 start_tick = 0; ///< Tick number this profiler was started on
+	Call cur_call{}; ///< Data for current call in progress
+	std::Vector<Call> calls{}; ///< All calls collected so far
+};
+
+extern std::Vector<NewGRFProfiler> _newgrf_profilers;
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_profiling.cpp Profiling of NewGRF action 2 handling. */
+
+std::Vector<NewGRFProfiler> _newgrf_profilers;
+
+/**
+ * Create profiler object and begin profiling session.
+ * @param grffile   The GRF file to collect profiling data on
+ */
+
+/**
+ * Capture the start of a sprite group resolution.
+ * @param resolver  Data about sprite group being resolved
+ */
+
+/**
+ * Capture the completion of a sprite group resolution.
+ * @param result The result to process.
+ */
+
+/**
+ * Capture a recursive sprite group resolution.
+ */
+
+/**
+ * Get name of the file that will be written.
+ * @return File name of profiling output file.
+ */
+std::String NewGRFProfiler::GetOutputFilename() const
+{
+	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{}.csv", FiosGetScreenshotDir(), fmt::localtime(time(nullptr)), FormatArrayAsHex(this.grffile->grfid));
+}
+
+/**
+ * Check whether profiling is active and should be finished.
+ */
+private TimeoutTimer<TimerGameTick> _profiling_finish_timeout{{ TimerGameTick::Priority::None, 0 }, []()
+{
+	NewGRFProfiler::FinishAll();
+}};
+
+/**
+ * Start the timeout timer that will finish all profiling sessions.
+ * @param ticks The timeout in game ticks.
+ */
+
+/**
+ * Abort the timeout timer, so the timer callback is never called.
+ */

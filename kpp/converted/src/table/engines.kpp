@@ -1,0 +1,719 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file engines.h This file contains all the data for vehicles. */
+
+// macro written out at its uses: ENGINES_H
+
+/**
+ * Writes the properties of a train into the EngineInfo struct.
+ * @see EngineInfo
+ * @param a base introduction date (days since 1920-01-01)
+ * @param b decay speed
+ * @param c life length (years)
+ * @param d base life (years)
+ * @param e cargo type
+ * @param f Bitmask of the climates
+ * @note the 5 between b and f is the load amount
+ */
+
+/**
+ * Writes the properties of a multiple-unit train into the EngineInfo struct.
+ * @see EngineInfo
+ * @param a base introduction date (days since 1920-01-01)
+ * @param b decay speed
+ * @param c life length (years)
+ * @param d base life (years)
+ * @param e cargo type
+ * @param f Bitmask of the climates
+ * @note the 5 between b and f is the load amount
+ */
+
+/**
+ * Writes the properties of a train carriage into the EngineInfo struct.
+ * @param a base introduction date (days since 1920-01-01)
+ * @param b decay speed
+ * @param c life length (years)
+ * @param d base life (years)
+ * @param e cargo type
+ * @param f Bitmask of the climates
+ * @see MT
+ * @note the 5 between b and f is the load amount
+ */
+
+/**
+ * Writes the properties of a road vehicle into the EngineInfo struct.
+ * @see EngineInfo
+ * @param a base introduction date (days since 1920-01-01)
+ * @param b decay speed
+ * @param c life length (years)
+ * @param d base life (years)
+ * @param e cargo type
+ * @param f Bitmask of the climates
+ * @note the 5 between b and f is the load amount
+ */
+
+/**
+ * Writes the properties of a ship into the EngineInfo struct.
+ * @param a base introduction date (days since 1920-01-01)
+ * @param b decay speed
+ * @param c life length (years)
+ * @param d base life (years)
+ * @param e cargo type
+ * @param f Bitmask of the climates
+ * @note the 10 between b and f is the load amount
+ */
+
+/**
+ * Writes the properties of an aeroplane into the EngineInfo struct.
+ * @param a base introduction date (days since 1920-01-01)
+ * @param b decay speed
+ * @param c life length (years)
+ * @param d base life (years)
+ * @param e Bitmask of the climates
+ * @note the 20 between b and e is the load amount
+ */
+
+/** Climate temperate. */
+// TODO(kpp) macro: #define T LandscapeType::Temperate
+/** Climate sub-arctic. */
+// TODO(kpp) macro: #define A LandscapeType::Arctic
+/** Climate sub-tropic. */
+// TODO(kpp) macro: #define S LandscapeType::Tropic
+/** Climate toyland. */
+// TODO(kpp) macro: #define Y LandscapeType::Toyland
+constexpr EngineInfo _orig_engine_info[] = {
+	/*      base_intro     base_life
+	 *      |    decay_speed         cargo_type
+	 *      |    |    lifelength     |         climates
+	 *      |    |    |    |         |         | */
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   0 Kirby Paul Tank (Steam)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 12784, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   1 MJS 250 (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 9497, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   2 Ploddyphut Choo-Choo
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 11688, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   3 Powernaut Choo-Choo
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 16802, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   4 Mightymover Choo-Choo
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 18993, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   5 Ploddyphut Diesel
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20820, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   6 Powernaut Diesel
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 8766, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   7 Wills 2-8-0 (Steam)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5114, TimerGameCalendar::Year{21}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   8 Chaney 'Jubilee' (Steam)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //   9 Ginzu 'A4' (Steam)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 12419, TimerGameCalendar::Year{23}, TimerGameCalendar::Year{25}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  10 SH '8P' (Steam)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 13149, TimerGameCalendar::Year{12}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{EngineMiscFlag::RailIsMU}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  11 Manley-Morel DMU (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 23376, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{35}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{EngineMiscFlag::RailIsMU}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  12 'Dash' (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 14976, TimerGameCalendar::Year{18}, TimerGameCalendar::Year{28}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  13 SH/Hendry '25' (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 14245, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  14 UU '37' (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 15341, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{33}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  15 Floss '47' (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 14976, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{25}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  16 CS 4000 (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 16437, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  17 CS 2400 (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 18993, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  18 Centennial (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 13880, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  19 Kelling 3100 (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20454, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{EngineMiscFlag::RailIsMU}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  20 Turner Turbo (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 16071, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  21 MJS 1000 (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20820, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{25}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  22 SH '125' (Diesel)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 16437, TimerGameCalendar::Year{23}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  23 SH '30' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 19359, TimerGameCalendar::Year{23}, TimerGameCalendar::Year{80}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  24 SH '40' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 23376, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{EngineMiscFlag::RailIsMU}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  25 'T.I.M.' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 26298, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{EngineMiscFlag::RailIsMU}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  26 'AsiaStar' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S,LandscapeType::Toyland}), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  27 Passenger Carriage
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S,LandscapeType::Toyland}), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  28 Mail Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_COAL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  29 Coal Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_OIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  30 Oil Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_LIVESTOCK, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  31 Livestock Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  32 Goods Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_GRAIN_WHEAT_MAIZE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  33 Grain Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_WOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  34 Wood Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_IRON_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  35 Iron Ore Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_STEEL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  36 Steel Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_VALUABLES_GOLD_DIAMONDS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  37 Armoured Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_FOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  38 Food Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({  A    }), INVALID_CARGO, CT_PAPER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  39 Paper Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_COPPER_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  40 Copper Ore Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_WATER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  41 Water Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_FRUIT, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  42 Fruit Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_RUBBER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  43 Rubber Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_SUGAR, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  44 Sugar Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COTTON_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  45 Candyfloss Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOFFEE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  46 Toffee Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BUBBLES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  47 Bubble Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COLA, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  48 Cola Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  49 Sweet Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOYS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  50 Toy Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BATTERIES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  51 Battery Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_FIZZY_DRINKS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  52 Fizzy Drink Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PLASTIC, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  53 Plastic Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 28490, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  54 'X2001' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 31047, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  55 'Millennium Z1' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 28855, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  56 Wizzowow Z99
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S,LandscapeType::Toyland}), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  57 Passenger Carriage
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S,LandscapeType::Toyland}), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  58 Mail Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_COAL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  59 Coal Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_OIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  60 Oil Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_LIVESTOCK, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  61 Livestock Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  62 Goods Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_GRAIN_WHEAT_MAIZE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  63 Grain Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_WOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  64 Wood Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_IRON_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  65 Iron Ore Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_STEEL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  66 Steel Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_VALUABLES_GOLD_DIAMONDS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  67 Armoured Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_FOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  68 Food Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({  A    }), INVALID_CARGO, CT_PAPER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  69 Paper Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_COPPER_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  70 Copper Ore Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_WATER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  71 Water Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_FRUIT, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  72 Fruit Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_RUBBER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  73 Rubber Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_SUGAR, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  74 Sugar Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COTTON_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  75 Candyfloss Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOFFEE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  76 Toffee Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BUBBLES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  77 Bubble Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COLA, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  78 Cola Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  79 Sweet Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOYS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  80 Toy Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BATTERIES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  81 Battery Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_FIZZY_DRINKS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  82 Fizzy Drink Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PLASTIC, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  83 Plastic Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 36525, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  84 Lev1 'Leviathan' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 39447, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  85 Lev2 'Cyclops' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 42004, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  86 Lev3 'Pegasus' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 42735, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  87 Lev4 'Chimaera' (Electric)
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 36891, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{60}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_NONE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  88 Wizzowow Rocketeer
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S,LandscapeType::Toyland}), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  89 Passenger Carriage
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S,LandscapeType::Toyland}), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  90 Mail Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_COAL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  91 Coal Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_OIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  92 Oil Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_LIVESTOCK, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  93 Livestock Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  94 Goods Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_GRAIN_WHEAT_MAIZE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  95 Grain Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_WOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  96 Wood Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_IRON_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  97 Iron Ore Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_STEEL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  98 Steel Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_VALUABLES_GOLD_DIAMONDS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, //  99 Armoured Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_FOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 100 Food Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({  A    }), INVALID_CARGO, CT_PAPER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 101 Paper Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_COPPER_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 102 Copper Ore Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_WATER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 103 Water Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_FRUIT, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 104 Fruit Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_RUBBER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 105 Rubber Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_SUGAR, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 106 Sugar Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COTTON_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 107 Candyfloss Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOFFEE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 108 Toffee Hopper
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BUBBLES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 109 Bubble Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COLA, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 110 Cola Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 111 Sweet Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOYS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 112 Toy Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BATTERIES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 113 Battery Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_FIZZY_DRINKS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 114 Fizzy Drink Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 1827, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PLASTIC, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 115 Plastic Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 3378, TimerGameCalendar::Year{12}, TimerGameCalendar::Year{40}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 116 MPS Regal Bus
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 16071, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{30}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 117 Hereford Leopard Bus
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 24107, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{40}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 118 Foster Bus
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 32142, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{80}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 119 Foster MkII Superbus
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 9132, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{40}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 120 Ploddyphut MkI Bus
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 18993, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{40}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 121 Ploddyphut MkII Bus
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 32873, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{80}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 122 Ploddyphut MkIII Bus
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_COAL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 123 Balogh Coal Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20089, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_COAL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 124 Uhl Coal Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33969, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_COAL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 125 DW Coal Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 126 MPS Mail Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21550, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 127 Reynard Mail Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 35795, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 128 Perry Mail Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 129 MightyMover Mail Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21550, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 130 Powernaught Mail Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 35795, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_MAIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 131 Wizzowow Mail Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_OIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 132 Witcombe Oil Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 19359, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_OIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 133 Foster Oil Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 31047, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_OIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 134 Perry Oil Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_LIVESTOCK, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 135 Talbott Livestock Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21915, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_LIVESTOCK, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 136 Uhl Livestock Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 37256, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A    }), INVALID_CARGO, CT_LIVESTOCK, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 137 Foster Livestock Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 138 Balogh Goods Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 19724, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 139 Craighead Goods Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 31047, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 140 Goss Goods Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_GRAIN_WHEAT_MAIZE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 141 Hereford Grain Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21185, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_GRAIN_WHEAT_MAIZE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 142 Thomas Grain Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 32873, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_GRAIN_WHEAT_MAIZE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 143 Goss Grain Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_WOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 144 Witcombe Wood Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 19724, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_WOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 145 Foster Wood Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 35430, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_WOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 146 Moreland Wood Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_IRON_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 147 MPS Iron Ore Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20820, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_IRON_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 148 Uhl Iron Ore Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33238, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_IRON_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 149 Chippy Iron Ore Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_STEEL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 150 Balogh Steel Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21185, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_STEEL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 151 Uhl Steel Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 31777, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate      }), INVALID_CARGO, CT_STEEL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 152 Kelling Steel Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_VALUABLES_GOLD_DIAMONDS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 153 Balogh Armoured Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 22281, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_VALUABLES_GOLD_DIAMONDS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 154 Uhl Armoured Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33603, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, MCT_VALUABLES_GOLD_DIAMONDS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 155 Foster Armoured Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_FOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 156 Foster Food Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 18628, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_FOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 157 Perry Food Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 30681, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({  A,S  }), INVALID_CARGO, CT_FOOD, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 158 Chippy Food Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({  A    }), INVALID_CARGO, CT_PAPER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 159 Uhl Paper Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21185, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({  A    }), INVALID_CARGO, CT_PAPER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 160 Balogh Paper Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 31777, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({  A    }), INVALID_CARGO, CT_PAPER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 161 MPS Paper Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_COPPER_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 162 MPS Copper Ore Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20820, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_COPPER_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 163 Uhl Copper Ore Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33238, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_COPPER_ORE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 164 Goss Copper Ore Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_WATER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 165 Uhl Water Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20970, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_WATER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 166 Balogh Water Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33388, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_WATER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 167 MPS Water Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_FRUIT, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 168 Balogh Fruit Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21335, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_FRUIT, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 169 Uhl Fruit Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33753, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_FRUIT, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 170 Kelling Fruit Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_RUBBER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 171 Balogh Rubber Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20604, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_RUBBER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 172 Uhl Rubber Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33023, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({    S  }), INVALID_CARGO, CT_RUBBER, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 173 RMT Rubber Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_SUGAR, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 174 MightyMover Sugar Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 19724, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_SUGAR, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 175 Powernaught Sugar Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33238, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_SUGAR, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 176 Wizzowow Sugar Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COLA, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 177 MightyMover Cola Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20089, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COLA, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 178 Powernaught Cola Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33603, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COLA, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 179 Wizzowow Cola Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COTTON_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 180 MightyMover Candyfloss Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20454, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COTTON_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 181 Powernaught Candyfloss Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33969, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_COTTON_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 182 Wizzowow Candyfloss Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOFFEE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 183 MightyMover Toffee Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20820, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOFFEE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 184 Powernaught Toffee Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 34334, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOFFEE, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 185 Wizzowow Toffee Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOYS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 186 MightyMover Toy Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21185, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOYS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 187 Powernaught Toy Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 34699, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_TOYS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 188 Wizzowow Toy Van
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 189 MightyMover Sweet Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21550, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 190 Powernaught Sweet Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 35064, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_CANDY, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 191 Wizzowow Sweet Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BATTERIES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 192 MightyMover Battery Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 19874, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BATTERIES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 193 Powernaught Battery Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 35430, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BATTERIES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 194 Wizzowow Battery Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_FIZZY_DRINKS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 195 MightyMover Fizzy Drink Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20239, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_FIZZY_DRINKS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 196 Powernaught Fizzy Drink Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 35795, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_FIZZY_DRINKS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 197 Wizzowow Fizzy Drink Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PLASTIC, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 198 MightyMover Plastic Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20604, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PLASTIC, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 199 Powernaught Plastic Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 32873, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PLASTIC, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 200 Wizzowow Plastic Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 5479, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BUBBLES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 201 MightyMover Bubble Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20970, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{55}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BUBBLES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 202 Powernaught Bubble Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33023, TimerGameCalendar::Year{15}, TimerGameCalendar::Year{85}, 20, 5, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_BUBBLES, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 203 Wizzowow Bubble Truck
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 2922, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{50}, 5, 10, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_OIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 204 MPS Oil Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 17167, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{90}, 5, 10, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_OIL, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 205 CS-Inc. Oil Tanker
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 2192, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{55}, 5, 10, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 206 MPS Passenger Ferry
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 18628, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{90}, 5, 10, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 207 FFP Passenger Ferry
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 17257, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{90}, 10, 10, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 208 Bakewell 300 Hovercraft
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 9587, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{40}, 5, 10, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 209 Chugger-Chug Passenger Ferry
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 20544, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{90}, 5, 10, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_PASSENGERS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 210 Shivershake Passenger Ferry
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 2557, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{55}, 5, 10, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 211 Yate Cargo ship
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 19724, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{98}, 5, 10, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 212 Bakewell Cargo ship
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 9587, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{45}, 5, 10, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 213 Mightymover Cargo ship
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 22371, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{90}, 5, 10, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_GOODS, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 214 Powernaut Cargo ship
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 2922, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{20}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 215 Sampson U52
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 9922, TimerGameCalendar::Year{24}, TimerGameCalendar::Year{20}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 216 Coleman Count
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 12659, TimerGameCalendar::Year{18}, TimerGameCalendar::Year{20}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 217 FFP Dart
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 17652, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{35}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 218 Yate Haugan
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 4929, TimerGameCalendar::Year{30}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 219 Bakewell Cotswald LB-3
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 13695, TimerGameCalendar::Year{23}, TimerGameCalendar::Year{25}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 220 Bakewell Luckett LB-8
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 16341, TimerGameCalendar::Year{26}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 221 Bakewell Luckett LB-9
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21395, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 222 Bakewell Luckett LB80
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 18263, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 223 Bakewell Luckett LB-10
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 25233, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 224 Bakewell Luckett LB-11
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 15371, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{25}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 225 Yate Aerospace YAC 1-11
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 15461, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{25}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 226 Darwin 100
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 16952, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{25}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 227 Darwin 200
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 17227, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 228 Darwin 300
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 22371, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{35}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 229 Darwin 400
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 22341, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 230 Darwin 500
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 27209, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 231 Darwin 600
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 17988, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 232 Guru Galaxy
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 18993, TimerGameCalendar::Year{24}, TimerGameCalendar::Year{35}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 233 Airtaxi A21
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 22401, TimerGameCalendar::Year{24}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 234 Airtaxi A31
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 24472, TimerGameCalendar::Year{24}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 235 Airtaxi A32
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 26724, TimerGameCalendar::Year{24}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 236 Airtaxi A33
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 22005, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 237 Yate Aerospace YAe46
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 24107, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{35}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 238 Dinger 100
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 29310, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{60}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 239 AirTaxi A34-1000
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 35520, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 240 Yate Z-Shuttle
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 36981, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 241 Kelling K1
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 38807, TimerGameCalendar::Year{22}, TimerGameCalendar::Year{50}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 242 Kelling K6
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 42094, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 243 Kelling K7
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 44651, TimerGameCalendar::Year{23}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 244 Darwin 700
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 40268, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{30}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 245 FFP Hyperdart 2
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 33693, TimerGameCalendar::Year{25}, TimerGameCalendar::Year{50}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 246 Dinger 200
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 32963, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{60}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 247 Dinger 1000
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 9222, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{35}, 20, 20, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 248 Ploddyphut 100
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 12874, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{35}, 20, 20, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 249 Ploddyphut 500
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 16892, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{35}, 20, 20, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 250 Flashbang X1
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 21275, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{99}, 20, 20, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 251 Juggerplane M1
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 23832, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{99}, 20, 20, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 252 Flashbang Wizzer
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 13575, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{40}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 253 Tricario Helicopter
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 28215, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{50}, 20, 20, LandscapeTypes({LandscapeType::Temperate,A,S  }), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 254 Guru X2 Helicopter
+	{ CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR + 13575, TimerGameCalendar::Year{20}, TimerGameCalendar::Year{99}, 20, 20, LandscapeTypes({      LandscapeType::Toyland}), INVALID_CARGO, CT_INVALID, CargoTypes{}, 8, EngineMiscFlags{}, VehicleCallbackMasks{}, 0, {}, STR_EMPTY, Ticks::CARGO_AGING_TICKS, EngineID::Invalid() }, // 255 Powernaut Helicopter
+};
+
+/**
+ * Writes the properties of a rail vehicle into the RailVehicleInfo struct.
+ * @see RailVehicleInfo
+ * @param a image_index
+ * @param b type
+ * @param c cost_factor
+ * @param d max_speed (1 unit = 1/1.6 mph = 1 km-ish/h)
+ * @param e power (hp)
+ * @param f weight (tons)
+ * @param g running_cost
+ * @param h running_cost_class
+ * @param i capacity (persons, bags, tons, pieces, items, cubic metres, ...)
+ * @param j railtype
+ * @param k engclass
+ * Tractive effort coefficient by default is the same as TTDPatch, 0.30*256=76
+ * Air drag value depends on the top speed of the vehicle.
+ */
+// TODO(kpp) macro: #define M RailVehicleType::Multihead
+// TODO(kpp) macro: #define W RailVehicleType::Wagon
+// TODO(kpp) macro: #define G RailVehicleType::Singlehead
+// TODO(kpp) macro: #define S EngineClass::Steam
+// TODO(kpp) macro: #define D EngineClass::Diesel
+// TODO(kpp) macro: #define E EngineClass::Electric
+// TODO(kpp) macro: #define N EngineClass::Monorail
+// TODO(kpp) macro: #define V EngineClass::Maglev
+/** Wagons always have engine type 0, i.e. steam. */
+// TODO(kpp) macro: #define A EngineClass::Steam
+
+// macro written out at its uses: R
+// macro written out at its uses: C
+// macro written out at its uses: O
+// macro written out at its uses: L
+
+// TODO(kpp) macro: #define RC_S Price::RunningTrainSteam
+// TODO(kpp) macro: #define RC_D Price::RunningTrainDiesel
+// TODO(kpp) macro: #define RC_E Price::RunningTrainElectric
+// TODO(kpp) macro: #define RC_W Price::Invalid
+
+constexpr RailVehicleInfo _orig_rail_vehicle_info[] = {
+	/*   image_index  max_speed          running_cost      engclass
+	 *   |  type      |        power       |  running_cost_class
+	 *   |  |    cost_factor   |    weight |  |      capacity
+	 *   |  |    |    |        |    |      |  |      |  railtype
+	 *   |  |    |    |        |    |      |  |      |  |  | */
+	/* Rail */
+	{ 2, RailVehicleType::Singlehead, 7, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 64, 300, 47, 50, Price::RunningTrainSteam, EngineClass::Steam, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   0 Kirby Paul Tank (Steam)
+	{ 19, RailVehicleType::Singlehead, 8, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 80, 600, 65, 65, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   1 MJS 250 (Diesel)
+	{ 2, RailVehicleType::Singlehead, 10, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 72, 400, 85, 90, Price::RunningTrainSteam, EngineClass::Steam, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   2 Ploddyphut Choo-Choo
+	{ 0, RailVehicleType::Singlehead, 15, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 96, 900, 130, 130, Price::RunningTrainSteam, EngineClass::Steam, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   3 Powernaut Choo-Choo
+	{ 1, RailVehicleType::Singlehead, 19, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 112, 1000, 140, 145, Price::RunningTrainSteam, EngineClass::Steam, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   4 Mightymover Choo-Choo
+	{ 12, RailVehicleType::Singlehead, 16, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 120, 1400, 95, 125, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   5 Ploddyphut Diesel
+	{ 14, RailVehicleType::Singlehead, 20, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 152, 2000, 120, 135, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   6 Powernaut Diesel
+	{ 3, RailVehicleType::Singlehead, 14, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 88, 1100, 145, 130, Price::RunningTrainSteam, EngineClass::Steam, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   7 Wills 2-8-0 (Steam)
+	{ 0, RailVehicleType::Singlehead, 13, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 112, 1000, 131, 120, Price::RunningTrainSteam, EngineClass::Steam, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   8 Chaney 'Jubilee' (Steam)
+	{ 1, RailVehicleType::Singlehead, 19, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 128, 1200, 162, 140, Price::RunningTrainSteam, EngineClass::Steam, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //   9 Ginzu 'A4' (Steam)
+	{ 0, RailVehicleType::Singlehead, 22, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 144, 1600, 170, 130, Price::RunningTrainSteam, EngineClass::Steam, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  10 SH '8P' (Steam)
+	{ 8, RailVehicleType::Multihead, 11, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 112, 600, 32, 85, Price::RunningTrainDiesel, EngineClass::Diesel, 38, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  11 Manley-Morel DMU (Diesel)
+	{ 10, RailVehicleType::Multihead, 14, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 120, 700, 38, 70, Price::RunningTrainDiesel, EngineClass::Diesel, 40, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  12 'Dash' (Diesel)
+	{ 4, RailVehicleType::Singlehead, 15, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 128, 1250, 72, 95, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  13 SH/Hendry '25' (Diesel)
+	{ 5, RailVehicleType::Singlehead, 17, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 144, 1750, 101, 120, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  14 UU '37' (Diesel)
+	{ 4, RailVehicleType::Singlehead, 18, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 160, 2580, 112, 140, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  15 Floss '47' (Diesel)
+	{ 14, RailVehicleType::Singlehead, 23, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 96, 4000, 150, 135, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  16 CS 4000 (Diesel)
+	{ 12, RailVehicleType::Singlehead, 16, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 112, 2400, 120, 105, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  17 CS 2400 (Diesel)
+	{ 13, RailVehicleType::Singlehead, 30, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 112, 6600, 207, 155, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  18 Centennial (Diesel)
+	{ 15, RailVehicleType::Singlehead, 18, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 104, 1500, 110, 105, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  19 Kelling 3100 (Diesel)
+	{ 16, RailVehicleType::Multihead, 35, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 160, 3500, 95, 205, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  20 Turner Turbo (Diesel)
+	{ 18, RailVehicleType::Singlehead, 21, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 104, 2200, 120, 145, Price::RunningTrainDiesel, EngineClass::Diesel, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  21 MJS 1000 (Diesel)
+	{ 6, RailVehicleType::Multihead, 20, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 200, 4500, 70, 190, Price::RunningTrainDiesel, EngineClass::Diesel, 4, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  22 SH '125' (Diesel)
+	{ 20, RailVehicleType::Singlehead, 26, RAILTYPE_ELECTRIC, RAILTYPE_ELECTRIC, 0, 160, 3600, 84, 180, Price::RunningTrainElectric, EngineClass::Electric, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  23 SH '30' (Electric)
+	{ 20, RailVehicleType::Singlehead, 30, RAILTYPE_ELECTRIC, RAILTYPE_ELECTRIC, 0, 176, 5000, 82, 205, Price::RunningTrainElectric, EngineClass::Electric, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  24 SH '40' (Electric)
+	{ 21, RailVehicleType::Multihead, 40, RAILTYPE_ELECTRIC, RAILTYPE_ELECTRIC, 0, 240, 7000, 90, 240, Price::RunningTrainElectric, EngineClass::Electric, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  25 'T.I.M.' (Electric)
+	{ 23, RailVehicleType::Multihead, 43, RAILTYPE_ELECTRIC, RAILTYPE_ELECTRIC, 0, 264, 8000, 95, 250, Price::RunningTrainElectric, EngineClass::Electric, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  26 'AsiaStar' (Electric)
+	{ 33, RailVehicleType::Wagon, 247, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 25, 0, Price::Invalid, EngineClass::Steam, 40, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  27 Passenger Carriage
+	{ 35, RailVehicleType::Wagon, 228, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  28 Mail Van
+	{ 34, RailVehicleType::Wagon, 176, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  29 Coal Truck
+	{ 36, RailVehicleType::Wagon, 200, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 24, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  30 Oil Tanker
+	{ 37, RailVehicleType::Wagon, 192, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  31 Livestock Van
+	{ 38, RailVehicleType::Wagon, 190, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  32 Goods Van
+	{ 39, RailVehicleType::Wagon, 182, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  33 Grain Hopper
+	{ 40, RailVehicleType::Wagon, 181, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 16, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  34 Wood Truck
+	{ 41, RailVehicleType::Wagon, 179, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  35 Iron Ore Hopper
+	{ 42, RailVehicleType::Wagon, 196, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 20, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  36 Steel Truck
+	{ 43, RailVehicleType::Wagon, 255, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 30, 0, Price::Invalid, EngineClass::Steam, 20, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  37 Armoured Van
+	{ 44, RailVehicleType::Wagon, 191, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 22, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  38 Food Van
+	{ 45, RailVehicleType::Wagon, 196, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 20, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  39 Paper Truck
+	{ 46, RailVehicleType::Wagon, 179, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  40 Copper Ore Hopper
+	{ 47, RailVehicleType::Wagon, 199, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 25, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  41 Water Tanker
+	{ 48, RailVehicleType::Wagon, 182, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  42 Fruit Truck
+	{ 49, RailVehicleType::Wagon, 185, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 21, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  43 Rubber Truck
+	{ 50, RailVehicleType::Wagon, 176, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  44 Sugar Truck
+	{ 51, RailVehicleType::Wagon, 178, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  45 Candyfloss Hopper
+	{ 52, RailVehicleType::Wagon, 192, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  46 Toffee Hopper
+	{ 53, RailVehicleType::Wagon, 190, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 20, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  47 Bubble Van
+	{ 54, RailVehicleType::Wagon, 182, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 24, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  48 Cola Tanker
+	{ 55, RailVehicleType::Wagon, 181, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  49 Sweet Van
+	{ 56, RailVehicleType::Wagon, 183, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 20, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  50 Toy Van
+	{ 57, RailVehicleType::Wagon, 196, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 22, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  51 Battery Truck
+	{ 58, RailVehicleType::Wagon, 193, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  52 Fizzy Drink Truck
+	{ 59, RailVehicleType::Wagon, 191, RAILTYPE_RAIL, RAILTYPE_RAIL, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  53 Plastic Truck
+	/* Monorail */
+	{ 25, RailVehicleType::Singlehead, 52, RAILTYPE_MONO, RAILTYPE_MONO, 0, 304, 9000, 95, 230, Price::RunningTrainElectric, EngineClass::Monorail, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  54 'X2001' (Electric)
+	{ 26, RailVehicleType::Multihead, 60, RAILTYPE_MONO, RAILTYPE_MONO, 0, 336, 10000, 85, 240, Price::RunningTrainElectric, EngineClass::Monorail, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  55 'Millennium Z1' (Electric)
+	{ 26, RailVehicleType::Singlehead, 53, RAILTYPE_MONO, RAILTYPE_MONO, 0, 320, 5000, 95, 230, Price::RunningTrainElectric, EngineClass::Monorail, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  56 Wizzowow Z99
+	{ 60, RailVehicleType::Wagon, 247, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 25, 0, Price::Invalid, EngineClass::Steam, 45, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  57 Passenger Carriage
+	{ 62, RailVehicleType::Wagon, 228, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  58 Mail Van
+	{ 61, RailVehicleType::Wagon, 176, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  59 Coal Truck
+	{ 63, RailVehicleType::Wagon, 200, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 24, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  60 Oil Tanker
+	{ 64, RailVehicleType::Wagon, 192, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  61 Livestock Van
+	{ 65, RailVehicleType::Wagon, 190, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  62 Goods Van
+	{ 66, RailVehicleType::Wagon, 182, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  63 Grain Hopper
+	{ 67, RailVehicleType::Wagon, 181, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 16, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  64 Wood Truck
+	{ 68, RailVehicleType::Wagon, 179, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  65 Iron Ore Hopper
+	{ 69, RailVehicleType::Wagon, 196, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  66 Steel Truck
+	{ 70, RailVehicleType::Wagon, 255, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 30, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  67 Armoured Van
+	{ 71, RailVehicleType::Wagon, 191, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 22, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  68 Food Van
+	{ 72, RailVehicleType::Wagon, 196, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  69 Paper Truck
+	{ 73, RailVehicleType::Wagon, 179, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  70 Copper Ore Hopper
+	{ 47, RailVehicleType::Wagon, 199, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 25, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  71 Water Tanker
+	{ 48, RailVehicleType::Wagon, 182, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  72 Fruit Truck
+	{ 49, RailVehicleType::Wagon, 185, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 26, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  73 Rubber Truck
+	{ 50, RailVehicleType::Wagon, 176, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  74 Sugar Truck
+	{ 51, RailVehicleType::Wagon, 178, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  75 Candyfloss Hopper
+	{ 52, RailVehicleType::Wagon, 192, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  76 Toffee Hopper
+	{ 53, RailVehicleType::Wagon, 190, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  77 Bubble Van
+	{ 54, RailVehicleType::Wagon, 182, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 24, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  78 Cola Tanker
+	{ 55, RailVehicleType::Wagon, 181, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  79 Sweet Van
+	{ 56, RailVehicleType::Wagon, 183, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 25, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  80 Toy Van
+	{ 57, RailVehicleType::Wagon, 196, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 27, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  81 Battery Truck
+	{ 58, RailVehicleType::Wagon, 193, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 30, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  82 Fizzy Drink Truck
+	{ 59, RailVehicleType::Wagon, 191, RAILTYPE_MONO, RAILTYPE_MONO, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 35, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  83 Plastic Truck
+	/* Maglev */
+	{ 28, RailVehicleType::Singlehead, 70, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 400, 10000, 105, 250, Price::RunningTrainElectric, EngineClass::Maglev, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  84 Lev1 'Leviathan' (Electric)
+	{ 29, RailVehicleType::Singlehead, 74, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 448, 12000, 120, 253, Price::RunningTrainElectric, EngineClass::Maglev, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  85 Lev2 'Cyclops' (Electric)
+	{ 30, RailVehicleType::Singlehead, 82, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 480, 15000, 130, 254, Price::RunningTrainElectric, EngineClass::Maglev, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  86 Lev3 'Pegasus' (Electric)
+	{ 31, RailVehicleType::Multihead, 95, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 640, 20000, 150, 255, Price::RunningTrainElectric, EngineClass::Maglev, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  87 Lev4 'Chimaera' (Electric)
+	{ 28, RailVehicleType::Singlehead, 70, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 480, 10000, 120, 250, Price::RunningTrainElectric, EngineClass::Maglev, 0, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  88 Wizzowow Rocketeer
+	{ 60, RailVehicleType::Wagon, 247, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 25, 0, Price::Invalid, EngineClass::Steam, 47, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  89 Passenger Carriage
+	{ 62, RailVehicleType::Wagon, 228, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  90 Mail Van
+	{ 61, RailVehicleType::Wagon, 176, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  91 Coal Truck
+	{ 63, RailVehicleType::Wagon, 200, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 24, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  92 Oil Tanker
+	{ 64, RailVehicleType::Wagon, 192, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 32, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  93 Livestock Van
+	{ 65, RailVehicleType::Wagon, 190, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 32, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  94 Goods Van
+	{ 66, RailVehicleType::Wagon, 182, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  95 Grain Hopper
+	{ 67, RailVehicleType::Wagon, 181, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 16, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  96 Wood Truck
+	{ 68, RailVehicleType::Wagon, 179, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  97 Iron Ore Hopper
+	{ 69, RailVehicleType::Wagon, 196, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 27, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  98 Steel Truck
+	{ 70, RailVehicleType::Wagon, 255, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 30, 0, Price::Invalid, EngineClass::Steam, 27, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, //  99 Armoured Van
+	{ 71, RailVehicleType::Wagon, 191, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 22, 0, Price::Invalid, EngineClass::Steam, 32, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 100 Food Van
+	{ 72, RailVehicleType::Wagon, 196, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 27, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 101 Paper Truck
+	{ 73, RailVehicleType::Wagon, 179, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 102 Copper Ore Hopper
+	{ 47, RailVehicleType::Wagon, 199, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 25, 0, Price::Invalid, EngineClass::Steam, 32, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 103 Water Tanker
+	{ 48, RailVehicleType::Wagon, 182, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 32, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 104 Fruit Truck
+	{ 49, RailVehicleType::Wagon, 185, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 28, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 105 Rubber Truck
+	{ 50, RailVehicleType::Wagon, 176, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 19, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 106 Sugar Truck
+	{ 51, RailVehicleType::Wagon, 178, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 107 Candyfloss Hopper
+	{ 52, RailVehicleType::Wagon, 192, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 20, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 108 Toffee Hopper
+	{ 53, RailVehicleType::Wagon, 190, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 27, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 109 Bubble Van
+	{ 54, RailVehicleType::Wagon, 182, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 24, 0, Price::Invalid, EngineClass::Steam, 32, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 110 Cola Tanker
+	{ 55, RailVehicleType::Wagon, 181, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 32, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 111 Sweet Van
+	{ 56, RailVehicleType::Wagon, 183, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 21, 0, Price::Invalid, EngineClass::Steam, 27, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 112 Toy Van
+	{ 57, RailVehicleType::Wagon, 196, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 29, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 113 Battery Truck
+	{ 58, RailVehicleType::Wagon, 193, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 32, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 114 Fizzy Drink Truck
+	{ 59, RailVehicleType::Wagon, 191, RAILTYPE_MAGLEV, RAILTYPE_MAGLEV, 0, 0, 0, 18, 0, Price::Invalid, EngineClass::Steam, 37, 0, 0, VE_DEFAULT, 0, 76, 0, 0, 0 }, // 115 Plastic Truck
+};
+
+/**
+ * Writes the properties of a ship into the ShipVehicleInfo struct.
+ * @see ShipVehicleInfo
+ * @param a image_index
+ * @param b cost_factor
+ * @param c acceleration (1 unit = 1/3.2 mph per tick = 0.5 km-ish/h per tick)
+ * @param d max_speed (1 unit = 1/3.2 mph = 0.5 km-ish/h)
+ * @param e capacity (persons, bags, tons, pieces, items, cubic metres, ...)
+ * @param f running_cost
+ * @param g sound effect
+ * @param h refittable
+ */
+constexpr ShipVehicleInfo _orig_ship_vehicle_info[] = {
+	/*   image_index  max_speed         sfx                      refittable
+	 *   |    cost_factor  capacity     |                        |
+	 *   |    |  acceleration   running_cost                     |
+	 *   |    |  |    |    |    |       |                        | */
+	{ 1, 160, 140, 1, 48, 220, SND_06_DEPARTURE_CARGO_SHIP, 0, VE_DEFAULT, 0, 0 }, //  0 MPS Oil Tanker
+	{ 1, 176, 125, 1, 80, 350, SND_06_DEPARTURE_CARGO_SHIP, 0, VE_DEFAULT, 0, 0 }, //  1 CS-Inc. Oil Tanker
+	{ 2, 96, 90, 1, 64, 100, SND_07_DEPARTURE_FERRY, 0, VE_DEFAULT, 0, 0 }, //  2 MPS Passenger Ferry
+	{ 2, 112, 80, 1, 128, 130, SND_07_DEPARTURE_FERRY, 0, VE_DEFAULT, 0, 0 }, //  3 FFP Passenger Ferry
+	{ 3, 148, 190, 1, 224, 100, SND_07_DEPARTURE_FERRY, 0, VE_DEFAULT, 0, 0 }, //  4 Bakewell 300 Hovercraft
+	{ 2, 96, 90, 1, 64, 100, SND_07_DEPARTURE_FERRY, 0, VE_DEFAULT, 0, 0 }, //  5 Chugger-Chug Passenger Ferry
+	{ 2, 112, 80, 1, 128, 130, SND_07_DEPARTURE_FERRY, 0, VE_DEFAULT, 0, 0 }, //  6 Shivershake Passenger Ferry
+	{ 0, 128, 150, 1, 48, 160, SND_06_DEPARTURE_CARGO_SHIP, 1, VE_DEFAULT, 0, 0 }, //  7 Yate Cargo ship
+	{ 0, 144, 113, 1, 80, 190, SND_06_DEPARTURE_CARGO_SHIP, 1, VE_DEFAULT, 0, 0 }, //  8 Bakewell Cargo ship
+	{ 0, 128, 150, 1, 48, 160, SND_06_DEPARTURE_CARGO_SHIP, 1, VE_DEFAULT, 0, 0 }, //  9 Mightymover Cargo ship
+	{ 0, 144, 113, 1, 80, 190, SND_06_DEPARTURE_CARGO_SHIP, 1, VE_DEFAULT, 0, 0 }, // 10 Powernaut Cargo ship
+};
+
+/**
+ * Writes the properties of an aircraft into the AircraftVehicleInfo struct.
+ * @see AircraftVehicleInfo
+ * @param a image_index
+ * @param b cost_factor
+ * @param c running_Cost
+ * @param d subtype (bit 0 - plane, bit 1 - large plane)
+ * @param e sound effect
+ * @param f acceleration (1 unit = 3/8 mph/tick = 3/5 km-ish/h/tick) (stays the same in the variable)
+ * @param g max_speed (1 unit = 8 mph = 12.8 km-ish/h) (is converted to km-ish/h by the macro)
+ * @param h mail_capacity (bags)
+ * @param i passenger_capacity (persons)
+ */
+// macro written out at its uses: H
+// macro written out at its uses: P
+const auto J = AIR_CTOL | AIR_FAST;
+constexpr AircraftVehicleInfo _orig_aircraft_vehicle_info[] = {
+	/*    image_index         sfx                             acceleration
+	 *    |   cost_factor     |                               |    max_speed
+	 *    |   |    running_cost                               |    |   mail_capacity
+	 *    |   |    |  subtype |                               |    |   |    passenger_capacity
+	 *    |   |    |  |       |                               |    |   |    | */
+	{ 1, 14, 85, AIR_CTOL, SND_08_TAKEOFF_PROPELLER, (37 * 128) / 10, 18, 4, 25, 0 }, //  0 Sampson U52
+	{ 0, 15, 100, AIR_CTOL, SND_08_TAKEOFF_PROPELLER, (37 * 128) / 10, 20, 8, 65, 0 }, //  1 Coleman Count
+	{ 2, 16, 130, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 35, 10, 90, 0 }, //  2 FFP Dart
+	{ 8, 75, 250, J, SND_3B_TAKEOFF_JET_FAST, (181 * 128) / 10, 50, 20, 100, 0 }, //  3 Yate Haugan
+	{ 5, 15, 98, AIR_CTOL, SND_08_TAKEOFF_PROPELLER, (37 * 128) / 10, 20, 6, 30, 0 }, //  4 Bakewell Cotswald LB-3
+	{ 6, 18, 240, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 30, 200, 0 }, //  5 Bakewell Luckett LB-8
+	{ 2, 17, 150, AIR_CTOL, SND_09_TAKEOFF_JET, (74 * 128) / 10, 35, 15, 100, 0 }, //  6 Bakewell Luckett LB-9
+	{ 2, 18, 245, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 30, 150, 0 }, //  7 Bakewell Luckett LB80
+	{ 3, 19, 192, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 40, 220, 0 }, //  8 Bakewell Luckett LB-10
+	{ 3, 20, 190, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 25, 230, 0 }, //  9 Bakewell Luckett LB-11
+	{ 2, 16, 135, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 35, 10, 95, 0 }, // 10 Yate Aerospace YAC 1-11
+	{ 2, 18, 240, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 35, 170, 0 }, // 11 Darwin 100
+	{ 4, 17, 155, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 15, 110, 0 }, // 12 Darwin 200
+	{ 7, 30, 253, J, SND_3D_TAKEOFF_JET_BIG, (74 * 128) / 10, 40, 50, 300, 0 }, // 13 Darwin 300
+	{ 4, 18, 210, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 25, 200, 0 }, // 14 Darwin 400
+	{ 4, 19, 220, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 25, 240, 0 }, // 15 Darwin 500
+	{ 4, 27, 230, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 40, 260, 0 }, // 16 Darwin 600
+	{ 3, 25, 225, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 35, 240, 0 }, // 17 Guru Galaxy
+	{ 4, 20, 235, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 30, 260, 0 }, // 18 Airtaxi A21
+	{ 4, 19, 220, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 25, 210, 0 }, // 19 Airtaxi A31
+	{ 4, 18, 170, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 20, 160, 0 }, // 20 Airtaxi A32
+	{ 4, 26, 210, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 20, 220, 0 }, // 21 Airtaxi A33
+	{ 6, 16, 125, AIR_CTOL, SND_09_TAKEOFF_JET, (74 * 128) / 10, 50, 10, 80, 0 }, // 22 Yate Aerospace YAe46
+	{ 2, 17, 145, AIR_CTOL, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 10, 85, 0 }, // 23 Dinger 100
+	{ 11, 16, 130, AIR_CTOL, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 10, 75, 0 }, // 24 AirTaxi A34-1000
+	{ 10, 16, 149, AIR_CTOL, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 10, 85, 0 }, // 25 Yate Z-Shuttle
+	{ 15, 17, 170, AIR_CTOL, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 18, 65, 0 }, // 26 Kelling K1
+	{ 12, 18, 210, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 25, 110, 0 }, // 27 Kelling K6
+	{ 13, 20, 230, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 60, 180, 0 }, // 28 Kelling K7
+	{ 14, 21, 220, J, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 65, 150, 0 }, // 29 Darwin 700
+	{ 16, 19, 160, J, SND_09_TAKEOFF_JET, (181 * 128) / 10, 40, 45, 85, 0 }, // 30 FFP Hyperdart 2
+	{ 17, 24, 248, J, SND_3D_TAKEOFF_JET_BIG, (74 * 128) / 10, 40, 80, 400, 0 }, // 31 Dinger 200
+	{ 18, 80, 251, J, SND_3B_TAKEOFF_JET_FAST, (181 * 128) / 10, 50, 45, 130, 0 }, // 32 Dinger 1000
+	{ 20, 13, 85, AIR_CTOL, SND_45_TAKEOFF_PROPELLER_TOYLAND_1, (37 * 128) / 10, 18, 5, 25, 0 }, // 33 Ploddyphut 100
+	{ 21, 18, 100, AIR_CTOL, SND_46_TAKEOFF_PROPELLER_TOYLAND_2, (37 * 128) / 10, 20, 9, 60, 0 }, // 34 Ploddyphut 500
+	{ 22, 25, 140, AIR_CTOL, SND_09_TAKEOFF_JET, (74 * 128) / 10, 40, 12, 90, 0 }, // 35 Flashbang X1
+	{ 23, 32, 220, J, SND_3D_TAKEOFF_JET_BIG, (74 * 128) / 10, 40, 40, 200, 0 }, // 36 Juggerplane M1
+	{ 24, 80, 255, J, SND_3B_TAKEOFF_JET_FAST, (181 * 128) / 10, 50, 30, 100, 0 }, // 37 Flashbang Wizzer
+	{ 9, 15, 81, AIR_HELI, SND_09_TAKEOFF_JET, (25 * 128) / 10, 20, 15, 40, 0 }, // 38 Tricario Helicopter
+	{ 19, 17, 77, AIR_HELI, SND_09_TAKEOFF_JET, (40 * 128) / 10, 20, 20, 55, 0 }, // 39 Guru X2 Helicopter
+	{ 25, 15, 80, AIR_HELI, SND_09_TAKEOFF_JET, (25 * 128) / 10, 20, 10, 40, 0 }, // 40 Powernaut Helicopter
+};
+
+/**
+ * Writes the properties of a road vehicle into the RoadVehicleInfo struct.
+ * @see RoadVehicleInfo
+ * @param a image_index
+ * @param b cost_factor
+ * @param c running_cost
+ * @param d sound effect
+ * @param e max_speed (1 unit = 1/3.2 mph = 0.5 km-ish/h)
+ * @param f capacity (persons, bags, tons, pieces, items, cubic metres, ...)
+ * @param g weight (1/4 ton)
+ * @param h power (10 hp)
+ * Tractive effort coefficient by default is the same as TTDPatch, 0.30*256=76
+ * Air drag value depends on the top speed of the vehicle.
+ */
+constexpr RoadVehicleInfo _orig_road_vehicle_info[] = {
+	/*    image_index       sfx                            max_speed    power
+	 *    |    cost_factor  |                              |   capacity |
+	 *    |    |    running_cost                           |   |    weight
+	 *    |    |    |       |                              |   |    |   |*/
+	{ 0, 120, 91, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 112, 31, 42, 9, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  0 MPS Regal Bus
+	{ 17, 140, 128, Price::RunningRoadveh, SND_1C_DEPARTURE_OLD_BUS, 176, 35, 60, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  1 Hereford Leopard Bus
+	{ 17, 150, 178, Price::RunningRoadveh, SND_1B_DEPARTURE_MODERN_BUS, 224, 37, 70, 15, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  2 Foster Bus
+	{ 34, 160, 240, Price::RunningRoadveh, SND_1B_DEPARTURE_MODERN_BUS, 255, 40, 100, 25, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  3 Foster MkII Superbus
+	{ 51, 120, 91, Price::RunningRoadveh, SND_3C_DEPARTURE_BUS_TOYLAND_1, 112, 30, 42, 9, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  4 Ploddyphut MkI Bus
+	{ 51, 140, 171, Price::RunningRoadveh, SND_3E_DEPARTURE_BUS_TOYLAND_2, 192, 35, 60, 15, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  5 Ploddyphut MkII Bus
+	{ 51, 160, 240, Price::RunningRoadveh, SND_3C_DEPARTURE_BUS_TOYLAND_1, 240, 38, 90, 25, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  6 Ploddyphut MkIII Bus
+	{ 1, 108, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 20, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  7 Balogh Coal Truck
+	{ 18, 128, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 25, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  8 Uhl Coal Truck
+	{ 35, 138, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 28, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, //  9 DW Coal Truck
+	{ 2, 115, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 22, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 10 MPS Mail Truck
+	{ 19, 135, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 28, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 11 Reynard Mail Truck
+	{ 36, 145, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 30, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 12 Perry Mail Truck
+	{ 57, 115, 90, Price::RunningRoadveh, SND_3E_DEPARTURE_BUS_TOYLAND_2, 96, 22, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 13 MightyMover Mail Truck
+	{ 57, 135, 168, Price::RunningRoadveh, SND_3C_DEPARTURE_BUS_TOYLAND_1, 176, 28, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 14 Powernaught Mail Truck
+	{ 57, 145, 240, Price::RunningRoadveh, SND_3E_DEPARTURE_BUS_TOYLAND_2, 224, 30, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 15 Wizzowow Mail Truck
+	{ 3, 110, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 21, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 16 Witcombe Oil Tanker
+	{ 20, 140, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 25, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 17 Foster Oil Tanker
+	{ 37, 150, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 27, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 18 Perry Oil Tanker
+	{ 4, 105, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 14, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 19 Talbott Livestock Van
+	{ 21, 130, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 16, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 20 Uhl Livestock Van
+	{ 38, 140, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 18, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 21 Foster Livestock Van
+	{ 5, 107, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 14, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 22 Balogh Goods Truck
+	{ 22, 130, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 16, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 23 Craighead Goods Truck
+	{ 39, 140, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 18, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 24 Goss Goods Truck
+	{ 6, 114, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 20, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 25 Hereford Grain Truck
+	{ 23, 133, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 25, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 26 Thomas Grain Truck
+	{ 40, 143, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 30, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 27 Goss Grain Truck
+	{ 7, 118, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 20, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 28 Witcombe Wood Truck
+	{ 24, 137, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 22, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 29 Foster Wood Truck
+	{ 41, 147, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 24, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 30 Moreland Wood Truck
+	{ 8, 121, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 22, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 31 MPS Iron Ore Truck
+	{ 25, 140, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 25, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 32 Uhl Iron Ore Truck
+	{ 42, 150, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 27, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 33 Chippy Iron Ore Truck
+	{ 9, 112, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 15, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 34 Balogh Steel Truck
+	{ 26, 135, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 18, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 35 Uhl Steel Truck
+	{ 43, 145, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 20, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 36 Kelling Steel Truck
+	{ 10, 145, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 12, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 37 Balogh Armoured Truck
+	{ 27, 170, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 15, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 38 Uhl Armoured Truck
+	{ 44, 180, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 16, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 39 Foster Armoured Truck
+	{ 11, 112, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 40 Foster Food Van
+	{ 28, 134, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 20, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 41 Perry Food Van
+	{ 45, 144, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 42 Chippy Food Van
+	{ 12, 112, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 15, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 43 Uhl Paper Truck
+	{ 29, 135, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 18, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 44 Balogh Paper Truck
+	{ 46, 145, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 20, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 45 MPS Paper Truck
+	{ 13, 121, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 22, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 46 MPS Copper Ore Truck
+	{ 30, 140, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 25, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 47 Uhl Copper Ore Truck
+	{ 47, 150, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 27, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 48 Goss Copper Ore Truck
+	{ 14, 111, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 21, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 49 Uhl Water Tanker
+	{ 31, 141, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 25, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 50 Balogh Water Tanker
+	{ 48, 151, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 27, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 51 MPS Water Tanker
+	{ 15, 118, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 18, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 52 Balogh Fruit Truck
+	{ 32, 148, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 20, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 53 Uhl Fruit Truck
+	{ 49, 158, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 23, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 54 Kelling Fruit Truck
+	{ 16, 117, 90, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 55 Balogh Rubber Truck
+	{ 33, 147, 168, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 56 Uhl Rubber Truck
+	{ 50, 157, 240, Price::RunningRoadveh, SND_19_DEPARTURE_OLD_RV_1, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 57 RMT Rubber Truck
+	{ 52, 117, 90, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 58 MightyMover Sugar Truck
+	{ 52, 147, 168, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 59 Powernaught Sugar Truck
+	{ 52, 157, 240, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 60 Wizzowow Sugar Truck
+	{ 53, 117, 90, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 61 MightyMover Cola Truck
+	{ 53, 147, 168, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 62 Powernaught Cola Truck
+	{ 53, 157, 240, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 63 Wizzowow Cola Truck
+	{ 54, 117, 90, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 64 MightyMover Candyfloss Truck
+	{ 54, 147, 168, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 65 Powernaught Candyfloss Truck
+	{ 54, 157, 240, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 66 Wizzowow Candyfloss Truck
+	{ 55, 117, 90, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 67 MightyMover Toffee Truck
+	{ 55, 147, 168, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 68 Powernaught Toffee Truck
+	{ 55, 157, 240, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 69 Wizzowow Toffee Truck
+	{ 56, 117, 90, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 70 MightyMover Toy Van
+	{ 56, 147, 168, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 71 Powernaught Toy Van
+	{ 56, 157, 240, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 72 Wizzowow Toy Van
+	{ 58, 117, 90, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 73 MightyMover Sweet Truck
+	{ 58, 147, 168, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 74 Powernaught Sweet Truck
+	{ 58, 157, 240, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 75 Wizzowow Sweet Truck
+	{ 59, 117, 90, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 76 MightyMover Battery Truck
+	{ 59, 147, 168, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 77 Powernaught Battery Truck
+	{ 59, 157, 240, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 78 Wizzowow Battery Truck
+	{ 60, 117, 90, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 79 MightyMover Fizzy Drink Truck
+	{ 60, 147, 168, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 80 Powernaught Fizzy Drink Truck
+	{ 60, 157, 240, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 81 Wizzowow Fizzy Drink Truck
+	{ 61, 117, 90, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 82 MightyMover Plastic Truck
+	{ 61, 147, 168, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 83 Powernaught Plastic Truck
+	{ 61, 157, 240, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 84 Wizzowow Plastic Truck
+	{ 62, 117, 90, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 96, 17, 38, 12, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 85 MightyMover Bubble Truck
+	{ 62, 147, 168, Price::RunningRoadveh, SND_3F_DEPARTURE_TRUCK_TOYLAND_1, 176, 19, 48, 22, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 86 Powernaught Bubble Truck
+	{ 62, 157, 240, Price::RunningRoadveh, SND_40_DEPARTURE_TRUCK_TOYLAND_2, 224, 22, 69, 45, 76, 0, VE_DEFAULT, 0, ROADTYPE_ROAD }, // 87 Wizzowow Bubble Truck
+};

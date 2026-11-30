@@ -1,0 +1,28 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file base_media_sounds.h Generic functions for replacing base sounds data. */
+
+// macro written out at its uses: BASE_MEDIA_SOUNDS_H
+
+/** Instantiation of BaseSetTraits for a SoundsSet. */
+template <> struct BaseSetTraits<struct SoundsSet> {
+	static constexpr usize num_files = 1; ///< Number of files in a sound set.
+	static constexpr bool search_in_tars = true; ///< Sounds can be in a tar file.
+	static constexpr std::StringView set_type = "sounds"; ///< The type of set.
+};
+
+/** All data of a sounds set. */
+class SoundsSet : public BaseSet<SoundsSet> {
+public:};
+
+/** All data/functions related with replacing the base sounds */
+class BaseSounds : public BaseMedia<SoundsSet> {
+public:
+	/** The set as saved in the config file. */
+	static inline std::String ini_set;
+};

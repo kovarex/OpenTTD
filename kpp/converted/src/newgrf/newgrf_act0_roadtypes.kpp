@@ -1,0 +1,202 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_act0_roadtypes.cpp NewGRF Action 0x00 handler for roadtypes. */
+
+/**
+ * Define properties for roadtypes
+ * @param first Local ID of the first roadtype.
+ * @param last Local ID of the last roadtype.
+ * @param prop The property to change.
+ * @param buf The property value.
+ * @param rtt Road/tram type.
+ * @return ChangeInfoResult.
+ */
+private ChangeInfoResult RoadTypeChangeInfo(uint first, uint last, i32 prop, ByteReader &buf, RoadTramType rtt)
+{
+	ChangeInfoResult ret = ChangeInfoResult::Success;
+
+	extern RoadTypeInfo _roadtypes[ROADTYPE_END];
+	const auto &type_map = (rtt == RoadTramType::Tram) ? _cur_gps.grffile->tramtype_map : _cur_gps.grffile->roadtype_map;
+
+	if (last > std::size(type_map)) {
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RoadTypeChangeInfo: Road type {} is invalid, max {}, ignoring") __VA_OPT__(,) last, std::size(type_map)));
+		return ChangeInfoResult::InvalidId;
+	}
+
+	for (uint id = first; id < last; ++id) {
+		RoadType rt = type_map[id];
+		if (rt == INVALID_ROADTYPE) return ChangeInfoResult::InvalidId;
+
+		RoadTypeInfo *rti = &_roadtypes[rt];
+
+		switch (prop) {
+			case 0x08: // Label of road type
+				/* Skipped here as this is loaded during reservation stage. */
+				buf.ReadDWord();
+
+			case 0x09: // Toolbar caption of roadtype
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.toolbar_caption);
+
+			case 0x0A: // Menu text of roadtype
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.menu_text);
+
+			case 0x0B: // Build window caption
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.build_caption);
+
+			case 0x0C: // Autoreplace text
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.replace_text);
+
+			case 0x0D: // New engine text
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.new_engine);
+
+			// Powered roadtype list
+			// Roadtype list required for date introduction
+			case 0x0F, 0x18, 0x19: { // Introduced roadtype list
+				/* Road type compatibility bits are added to the existing bits
+				 * to allow multiple GRFs to modify compatibility with the
+				 * default road types. */
+				i32 n = buf.ReadByte();
+				for (i32 j = 0; j != n; j++) {
+					RoadType resolved_rt = GetRoadTypeByLabel(buf.ReadLabel<RoadTypeLabel>(), false);
+					if (resolved_rt != INVALID_ROADTYPE) {
+						switch (prop) {
+							case 0x0F:
+								if (GetRoadTramType(resolved_rt) == rtt) {
+									rti->powered_roadtypes.Set(resolved_rt);
+								} else {
+									if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RoadTypeChangeInfo: Powered road type list: Road type {} road/tram type does not match road type {}, ignoring") __VA_OPT__(,) resolved_rt, rt));
+								}
+							case 0x18: rti->introduction_required_roadtypes.Set(resolved_rt);
+							case 0x19: rti->introduces_roadtypes.Set(resolved_rt);
+						}
+					}
+				}
+			}
+
+			case 0x10: // Road Type flags
+				rti->flags = RoadTypeFlags{buf.ReadByte()};
+
+			case 0x13: // Construction cost factor
+				rti->cost_multiplier = buf.ReadWord();
+
+			case 0x14: // Speed limit
+				rti->max_speed = buf.ReadWord();
+
+			case 0x16: // Map colour
+				rti->map_colour = PixelColour{buf.ReadByte()};
+
+			case 0x17: // Introduction date
+				rti->introduction_date = TimerGameCalendar::Date(buf.ReadDWord());
+
+			case 0x1A: // Sort order
+				rti->sorting_order = buf.ReadByte();
+
+			case 0x1B: // Name of roadtype
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rti->strings.name);
+
+			case 0x1C: // Maintenance cost factor
+				rti->maintenance_multiplier = buf.ReadWord();
+
+			case 0x1D: // Alternate road type label list
+				/* Skipped here as this is loaded during reservation stage. */
+				for (i32 j = buf.ReadByte(); j != 0; j--) buf.ReadDWord();
+
+			case 0x1E: // Badge list
+				rti->badges = ReadBadgeList(buf, GrfSpecFeature::RoadTypes);
+
+			default:
+				ret = ChangeInfoResult::Unknown;
+		}
+	}
+
+	return ret;
+}
+
+private ChangeInfoResult RoadTypeReserveInfo(uint first, uint last, i32 prop, ByteReader &buf, RoadTramType rtt)
+{
+	ChangeInfoResult ret = ChangeInfoResult::Success;
+
+	extern RoadTypeInfo _roadtypes[ROADTYPE_END];
+	auto &type_map = (rtt == RoadTramType::Tram) ? _cur_gps.grffile->tramtype_map : _cur_gps.grffile->roadtype_map;
+
+	if (last > std::size(type_map)) {
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RoadTypeReserveInfo: Road type {} is invalid, max {}, ignoring") __VA_OPT__(,) last, std::size(type_map)));
+		return ChangeInfoResult::InvalidId;
+	}
+
+	for (uint id = first; id < last; ++id) {
+		switch (prop) {
+			case 0x08: { // Label of road type
+				RoadTypeLabel rtl = buf.ReadLabel<RoadTypeLabel>();
+				RoadType rt = GetRoadTypeByLabel(rtl, false);
+				if (rt == INVALID_ROADTYPE) {
+					/* Set up new road type */
+					rt = AllocateRoadType(rtl, rtt);
+				} else if (GetRoadTramType(rt) != rtt) {
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RoadTypeReserveInfo: Road type {} is invalid type (road/tram), ignoring") __VA_OPT__(,) id));
+					return ChangeInfoResult::InvalidId;
+				}
+
+				type_map[id] = rt;
+			}
+			// Toolbar caption of roadtype
+			// Menu text
+			// Build window caption
+			// Autoreplace text
+			// New loco
+			// Construction cost
+			// Speed limit
+			// Name of roadtype
+			case 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x13, 0x14, 0x1B, 0x1C: // Maintenance cost factor
+				buf.ReadWord();
+
+			case 0x1D: // Alternate road type label list
+				if (type_map[id] != INVALID_ROADTYPE) {
+					i32 n = buf.ReadByte();
+					for (i32 j = 0; j != n; j++) {
+						_roadtypes[type_map[id]].alternate_labels.insert(buf.ReadLabel<RoadTypeLabel>());
+					}
+					break;
+				}
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RoadTypeReserveInfo: Ignoring property 1D for road type {} because no label was set") __VA_OPT__(,) id));
+				/* FALL THROUGH */
+
+				fallthrough;
+			// Powered roadtype list
+			// Roadtype list required for date introduction
+			case 0x0F, 0x18, 0x19: // Introduced roadtype list
+				for (i32 j = buf.ReadByte(); j != 0; j--) buf.ReadDWord();
+
+			// Road Type flags
+			// Map colour
+			case 0x10, 0x16, 0x1A: // Sort order
+				buf.ReadByte();
+
+			case 0x17: // Introduction date
+				buf.ReadDWord();
+
+			case 0x1E: // Badge list
+				SkipBadgeList(buf);
+
+			default:
+				ret = ChangeInfoResult::Unknown;
+		}
+	}
+
+	return ret;
+}
+
+/** @copydoc GrfChangeInfoHandler::Reserve */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::RoadTypes>::Reserve(uint first, uint last, i32 prop, ByteReader &buf) { return RoadTypeReserveInfo(first, last, prop, buf, RoadTramType::Road); }
+/** @copydoc GrfChangeInfoHandler::Activation */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::RoadTypes>::Activation(uint first, uint last, i32 prop, ByteReader &buf) { return RoadTypeChangeInfo(first, last, prop, buf, RoadTramType::Road); }
+
+/** @copydoc GrfChangeInfoHandler::Reserve */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::TramTypes>::Reserve(uint first, uint last, i32 prop, ByteReader &buf) { return RoadTypeReserveInfo(first, last, prop, buf, RoadTramType::Tram); }
+/** @copydoc GrfChangeInfoHandler::Activation */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::TramTypes>::Activation(uint first, uint last, i32 prop, ByteReader &buf) { return RoadTypeChangeInfo(first, last, prop, buf, RoadTramType::Tram); }

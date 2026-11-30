@@ -1,0 +1,1163 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_list.hpp A list which can keep item/value pairs, which you can walk. */
+/** @defgroup ScriptList Classes that create a list of items. */
+
+// macro written out at its uses: SCRIPT_LIST_HPP
+
+/** Maximum number of operations allowed for valuating a list. */
+const i32 MAX_VALUATE_OPS = 1000000;
+
+/**
+ * Class that creates a list which can keep item/value pairs, which you can walk.
+ * @api ai game
+ */
+class ScriptList : public ScriptObject {
+public:
+	/** Type of sorter */
+	enum SorterType : u8 {
+		SORT_BY_VALUE, ///< Sort the list based on the value of the item.
+		SORT_BY_ITEM,  ///< Sort the list based on the item itself.
+	};
+
+	/** Sort ascending */
+	static const bool SORT_ASCENDING = true;
+	/** Sort descending */
+	static const bool SORT_DESCENDING = false;
+
+private:
+	std::UniquePtr<ScriptListSorter> sorter; ///< Sorting algorithm
+	SorterType sorter_type;       ///< Sorting type
+	bool sort_ascending;          ///< Whether to sort ascending or descending
+	bool initialized;             ///< Whether an iteration has been started
+	i32 modifications;            ///< Number of modification that has been done. To prevent changing data while valuating.
+	std::Optional<SQInteger> resume_item; ///< Item to use on valuation start.
+
+protected:
+	/* Temporary helper functions to get the raw index from either strongly and non-strongly typed pool items. */
+	template <typename T>
+	static auto GetRawIndex(const T &index) { return index; }
+	template <ConvertibleThroughBase T>
+	static auto GetRawIndex(const T &index) { return index.base(); }
+
+	template <typename T, class ItemValid, class ItemFilter>
+	static void FillList(ScriptList *list, ItemValid item_valid, ItemFilter item_filter)
+	{
+		for (const T *item : T::Iterate()) {
+			if (!item_valid(item)) continue;
+			if (!item_filter(item)) continue;
+			list->AddItem(This::GetRawIndex(item->index));
+		}
+	}
+
+	template <typename T, class ItemValid>
+	static void FillList(ScriptList *list, ItemValid item_valid)
+	{
+		ScriptList::FillList<T>(list, item_valid, [](const T *) { return true; });
+	}
+
+	template <typename T>
+	static void FillList(ScriptList *list)
+	{
+		ScriptList::FillList<T>(list, [](const T *) { return true; });
+	}
+
+	template <typename T, class ItemValid>
+	static void FillList(HSQUIRRELVM vm, ScriptList *list, ItemValid item_valid)
+	{
+		i32 nparam = sq_gettop(vm) - 1;
+		if (nparam >= 1) {
+			/* Make sure the filter function is really a function, and not any
+			 * other type. It's parameter 2 for us, but for the user it's the
+			 * first parameter they give. */
+			SQObjectType valuator_type = sq_gettype(vm, 2);
+			if (valuator_type != OT_CLOSURE && valuator_type != OT_NATIVECLOSURE) {
+				throw sq_throwerror(vm, "parameter 1 has an invalid type (expected function)");
+			}
+
+			/* Push the function to call */
+			sq_push(vm, 2);
+		}
+
+		/* Don't allow docommand from a filter, as we can't resume in
+		 * mid C++-code. */
+		ScriptObject::DisableDoCommandScope disabler{};
+
+		if (nparam < 1) {
+			ScriptList::FillList<T>(list, item_valid);
+		} else {
+			/* Limit the total number of ops that can be consumed by a filter operation, if a filter function is present */
+			SQOpsLimiter limiter(vm, MAX_VALUATE_OPS, "list filter function");
+
+			ScriptList::FillList<T>(list, item_valid,
+				[vm, nparam](const T *item) {
+					/* Push the root table as instance object, this is what squirrel does for meta-functions. */
+					sq_pushroottable(vm);
+					/* Push all arguments for the valuator function. */
+					sq_pushinteger(vm, This::GetRawIndex(item->index));
+					for (i32 i = 0; i < nparam - 1; i++) {
+						sq_push(vm, i + 3);
+					}
+
+					/* Call the function. Squirrel pops all parameters and pushes the return value. */
+					if ((sq_call(vm, nparam + 1, SQTrue, SQFalse)<0)) {
+						throw static_cast<SQInteger>(SQ_ERROR);
+					}
+
+					SQBool add = SQFalse;
+
+					/* Retrieve the return value */
+					switch (sq_gettype(vm, -1)) {
+						case OT_BOOL:
+							sq_getbool(vm, -1, &add);
+
+						default:
+							throw sq_throwerror(vm, "return value of filter is not valid (not bool)");
+					}
+
+					/* Pop the return value. */
+					sq_poptop(vm);
+
+					return add;
+				}
+			);
+
+			/* Pop the filter function */
+			sq_poptop(vm);
+		}
+	}
+
+	template <typename T>
+	static void FillList(HSQUIRRELVM vm, ScriptList *list)
+	{
+		ScriptList::FillList<T>(vm, list, [](const T *) { return true; });
+	}
+
+	bool SaveObject(HSQUIRRELVM vm) const override
+	{
+		sq_pushstring(vm, "List");
+		sq_newarray(vm, 0);
+		sq_pushinteger(vm, this.sorter_type);
+		sq_arrayappend(vm, -2);
+		sq_pushbool(vm, this.sort_ascending ? SQTrue : SQFalse);
+		sq_arrayappend(vm, -2);
+		sq_newtable(vm);
+		for (const auto &item : this.items) {
+			sq_pushinteger(vm, item.first);
+			sq_pushinteger(vm, item.second);
+			sq_rawset(vm, -3);
+		}
+		sq_arrayappend(vm, -2);
+		return true;
+	}
+	bool LoadObject(HSQUIRRELVM vm) override
+	{
+		if (sq_gettype(vm, -1) != OT_ARRAY) return false;
+		sq_pushnull(vm);
+		if ((sq_next(vm, -2)<0)) return false;
+		if (sq_gettype(vm, -1) != OT_INTEGER) return false;
+		SQInteger type;
+		sq_getinteger(vm, -1, &type);
+		sq_pop(vm, 2);
+		if ((sq_next(vm, -2)<0)) return false;
+		if (sq_gettype(vm, -1) != OT_BOOL) return false;
+		SQBool order;
+		sq_getbool(vm, -1, &order);
+		sq_pop(vm, 2);
+		if ((sq_next(vm, -2)<0)) return false;
+		if (sq_gettype(vm, -1) != OT_TABLE) return false;
+		sq_pushnull(vm);
+		while ((sq_next(vm, -2)>=0)) {
+			if (sq_gettype(vm, -2) != OT_INTEGER && sq_gettype(vm, -1) != OT_INTEGER) return false;
+			SQInteger key, value;
+			sq_getinteger(vm, -2, &key);
+			sq_getinteger(vm, -1, &value);
+			this.AddItem(key, value);
+			sq_pop(vm, 2);
+		}
+		sq_pop(vm, 3);
+		if ((sq_next(vm, -2)>=0)) return false;
+		sq_pop(vm, 1);
+		this.Sort(static_cast<SorterType>(type), order == SQTrue);
+		return true;
+	}
+	ScriptObject *CloneObject() const override
+	{
+		ScriptList *clone = new ScriptList();
+		clone->CopyList(&this);
+		return clone;
+	}
+
+	/**
+	 * Copy the content of a list.
+	 * @param list The list that will be copied.
+	 */
+	void CopyList(const ScriptList *list)
+	{
+		this.Sort(list->sorter_type, list->sort_ascending);
+		this.items = list->items;
+		this.values = list->values;
+	}
+
+	template <class ValueFilter>
+	bool RemoveItems(ValueFilter value_filter)
+	{
+		this.modifications++;
+
+		ScriptObject::DisableDoCommandScope disabler{};
+
+		auto begin = this.items.begin();
+		if (disabler.GetOriginalValue() && this.resume_item.has_value()) {
+			begin = this.items.lower_bound(this.resume_item.value());
+		}
+
+		for (ScriptListMap::iterator next_iter, iter = begin; iter != this.items.end(); iter = next_iter) {
+			if (disabler.GetOriginalValue() && iter->first != this.resume_item && ScriptController::GetOpsTillSuspend() < 0) {
+				this.resume_item = iter->first;
+				return true;
+			}
+			next_iter = std::next(iter);
+			if (value_filter(iter->first, iter->second)) this.RemoveItem(iter->first);
+			ScriptController::DecreaseOps(5);
+		}
+
+		this.resume_item.reset();
+		return false;
+	}
+
+public:
+	using ScriptListSet = std::Set<std::Pair<SQInteger, SQInteger>, std::Less<>>; ///< List per value
+	using ScriptListMap = std::Map<SQInteger, SQInteger, std::Less<>>; ///< List per item
+
+	ScriptListMap items;           ///< The items in the list
+	ScriptListSet values; ///< The items in the list, sorted by value
+
+	ScriptList()
+	{
+		/* Default sorter */
+		this.sorter         = std::makeUnique<ScriptListSorterValueDescending>(&this);
+		this.sorter_type    = SORT_BY_VALUE;
+		this.sort_ascending = false;
+		this.initialized    = false;
+		this.modifications  = 0;
+	}
+	~ScriptList();
+
+	void AddItem(SQInteger item, SQInteger value = 0)
+	{
+		this.modifications++;
+
+		if (this.HasItem(item)) return;
+
+		this.items[item] = value;
+		this.values.emplace(value, item);
+	}
+
+	/**
+	 * Remove a single item from the list.
+	 * @param item the item to remove. If not existing, it is ignored.
+	 */
+	void RemoveItem(SQInteger item)
+	{
+		this.modifications++;
+
+		auto item_iter = this.items.find(item);
+		if (item_iter == this.items.end()) return;
+
+		SQInteger value = item_iter->second;
+
+		this.sorter->Remove(item);
+		auto value_iter = this.values.find(std::Pair<i64, i64>{value, item});
+		assert(value_iter != this.values.end());
+		this.values.erase(value_iter);
+		this.items.erase(item_iter);
+	}
+
+	/**
+	 * Clear the list, making Count() returning 0 and IsEmpty() returning true.
+	 */
+	void Clear()
+	{
+		this.modifications++;
+
+		this.items.clear();
+		this.values.clear();
+		this.sorter->End();
+	}
+
+	/**
+	 * Check if an item is in the list.
+	 * @param item the item to check for.
+	 * @return true if the item is in the list.
+	 */
+	bool HasItem(SQInteger item) const { return this.items.count(item) == 1; }
+
+	/**
+	 * Go to the beginning of the list and return the item. To get the value use list.GetValue(list.Begin()).
+	 * @return the first item.
+	 * @note returns 0 if beyond end-of-list. Use IsEnd() to check for end-of-list.
+	 */
+	SQInteger Begin()
+	{
+		this.initialized = true;
+		return this.sorter->Begin().value_or(0);
+	}
+
+	/**
+	 * Go to the next item in the list and return the item. To get the value use list.GetValue(list.Next()).
+	 * @return the next item.
+	 * @note returns 0 if beyond end-of-list. Use IsEnd() to check for end-of-list.
+	 */
+	SQInteger Next()
+	{
+		if (!this.initialized) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("Next() is invalid as Begin() is never called") __VA_OPT__(,) ));
+			return 0;
+		}
+		return this.sorter->Next().value_or(0);
+	}
+
+	/**
+	 * Check if a list is empty.
+	 * @return true if the list is empty.
+	 */
+	bool IsEmpty() const { return this.items.empty(); }
+
+	/**
+	 * Check if there is a element left. In other words, if this is false,
+	 * the last call to Begin() or Next() returned a valid item.
+	 * @return true if the current item is beyond end-of-list.
+	 */
+	bool IsEnd() const
+	{
+		if (!this.initialized) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("IsEnd() is invalid as Begin() is never called") __VA_OPT__(,) ));
+			return true;
+		}
+		return this.sorter->IsEnd();
+	}
+
+	/**
+	 * Returns the amount of items in the list.
+	 * @return amount of items in the list.
+	 */
+	SQInteger Count() const { return this.items.size(); }
+
+	/**
+	 * Get the value that belongs to this item.
+	 * @param item the item to get the value from
+	 * @return the value that belongs to this item.
+	 */
+	SQInteger GetValue(SQInteger item) const
+	{
+		auto item_iter = this.items.find(item);
+		return item_iter == this.items.end() ? 0 : item_iter->second;
+	}
+
+	/**
+	 * Set a value of an item directly.
+	 * @param item the item to set the value for.
+	 * @param value the value to give to the item
+	 * @return true if we could set the item to value, false otherwise.
+	 * @note Changing values of items while looping through a list might cause
+	 *  entries to be skipped. Be very careful with such operations.
+	 */
+	bool SetValue(SQInteger item, SQInteger value)
+	{
+		this.modifications++;
+
+		auto item_iter = this.items.find(item);
+		if (item_iter == this.items.end()) return false;
+
+		SQInteger value_old = item_iter->second;
+		if (value_old == value) return true;
+
+		this.sorter->Remove(item);
+		auto value_iter = this.values.find(std::Pair<i64, i64>{value_old, item});
+		assert(value_iter != this.values.end());
+		item_iter->second = value;
+		auto node_handle = this.values.extract(value_iter);
+		node_handle.value().first = value;
+		this.values.insert(std::move(node_handle));
+
+		return true;
+	}
+
+	/**
+	 * Sort this list by the given sorter and direction.
+	 * @param sorter    the type of sorter to use
+	 * @param ascending if true, lowest value is on top, else at bottom.
+	 * @note the current item stays at the same place.
+	 * @see SORT_ASCENDING SORT_DESCENDING
+	 */
+	void Sort(SorterType sorter, bool ascending)
+	{
+		this.modifications++;
+
+		if (sorter != SORT_BY_VALUE && sorter != SORT_BY_ITEM) return;
+		if (sorter == this.sorter_type && ascending == this.sort_ascending) return;
+
+		switch (sorter) {
+			case SORT_BY_ITEM:
+				if (ascending) {
+					this.sorter = std::makeUnique<ScriptListSorterItemAscending>(&this);
+				} else {
+					this.sorter = std::makeUnique<ScriptListSorterItemDescending>(&this);
+				}
+
+			case SORT_BY_VALUE:
+				if (ascending) {
+					this.sorter = std::makeUnique<ScriptListSorterValueAscending>(&this);
+				} else {
+					this.sorter = std::makeUnique<ScriptListSorterValueDescending>(&this);
+				}
+
+			default: NOT_REACHED();
+		}
+		this.sorter_type    = sorter;
+		this.sort_ascending = ascending;
+		this.initialized    = false;
+	}
+
+	/**
+	 * Add one list to another one.
+	 * @param list The list that will be added to the caller.
+	 * @post The list to be added ('list') stays unmodified.
+	 * @note All added items keep their value as it was in 'list'.
+	 * @note If the item already exists inside the caller, the value of the
+	 *  list that is added is set on the item.
+	 * @suspendable
+	 */
+	bool AddList(ScriptList *list)
+	{
+		if (list == &this) return false;
+
+		if (this.IsEmpty()) {
+			/* If this is empty, we can just take the items of the other list as is. */
+			this.items = list->items;
+			this.values = list->values;
+			this.modifications++;
+		} else {
+			ScriptObject::DisableDoCommandScope disabler{};
+
+			auto begin = list->items.begin();
+			if (disabler.GetOriginalValue() && this.resume_item.has_value()) {
+				begin = list->items.lower_bound(this.resume_item.value());
+			}
+
+			for (const auto &item : std::Subrange(begin, list->items.end())) {
+				if (disabler.GetOriginalValue() && item.first != this.resume_item && ScriptController::GetOpsTillSuspend() < 0) {
+					this.resume_item = item.first;
+					return true;
+				}
+				this.AddItem(item.first);
+				this.SetValue(item.first, item.second);
+				ScriptController::DecreaseOps(5);
+			}
+
+			this.resume_item.reset();
+		}
+
+		return false;
+	}
+
+	/**
+	 * Swap the contents of two lists.
+	 * @param list The list that will be swapped with.
+	 */
+	void SwapList(ScriptList *list)
+	{
+		if (list == &this) return;
+
+		this.items.swap(list->items);
+		this.values.swap(list->values);
+		std::swap(this.sorter, list->sorter);
+		std::swap(this.sorter_type, list->sorter_type);
+		std::swap(this.sort_ascending, list->sort_ascending);
+		std::swap(this.initialized, list->initialized);
+		std::swap(this.modifications, list->modifications);
+		this.sorter->Retarget(&this);
+		list->sorter->Retarget(list);
+	}
+
+	/**
+	 * Removes all items with a higher value than 'value'.
+	 * @param value the value above which all items are removed.
+	 * @suspendable
+	 */
+	bool RemoveAboveValue(SQInteger value)
+	{
+		return this.RemoveItems([&](const SQInteger &, const SQInteger &v) { return v > value; });
+	}
+
+	/**
+	 * Removes all items with a lower value than 'value'.
+	 * @param value the value below which all items are removed.
+	 * @suspendable
+	 */
+	bool RemoveBelowValue(SQInteger value)
+	{
+		return this.RemoveItems([&](const SQInteger &, const SQInteger &v) { return v < value; });
+	}
+
+	/**
+	 * Removes all items with a value above start and below end.
+	 * @param start the lower bound of the to be removed values (exclusive).
+	 * @param end   the upper bound of the to be removed values (exclusive).
+	 * @suspendable
+	 */
+	bool RemoveBetweenValue(SQInteger start, SQInteger end)
+	{
+		return this.RemoveItems([&](const SQInteger &, const SQInteger &v) { return v > start && v < end; });
+	}
+
+	/**
+	 * Remove all items with this value.
+	 * @param value the value to remove.
+	 * @suspendable
+	 */
+	bool RemoveValue(SQInteger value)
+	{
+		return this.RemoveItems([&](const SQInteger &, const SQInteger &v) { return v == value; });
+	}
+
+	/**
+	 * Remove the first count items.
+	 * @param count the amount of items to remove.
+	 * @suspendable
+	 */
+	bool RemoveTop(SQInteger count)
+	{
+		this.modifications++;
+
+		ScriptObject::DisableDoCommandScope disabler{};
+
+		if (disabler.GetOriginalValue() && this.resume_item.has_value()) {
+			count = this.resume_item.value();
+			this.resume_item.reset();
+		}
+
+		while (--count >= 0 && !this.items.empty()) {
+			this.RemoveItem(this.sorter->Begin().value());
+			ScriptController::DecreaseOps(5);
+			if (disabler.GetOriginalValue() && count != 0 && ScriptController::GetOpsTillSuspend() < 0) {
+				this.resume_item = count;
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Remove the last count items.
+	 * @param count the amount of items to remove.
+	 * @suspendable
+	 */
+	bool RemoveBottom(SQInteger count)
+	{
+		this.Sort(this.sorter_type, !this.sort_ascending);
+		bool ret = this.RemoveTop(count);
+		this.Sort(this.sorter_type, !this.sort_ascending);
+		return ret;
+	}
+
+	/**
+	 * Remove everything that is in the given list from this list (same item index that is).
+	 * @param list the list of items to remove.
+	 * @pre list != null
+	 * @suspendable
+	 */
+	bool RemoveList(ScriptList *list)
+	{
+		if (list == &this) {
+			this.Clear();
+			return false;
+		}
+		return this.RemoveItems([&](const SQInteger &k, const SQInteger &) { return list->HasItem(k); });
+	}
+
+	/**
+	 * Keep all items with a higher value than 'value'.
+	 * @param value the value above which all items are kept.
+	 * @suspendable
+	 */
+	bool KeepAboveValue(SQInteger value)
+	{
+		return this.RemoveItems([&](const SQInteger &, const SQInteger &v) { return v <= value; });
+	}
+
+	/**
+	 * Keep all items with a lower value than 'value'.
+	 * @param value the value below which all items are kept.
+	 * @suspendable
+	 */
+	bool KeepBelowValue(SQInteger value)
+	{
+		return this.RemoveItems([&](const SQInteger &, const SQInteger &v) { return v >= value; });
+	}
+
+	/**
+	 * Keep all items with a value above start and below end.
+	 * @param start the lower bound of the to be kept values (exclusive).
+	 * @param end   the upper bound of the to be kept values (exclusive).
+	 * @suspendable
+	 */
+	bool KeepBetweenValue(SQInteger start, SQInteger end)
+	{
+		return this.RemoveItems([&](const SQInteger &, const SQInteger &v) { return v <= start || v >= end; });
+	}
+
+	/**
+	 * Keep all items with this value.
+	 * @param value the value to keep.
+	 * @suspendable
+	 */
+	bool KeepValue(SQInteger value)
+	{
+		return this.RemoveItems([&](const SQInteger &, const SQInteger &v) { return v != value; });
+	}
+
+	/**
+	 * Keep the first count items, i.e. remove everything except the first count items.
+	 * @param count the amount of items to keep.
+	 * @suspendable
+	 */
+	bool KeepTop(SQInteger count) { return this.RemoveBottom(this.Count() - count); }
+
+	/**
+	 * Keep the last count items, i.e. remove everything except the last count items.
+	 * @param count the amount of items to keep.
+	 * @suspendable
+	 */
+	bool KeepBottom(SQInteger count) { return this.RemoveTop(this.Count() - count); }
+
+	/**
+	 * Keeps everything that is in the given list from this list (same item index that is).
+	 * @param list the list of items to keep.
+	 * @pre list != null
+	 * @suspendable
+	 */
+	bool KeepList(ScriptList *list)
+	{
+		if (list == &this) return false;
+		return this.RemoveItems([&](const SQInteger &k, const SQInteger &) { return !list->HasItem(k); });
+	}
+
+	/**
+	 * Used for 'foreach()' and [] get from Squirrel.
+	 */
+	SQInteger _get(HSQUIRRELVM vm) const
+	{
+		if (sq_gettype(vm, 2) != OT_INTEGER) return SQ_ERROR;
+
+		SQInteger idx;
+		sq_getinteger(vm, 2, &idx);
+
+		auto item_iter = this.items.find(idx);
+		if (item_iter == this.items.end()) return SQ_ERROR;
+
+		sq_pushinteger(vm, item_iter->second);
+		return 1;
+	}
+
+	/**
+	 * Used for [] set from Squirrel.
+	 */
+	SQInteger _set(HSQUIRRELVM vm)
+	{
+		if (sq_gettype(vm, 2) != OT_INTEGER) return SQ_ERROR;
+
+		SQInteger idx;
+		sq_getinteger(vm, 2, &idx);
+
+		/* Retrieve the return value */
+		SQInteger val;
+		switch (sq_gettype(vm, 3)) {
+			case OT_NULL:
+				this.RemoveItem(idx);
+				return 0;
+
+			case OT_BOOL: {
+				SQBool v;
+				sq_getbool(vm, 3, &v);
+				val = v ? 1 : 0;
+			}
+
+			case OT_INTEGER:
+				sq_getinteger(vm, 3, &val);
+
+			default:
+				return sq_throwerror(vm, "you can only assign integers to this list");
+		}
+
+		if (!this.HasItem(idx)) {
+			this.AddItem(idx, val);
+			return 0;
+		}
+
+		this.SetValue(idx, val);
+		return 0;
+	}
+
+	/**
+	 * Used for 'foreach()' from Squirrel.
+	 */
+	SQInteger _nexti(HSQUIRRELVM vm)
+	{
+		if (sq_gettype(vm, 2) == OT_NULL) {
+			if (this.IsEmpty()) {
+				sq_pushnull(vm);
+				return 1;
+			}
+			sq_pushinteger(vm, this.Begin());
+			return 1;
+		}
+
+		SQInteger idx;
+		sq_getinteger(vm, 2, &idx);
+
+		SQInteger val = this.Next();
+		if (this.IsEnd()) {
+			sq_pushnull(vm);
+			return 1;
+		}
+
+		sq_pushinteger(vm, val);
+		return 1;
+	}
+
+	/**
+	 * The Valuate() wrapper from Squirrel.
+	 * @suspendable
+	 */
+	SQInteger Valuate(HSQUIRRELVM vm)
+	{
+		this.modifications++;
+
+		/* The first parameter is the instance of ScriptList. */
+		i32 nparam = sq_gettop(vm) - 1;
+
+		if (nparam < 1) {
+			return sq_throwerror(vm, "You need to give at least a Valuator as parameter to ScriptList::Valuate");
+		}
+
+		/* Make sure the valuator function is really a function, and not any
+		 * other type. It's parameter 2 for us, but for the user it's the
+		 * first parameter they give. */
+		SQObjectType valuator_type = sq_gettype(vm, 2);
+		if (valuator_type != OT_CLOSURE && valuator_type != OT_NATIVECLOSURE) {
+			return sq_throwerror(vm, "parameter 1 has an invalid type (expected function)");
+		}
+
+		/* Don't allow docommand from a Valuator, as we can't resume in
+		 * mid C++-code. */
+		ScriptObject::DisableDoCommandScope disabler{};
+
+		/* Limit the total number of ops that can be consumed by a valuate operation */
+		SQOpsLimiter limiter(vm, MAX_VALUATE_OPS, "valuator function");
+
+		/* Push the function to call */
+		sq_push(vm, 2);
+
+		auto begin = this.items.begin();
+		if (disabler.GetOriginalValue() && this.resume_item.has_value()) {
+			begin = this.items.lower_bound(this.resume_item.value());
+		}
+
+		for (const auto &[item, _] : std::Subrange(begin, this.items.end())) {
+			if (disabler.GetOriginalValue() && item != this.resume_item && ScriptController::GetOpsTillSuspend() < 0) {
+				this.resume_item = item;
+				/* Pop the valuator function. */
+				sq_poptop(vm);
+				sq_pushbool(vm, SQTrue);
+				return 1;
+			}
+
+			/* Check for changing of items. */
+			i32 previous_modification_count = this.modifications;
+
+			/* Push the root table as instance object, this is what squirrel does for meta-functions. */
+			sq_pushroottable(vm);
+			/* Push all arguments for the valuator function. */
+			sq_pushinteger(vm, item);
+			for (i32 i = 0; i < nparam - 1; i++) {
+				sq_push(vm, i + 3);
+			}
+
+			/* Call the function. Squirrel pops all parameters and pushes the return value. */
+			if ((sq_call(vm, nparam + 1, SQTrue, SQFalse)<0)) {
+				return SQ_ERROR;
+			}
+
+			/* Retrieve the return value */
+			SQInteger value;
+			switch (sq_gettype(vm, -1)) {
+				case OT_INTEGER: {
+					sq_getinteger(vm, -1, &value);
+				}
+
+				case OT_BOOL: {
+					SQBool v;
+					sq_getbool(vm, -1, &v);
+					value = v ? 1 : 0;
+				}
+
+				default: {
+					/* Pop the valuator function and the return value. */
+					sq_pop(vm, 2);
+
+					return sq_throwerror(vm, "return value of valuator is not valid (not integer/bool)");
+				}
+			}
+
+			/* Was something changed? */
+			if (previous_modification_count != this.modifications) {
+				/* Pop the valuator function and the return value. */
+				sq_pop(vm, 2);
+
+				return sq_throwerror(vm, "modifying valuated list outside of valuator function");
+			}
+
+			this.SetValue(item, value);
+
+			/* Pop the return value. */
+			sq_poptop(vm);
+
+			Squirrel::DecreaseOps(vm, 5);
+		}
+
+		/* Pop the valuator function from the squirrel stack. */
+		sq_poptop(vm);
+
+		this.resume_item.reset();
+		sq_pushbool(vm, SQFalse);
+		return 1;
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_list.cpp Implementation of ScriptList. */
+
+/**
+ * Base class for any ScriptList sorter.
+ */
+class ScriptListSorter {
+protected:
+	const ScriptList *list; ///< The list that's being sorted.
+	bool has_no_more_items = true; ///< Whether we have more items to iterate over.
+	std::Optional<SQInteger> item_next = std::nullopt; ///< The next item we will show, or std::nullopt if there are no more items to iterate over.
+
+	/**
+	 * Create a new sorter.
+	 * @param list The list to sort.
+	 */
+	implicit ScriptListSorter(const ScriptList *list) : list(list) {}
+
+	/**
+	 * Actually try to find the next item.
+	 */
+	virtual void FindNext() = 0;
+
+	/**
+	 * Retarget sorter internal iterator after retargeting the list.
+	 */
+	virtual void RetargetIterator() = 0;
+
+public:
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~ScriptListSorter() = default;
+
+	/**
+	 * Get the first item of the sorter.
+	 */
+	virtual std::Optional<SQInteger> Begin() = 0;
+
+	/**
+	 * Stop iterating a sorter.
+	 */
+	void End()
+	{
+		this.item_next = std::nullopt;
+		this.has_no_more_items = true;
+	}
+
+	/**
+	 * Get the next item of the sorter.
+	 * @return Optional containing the next item, or std::nullopt when there is none.
+	 */
+	std::Optional<SQInteger> Next()
+	{
+		if (this.IsEnd()) return std::nullopt;
+
+		std::Optional<SQInteger> item_current = this.item_next;
+		this.FindNext();
+		return item_current;
+	}
+
+	/**
+	 * See if the sorter has reached the end.
+	 */
+	bool IsEnd() const { return this.list->items.empty() || this.has_no_more_items; }
+
+	/**
+	 * Callback from the list if an item gets removed.
+	 */
+	void Remove(SQInteger item)
+	{
+		if (this.IsEnd()) return;
+
+		/* If we remove the 'next' item, skip to the next */
+		if (item == this.item_next) this.FindNext();
+	}
+
+	/**
+	 * Attach the sorter to a new list and update internal iterator so it remains valid
+	 * in the context of the new list. This assumes the content of the old list has been
+	 * moved to the new list.
+	 * @param new_list New list to attach to and update internal iterator.
+	 */
+	void Retarget(const ScriptList *new_list)
+	{
+		this.list = new_list;
+		this.RetargetIterator();
+	}
+};
+
+/**
+ * Sort by value, ascending.
+ */
+class ScriptListSorterValueAscending : public ScriptListSorter {
+private:
+	ScriptList::ScriptListSet::const_iterator value_iter; ///< The iterator over the value/item pairs in the set.
+
+public:
+	/**
+	 * Create a new sorter.
+	 * @param list The list to sort.
+	 */
+	implicit ScriptListSorterValueAscending(const ScriptList *list) : ScriptListSorter(list) {}
+
+	std::Optional<SQInteger> Begin() override
+	{
+		if (this.list->values.empty()) {
+			this.item_next = std::nullopt;
+			return std::nullopt;
+		}
+		this.has_no_more_items = false;
+
+		this.value_iter = this.list->values.begin();
+		this.item_next = this.value_iter->second;
+
+		std::Optional<SQInteger> item_current = this.item_next;
+		this.FindNext();
+		return item_current;
+	}
+
+	void FindNext() override
+	{
+		this.item_next = std::nullopt;
+		if (this.value_iter == this.list->values.end()) {
+			this.has_no_more_items = true;
+			return;
+		}
+		++this.value_iter;
+		if (this.value_iter != this.list->values.end()) this.item_next = this.value_iter->second;
+	}
+
+	void RetargetIterator() override
+	{
+		if (this.item_next.has_value()) {
+			auto item_iter = this.list->items.find(this.item_next.value());
+			this.value_iter = this.list->values.find(std::Pair<i64, i64>{item_iter->second, this.item_next.value()});
+		} else {
+			this.value_iter = this.list->values.end();
+		}
+	}
+};
+
+/**
+ * Sort by value, descending.
+ */
+class ScriptListSorterValueDescending : public ScriptListSorter {
+private:
+	/* Note: We cannot use reverse_iterator.
+	 *       The iterators must only be invalidated when the element they are pointing to is removed.
+	 *       This only holds for forward iterators. */
+	ScriptList::ScriptListSet::const_iterator value_iter; ///< The iterator over the value/item pairs in the set.
+
+public:
+	/**
+	 * Create a new sorter.
+	 * @param list The list to sort.
+	 */
+	implicit ScriptListSorterValueDescending(const ScriptList *list) : ScriptListSorter(list) {}
+
+	std::Optional<SQInteger> Begin() override
+	{
+		if (this.list->values.empty()) {
+			this.item_next = std::nullopt;
+			return std::nullopt;
+		}
+		this.has_no_more_items = false;
+
+		this.value_iter = this.list->values.end();
+		--this.value_iter;
+		this.item_next = this.value_iter->second;
+
+		std::Optional<SQInteger> item_current = this.item_next;
+		this.FindNext();
+		return item_current;
+	}
+
+	void FindNext() override
+	{
+		this.item_next = std::nullopt;
+		if (this.value_iter == this.list->values.end()) {
+			this.has_no_more_items = true;
+			return;
+		}
+		if (this.value_iter == this.list->values.begin()) {
+			/* Use 'end' as marker for 'beyond begin' */
+			this.value_iter = this.list->values.end();
+		} else {
+			--this.value_iter;
+		}
+		if (this.value_iter != this.list->values.end()) this.item_next = this.value_iter->second;
+	}
+
+	void RetargetIterator() override
+	{
+		if (this.item_next.has_value()) {
+			auto item_iter = this.list->items.find(this.item_next.value());
+			this.value_iter = this.list->values.find(std::Pair<i64, i64>{item_iter->second, this.item_next.value()});
+		} else {
+			this.value_iter = this.list->values.end();
+		}
+	}
+};
+
+/**
+ * Sort by item, ascending.
+ */
+class ScriptListSorterItemAscending : public ScriptListSorter {
+private:
+	ScriptList::ScriptListMap::const_iterator item_iter; ///< The iterator over the items in the map.
+
+public:
+	/**
+	 * Create a new sorter.
+	 * @param list The list to sort.
+	 */
+	implicit ScriptListSorterItemAscending(const ScriptList *list) : ScriptListSorter(list) {}
+
+	std::Optional<SQInteger> Begin() override
+	{
+		if (this.list->items.empty()) {
+			this.item_next = std::nullopt;
+			return std::nullopt;
+		}
+		this.has_no_more_items = false;
+
+		this.item_iter = this.list->items.begin();
+		this.item_next = this.item_iter->first;
+
+		std::Optional<SQInteger> item_current = this.item_next;
+		this.FindNext();
+		return item_current;
+	}
+
+	void FindNext() override
+	{
+		this.item_next = std::nullopt;
+		if (this.item_iter == this.list->items.end()) {
+			this.has_no_more_items = true;
+			return;
+		}
+		++this.item_iter;
+		if (this.item_iter != this.list->items.end()) this.item_next = this.item_iter->first;
+	}
+
+	void RetargetIterator() override
+	{
+		if (this.item_next.has_value()) {
+			this.item_iter = this.list->items.find(this.item_next.value());
+		} else {
+			this.item_iter = this.list->items.end();
+		}
+	}
+};
+
+/**
+ * Sort by item, descending.
+ */
+class ScriptListSorterItemDescending : public ScriptListSorter {
+private:
+	/* Note: We cannot use reverse_iterator.
+	 *       The iterators must only be invalidated when the element they are pointing to is removed.
+	 *       This only holds for forward iterators. */
+	ScriptList::ScriptListMap::const_iterator item_iter; ///< The iterator over the items in the map.
+
+public:
+	/**
+	 * Create a new sorter.
+	 * @param list The list to sort.
+	 */
+	implicit ScriptListSorterItemDescending(const ScriptList *list) : ScriptListSorter(list) {}
+
+	std::Optional<SQInteger> Begin() override
+	{
+		if (this.list->items.empty()) {
+			this.item_next = std::nullopt;
+			return std::nullopt;
+		}
+		this.has_no_more_items = false;
+
+		this.item_iter = this.list->items.end();
+		--this.item_iter;
+		this.item_next = this.item_iter->first;
+
+		std::Optional<SQInteger> item_current = this.item_next;
+		this.FindNext();
+		return item_current;
+	}
+
+	void FindNext() override
+	{
+		this.item_next = std::nullopt;
+		if (this.item_iter == this.list->items.end()) {
+			this.has_no_more_items = true;
+			return;
+		}
+		if (this.item_iter == this.list->items.begin()) {
+			/* Use 'end' as marker for 'beyond begin' */
+			this.item_iter = this.list->items.end();
+		} else {
+			--this.item_iter;
+		}
+		if (this.item_iter != this.list->items.end()) this.item_next = this.item_iter->first;
+	}
+
+	void RetargetIterator() override
+	{
+		if (this.item_next.has_value()) {
+			this.item_iter = this.list->items.find(this.item_next.value());
+		} else {
+			this.item_iter = this.list->items.end();
+		}
+	}
+};
+
+/** Needs to be manually defined due to incomplete definition of types in the header. */
+ScriptList::~ScriptList() = default;

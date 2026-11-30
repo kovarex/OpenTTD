@@ -1,0 +1,66 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file string_type.h Types for strings. */
+
+// macro written out at its uses: STRING_TYPE_H
+
+/** A non-breaking space. */
+const auto NBSP = "\u00a0";
+
+/** A left-to-right marker, marks the next character as left-to-right. */
+const auto LRM = "\u200e";
+
+/**
+ * Valid filter types for IsValidChar.
+ */
+enum CharSetFilter : u8 {
+	CS_ALPHANUMERAL,      ///< Both numeric and alphabetic and spaces and stuff
+	CS_NUMERAL,           ///< Only numeric ones
+	CS_NUMERAL_SPACE,     ///< Only numbers and spaces
+	CS_NUMERAL_SIGNED,    ///< Only numbers and '-' for negative values
+	CS_ALPHA,             ///< Only alphabetic values
+	CS_HEXADECIMAL,       ///< Only hexadecimal characters
+};
+
+/* The following are directional formatting codes used to get the LTR and RTL strings right:
+ * http://www.unicode.org/unicode/reports/tr9/#Directional_Formatting_Codes */
+const char32_t CHAR_TD_LRM = 0x200E; ///< The next character acts like a left-to-right character.
+const char32_t CHAR_TD_RLM = 0x200F; ///< The next character acts like a right-to-left character.
+const char32_t CHAR_TD_LRE = 0x202A; ///< The following text is embedded left-to-right.
+const char32_t CHAR_TD_RLE = 0x202B; ///< The following text is embedded right-to-left.
+const char32_t CHAR_TD_LRO = 0x202D; ///< Force the following characters to be treated as left-to-right characters.
+const char32_t CHAR_TD_RLO = 0x202E; ///< Force the following characters to be treated as right-to-left characters.
+const char32_t CHAR_TD_PDF = 0x202C; ///< Restore the text-direction state to before the last LRE, RLE, LRO or RLO.
+
+/** Settings for the string validation. */
+enum class StringValidationSetting : u8 {
+	ReplaceWithQuestionMark, ///< Replace the unknown/bad bits with question marks.
+	AllowNewline, ///< Allow newlines; replaces '\r\n' with '\n' during processing.
+	AllowControlCode, ///< Allow the special control codes.
+	/**
+	 * Replace tabs ('\t'), carriage returns ('\r') and newlines ('\n') with spaces.
+	 * When #StringValidationSetting::AllowNewline is set, a '\n' or '\r\n' combination are not replaced with a space. A lone '\r' is replaced with a space.
+	 * When #StringValidationSetting::ReplaceWithQuestionMark is set, this replacement runs first.
+	 */
+	ReplaceTabCrNlWithSpace,
+};
+
+/** Bitset of \c StringValidationSetting elements. */
+using StringValidationSettings = EnumBitSet<StringValidationSetting, u8>;
+
+/** Type for a list of strings. */
+typedef std::Vector<std::String> StringList;
+
+/** Helper to provide transparent hashing for string types in e.g. std::HashMap. */
+struct StringHash {
+	using hash_type = std::Hash<std::StringView>;
+	using is_transparent = void;
+
+	usize operator()(std::StringView str) const { return hash_type{}(str); }
+	usize operator()(const std::String &str) const { return hash_type{}(str); }
+};

@@ -1,0 +1,326 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file order_sl.cpp Code handling saving and loading of orders. */
+
+/**
+ * Converts this order from an old savegame's version;
+ * it moves all bits to the new location.
+ */
+void Order::ConvertFromOldSavegame()
+{
+	u8 old_flags = this.flags;
+	this.flags = 0;
+
+	/* First handle non-stop - use value from savegame if possible, else use value from config file */
+	if (_settings_client.gui.sg_new_nonstop || (IsSavegameVersionBefore(SaveLoadVersion::SavePatches) && _savegame_type != SavegameType::TTO && _savegame_type != SavegameType::TTD && _settings_client.gui.new_nonstop)) {
+		/* OFB_NON_STOP */
+		this.SetNonStopType((old_flags & 8) ? OrderNonStopFlags{OrderNonStopFlag::NonStop, OrderNonStopFlag::GoVia} : OrderNonStopFlag::NonStop);
+	} else {
+		this.SetNonStopType((old_flags & 8) ? OrderNonStopFlag::NonStop : OrderNonStopFlags{});
+	}
+
+	switch (this.GetType()) {
+		/* Only a few types need the other savegame conversions. */
+		case OT_GOTO_DEPOT, OT_GOTO_STATION, OT_LOADING:
+		default: return;
+	}
+
+	if (this.GetType() != OT_GOTO_DEPOT) {
+		/* Then the load flags */
+		if ((old_flags & 2) != 0) { // OFB_UNLOAD
+			this.SetLoadType(OrderLoadType::NoLoad);
+		} else if ((old_flags & 4) == 0) { // !OFB_FULL_LOAD
+			this.SetLoadType(OrderLoadType::LoadIfPossible);
+		} else {
+			/* old OTTD versions stored full_load_any in config file - assume it was enabled when loading */
+			this.SetLoadType(_settings_client.gui.sg_full_load_any || IsSavegameVersionBefore(SaveLoadVersion::SavePatches) ? OrderLoadType::FullLoadAny : OrderLoadType::FullLoad);
+		}
+
+		if (this.IsType(OT_GOTO_STATION)) this.SetStopLocation(OrderStopLocation::FarEnd);
+
+		/* Finally fix the unload flags */
+		if ((old_flags & 1) != 0) { // OFB_TRANSFER
+			this.SetUnloadType(OrderUnloadType::Transfer);
+		} else if ((old_flags & 2) != 0) { // OFB_UNLOAD
+			this.SetUnloadType(OrderUnloadType::Unload);
+		} else {
+			this.SetUnloadType(OrderUnloadType::UnloadIfPossible);
+		}
+	} else {
+		/* Then the depot action flags */
+		OrderDepotActionFlags action_flags{};
+		if ((old_flags & 6) == 4) action_flags.Set(OrderDepotActionFlag::Halt);
+		this.SetDepotActionType(action_flags);
+
+		/* Finally fix the depot type flags */
+		OrderDepotTypeFlags type_flags{};
+		if ((old_flags & 6) == 6) type_flags.Set(OrderDepotTypeFlag::Service);
+		if ((old_flags & 2) != 0) type_flags.Set(OrderDepotTypeFlag::PartOfOrders);
+		this.SetDepotOrderType(type_flags);
+	}
+}
+
+/**
+ * Unpacks a order from savegames with version 4 and lower
+ * @param packed packed order
+ * @return unpacked order
+ */
+private Order UnpackVersion4Order(u16 packed) { return Order(GB(packed, 0, 4), GB(packed, 4, 4), GB(packed, 8, 8)); }
+
+/**
+ * Unpacks a order from savegames made with TTD(Patch)
+ * @param packed packed order
+ * @return unpacked order
+ */
+Order UnpackOldOrder(u16 packed)
+{
+	Order order = UnpackVersion4Order(packed);
+
+	/*
+	 * Sanity check
+	 * TTD stores invalid orders as OT_NOTHING with non-zero flags/station
+	 */
+	if (order.IsType(OT_NOTHING) && packed != 0) order.MakeDummy();
+
+	return order;
+}
+
+/** Temporary storage for conversion from old order pool. */
+OldOrderPool _old_order_saveload_pool;
+
+SaveLoadTable GetOrderDescription()
+{
+	static const SaveLoad _order_desc[] = {
+		SaveLoad::Variable<VarFileType::U8>("type", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->value.type); }),
+		SaveLoad::Variable<VarFileType::U8>("flags", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->value.flags); }),
+		SaveLoad::Variable<VarFileType::U16>("dest", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->value.dest); }),
+		SaveLoad::Variable<VarFileType::U16>("next", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->next); }, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCargoPackets),
+		SaveLoad::Variable<VarFileType::U32>("next", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->next); }, SaveLoadVersion::MoreCargoPackets),
+		SaveLoad::Variable<VarFileType::U8>("refit_cargo", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->value.refit_cargo); }, SaveLoadVersion::RefitOrders),
+		SaveLoad::Variable<VarFileType::U16>("wait_time", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->value.wait_time); }, SaveLoadVersion::Timetables),
+		SaveLoad::Variable<VarFileType::U16>("travel_time", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->value.travel_time); }, SaveLoadVersion::Timetables),
+		SaveLoad::Variable<VarFileType::U16>("max_speed", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldOrderPool::Item *>(b)->value.max_speed); }, SaveLoadVersion::OrderMaxSpeed),
+	};
+
+	return _order_desc;
+}
+
+class ORDRChunkHandler : public ChunkHandler {
+public:
+	ORDRChunkHandler() : ChunkHandler("ORDR", ChunkType::ReadOnly) {}
+
+	void Load() const override
+	{
+		if (IsSavegameVersionBefore(SaveLoadVersion::BigMap, 2)) {
+			/* Version older than 5.2 did not have a ->next pointer. Convert them
+			 * (in the old days, the orderlist was 5000 items big) */
+			usize len = SlGetFieldLength();
+
+			if (IsSavegameVersionBefore(SaveLoadVersion::BigMap)) {
+				/* Pre-version 5 had another layout for orders
+				 * (uint16_t instead of uint32_t) */
+				len /= sizeof(u16);
+				std::Vector<u16> orders(len);
+
+				SlCopy<VarFileType::U16>(orders);
+
+				for (usize i = 0; i < len; ++i) {
+					auto &item = _old_order_saveload_pool.Allocate(i);
+					item.value.AssignOrder(UnpackVersion4Order(orders[i]));
+				}
+			} else if (IsSavegameVersionBefore(SaveLoadVersion::BigMap, 2)) {
+				len /= sizeof(u32);
+				std::Vector<u32> orders(len);
+
+				SlCopy<VarFileType::U32>(orders);
+
+				for (usize i = 0; i < len; ++i) {
+					auto &item = _old_order_saveload_pool.Allocate(i);
+					item.value = Order(GB(orders[i], 0, 8), GB(orders[i], 8, 8), GB(orders[i], 16, 16));
+				}
+			}
+
+			/* Update all the next pointer. The orders were built like this:
+			 * While the order is valid, the previous order will get its next pointer set */
+			for (u32 num = 1; const auto &item : _old_order_saveload_pool.items) {
+				if (!item.value.IsType(OT_NOTHING) && num > 1) {
+					auto *prev = _old_order_saveload_pool.Get(num - 1);
+					if (prev != nullptr) prev->next = num;
+				}
+				++num;
+			}
+		} else {
+			const std::Vector<SaveLoad> slt = SlCompatTableHeader(GetOrderDescription(), _order_sl_compat);
+
+			i32 index;
+
+			while ((index = SlIterateArray()) != -1) {
+				auto &item = _old_order_saveload_pool.Allocate(index);
+				SlObject(&item, slt);
+			}
+		}
+	}
+};
+
+template <typename T>
+class SlOrders : public VectorSaveLoadHandler<SlOrders<T>, T, Order> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U8>("type", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Order *>(b)->type); }),
+		SaveLoad::Variable<VarFileType::U8>("flags", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Order *>(b)->flags); }),
+		SaveLoad::Variable<VarFileType::U16>("dest", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Order *>(b)->dest); }),
+		SaveLoad::Variable<VarFileType::U8>("refit_cargo", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Order *>(b)->refit_cargo); }),
+		SaveLoad::Variable<VarFileType::U16>("wait_time", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Order *>(b)->wait_time); }),
+		SaveLoad::Variable<VarFileType::U16>("travel_time", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Order *>(b)->travel_time); }),
+		SaveLoad::Variable<VarFileType::U16>("max_speed", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Order *>(b)->max_speed); }),
+	};
+	static inline const SaveLoadCompatTable compat_description = {};
+
+	std::Vector<Order> &GetVector(T *container) const override { return container->orders; }
+	void LoadCheck(T *container) const override { this.Load(container); }
+};
+
+/* Instantiate SlOrders classes. */
+template class SlOrders<OrderList>;
+template class SlOrders<OrderBackup>;
+
+SaveLoadTable GetOrderListDescription()
+{
+	static const SaveLoad _orderlist_desc[] = {
+		SaveLoad::Variable<VarFileType::U16>("first", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderList *>(b)->old_order_index); }, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCargoPackets),
+		SaveLoad::Variable<VarFileType::U32>("first", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderList *>(b)->old_order_index); }, SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::OrdersOwnedByOrderlist),
+		SaveLoad::StructList<SlOrders<OrderList>>("orders", SaveLoadVersion::OrdersOwnedByOrderlist),
+	};
+
+	return _orderlist_desc;
+}
+
+class ORDLChunkHandler : public ChunkHandler {
+public:
+	ORDLChunkHandler() : ChunkHandler("ORDL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		const SaveLoadTable slt = GetOrderListDescription();
+		SlTableHeader(slt);
+
+		for (OrderList *list : OrderList::Iterate()) {
+			SlSetArrayIndex(list->index);
+			SlObject(list, slt);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(GetOrderListDescription(), _orderlist_sl_compat);
+
+		i32 index;
+
+		while ((index = SlIterateArray()) != -1) {
+			OrderList *list = OrderList::CreateAtIndex(OrderListID(index));
+			SlObject(list, slt);
+		}
+	}
+
+	void FixPointers() const override
+	{
+		bool migrate_orders = IsSavegameVersionBefore(SaveLoadVersion::OrdersOwnedByOrderlist);
+
+		for (OrderList *list : OrderList::Iterate()) {
+			SlObject(list, GetOrderListDescription());
+
+			if (migrate_orders) {
+				list->orders = _old_order_saveload_pool.TransformToVector(list->old_order_index);
+			}
+		}
+	}
+};
+
+SaveLoadTable GetOrderBackupDescription()
+{
+	static const SaveLoad _order_backup_desc[] = {
+		SaveLoad::Variable<VarFileType::U32>("user", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->user); }),
+		SaveLoad::Variable<VarFileType::U32>("tile", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->tile); }),
+		SaveLoad::Variable<VarFileType::U16>("group", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->group); }),
+		SaveLoad::Variable<VarFileType::U32>("service_interval", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->service_interval); }, SaveLoadVersion::MinVersion, SaveLoadVersion::FixOrderBackup),
+		SaveLoad::Variable<VarFileType::U16>("service_interval", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->service_interval); }, SaveLoadVersion::FixOrderBackup),
+		SaveLoad::String("name", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->name); }),
+		SaveLoad::Reference<SLRefType::Vehicle>("clone", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->clone); }, SaveLoadVersion::FixOrderBackup),
+		SaveLoad::Variable<VarFileType::U8>("cur_real_order_index", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->cur_real_order_index); }),
+		SaveLoad::Variable<VarFileType::U8>("cur_implicit_order_index", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->cur_implicit_order_index); }, SaveLoadVersion::BackupOrderState),
+		SaveLoad::Variable<VarFileType::U32>("current_order_time", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->current_order_time); }, SaveLoadVersion::BackupOrderState),
+		SaveLoad::Variable<VarFileType::I32>("lateness_counter", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->lateness_counter); }, SaveLoadVersion::BackupOrderState),
+		SaveLoad::Variable<VarFileType::I32>("timetable_start", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->timetable_start); }, SaveLoadVersion::BackupOrderState, SaveLoadVersion::TimetableStartTicksFix),
+		SaveLoad::Variable<VarFileType::U64>("timetable_start", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->timetable_start); }, SaveLoadVersion::TimetableStartTicksFix),
+		SaveLoad::Variable<VarFileType::U8>("vehicle_flags", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->vehicle_flags); }, SaveLoadVersion::BackupOrderState, SaveLoadVersion::ServiceIntervalPercent),
+		SaveLoad::Variable<VarFileType::U16>("vehicle_flags", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->vehicle_flags); }, SaveLoadVersion::ServiceIntervalPercent),
+		SaveLoad::Variable<VarFileType::U16>("orders", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->old_order_index); }, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCargoPackets),
+		SaveLoad::Variable<VarFileType::U32>("orders", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OrderBackup *>(b)->old_order_index); }, SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::OrdersOwnedByOrderlist),
+		SaveLoad::StructList<SlOrders<OrderBackup>>("orders", SaveLoadVersion::OrdersOwnedByOrderlist),
+	};
+
+	return _order_backup_desc;
+}
+
+class BKORChunkHandler : public ChunkHandler {
+public:
+	BKORChunkHandler() : ChunkHandler("BKOR", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		const SaveLoadTable slt = GetOrderBackupDescription();
+		SlTableHeader(slt);
+
+		/* We only save this when we're a network server
+		 * as we want this information on our clients. For
+		 * normal games this information isn't needed. */
+		if (!_networking || !_network_server) return;
+
+		for (OrderBackup *ob : OrderBackup::Iterate()) {
+			SlSetArrayIndex(ob->index);
+			SlObject(ob, slt);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(GetOrderBackupDescription(), _order_backup_sl_compat);
+
+		i32 index;
+
+		while ((index = SlIterateArray()) != -1) {
+			/* set num_orders to 0 so it's a valid OrderList */
+			OrderBackup *ob = OrderBackup::CreateAtIndex(OrderBackupID(index));
+			SlObject(ob, slt);
+		}
+	}
+
+	void FixPointers() const override
+	{
+		bool migrate_orders = IsSavegameVersionBefore(SaveLoadVersion::OrdersOwnedByOrderlist);
+
+		for (OrderBackup *ob : OrderBackup::Iterate()) {
+			SlObject(ob, GetOrderBackupDescription());
+
+			if (migrate_orders) {
+				ob->orders = _old_order_saveload_pool.TransformToVector(ob->old_order_index);
+			}
+		}
+	}
+};
+
+private const BKORChunkHandler BKOR;
+private const ORDRChunkHandler ORDR;
+private const ORDLChunkHandler ORDL;
+private const ChunkHandlerRef order_chunk_handlers[] = {
+	BKOR,
+	ORDR,
+	ORDL,
+};
+
+extern const ChunkHandlerTable _order_chunk_handlers = ChunkHandlerTable(order_chunk_handlers);

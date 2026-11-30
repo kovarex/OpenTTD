@@ -1,0 +1,84 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_log.hpp Everything to handle and issue log messages. */
+
+// macro written out at its uses: SCRIPT_LOG_HPP
+
+/**
+ * Class that handles all log related functions.
+ * @api ai game
+ */
+class ScriptLog : public ScriptObject {
+	/* ScriptController needs access to Enum and Log, in order to keep the flow from
+	 *  OpenTTD core to script API clear and simple. */
+	friend class ScriptController;
+
+public:
+	/**
+	 * Print an Info message to the logs.
+	 * @param message The message to log.
+	 * @note Special characters such as U+0000-U+0019 and U+E000-U+E1FF are not supported and removed or replaced by a question mark. This includes newlines and tabs.
+	 */
+	static void Info(const std::String &message) { ScriptLog::Log(ScriptLogTypes::LOG_INFO, message); }
+
+	/**
+	 * Print a Warning message to the logs.
+	 * @param message The message to log.
+	 * @note Special characters such as U+0000-U+0019 and U+E000-U+E1FF are not supported and removed or replaced by a question mark. This includes newlines and tabs.
+	 */
+	static void Warning(const std::String &message) { ScriptLog::Log(ScriptLogTypes::LOG_WARNING, message); }
+
+	/**
+	 * Print an Error message to the logs.
+	 * @param message The message to log.
+	 * @note Special characters such as U+0000-U+0019 and U+E000-U+E1FF are not supported and removed or replaced by a question mark. This includes newlines and tabs.
+	 */
+	static void Error(const std::String &message) { ScriptLog::Log(ScriptLogTypes::LOG_ERROR, message); }
+
+private:
+	/**
+	 * Internal command to log the message in a common way.
+	 */
+	static void Log(ScriptLogTypes::ScriptLogType level, const std::String &message)
+	{
+		ScriptLogTypes::LogData &logdata = ScriptObject::GetLogData();
+
+		/* Limit the log to 400 lines. */
+		if (logdata.size() >= 400U) logdata.pop_front();
+
+		auto &line = logdata.emplace_back();
+		line.type = level;
+
+		/* Cut string after first \n */
+		line.text = message.substr(0, message.find_first_of('\n'));
+
+		[[maybe_unused]] char logc;
+
+		switch (level) {
+			case ScriptLogTypes::LOG_SQ_ERROR: logc = 'S';
+			case ScriptLogTypes::LOG_ERROR:    logc = 'E';
+			case ScriptLogTypes::LOG_SQ_INFO:  logc = 'P';
+			case ScriptLogTypes::LOG_WARNING:  logc = 'W';
+			case ScriptLogTypes::LOG_INFO:     logc = 'I';
+			default:                           logc = '?';
+		}
+
+		/* Also still print to debug window */
+		if ((static_cast<Severity>(level)) == Severity::Critical || IsVisibleSeverity((Facility::Script), (static_cast<Severity>(level)))) DebugPrint(Facility::Script, static_cast<Severity>(level), fmt::format(FMT_STRING("[{}] [{}] {}") __VA_OPT__(,) ScriptObject::GetRootCompany(), logc, line.text));
+		InvalidateWindowClassesData(WindowClass::ScriptDebug, ScriptObject::GetRootCompany());
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_log.cpp Implementation of ScriptLog. */

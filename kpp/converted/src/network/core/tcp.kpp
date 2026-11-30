@@ -1,0 +1,352 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tcp.h Basic functions to receive and send TCP packets. */
+
+// macro written out at its uses: NETWORK_CORE_TCP_H
+
+/** The states of sending the packets. */
+enum class SendPacketsState : u8 {
+	Closed, ///< The connection got closed.
+	NoneSent, ///< The buffer is still full, so no (parts of) packets could be sent.
+	PartlySent, ///< The packets are partly sent; there are more packets to be sent in the queue.
+	AllSent, ///< All packets in the queue are sent.
+};
+
+/** Base socket handler for all TCP sockets */
+class NetworkTCPSocketHandler : public NetworkSocketHandler {
+private:
+	std::Deque<std::UniquePtr<Packet>> packet_queue{}; ///< Packets that are awaiting delivery. Cannot be std::Queue as that does not have a clear() function.
+	std::UniquePtr<Packet> packet_recv = nullptr; ///< Partially received packet
+
+public:
+	i32 sock = INVALID_SOCKET; ///< The socket currently connected to
+	bool writable = false; ///< Can we write to this socket?
+
+	/**
+	 * Whether this socket is currently bound to a socket.
+	 * @return true when the socket is bound, false otherwise
+	 */
+	bool IsConnected() const { return this.sock != INVALID_SOCKET; }
+
+	virtual NetworkRecvStatus CloseConnection(bool error = true)
+	{
+		this.MarkClosed();
+		this.writable = false;
+
+		this.packet_queue.clear();
+		this.packet_recv = nullptr;
+
+		return NetworkRecvStatus::Okay;
+	}
+	void CloseSocket()
+	{
+		if (this.sock != INVALID_SOCKET) close(this.sock);
+		this.sock = INVALID_SOCKET;
+	}
+
+	virtual void SendPacket(std::UniquePtr<Packet> &&packet)
+	{
+		assert(packet != nullptr);
+
+		packet->PrepareToSend();
+		this.packet_queue.push_back(std::move(packet));
+	}
+	SendPacketsState SendPackets(bool closing_down = false)
+	{
+		/* We can not write to this socket!! */
+		if (!this.writable) return SendPacketsState::NoneSent;
+		if (!this.IsConnected()) return SendPacketsState::Closed;
+
+		while (!this.packet_queue.empty()) {
+			Packet &p = *this.packet_queue.front();
+			i64 res = p.TransferOut(SocketSender{this.sock});
+			if (res == -1) {
+				NetworkError err = NetworkError::GetLast();
+				if (!err.WouldBlock()) {
+					/* Something went wrong.. close client! */
+					if (!closing_down) {
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Send failed: {}") __VA_OPT__(,) err.AsString()));
+						this.CloseConnection();
+					}
+					return SendPacketsState::Closed;
+				}
+				return SendPacketsState::PartlySent;
+			}
+			if (res == 0) {
+				/* Client/server has left us :( */
+				if (!closing_down) this.CloseConnection();
+				return SendPacketsState::Closed;
+			}
+
+			/* Is this packet sent? */
+			if (p.RemainingBytesToTransfer() == 0) {
+				/* Go to the next packet */
+				this.packet_queue.pop_front();
+			} else {
+				return SendPacketsState::PartlySent;
+			}
+		}
+
+		return SendPacketsState::AllSent;
+	}
+
+	virtual std::UniquePtr<Packet> ReceivePacket();
+
+	bool CanSendReceive()
+	{
+		assert(this.sock != INVALID_SOCKET);
+
+		fd_set read_fd, write_fd;
+		struct timeval tv;
+
+		(((fd_set*)(&read_fd))->fd_count = 0);
+		(((fd_set*)(&write_fd))->fd_count = 0);
+
+		kppFdSet((SOCKET)(this.sock), (fd_set*)(&read_fd));
+		kppFdSet((SOCKET)(this.sock), (fd_set*)(&write_fd));
+
+		tv.tv_sec = tv.tv_usec = 0; // don't block at all.
+		if (select(FD_SETSIZE, &read_fd, &write_fd, nullptr, &tv) < 0) return false;
+
+		this.writable = !!__WSAFDIsSet((SOCKET)(this.sock), (fd_set*)(&write_fd));
+		return __WSAFDIsSet((SOCKET)(this.sock), (fd_set*)(&read_fd)) != 0;
+	}
+
+	/**
+	 * Whether there is something pending in the send queue.
+	 * @return true when something is pending in the send queue.
+	 */
+	bool HasSendQueue() { return !this.packet_queue.empty(); }
+
+	/**
+	 * Construct a socket handler for a TCP connection.
+	 * @param s The just opened TCP connection.
+	 */
+	implicit NetworkTCPSocketHandler(i32 s = INVALID_SOCKET) : sock(s) {}
+	~NetworkTCPSocketHandler() override { this.CloseSocket(); }
+};
+
+/**
+ * "Helper" class for creating TCP connections in a non-blocking manner
+ */
+class TCPConnecter {
+private:
+	/**
+	 * The current status of the connecter.
+	 *
+	 * We track the status like this to ensure everything is executed from the
+	 * game-thread, and not at another random time where we might not have the
+	 * lock on the game-state.
+	 */
+	enum class Status : u8 {
+		Init,       ///< TCPConnecter is created but resolving hasn't started.
+		Resolving,  ///< The hostname is being resolved (threaded).
+		Failure,    ///< Resolving failed.
+		Connecting, ///< We are currently connecting.
+		Connected,  ///< The connection is established.
+	};
+
+	std::Thread resolve_thread;                         ///< Thread used during resolving.
+	std::Atomic<Status> status = Status::Init;          ///< The current status of the connecter.
+	std::Atomic<bool> killed = false;                   ///< Whether this connecter is marked as killed.
+
+	addrinfo *ai = nullptr;                             ///< getaddrinfo() allocated linked-list of resolved addresses.
+	std::Vector<addrinfo *> addresses;                  ///< Addresses we can connect to.
+	std::Map<i32, NetworkAddress> sock_to_address;   ///< Mapping of a socket to the real address it is connecting to. USed for DEBUG statements.
+	usize current_address = 0;                         ///< Current index in addresses we are trying.
+
+	std::Vector<i32> sockets;                        ///< Pending connect() attempts.
+	std::SteadyClock::time_point last_attempt; ///< Time we last tried to connect.
+
+	std::String connection_string;                      ///< Current address we are connecting to (before resolving).
+	NetworkAddress bind_address;                        ///< Address we're binding to, if any.
+	i32 family = AF_UNSPEC;                             ///< Family we are using to connect with.
+
+	static std::Vector<std::SharedPtr<TCPConnecter>> connecters; ///< List of connections that are currently being created.
+
+	void Resolve();
+	void OnResolved(addrinfo *ai);
+	bool TryNextAddress();
+	void Connect(addrinfo *address);
+	virtual bool CheckActivity();
+
+	/* We do not want any other derived classes from this class being able to
+	 * access these private members, but it is okay for TCPServerConnecter. */
+	friend class TCPServerConnecter;
+
+	static void ResolveThunk(TCPConnecter *connecter);
+
+public:
+	TCPConnecter() {};
+	TCPConnecter(std::StringView connection_string, u16 default_port, const NetworkAddress &bind_address = {}, i32 family = AF_UNSPEC);
+	virtual ~TCPConnecter();
+
+	/**
+	 * Callback when the connection succeeded.
+	 * @param s the socket that we opened
+	 */
+	virtual void OnConnect([[maybe_unused]] i32 s) {}
+
+	/**
+	 * Callback for when the connection attempt failed.
+	 */
+	virtual void OnFailure() {}
+
+	void Kill();
+
+	static void CheckCallbacks();
+	static void KillAll();
+
+	/**
+	 * Create the connecter, and initiate connecting by putting it in the collection of TCP connections to make.
+	 * @tparam T The type of connecter to create.
+	 * @param args The arguments to the constructor of T.
+	 * @return Shared pointer to the connecter.
+	 */
+	template <class T, typename... Args>
+	static std::SharedPtr<TCPConnecter> Create(Args&& ... args)
+	{
+		return TCPConnecter::connecters.emplace_back(std::makeShared<T>(std::forward<Args>(args)...));
+	}
+};
+
+/** TCPConnecter that resolves the server invite code if needed before connecting. */
+class TCPServerConnecter : public TCPConnecter {
+private:
+	i32 socket = INVALID_SOCKET; ///< The socket when a connection is established.
+
+	bool CheckActivity() override;
+
+public:
+	ServerAddress server_address; ///< Address we are connecting to.
+
+	TCPServerConnecter(std::StringView connection_string, u16 default_port);
+
+	void SetConnected(i32 sock);
+	void SetFailure();
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tcp.cpp Basic functions to receive and send TCP packets. */
+
+/** Close the socket. */
+
+/**
+ * Close the actual socket of the connection.
+ * Please make sure CloseConnection is called before CloseSocket, as
+ * otherwise not all resources might be released.
+ */
+
+/**
+ * This will put this socket handler in a close state. It will not
+ * actually close the OS socket; use CloseSocket for this.
+ * @param error Whether we quit under an error condition or not.
+ * @return new status of the connection.
+ */
+
+/**
+ * This function puts the packet in the send-queue and it is send as
+ * soon as possible. This is the next tick, or maybe one tick later
+ * if the OS-network-buffer is full)
+ * @param packet the packet to send
+ */
+
+/**
+ * Sends all the buffered packets out for this client. It stops when:
+ *   1) all packets are send (queue is empty)
+ *   2) the OS reports back that it can not send any more
+ *      data right now (full network-buffer, it happens ;))
+ *   3) sending took too long
+ * @param closing_down Whether we are closing down the connection.
+ * @return \c true if a (part of a) packet could be sent and
+ *         the connection is not closed yet.
+ */
+
+/**
+ * Receives a packet for the given client
+ * @return The received packet (or nullptr when it didn't receive one)
+ */
+std::UniquePtr<Packet> NetworkTCPSocketHandler::ReceivePacket()
+{
+	if (!this.IsConnected()) return nullptr;
+
+	if (this.packet_recv == nullptr) {
+		this.packet_recv = std::makeUnique<Packet>(&this, TCP_MTU);
+	}
+
+	Packet &p = *this.packet_recv.get();
+
+	/* Read packet size */
+	if (!p.HasPacketSizeData()) {
+		while (p.RemainingBytesToTransfer() != 0) {
+			i64 res = p.TransferIn(SocketReceiver{this.sock});
+			if (res == -1) {
+				NetworkError err = NetworkError::GetLast();
+				if (!err.WouldBlock()) {
+					/* Something went wrong... */
+					if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Recv failed: {}") __VA_OPT__(,) err.AsString()));
+					this.CloseConnection();
+					return nullptr;
+				}
+				/* Connection would block, so stop for now */
+				return nullptr;
+			}
+			if (res == 0) {
+				/* Client/server has left */
+				this.CloseConnection();
+				return nullptr;
+			}
+		}
+
+		/* Parse the size in the received packet and if not valid, close the connection. */
+		if (!p.ParsePacketSize()) {
+			this.CloseConnection();
+			return nullptr;
+		}
+	}
+
+	/* Read rest of packet */
+	while (p.RemainingBytesToTransfer() != 0) {
+		i64 res = p.TransferIn(SocketReceiver{this.sock});
+		if (res == -1) {
+			NetworkError err = NetworkError::GetLast();
+			if (!err.WouldBlock()) {
+				/* Something went wrong... */
+				if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Recv failed: {}") __VA_OPT__(,) err.AsString()));
+				this.CloseConnection();
+				return nullptr;
+			}
+			/* Connection would block */
+			return nullptr;
+		}
+		if (res == 0) {
+			/* Client/server has left */
+			this.CloseConnection();
+			return nullptr;
+		}
+	}
+
+	if (!p.PrepareToRead()) {
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Invalid packet received (too small / decryption error)") __VA_OPT__(,) ));
+		this.CloseConnection();
+		return nullptr;
+	}
+	return std::move(this.packet_recv);
+}
+
+/**
+ * Check whether this socket can send or receive something.
+ * @return \c true when there is something to receive.
+ * @note Sets #writable if more data can be sent.
+ */

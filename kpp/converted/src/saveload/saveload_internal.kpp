@@ -1,0 +1,25 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file saveload_internal.h Declaration of functions used in more save/load files. */
+
+// macro written out at its uses: SAVELOAD_INTERNAL_H
+
+extern i32 _saved_scrollpos_x;
+extern i32 _saved_scrollpos_y;
+extern ZoomLevel _saved_scrollpos_zoom;
+
+extern SavegameType _savegame_type;
+extern u32 _ttdp_version;
+
+/** Type for conversion of old order pool. */
+using OldOrderPool = OldSaveLoadPool<Order>;
+extern OldOrderPool _old_order_saveload_pool;
+
+/** Type for conversion of old engine renew pool. */
+using OldEngineRenewPool = OldSaveLoadPool<OldEngineRenew>;
+extern OldEngineRenewPool _old_engine_renew_saveload_pool;

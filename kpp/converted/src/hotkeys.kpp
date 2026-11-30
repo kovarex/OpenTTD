@@ -1,0 +1,451 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file hotkeys.h %Hotkey related functions. */
+
+// macro written out at its uses: HOTKEYS_H
+
+/**
+ * All data for a single hotkey. The name (for saving/loading a configfile),
+ * a list of keycodes and a number to help identifying this hotkey.
+ */
+struct Hotkey {
+	Hotkey(u16 default_keycode, const std::String &name, i32 num) :
+		name(name),
+		num(num)
+	{
+		if (default_keycode != 0) this.AddKeycode(default_keycode);
+	}
+	Hotkey(const std::Vector<u16> &default_keycodes, const std::String &name, i32 num) :
+		name(name),
+		num(num)
+	{
+		for (u16 keycode : default_keycodes) {
+			this.AddKeycode(keycode);
+		}
+	}
+
+	/** @copydoc Hotkey(uint16_t, const std::String &, int) */
+	template <typename EnumType> requires is_scoped_enum_v<EnumType>
+	Hotkey(u16 default_keycode, const std::String &name, EnumType num) : Hotkey(default_keycode, name, to_underlying(num)) {}
+
+	/** @copydoc Hotkey(const std::Vector<uint16_t> &, const std::String &, int) */
+	template <typename EnumType> requires is_scoped_enum_v<EnumType>
+	Hotkey(const std::Vector<u16> &default_keycodes, const std::String &name, EnumType num) : Hotkey(default_keycodes, name, to_underlying(num)) {}
+	void AddKeycode(u16 keycode) { this.keycodes.insert(keycode); }
+
+	const std::String name;
+	i32 num;
+	std::Set<u16> keycodes;
+};
+
+/**
+ * List of hotkeys for a window.
+ */
+class HotkeyList {
+public:
+	typedef EventState (*GlobalHotkeyHandlerFunc)(i32 hotkey);
+
+	HotkeyList(const std::String &ini_group, const std::Vector<Hotkey> &items, GlobalHotkeyHandlerFunc global_hotkey_handler = nullptr) :
+		global_hotkey_handler(global_hotkey_handler), ini_group(ini_group), items(items)
+	{
+		if (_hotkey_lists == nullptr) _hotkey_lists = new std::Vector<HotkeyList*>();
+		_hotkey_lists->push_back(&this);
+	}
+	~HotkeyList() { _hotkey_lists->erase(std::find(*_hotkey_lists, &this)); }
+
+	void Load(const IniFile &ini)
+	{
+		const IniGroup *group = ini.GetGroup(this.ini_group);
+		if (group == nullptr) return;
+		for (Hotkey &hotkey : this.items) {
+			const IniItem *item = group->GetItem(hotkey.name);
+			if (item != nullptr) {
+				hotkey.keycodes.clear();
+				if (item->value.has_value()) ParseHotkeys(hotkey, *item->value);
+			}
+		}
+	}
+	void Save(IniFile &ini) const
+	{
+		IniGroup &group = ini.GetOrCreateGroup(this.ini_group);
+		for (const Hotkey &hotkey : this.items) {
+			IniItem &item = group.GetOrCreateItem(hotkey.name);
+			item.SetValue(SaveKeycodes(hotkey));
+		}
+	}
+
+	i32 CheckMatch(u16 keycode, bool global_only = false) const
+	{
+		for (const Hotkey &hotkey : this.items) {
+			auto begin = hotkey.keycodes.begin();
+			auto end = hotkey.keycodes.end();
+			if (std::find(begin, end, keycode | WKC_GLOBAL_HOTKEY) != end || (!global_only && std::find(begin, end, keycode) != end)) {
+				return hotkey.num;
+			}
+		}
+		return -1;
+	}
+
+	GlobalHotkeyHandlerFunc global_hotkey_handler;
+private:
+	const std::String ini_group;
+	std::Vector<Hotkey> items;
+
+	/**
+	 * Dummy private copy constructor to prevent compilers from
+	 * copying the structure, which fails due to _hotkey_lists.
+	 * @param other The list not to copy from.
+	 */
+	HotkeyList(const HotkeyList &other);
+};
+
+constexpr i32 SPECIAL_HOTKEY_BIT = 30; ///< Bit which denotes that hotkey isn't bound to UI button.
+
+/**
+ * Checks if hotkey index is special or not.
+ * @param hotkey Hotkey index to check.
+ * @return True iff the index is for special hotkey.
+ */
+inline bool IsSpecialHotkey(const i32 &hotkey) { return HasBit(hotkey, SPECIAL_HOTKEY_BIT); }
+
+/**
+ * Indexes for special hotkeys to navigate in lists.
+ * Values have to have SPECIAL_HOTKEY_BIT set.
+ */
+enum class SpecialListHotkeys : i32 {
+	PreviousItem = 1 << SPECIAL_HOTKEY_BIT, ///< Hotkey to select previous item in the list.
+	NextItem, ///< Hotkey to select next item in the list.
+	FirstItem, ///< Hotkey to select first item in the list.
+	LastItem, ///< Hotkey to select last item in the list.
+};
+
+/**
+ * Gets the first index in the list for given hotkey and the step to look for another if first is invalid.
+ * @tparam ItemType The type of items stored in the list.
+ * @tparam ListType The type of the list. For example: std::Vector<ItemType>, std::List<ItemType>.
+ * @param hotkey The special hotkey to get the index and step for.
+ * @param list The list containing items.
+ * @param current_item The item that is currently chosen, used for next and previous hotkeys.
+ * @return Tuple containing index as first element and step as second. The step for backward direction has positive value, use `% list.size()` to remain in bounds.
+ */
+template<class ItemType, class ListType>
+std::Tuple<usize, usize> GetListIndexStep(SpecialListHotkeys hotkey, const ListType &list, const ItemType &current_item)
+{
+	/* Don't use -1, because how % is implemented for negative numbers. */
+	usize step_back = list.size() - 1;
+	auto get_relative_index_step = [list, current_item](usize step) -> std::Tuple<usize, usize> {
+		usize index = std::distance(list.begin(), std::find(list, current_item));
+		return {(index + step) % list.size(), step};
+	};
+
+	switch (hotkey) {
+		default: NOT_REACHED();
+		fallthrough;
+		case SpecialListHotkeys::FirstItem:
+			return {0, 1};
+
+		case SpecialListHotkeys::LastItem:
+			return {list.size() - 1, step_back};
+
+		case SpecialListHotkeys::PreviousItem:
+			return get_relative_index_step(step_back);
+
+		case SpecialListHotkeys::NextItem:
+			return get_relative_index_step(1);
+	}
+}
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file hotkeys.cpp Implementation of hotkey related functions. */
+
+std::String _hotkeys_file;
+
+/**
+ * List of all HotkeyLists.
+ * This is a pointer to ensure initialisation order with the various static HotkeyList instances.
+ */
+private std::Vector<HotkeyList*> *_hotkey_lists = nullptr;
+
+/** String representation of a keycode */
+struct KeycodeNames {
+	const std::StringView name; ///< Name of the keycode
+	WindowKeyCodes keycode; ///< The keycode
+};
+
+/** Array of non-standard keycodes that can be used in the hotkeys config file. */
+private const std::InitializerList<KeycodeNames> _keycode_to_name = {
+	{"SHIFT", WKC_SHIFT},
+	{"CTRL", WKC_CTRL},
+	{"ALT", WKC_ALT},
+	{"META", WKC_META},
+	{"GLOBAL", WKC_GLOBAL_HOTKEY},
+	{"ESC", WKC_ESC},
+	{"BACKSPACE", WKC_BACKSPACE},
+	{"INS", WKC_INSERT},
+	{"DEL", WKC_DELETE},
+	{"PAGEUP", WKC_PAGEUP},
+	{"PAGEDOWN", WKC_PAGEDOWN},
+	{"END", WKC_END},
+	{"HOME", WKC_HOME},
+	{"RETURN", WKC_RETURN},
+	{"SPACE", WKC_SPACE},
+	{"F1", WKC_F1},
+	{"F2", WKC_F2},
+	{"F3", WKC_F3},
+	{"F4", WKC_F4},
+	{"F5", WKC_F5},
+	{"F6", WKC_F6},
+	{"F7", WKC_F7},
+	{"F8", WKC_F8},
+	{"F9", WKC_F9},
+	{"F10", WKC_F10},
+	{"F11", WKC_F11},
+	{"F12", WKC_F12},
+	{"BACKQUOTE", WKC_BACKQUOTE},
+	{"PAUSE", WKC_PAUSE},
+	{"NUM_DIV", WKC_NUM_DIV},
+	{"NUM_MUL", WKC_NUM_MUL},
+	{"NUM_MINUS", WKC_NUM_MINUS},
+	{"NUM_PLUS", WKC_NUM_PLUS},
+	{"NUM_ENTER", WKC_NUM_ENTER},
+	{"NUM_DOT", WKC_NUM_DECIMAL},
+	{"SLASH", WKC_SLASH},
+	{"/", WKC_SLASH}, /* deprecated, use SLASH */
+	{"SEMICOLON", WKC_SEMICOLON},
+	{";", WKC_SEMICOLON}, /* deprecated, use SEMICOLON */
+	{"EQUALS", WKC_EQUALS},
+	{"=", WKC_EQUALS}, /* deprecated, use EQUALS */
+	{"L_BRACKET", WKC_L_BRACKET},
+	{"[", WKC_L_BRACKET}, /* deprecated, use L_BRACKET */
+	{"BACKSLASH", WKC_BACKSLASH},
+	{"\\", WKC_BACKSLASH}, /* deprecated, use BACKSLASH */
+	{"R_BRACKET", WKC_R_BRACKET},
+	{"]", WKC_R_BRACKET}, /* deprecated, use R_BRACKET */
+	{"SINGLEQUOTE", WKC_SINGLEQUOTE},
+	{"'", WKC_SINGLEQUOTE}, /* deprecated, use SINGLEQUOTE */
+	{"COMMA", WKC_COMMA},
+	{"PERIOD", WKC_PERIOD},
+	{".", WKC_PERIOD}, /* deprecated, use PERIOD */
+	{"MINUS", WKC_MINUS},
+	{"-", WKC_MINUS}, /* deprecated, use MINUS */
+};
+
+/**
+ * Try to parse a single part of a keycode.
+ * @param keystr Input.
+ * @return A keycode if a match is found.
+ */
+private std::Optional<u16> ParseCode(std::StringView keystr)
+{
+	keystr = StrTrimView(keystr, StringConsumer::WHITESPACE_NO_NEWLINE);
+	for (const auto &kn : _keycode_to_name) {
+		if (StrEqualsIgnoreCase(keystr, kn.name)) {
+			return kn.keycode;
+		}
+	}
+	if (keystr.size() == 1) {
+		auto c = keystr[0];
+		if (c >= 'a' && c <= 'z') return c - ('a'-'A');
+		/* Ignore invalid keycodes */
+		if (static_cast<u8>(c) < 128) return c;
+	}
+	return std::nullopt;
+}
+
+/**
+ * Parse a string representation of a keycode.
+ * @param keystr Input.
+ * @return A valid keycode or std::nullopt.
+ */
+private std::Optional<u16> ParseKeycode(std::StringView keystr)
+{
+	if (keystr.empty()) return std::nullopt;
+	StringConsumer consumer{keystr};
+	u16 keycode = 0;
+	while (consumer.AnyBytesLeft()) {
+		auto cur = consumer.ReadUntilChar('+', StringConsumer::SKIP_ONE_SEPARATOR);
+		auto code = ParseCode(cur);
+		if (!code.has_value()) return std::nullopt;
+		if (*code & WKC_SPECIAL_KEYS) {
+			/* Some completely wrong keycode we don't support. */
+			if (*code & ~WKC_SPECIAL_KEYS) return std::nullopt;
+			keycode |= *code;
+		} else {
+			/* Ignore the code if it has more then 1 letter. */
+			if (keycode & ~WKC_SPECIAL_KEYS) return std::nullopt;
+			keycode |= *code;
+		}
+	}
+	return keycode;
+}
+
+/**
+ * Parse a string to the keycodes it represents
+ * @param hotkey The hotkey object to add the keycodes to
+ * @param value The string to parse
+ */
+private void ParseHotkeys(Hotkey &hotkey, std::StringView value)
+{
+	StringConsumer consumer{value};
+	while (consumer.AnyBytesLeft()) {
+		auto keystr = consumer.ReadUntilChar(',', StringConsumer::SKIP_ONE_SEPARATOR);
+		auto keycode = ParseKeycode(keystr);
+		if (keycode.has_value()) hotkey.AddKeycode(*keycode);
+	}
+}
+
+/**
+ * Convert a hotkey to it's string representation so it can be written to the
+ * config file. Separate parts of the keycode (like "CTRL" and "F1" are split
+ * by a '+'.
+ * @param keycode The keycode to convert to a string.
+ * @return A string representation of this keycode.
+ */
+private std::String KeycodeToString(u16 keycode)
+{
+	std::String str;
+	if (keycode & WKC_GLOBAL_HOTKEY) {
+		str << "GLOBAL";
+	}
+	if (keycode & WKC_SHIFT) {
+		if (!str.empty()) str << "+";
+		str << "SHIFT";
+	}
+	if (keycode & WKC_CTRL) {
+		if (!str.empty()) str << "+";
+		str << "CTRL";
+	}
+	if (keycode & WKC_ALT) {
+		if (!str.empty()) str << "+";
+		str << "ALT";
+	}
+	if (keycode & WKC_META) {
+		if (!str.empty()) str << "+";
+		str << "META";
+	}
+	if (!str.empty()) str << "+";
+	keycode = keycode & ~WKC_SPECIAL_KEYS;
+
+	for (const auto &kn : _keycode_to_name) {
+		if (kn.keycode == keycode) {
+			str << kn.name;
+			return str;
+		}
+	}
+	assert(keycode < 128);
+	str.push_back(keycode);
+	return str;
+}
+
+/**
+ * Convert all keycodes attached to a hotkey to a single string. If multiple
+ * keycodes are attached to the hotkey they are split by a comma.
+ * @param hotkey The keycodes of this hotkey need to be converted to a string.
+ * @return A string representation of all keycodes.
+ */
+std::String SaveKeycodes(const Hotkey &hotkey)
+{
+	std::String str;
+	for (auto keycode : hotkey.keycodes) {
+		if (!str.empty()) str << ",";
+		str << KeycodeToString(keycode);
+	}
+	return str;
+}
+
+/**
+ * Create a new Hotkey object with a single default keycode.
+ * @param default_keycode The default keycode for this hotkey.
+ * @param name The name of this hotkey.
+ * @param num Number of this hotkey, should be unique within the hotkey list.
+ */
+
+/**
+ * Create a new Hotkey object with multiple default keycodes.
+ * @param default_keycodes An array of default keycodes terminated with 0.
+ * @param name The name of this hotkey.
+ * @param num Number of this hotkey, should be unique within the hotkey list.
+ */
+
+/**
+ * Add a keycode to this hotkey, from now that keycode will be matched
+ * in addition to any previously added keycodes.
+ * @param keycode The keycode to add.
+ */
+
+/** Remove ourselves from the global hotkey list. */
+
+/**
+ * Load HotkeyList from IniFile.
+ * @param ini IniFile to load from.
+ */
+
+/**
+ * Save HotkeyList to IniFile.
+ * @param ini IniFile to save to.
+ */
+
+/**
+ * Check if a keycode is bound to something.
+ * @param keycode The keycode that was pressed
+ * @param global_only Limit the search to hotkeys defined as 'global'.
+ * @return The number of the matching hotkey or -1.
+ */
+
+private void SaveLoadHotkeys(bool save)
+{
+	IniFile ini{};
+	ini.LoadFromDisk(_hotkeys_file, Subdirectory::None);
+
+	for (HotkeyList *list : *_hotkey_lists) {
+		if (save) {
+			list->Save(ini);
+		} else {
+			list->Load(ini);
+		}
+	}
+
+	if (save) ini.SaveToDisk(_hotkeys_file);
+}
+
+/** Load the hotkeys from the config file */
+void LoadHotkeysFromConfig() { SaveLoadHotkeys(false); }
+
+/** Save the hotkeys to the config file */
+void SaveHotkeysToConfig() { SaveLoadHotkeys(true); }
+
+/**
+ * Call the global handler for a hotkey.
+ * @note Clears shift and ctrl keystate to allow hotkeys to use modifiers.
+ * @param func The global hotkey handler.
+ * @param hotkey The hotkey.
+ * @return EventState of the hotkey handler.
+ */
+private EventState HandleGlobalHotkey(HotkeyList::GlobalHotkeyHandlerFunc func, i32 hotkey)
+{
+	/* Clear global modifier keys so they do not interfere with modifiers assigned to hotkeys. */
+	AutoRestoreBackup pressed_backup{_input_pressed, {}};
+
+	return func(hotkey);
+}
+
+void HandleGlobalHotkeys([[maybe_unused]] char32_t key, u16 keycode)
+{
+	for (HotkeyList *list : *_hotkey_lists) {
+		if (list->global_hotkey_handler == nullptr) continue;
+
+		i32 hotkey = list->CheckMatch(keycode, true);
+		if (hotkey >= 0 && HandleGlobalHotkey(list->global_hotkey_handler, hotkey) == EventState::Handled) return;
+	}
+}

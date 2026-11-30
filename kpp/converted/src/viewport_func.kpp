@@ -1,0 +1,50 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file viewport_func.h Functions related to (drawing on) viewports. */
+
+// macro written out at its uses: VIEWPORT_FUNC_H
+
+const i32 TILE_HEIGHT_STEP = 50; ///< One Z unit tile height difference is displayed as 50m.
+
+/**
+ * Zoom a viewport as far as possible in the given direction.
+ * @param how Zooming direction.
+ * @param w   Window owning the viewport.
+ * @pre \a how should not be #ZOOM_NONE.
+ */
+inline void MaxZoomInOut(ZoomStateChange how, Window *w)
+{
+	while (DoZoomInOutWindow(how, w)) {};
+}
+
+inline void AddSortableSpriteToDraw(SpriteID image, PaletteID pal, const Coord3D<i32> &world, const SpriteBounds &bounds, bool transparent = false, const SubSprite *sub = nullptr)
+{
+	AddSortableSpriteToDraw(image, pal, world.x, world.y, world.z, bounds, transparent, sub);
+}
+
+extern Point _tile_fract_coords;
+
+/**
+ * Mark a tile given by its index dirty for repaint.
+ * @param tile The tile to mark dirty.
+ * @param bridge_level_offset Height of bridge on tile to also mark dirty. (Height level relative to north corner.)
+ * @ingroup dirty
+ */
+inline void MarkTileDirtyByTile(TileIndex tile, i32 bridge_level_offset = 0)
+{
+	MarkTileDirtyByTile(tile, bridge_level_offset, TileHeight(tile));
+}
+
+template <class T>
+void SetViewportCatchmentSpecializedStation(const T *st, bool sel);
+
+template <>
+inline void SetViewportCatchmentSpecializedStation(const Station *st, bool sel) { SetViewportCatchmentStation(st, sel); }
+
+template <>
+inline void SetViewportCatchmentSpecializedStation(const Waypoint *st, bool sel) { SetViewportCatchmentWaypoint(st, sel); }

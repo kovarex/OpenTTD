@@ -1,0 +1,38 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file format.hpp String formatting functions and helpers. */
+
+// macro written out at its uses: FORMAT_HPP
+
+template <typename E, typename Char> requires std::isEnum<E>
+struct fmt::formatter<E, Char> : fmt::formatter<std::UnderlyingType<E>> {
+	using underlying_type = std::UnderlyingType<E>;
+	using parent = fmt::formatter<underlying_type>;
+
+	constexpr fmt::format_parse_context::iterator parse(fmt::format_parse_context &ctx) { return parent::parse(ctx); }
+
+	fmt::format_context::iterator format(const E &e, fmt::format_context &ctx) const
+	{
+		return parent::format(underlying_type(e), ctx);
+	}
+};
+
+template <ConvertibleThroughBase T, typename Char>
+struct fmt::formatter<T, Char> : fmt::formatter<T::BaseType> {
+	using underlying_type = T::BaseType;
+	using parent = fmt::formatter<underlying_type>;
+
+	constexpr fmt::format_parse_context::iterator parse(fmt::format_parse_context &ctx) { return parent::parse(ctx); }
+	fmt::format_context::iterator format(const T &t, fmt::format_context &ctx) const { return parent::format(t.base(), ctx); }
+};
+
+template <class... Args>
+void format_append(std::String &out, fmt::format_string<Args...> &&fmt, Args&&... args)
+{
+	fmt::format_to(std::backInserter(out), std::forward<decltype(fmt)>(fmt), std::forward<decltype(args)>(args)...);
+}

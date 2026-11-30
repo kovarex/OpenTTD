@@ -1,0 +1,12 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file news_cmd.h Command definitions related to news messages. */
+
+// macro written out at its uses: NEWS_CMD_H
+
+template <> struct CommandTraits<Commands::CreateCustomNewsItem> { using ProcType = decltype(&CmdCustomNewsItem); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::CreateCustomNewsItem; static constexpr auto &proc = CmdCustomNewsItem; static constexpr CommandFlags flags = CommandFlags({CommandFlag::StrCtrl, CommandFlag::Deity}); static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdCustomNewsItem"; };

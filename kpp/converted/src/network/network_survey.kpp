@@ -1,0 +1,154 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_survey.h Part of the network protocol handling opt-in survey. */
+
+// macro written out at its uses: NETWORK_SURVEY_H
+
+/**
+ * Socket handler for the survey connection
+ */
+class NetworkSurveyHandler : public HTTPCallback {
+protected:
+	void OnFailure() override
+	{
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Survey: failed to send survey results") __VA_OPT__(,) ));
+		this.transmitted = true;
+		this.transmitted_cv.notify_all();
+	}
+	void OnReceiveData(std::UniqueArray<char> data, usize) override
+	{
+		if (data == nullptr) {
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Survey: survey results sent") __VA_OPT__(,) ));
+			this.transmitted = true;
+			this.transmitted_cv.notify_all();
+		}
+	}
+	bool IsCancelled() const override { return false; }
+
+public:
+	/** Reason why the survey data is being sent. */
+	enum class Reason : u8 {
+		Preview, ///< User is previewing the survey result.
+		Leave, ///< User is leaving the game (but not exiting the application).
+		Exit, ///< User is exiting the application.
+		Crash, ///< Game crashed.
+	};
+
+	void Transmit(Reason reason, bool blocking = false)
+	{
+		if constexpr (!NetworkSurveyHandler::IsSurveyPossible()) {
+			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Info))) DebugPrint(Facility::Net, Severity::Info, fmt::format(FMT_STRING("Survey: not possible to send survey; most likely due to missing JSON library at compile-time") __VA_OPT__(,) ));
+			return;
+		}
+
+		if (_settings_client.network.participate_survey != ParticipateSurvey::Yes) {
+			if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("Survey: user is not participating in survey; skipping survey") __VA_OPT__(,) ));
+			return;
+		}
+
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Survey: sending survey results") __VA_OPT__(,) ));
+		NetworkHTTPSocketHandler::Connect(NetworkSurveyUriString(), &this, this.CreatePayload(reason));
+
+		if (blocking) {
+			std::UniqueLock<std::Mutex> lock(this.mutex);
+
+			/* Block no longer than 2 seconds. If we failed to send the survey in that time, so be it. */
+			std::SteadyClock::time_point end = std::SteadyClock::now() + std::Seconds(2);
+
+			while (!this.transmitted && std::SteadyClock::now() < end) {
+				NetworkBackgroundLoop();
+				this.transmitted_cv.wait_for(lock, std::Milliseconds(30));
+			}
+		}
+	}
+	std::String CreatePayload(Reason reason, bool for_preview = false);
+
+	/**
+	 * Check whether a survey is possible.
+	 * @return \c true.
+	 */
+	static constexpr bool IsSurveyPossible() { return true; }
+
+private:
+	std::Mutex mutex; ///< Mutex for the condition variable.
+	std::Atomic<bool> transmitted; ///< Whether the survey has been transmitted.
+	std::ConditionVariable transmitted_cv; ///< Condition variable to inform changes to transmitted.
+};
+
+/** The handler for sending surveys for statistics. */
+extern NetworkSurveyHandler _survey;
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_survey.cpp Opt-in survey part of the network protocol. */
+
+/* Mapping to a string representation of the Reason enumeration. */
+NLOHMANN_JSON_SERIALIZE_ENUM(NetworkSurveyHandler::Reason, {
+	{NetworkSurveyHandler::Reason::Preview, "preview"},
+	{NetworkSurveyHandler::Reason::Leave, "leave"},
+	{NetworkSurveyHandler::Reason::Exit, "exit"},
+	{NetworkSurveyHandler::Reason::Crash, "crash"},
+})
+
+NetworkSurveyHandler _survey = {};
+
+/**
+ * Create the payload for the survey.
+ *
+ * @param reason The reason for sending the survey.
+ * @param for_preview Whether the payload is meant for preview. This indents the result, and filters out the id/key.
+ * @return std::String The JSON payload as string for the survey.
+ */
+std::String NetworkSurveyHandler::CreatePayload(Reason reason, bool for_preview)
+{
+	nlohmann::json survey;
+
+	survey["schema"] = NETWORK_SURVEY_VERSION;
+	survey["reason"] = reason;
+	survey["date"] = fmt::format("{:%Y-%m-%d %H:%M:%S} (UTC)", fmt::gmtime(time(nullptr)));
+
+	survey["key"] = "";
+
+	SurveyGameSession(survey["session"]);
+
+	{
+		auto &info = survey["info"];
+		SurveyOS(info["os"]);
+		SurveyOpenTTD(info["openttd"]);
+		SurveyConfiguration(info["configuration"]);
+		SurveyFont(info["font"]);
+		SurveyCompiler(info["compiler"]);
+		SurveyLibraries(info["libraries"]);
+		SurveyPlugins(info["plugins"]);
+	}
+
+	{
+		auto &game = survey["game"];
+		SurveyTimers(game["timers"]);
+		SurveyCompanies(game["companies"]);
+		SurveySettings(game["settings"], false);
+		SurveyGrfs(game["grfs"]);
+		SurveyGameScript(game["game_script"]);
+	}
+
+	/* For preview, we indent with 4 whitespaces to make things more readable. */
+	i32 indent = for_preview ? 4 : -1;
+	return survey.dump(indent);
+}
+
+/**
+ * Transmit the survey.
+ *
+ * @param reason The reason for sending the survey.
+ * @param blocking Whether to block until the survey is sent.
+ */

@@ -1,0 +1,63 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file misc_sl_compat.h Loading for misc chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_MISC_H
+
+/** Original field order for _date_desc. */
+const SaveLoadCompat _date_sl_compat[] = {
+	{"date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"date_fract", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::UnifyGroundVehicles},
+	{"age_cargo_skip_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreAirportBlocks},
+	{"cur_tileloop_tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"next_disaster_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::CompanyServiceIntervals},
+	{"random_state[0]", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"random_state[1]", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCounter},
+	{{}, 4, SaveLoadVersion::LargerTownCounter, SaveLoadVersion::CompanyServiceIntervals},
+	{"company_tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"next_competitor_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"trees_tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"pause_mode", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 4, SaveLoadVersion::LargerTownIterator, SaveLoadVersion::CompanyServiceIntervals},
+};
+
+/** Original field order for _date_check_desc. */
+const SaveLoadCompat _date_check_sl_compat[] = {
+	{"date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}, // date_fract
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}, // tick_counter
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::UnifyGroundVehicles},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::NewGRFCustomCargoAging}, // age_cargo_skip_counter
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreAirportBlocks},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}, // cur_tileloop_tile
+	{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::MaxVersion}, // cur_tileloop_tile
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}, // disaster_delay
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::CompanyServiceIntervals},
+	{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}, // random.state[0]
+	{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}, // random.state[1]
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCounter},
+	{{}, 4, SaveLoadVersion::LargerTownCounter, SaveLoadVersion::CompanyServiceIntervals},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}, // cur_company_tick_index
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::NextCompetitorStartOverflow}, // next_competitor_start
+	{{}, 4, SaveLoadVersion::NextCompetitorStartOverflow, SaveLoadVersion::MaxVersion}, // next_competitor_start
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}, // trees_tick_ctr
+	{{}, 1, SaveLoadVersion::TownTolerancePauseMode, SaveLoadVersion::MaxVersion}, // pause_mode
+	{{}, 4, SaveLoadVersion::LargerTownIterator, SaveLoadVersion::CompanyServiceIntervals},
+};
+
+/** Original field order for _view_desc. */
+const SaveLoadCompat _view_sl_compat[] = {
+	{"x", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"y", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"zoom", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

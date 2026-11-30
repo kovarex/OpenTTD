@@ -1,0 +1,92 @@
+/*
+ * see copyright notice in squirrel.h
+ */
+
+SQRESULT sq_getfunctioninfo(HSQUIRRELVM v,SQInteger level,SQFunctionInfo *fi)
+{
+	SQInteger cssize = v->_callsstacksize;
+	if (cssize > level) {
+		SQVM::CallInfo &ci = v->_callsstack[cssize-level-1];
+		if(((ci._closure)._type==OT_CLOSURE)) {
+			SQClosure *c = ((ci._closure)._unVal.pClosure);
+			SQFunctionProto *proto = ((c->_function)._unVal.pFunctionProto);
+			fi->funcid = proto;
+			fi->name = ((proto->_name)._type) == OT_STRING?(proto->_name)._unVal.pString->View():"unknown";
+			fi->source = ((proto->_name)._type) == OT_STRING?(proto->_sourcename)._unVal.pString->View():"unknown";
+			return SQ_OK;
+		}
+	}
+	return sq_throwerror(v,"the object is not a closure");
+}
+
+SQRESULT sq_stackinfos(HSQUIRRELVM v, SQInteger level, SQStackInfos *si)
+{
+	SQInteger cssize = v->_callsstacksize;
+	if (cssize > level) {
+		*si = {};
+		SQVM::CallInfo &ci = v->_callsstack[cssize-level-1];
+		switch (((ci._closure)._type)) {
+		case OT_CLOSURE:{
+			SQFunctionProto *func = ((((ci._closure)._unVal.pClosure)->_function)._unVal.pFunctionProto);
+			if (((func->_name)._type) == OT_STRING)
+				si->funcname = (func->_name)._unVal.pString->View();
+			if (((func->_sourcename)._type) == OT_STRING)
+				si->source = (func->_sourcename)._unVal.pString->View();
+			si->line = func->GetLine(ci._ip);
+						}
+		case OT_NATIVECLOSURE:
+			si->source = "NATIVE";
+			si->funcname = "unknown";
+			if(((((ci._closure)._unVal.pNativeClosure)->_name)._type) == OT_STRING)
+				si->funcname = (((ci._closure)._unVal.pNativeClosure)->_name)._unVal.pString->View();
+			si->line = -1;
+		default: //shutup compiler
+		}
+		return SQ_OK;
+	}
+	return SQ_ERROR;
+}
+
+void SQVM::Raise_Error(const std::String &msg) { this._lasterror = SQString::Create((&this)->_sharedstate,msg); }
+void SQVM::Raise_Error(SQObjectPtr &desc) { this._lasterror = desc; }
+
+SQString *SQVM::PrintObjVal(const SQObject &o)
+{
+	switch(((o)._type)) {
+	case OT_STRING: return ((o)._unVal.pString);
+	case OT_INTEGER:
+		return SQString::Create((&this)->_sharedstate, fmt::format("{}", ((o)._unVal.nInteger)));
+	case OT_FLOAT:
+		return SQString::Create((&this)->_sharedstate, fmt::format("{:.14g}", ((o)._unVal.fFloat)));
+	default:
+		return SQString::Create((&this)->_sharedstate, GetTypeName(o));
+	}
+}
+
+void SQVM::Raise_IdxError(const SQObject &o)
+{
+	SQObjectPtr oval = this.PrintObjVal(o);
+	this.Raise_Error(fmt::format("the index '{:.50s}' does not exist", (oval)._unVal.pString->View()));
+}
+
+void SQVM::Raise_CompareError(const SQObject &o1, const SQObject &o2)
+{
+	SQObjectPtr oval1 = this.PrintObjVal(o1), oval2 = this.PrintObjVal(o2);
+	this.Raise_Error(fmt::format("comparison between '{:.50s}' and '{:.50s}'", (oval1)._unVal.pString->View(), (oval2)._unVal.pString->View()));
+}
+
+void SQVM::Raise_ParamTypeError(SQInteger nparam,SQInteger typemask,SQInteger type)
+{
+	SQObjectPtr exptypes = SQString::Create((&this)->_sharedstate, "");
+	SQInteger found = 0;
+	for(SQInteger i=0; i<16; i++)
+	{
+		SQInteger mask = 0x00000001LL << i;
+		if(typemask & (mask)) {
+			if(found>0) this.StringCat(exptypes,SQString::Create((&this)->_sharedstate, "|"), exptypes);
+			found ++;
+			this.StringCat(exptypes,SQString::Create((&this)->_sharedstate, IdType2Name((SQObjectType)mask)), exptypes);
+		}
+	}
+	this.Raise_Error(fmt::format("parameter {} has an invalid type '{}' ; expected: '{}'", nparam, IdType2Name((SQObjectType)type), (exptypes)._unVal.pString->View()));
+}

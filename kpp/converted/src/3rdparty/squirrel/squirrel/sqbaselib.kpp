@@ -1,0 +1,711 @@
+/*
+ * see copyright notice in squirrel.h
+ */
+
+bool str2num(std::StringView s,SQObjectPtr &res)
+{
+	if(s.find('.') != std::StringView::npos){
+		char *end;
+		std::String str{s};
+		SQFloat r = SQFloat(strtod(str.c_str(),&end));
+		if(str.c_str() == end) return false;
+		res = r;
+		return true;
+	}
+	else{
+		auto val = ParseInteger<i64>(s);
+		if (!val.has_value()) return false;
+		res = *val;
+		return true;
+	}
+}
+
+private SQInteger base_assert(HSQUIRRELVM v)
+{
+	if(v->IsFalse(stack_get(v,2))){
+		return sq_throwerror(v,"assertion failed");
+	}
+	return 0;
+}
+
+private SQInteger get_slice_params(HSQUIRRELVM v,SQInteger &sidx,SQInteger &eidx,SQObjectPtr &o)
+{
+	SQInteger top = sq_gettop(v);
+	sidx=0;
+	eidx=0;
+	o=stack_get(v,1);
+	SQObjectPtr &start=stack_get(v,2);
+	if(((start)._type)!=OT_NULL && ((start)._type&SQOBJECT_NUMERIC)){
+		sidx=( (((start)._type)==OT_FLOAT)?(SQInteger)((start)._unVal.fFloat):((start)._unVal.nInteger));
+	}
+	if(top>2){
+		SQObjectPtr &end=stack_get(v,3);
+		if(((end)._type&SQOBJECT_NUMERIC)){
+			eidx=( (((end)._type)==OT_FLOAT)?(SQInteger)((end)._unVal.fFloat):((end)._unVal.nInteger));
+		}
+	}
+	else {
+		eidx = sq_getsize(v,1);
+	}
+	return 1;
+}
+
+private SQInteger base_print(HSQUIRRELVM v)
+{
+	std::StringView str;
+	sq_tostring(v,2);
+	sq_getstring(v,-1,str);
+	if((v)->_sharedstate->_printfunc) (v)->_sharedstate->_printfunc(v,str);
+	return 0;
+}
+
+private SQInteger base_array(HSQUIRRELVM v)
+{
+	SQArray *a;
+	SQInteger nInitialSize = ( (((stack_get(v,2))._type)==OT_FLOAT)?(SQInteger)((stack_get(v,2))._unVal.fFloat):((stack_get(v,2))._unVal.nInteger));
+	SQInteger ret = 1;
+	if (nInitialSize < 0) {
+		v->Raise_Error(fmt::format("can't create/resize array with/to size {}", nInitialSize));
+		nInitialSize = 0;
+		ret = -1;
+	}
+	if(sq_gettop(v) > 2) {
+		a = SQArray::Create((v)->_sharedstate,0);
+		a->Resize(nInitialSize,stack_get(v,3));
+	}
+	else {
+		a = SQArray::Create((v)->_sharedstate,nInitialSize);
+	}
+	v->Push(a);
+	return ret;
+}
+
+private SQInteger base_type(HSQUIRRELVM v)
+{
+	SQObjectPtr &o = stack_get(v,2);
+	v->Push(SQString::Create((v)->_sharedstate,GetTypeName(o)));
+	return 1;
+}
+
+private const std::InitializerList<SQRegFunction> base_funcs={
+	//generic
+	{"assert",base_assert,2, std::nullopt},
+	{"print",base_print,2, std::nullopt},
+	{"array",base_array,-2, ".n"},
+	{"type",base_type,2, std::nullopt},
+};
+
+void sq_base_register(HSQUIRRELVM v)
+{
+	sq_pushroottable(v);
+	for(auto &func : base_funcs) {
+		sq_pushstring(v,func.name);
+		sq_newclosure(v,func.f,0);
+		sq_setnativeclosurename(v,-1,func.name);
+		sq_setparamscheck(v,func.nparamscheck,func.typemask);
+		sq_newslot(v,-3,SQFalse);
+	}
+	sq_pushstring(v,"_version_");
+	sq_pushstring(v,"Squirrel 2.2.5 stable - With custom OpenTTD modifications");
+	sq_newslot(v,-3,SQFalse);
+	sq_pushstring(v,"_charsize_");
+	sq_pushinteger(v,sizeof(char));
+	sq_newslot(v,-3,SQFalse);
+	sq_pushstring(v,"_intsize_");
+	sq_pushinteger(v,sizeof(SQInteger));
+	sq_newslot(v,-3,SQFalse);
+	sq_pushstring(v,"_floatsize_");
+	sq_pushinteger(v,sizeof(SQFloat));
+	sq_newslot(v,-3,SQFalse);
+	sq_pop(v,1);
+}
+
+private SQInteger default_delegate_len(HSQUIRRELVM v)
+{
+	v->Push(SQInteger(sq_getsize(v,1)));
+	return 1;
+}
+
+private SQInteger default_delegate_tofloat(HSQUIRRELVM v)
+{
+	SQObjectPtr &o=stack_get(v,1);
+	switch(((o)._type)){
+	case OT_STRING:{
+		SQObjectPtr res;
+		if(str2num((o)._unVal.pString->View(),res)){
+			v->Push(SQObjectPtr(((((res)._type)==OT_INTEGER)?(SQFloat)((res)._unVal.nInteger):((res)._unVal.fFloat))));
+			break;
+		}}
+		return sq_throwerror(v, "cannot convert the string");
+	case OT_INTEGER, OT_FLOAT:
+		v->Push(SQObjectPtr(((((o)._type)==OT_INTEGER)?(SQFloat)((o)._unVal.nInteger):((o)._unVal.fFloat))));
+	case OT_BOOL:
+		v->Push(SQObjectPtr((SQFloat)(((o)._unVal.nInteger)?1:0)));
+	default:
+		v->Push(_null_);
+	}
+	return 1;
+}
+
+private SQInteger default_delegate_tointeger(HSQUIRRELVM v)
+{
+	SQObjectPtr &o=stack_get(v,1);
+	switch(((o)._type)){
+	case OT_STRING:{
+		SQObjectPtr res;
+		if(str2num((o)._unVal.pString->View(),res)){
+			v->Push(SQObjectPtr(( (((res)._type)==OT_FLOAT)?(SQInteger)((res)._unVal.fFloat):((res)._unVal.nInteger))));
+			break;
+		}}
+		return sq_throwerror(v, "cannot convert the string");
+	case OT_INTEGER, OT_FLOAT:
+		v->Push(SQObjectPtr(( (((o)._type)==OT_FLOAT)?(SQInteger)((o)._unVal.fFloat):((o)._unVal.nInteger))));
+	case OT_BOOL:
+		v->Push(SQObjectPtr(((o)._unVal.nInteger)?(SQInteger)1:(SQInteger)0));
+	default:
+		v->Push(_null_);
+	}
+	return 1;
+}
+
+private SQInteger default_delegate_tostring(HSQUIRRELVM v)
+{
+	sq_tostring(v,1);
+	return 1;
+}
+
+private SQInteger obj_delegate_weakref(HSQUIRRELVM v)
+{
+	sq_weakref(v,1);
+	return 1;
+}
+
+private SQInteger obj_clear(HSQUIRRELVM v) { return sq_clear(v,-1); }
+
+private SQInteger number_delegate_tochar(HSQUIRRELVM v)
+{
+	SQObject &o=stack_get(v,1);
+	char c = static_cast<char>(( (((o)._type)==OT_FLOAT)?(SQInteger)((o)._unVal.fFloat):((o)._unVal.nInteger)));
+	v->Push(SQString::Create((v)->_sharedstate,std::StringView(&c, 1)));
+	return 1;
+}
+
+/////////////////////////////////////////////////////////////////
+//TABLE DEFAULT DELEGATE
+
+private SQInteger table_rawdelete(HSQUIRRELVM v)
+{
+	if((sq_rawdeleteslot(v,1,SQTrue)<0))
+		return SQ_ERROR;
+	return 1;
+}
+
+private SQInteger container_rawexists(HSQUIRRELVM v)
+{
+	if((sq_rawget(v,-2)>=0)) {
+		sq_pushbool(v,SQTrue);
+		return 1;
+	}
+	sq_pushbool(v,SQFalse);
+	return 1;
+}
+
+private SQInteger table_rawset(HSQUIRRELVM v) { return sq_rawset(v,-3); }
+private SQInteger table_rawget(HSQUIRRELVM v) { return (sq_rawget(v,-2)>=0)?1:SQ_ERROR; }
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_table_default_delegate_funcz={
+	{"len",default_delegate_len,1, "t"},
+	{"rawget",table_rawget,2, "t"},
+	{"rawset",table_rawset,3, "t"},
+	{"rawdelete",table_rawdelete,2, "t"},
+	{"rawin",container_rawexists,2, "t"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+	{"clear",obj_clear,1, "."},
+};
+
+//ARRAY DEFAULT DELEGATE///////////////////////////////////////
+
+private SQInteger array_append(HSQUIRRELVM v) { return sq_arrayappend(v,-2); }
+
+private SQInteger array_extend(HSQUIRRELVM v)
+{
+	((stack_get(v,1))._unVal.pArray)->Extend(((stack_get(v,2))._unVal.pArray));
+	return 0;
+}
+
+private SQInteger array_reverse(HSQUIRRELVM v) { return sq_arrayreverse(v,-1); }
+private SQInteger array_pop(HSQUIRRELVM v) { return (sq_arraypop(v,1,SQTrue)>=0)?1:SQ_ERROR; }
+
+private SQInteger array_top(HSQUIRRELVM v)
+{
+	SQObject &o=stack_get(v,1);
+	if(((o)._unVal.pArray)->Size()>0){
+		v->Push(((o)._unVal.pArray)->Top());
+		return 1;
+	}
+	else return sq_throwerror(v,"top() on a empty array");
+}
+
+private SQInteger array_insert(HSQUIRRELVM v)
+{
+	SQObject &o=stack_get(v,1);
+	SQObject &idx=stack_get(v,2);
+	SQObject &val=stack_get(v,3);
+	if(!((o)._unVal.pArray)->Insert(( (((idx)._type)==OT_FLOAT)?(SQInteger)((idx)._unVal.fFloat):((idx)._unVal.nInteger)),val))
+		return sq_throwerror(v,"index out of range");
+	return 0;
+}
+
+private SQInteger array_remove(HSQUIRRELVM v)
+{
+	SQObject &o = stack_get(v, 1);
+	SQObject &idx = stack_get(v, 2);
+	if(!((idx)._type&SQOBJECT_NUMERIC)) return sq_throwerror(v, "wrong type");
+	SQObjectPtr val;
+	if(((o)._unVal.pArray)->Get(( (((idx)._type)==OT_FLOAT)?(SQInteger)((idx)._unVal.fFloat):((idx)._unVal.nInteger)), val)) {
+		((o)._unVal.pArray)->Remove(( (((idx)._type)==OT_FLOAT)?(SQInteger)((idx)._unVal.fFloat):((idx)._unVal.nInteger)));
+		v->Push(val);
+		return 1;
+	}
+	return sq_throwerror(v, "idx out of range");
+}
+
+private SQInteger array_resize(HSQUIRRELVM v)
+{
+	SQObject &o = stack_get(v, 1);
+	SQObject &nsize = stack_get(v, 2);
+	SQObjectPtr fill;
+	if(((nsize)._type&SQOBJECT_NUMERIC)) {
+		if(sq_gettop(v) > 2)
+			fill = stack_get(v, 3);
+		((o)._unVal.pArray)->Resize(( (((nsize)._type)==OT_FLOAT)?(SQInteger)((nsize)._unVal.fFloat):((nsize)._unVal.nInteger)),fill);
+		return 0;
+	}
+	return sq_throwerror(v, "size must be a number");
+}
+
+bool _sort_compare(HSQUIRRELVM v,SQObjectPtr &a,SQObjectPtr &b,SQInteger func,SQInteger &ret)
+{
+	if(func < 0) {
+		if(!v->ObjCmp(a,b,ret)) return false;
+	}
+	else {
+		SQInteger top = sq_gettop(v);
+		sq_push(v, func);
+		sq_pushroottable(v);
+		v->Push(a);
+		v->Push(b);
+		if((sq_call(v, 3, SQTrue, SQFalse)<0)) {
+			if(!((v->_lasterror)._type==OT_STRING))
+				v->Raise_Error("compare func failed");
+			return false;
+		}
+		if((sq_getinteger(v, -1, &ret)<0)) {
+			v->Raise_Error("numeric value expected as return value of the compare function");
+			return false;
+		}
+		sq_settop(v, top);
+		return true;
+	}
+	return true;
+}
+
+bool _hsort_sift_down(HSQUIRRELVM v,SQArray *arr, SQInteger root, SQInteger bottom, SQInteger func)
+{
+	SQInteger initial_size = arr->Size();
+	SQInteger maxChild;
+	SQInteger done = 0;
+	SQInteger ret;
+	SQInteger root2;
+	while (((root2 = root * 2) <= bottom) && (!done))
+	{
+		if (root2 == bottom) {
+			maxChild = root2;
+		}
+		else {
+			if(!_sort_compare(v,arr->_values[root2],arr->_values[root2 + 1],func,ret))
+				return false;
+			if (initial_size != arr->Size()) {
+				v->Raise_Error("compare function modified array");
+				return false;
+			}
+			if (ret > 0) {
+				maxChild = root2;
+			}
+			else {
+				maxChild = root2 + 1;
+			}
+		}
+
+		if(!_sort_compare(v,arr->_values[root],arr->_values[maxChild],func,ret))
+			return false;
+		if (initial_size != arr->Size()) {
+			v->Raise_Error("compare function modified array");
+			return false;
+		}
+		if (ret < 0) {
+			if (root == maxChild) {
+				v->Raise_Error("inconsistent compare function");
+				return false; // We'd be swapping ourself. The compare function is incorrect
+			}
+			_Swap(arr->_values[root],arr->_values[maxChild]);
+			root = maxChild;
+		}
+		else {
+			done = 1;
+		}
+	}
+	return true;
+}
+
+bool _hsort(HSQUIRRELVM v,SQObjectPtr &arr, SQInteger, SQInteger,SQInteger func)
+{
+	SQArray *a = ((arr)._unVal.pArray);
+	SQInteger i;
+	SQInteger array_size = a->Size();
+	for (i = (array_size / 2); i >= 0; i--) {
+		if(!_hsort_sift_down(v,a, i, array_size - 1,func)) return false;
+	}
+
+	for (i = array_size-1; i >= 1; i--)
+	{
+		_Swap(a->_values[0],a->_values[i]);
+		if(!_hsort_sift_down(v,a, 0, i-1,func)) return false;
+	}
+	return true;
+}
+
+private SQInteger array_sort(HSQUIRRELVM v)
+{
+	SQInteger func = -1;
+	SQObjectPtr &o = stack_get(v,1);
+	if(((o)._unVal.pArray)->Size() > 1) {
+		if(sq_gettop(v) == 2) func = 2;
+		if(!_hsort(v, o, 0, ((o)._unVal.pArray)->Size()-1, func))
+			return SQ_ERROR;
+	}
+	return 0;
+}
+
+private SQInteger array_slice(HSQUIRRELVM v)
+{
+	SQInteger sidx,eidx;
+	SQObjectPtr o;
+	if(get_slice_params(v,sidx,eidx,o)==-1)return -1;
+	SQInteger alen = ((o)._unVal.pArray)->Size();
+	if(sidx < 0)sidx = alen + sidx;
+	if(eidx < 0)eidx = alen + eidx;
+	if(eidx < sidx)return sq_throwerror(v,"wrong indexes");
+	if(sidx < 0 || eidx > alen) return sq_throwerror(v,"slice out of range");
+	SQArray *arr=SQArray::Create((v)->_sharedstate,eidx-sidx);
+	SQObjectPtr t;
+	SQInteger count=0;
+	for(SQInteger i=sidx;i<eidx;i++){
+		((o)._unVal.pArray)->Get(i,t);
+		arr->Set(count++,t);
+	}
+	v->Push(arr);
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_array_default_delegate_funcz={
+	{"len",default_delegate_len,1, "a"},
+	{"append",array_append,2, "a"},
+	{"extend",array_extend,2, "aa"},
+	{"push",array_append,2, "a"},
+	{"pop",array_pop,1, "a"},
+	{"top",array_top,1, "a"},
+	{"insert",array_insert,3, "an"},
+	{"remove",array_remove,2, "an"},
+	{"resize",array_resize,-2, "an"},
+	{"reverse",array_reverse,1, "a"},
+	{"sort",array_sort,-1, "ac"},
+	{"slice",array_slice,-1, "ann"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+	{"clear",obj_clear,1, "."},
+};
+
+//STRING DEFAULT DELEGATE//////////////////////////
+private SQInteger string_slice(HSQUIRRELVM v)
+{
+	SQInteger sidx,eidx;
+	SQObjectPtr o;
+	if((get_slice_params(v,sidx,eidx,o)<0))return -1;
+	SQInteger slen = ((o)._unVal.pString)->View().size();
+	if(sidx < 0)sidx = slen + sidx;
+	if(eidx < 0)eidx = slen + eidx;
+	if(eidx < sidx)	return sq_throwerror(v,"wrong indexes");
+	if(sidx < 0 || eidx > slen) return sq_throwerror(v,"slice out of range");
+	v->Push(SQString::Create((v)->_sharedstate,(o)._unVal.pString->View().substr(sidx,eidx-sidx)));
+	return 1;
+}
+
+private SQInteger string_find(HSQUIRRELVM v)
+{
+	SQInteger top,start_idx=0;
+	std::StringView str,substr;
+	if(((top=sq_gettop(v))>1) && (sq_getstring(v,1,str)>=0) && (sq_getstring(v,2,substr)>=0)){
+		if(top>2)sq_getinteger(v,3,&start_idx);
+		if((sq_getsize(v,1)>start_idx) && (start_idx>=0)){
+			auto ret = str.find(substr, start_idx);
+			if(ret != std::StringView::npos){
+				sq_pushinteger(v,static_cast<SQInteger>(ret));
+				return 1;
+			}
+		}
+		return 0;
+	}
+	return sq_throwerror(v,"invalid param");
+}
+
+static SQInteger string_tolower(HSQUIRRELVM v) { SQObject str=stack_get(v,1); std::StringView sThis=(str)._unVal.pString->View(); usize len=sThis.size(); std::Span<char> sNew=((v)->_sharedstate->GetScratchPad(len)); for(usize i=0;i<len;i++) sNew[i]=tolower(sThis[i]); v->Push(SQString::Create((v)->_sharedstate,std::StringView(sNew.data(), len))); return 1; }
+static SQInteger string_toupper(HSQUIRRELVM v) { SQObject str=stack_get(v,1); std::StringView sThis=(str)._unVal.pString->View(); usize len=sThis.size(); std::Span<char> sNew=((v)->_sharedstate->GetScratchPad(len)); for(usize i=0;i<len;i++) sNew[i]=toupper(sThis[i]); v->Push(SQString::Create((v)->_sharedstate,std::StringView(sNew.data(), len))); return 1; }
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_string_default_delegate_funcz={
+	{"len",default_delegate_len,1, "s"},
+	{"tointeger",default_delegate_tointeger,1, "s"},
+	{"tofloat",default_delegate_tofloat,1, "s"},
+	{"tostring",default_delegate_tostring,1, "."},
+	{"slice",string_slice,-1, " s n  n"},
+	{"find",string_find,-2, "s s n "},
+	{"tolower",string_tolower,1, "s"},
+	{"toupper",string_toupper,1, "s"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+};
+
+//INTEGER DEFAULT DELEGATE//////////////////////////
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_number_default_delegate_funcz={
+	{"tointeger",default_delegate_tointeger,1, "n|b"},
+	{"tofloat",default_delegate_tofloat,1, "n|b"},
+	{"tostring",default_delegate_tostring,1, "."},
+	{"tochar",number_delegate_tochar,1, "n|b"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+};
+
+//CLOSURE DEFAULT DELEGATE//////////////////////////
+private SQInteger closure_pcall(HSQUIRRELVM v) { return (sq_call(v,sq_gettop(v)-1,SQTrue,SQFalse)>=0)?1:SQ_ERROR; }
+private SQInteger closure_call(HSQUIRRELVM v) { return (sq_call(v,sq_gettop(v)-1,SQTrue,SQTrue)>=0)?1:SQ_ERROR; }
+
+private SQInteger _closure_acall(HSQUIRRELVM v,SQBool raiseerror)
+{
+	SQArray *aparams=((stack_get(v,2))._unVal.pArray);
+	SQInteger nparams=aparams->Size();
+	v->Push(stack_get(v,1));
+	for(SQInteger i=0;i<nparams;i++)v->Push(aparams->_values[i]);
+	return (sq_call(v,nparams,SQTrue,raiseerror)>=0)?1:SQ_ERROR;
+}
+
+private SQInteger closure_acall(HSQUIRRELVM v) { return _closure_acall(v,SQTrue); }
+private SQInteger closure_pacall(HSQUIRRELVM v) { return _closure_acall(v,SQFalse); }
+
+private SQInteger closure_bindenv(HSQUIRRELVM v)
+{
+	if((sq_bindenv(v,1)<0))
+		return SQ_ERROR;
+	return 1;
+}
+
+private SQInteger closure_getinfos(HSQUIRRELVM v) {
+	SQObject o = stack_get(v,1);
+	SQTable *res = SQTable::Create((v)->_sharedstate,4);
+	if(((o)._type) == OT_CLOSURE) {
+		SQFunctionProto *f = ((((o)._unVal.pClosure)->_function)._unVal.pFunctionProto);
+		SQInteger nparams = f->_nparameters + (f->_varparams?1:0);
+		SQObjectPtr params = SQArray::Create((v)->_sharedstate,nparams);
+		for(SQInteger n = 0; n<f->_nparameters; n++) {
+			((params)._unVal.pArray)->Set((SQInteger)n,f->_parameters[n]);
+		}
+		if(f->_varparams) {
+			((params)._unVal.pArray)->Set(nparams-1,SQString::Create((v)->_sharedstate,"..."));
+		}
+		res->NewSlot(SQString::Create((v)->_sharedstate,"native"),false);
+		res->NewSlot(SQString::Create((v)->_sharedstate,"name"),f->_name);
+		res->NewSlot(SQString::Create((v)->_sharedstate,"src"),f->_sourcename);
+		res->NewSlot(SQString::Create((v)->_sharedstate,"parameters"),params);
+		res->NewSlot(SQString::Create((v)->_sharedstate,"varargs"),f->_varparams);
+	}
+	else { //OT_NATIVECLOSURE
+		SQNativeClosure *nc = ((o)._unVal.pNativeClosure);
+		res->NewSlot(SQString::Create((v)->_sharedstate,"native"),true);
+		res->NewSlot(SQString::Create((v)->_sharedstate,"name"),nc->_name);
+		res->NewSlot(SQString::Create((v)->_sharedstate,"paramscheck"),nc->_nparamscheck);
+		SQObjectPtr typecheck;
+		if(!nc->_typecheck.empty()) {
+			typecheck =
+				SQArray::Create((v)->_sharedstate, nc->_typecheck.size());
+			for(SQUnsignedInteger n = 0; n<nc->_typecheck.size(); n++) {
+					((typecheck)._unVal.pArray)->Set((SQInteger)n,nc->_typecheck[n]);
+			}
+		}
+		res->NewSlot(SQString::Create((v)->_sharedstate,"typecheck"),typecheck);
+	}
+	v->Push(res);
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_closure_default_delegate_funcz={
+	{"call",closure_call,-1, "c"},
+	{"pcall",closure_pcall,-1, "c"},
+	{"acall",closure_acall,2, "ca"},
+	{"pacall",closure_pacall,2, "ca"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+	{"bindenv",closure_bindenv,2, "c x|y|t"},
+	{"getinfos",closure_getinfos,1, "c"},
+};
+
+//GENERATOR DEFAULT DELEGATE
+private SQInteger generator_getstatus(HSQUIRRELVM v)
+{
+	SQObject &o=stack_get(v,1);
+	switch(((o)._unVal.pGenerator)->_state){
+		case SQGenerator::eSuspended:v->Push(SQString::Create((v)->_sharedstate,"suspended"));
+		case SQGenerator::eRunning:v->Push(SQString::Create((v)->_sharedstate,"running"));
+		case SQGenerator::eDead:v->Push(SQString::Create((v)->_sharedstate,"dead"));
+	}
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_generator_default_delegate_funcz={
+	{"getstatus",generator_getstatus,1, "g"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+};
+
+//THREAD DEFAULT DELEGATE
+
+private SQInteger thread_call(HSQUIRRELVM v)
+{
+	SQObjectPtr o = stack_get(v,1);
+	if(((o)._type) == OT_THREAD) {
+		SQInteger nparams = sq_gettop(v);
+		((o)._unVal.pThread)->Push(((o)._unVal.pThread)->_roottable);
+		for(SQInteger i = 2; i<(nparams+1); i++)
+			sq_move(((o)._unVal.pThread),v,i);
+		if((sq_call(((o)._unVal.pThread),nparams,SQTrue,SQFalse)>=0)) {
+			sq_move(v,((o)._unVal.pThread),-1);
+			sq_pop(((o)._unVal.pThread),1);
+			return 1;
+		}
+		v->_lasterror = ((o)._unVal.pThread)->_lasterror;
+		return SQ_ERROR;
+	}
+	return sq_throwerror(v,"wrong parameter");
+}
+
+private SQInteger thread_wakeup(HSQUIRRELVM v)
+{
+	SQObjectPtr o = stack_get(v,1);
+	if(((o)._type) == OT_THREAD) {
+		SQVM *thread = ((o)._unVal.pThread);
+		SQInteger state = sq_getvmstate(thread);
+		if(state != SQ_VMSTATE_SUSPENDED) {
+			switch(state) {
+				case SQ_VMSTATE_IDLE:
+					return sq_throwerror(v,"cannot wakeup a idle thread");
+				case SQ_VMSTATE_RUNNING:
+					return sq_throwerror(v,"cannot wakeup a running thread");
+			}
+		}
+
+		SQInteger wakeupret = sq_gettop(v)>1?1:0;
+		if(wakeupret) {
+			sq_move(thread,v,2);
+		}
+		if((sq_wakeupvm(thread,wakeupret,SQTrue,SQTrue,SQFalse)>=0)) {
+			sq_move(v,thread,-1);
+			sq_pop(thread,1); //pop retval
+			if(sq_getvmstate(thread) == SQ_VMSTATE_IDLE) {
+				sq_settop(thread,1); //pop roottable
+			}
+			return 1;
+		}
+		sq_settop(thread,1);
+		v->_lasterror = thread->_lasterror;
+		return SQ_ERROR;
+	}
+	return sq_throwerror(v,"wrong parameter");
+}
+
+private SQInteger thread_getstatus(HSQUIRRELVM v)
+{
+	SQObjectPtr &o = stack_get(v,1);
+	switch(sq_getvmstate(((o)._unVal.pThread))) {
+		case SQ_VMSTATE_IDLE:
+			sq_pushstring(v,"idle");
+		case SQ_VMSTATE_RUNNING:
+			sq_pushstring(v,"running");
+		case SQ_VMSTATE_SUSPENDED:
+			sq_pushstring(v,"suspended");
+		default:
+			return sq_throwerror(v,"internal VM error");
+	}
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_thread_default_delegate_funcz = {
+	{"call", thread_call, -1, "v"},
+	{"wakeup", thread_wakeup, -1, "v"},
+	{"getstatus", thread_getstatus, 1, "v"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+};
+
+private SQInteger class_getattributes(HSQUIRRELVM v)
+{
+	if((sq_getattributes(v,-2)>=0))
+		return 1;
+	return SQ_ERROR;
+}
+
+private SQInteger class_setattributes(HSQUIRRELVM v)
+{
+	if((sq_setattributes(v,-3)>=0))
+		return 1;
+	return SQ_ERROR;
+}
+
+private SQInteger class_instance(HSQUIRRELVM v)
+{
+	if((sq_createinstance(v,-1)>=0))
+		return 1;
+	return SQ_ERROR;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_class_default_delegate_funcz = {
+	{"getattributes", class_getattributes, 2, "y."},
+	{"setattributes", class_setattributes, 3, "y.."},
+	{"rawin",container_rawexists,2, "y"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+	{"instance",class_instance,1, "y"},
+};
+
+private SQInteger instance_getclass(HSQUIRRELVM v)
+{
+	if((sq_getclass(v,1)>=0))
+		return 1;
+	return SQ_ERROR;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_instance_default_delegate_funcz = {
+	{"getclass", instance_getclass, 1, "x"},
+	{"rawin",container_rawexists,2, "x"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+};
+
+private SQInteger weakref_ref(HSQUIRRELVM v)
+{
+	if((sq_getweakrefval(v,1)<0))
+		return SQ_ERROR;
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_weakref_default_delegate_funcz = {
+	{"ref",weakref_ref,1, "r"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+};

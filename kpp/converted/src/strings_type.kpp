@@ -1,0 +1,146 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file strings_type.h Types related to strings. */
+
+// macro written out at its uses: STRINGS_TYPE_H
+
+/**
+ * Numeric value that represents a string, independent of the selected language.
+ */
+using StringID = StrongType::Typedef<u32, struct StringIDTag, StrongType::Compare, StrongType::Integer>;
+constexpr StringID INVALID_STRING_ID{0xFFFF}; ///< Constant representing an invalid string (16bit in case it is used in savegames)
+const i32 MAX_CHAR_LENGTH        = 4;      ///< Max. length of UTF-8 encoded unicode character
+
+/** Directions a text can go to */
+enum TextDirection : u8 {
+	TD_LTR, ///< Text is written left-to-right by default
+	TD_RTL, ///< Text is written right-to-left by default
+};
+
+/** StringTabs to group StringIDs */
+enum StringTab : u8 {
+	/* Tabs 0..1 for regular strings */
+	TEXT_TAB_TOWN             =  4,
+	TEXT_TAB_INDUSTRY         =  9,
+	TEXT_TAB_STATION          = 12,
+	TEXT_TAB_SPECIAL          = 14,
+	TEXT_TAB_OLD_CUSTOM       = 15,
+	TEXT_TAB_VEHICLE          = 16,
+	/* Tab 17 for regular strings */
+	TEXT_TAB_OLD_NEWGRF       = 26,
+	TEXT_TAB_END              = 32, ///< End of language files.
+	TEXT_TAB_GAMESCRIPT_START = 32, ///< Start of GameScript supplied strings.
+	TEXT_TAB_NEWGRF_START     = 64, ///< Start of NewGRF supplied strings.
+};
+
+/** The index/offset of a string within a #StringTab. */
+using StringIndexInTab = StrongType::Typedef<u32, struct StringIndexInTabTag, StrongType::Compare, StrongType::Integer>;
+
+/** Number of bits for the StringIndex within a StringTab */
+const uint TAB_SIZE_BITS       = 11;
+/** Number of strings per StringTab */
+const uint TAB_SIZE            = 1 << TAB_SIZE_BITS;
+
+/** Number of strings for GameScripts */
+const uint TAB_SIZE_GAMESCRIPT = TAB_SIZE * 32;
+
+/** Number of strings for NewGRFs */
+const uint TAB_SIZE_NEWGRF     = TAB_SIZE * 256;
+
+/** The number of builtin generators for town names. */
+constexpr u16 BUILTIN_TOWNNAME_GENERATOR_COUNT = 21;
+
+/** Special strings for town names. The town name is generated dynamically on request. */
+constexpr u16 SPECSTR_TOWNNAME_START = 0x20C0;
+constexpr u16 SPECSTR_TOWNNAME_END = SPECSTR_TOWNNAME_START + BUILTIN_TOWNNAME_GENERATOR_COUNT;
+
+/** Special strings for company names on the form "TownName transport". */
+constexpr StringID SPECSTR_COMPANY_NAME_START{0x70EA};
+constexpr StringID SPECSTR_COMPANY_NAME_END{SPECSTR_COMPANY_NAME_START + BUILTIN_TOWNNAME_GENERATOR_COUNT};
+
+constexpr StringID SPECSTR_SILLY_NAME{0x70E5}; ///< Special string for silly company names.
+constexpr StringID SPECSTR_ANDCO_NAME{0x70E6}; ///< Special string for Surname & Co company names.
+constexpr StringID SPECSTR_PRESIDENT_NAME{0x70E7}; ///< Special string for the president's name.
+
+union enum StringParameterData
+{
+  { {Monostate, monostate}, {Uint64_t, u64}, {String, std::String} }
+  template<typename Other> requires (std::isSame<Other, StringParameterData>)
+  bool operator==(const Other& other) const
+  {
+    for constexpr (auto a : alternatives(StringParameterData))
+      if (this == a.tag)
+        return other == a.tag && (this)[a] == other[a];
+    return false;
+  }
+  template<typename T>
+  T& get() { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  const T& get() const { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  bool holds() const { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+  template<typename T>
+  T* getIf() { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T>
+  const T* getIf() const { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T, typename... Args>
+  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (std::isSame<a.type, T>) { this.~StringParameterData(); new (&this) StringParameterData(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+  usize index() const { return usize(this.tag()); }
+};
+
+/** The data required to format and validate a single parameter of a string. */
+struct StringParameter {
+	StringParameterData data; ///< The data of the parameter.
+	char32_t type; ///< The #StringControlCode to interpret this data with when it's the first parameter, otherwise '\0'.
+
+	StringParameter() = default;
+	implicit inline StringParameter(StringParameterData &&data) : data(std::move(data)), type(0) {}
+	implicit inline StringParameter(const monostate &data) : data(data), type(0) {}
+	implicit inline StringParameter(u64 data) : data(data), type(0) {}
+	implicit inline StringParameter(std::StringView data) : data(std::String{data}), type(0) {}
+	implicit inline StringParameter(std::String &&data) : data(std::move(data)), type(0) {}
+	implicit inline StringParameter(const std::String &data) : data(data), type(0) {}
+	implicit inline StringParameter(const ConvertibleThroughBase auto &data) : data(static_cast<u64>(data.base())), type(0) {}
+
+	/**
+	 * Create a StringParameter from a scoped enum.
+	 * @tparam T the type of the scoped enum.
+	 * @param data the scoped enum value.
+	 */
+	template <typename T> requires is_scoped_enum_v<T>
+	inline implicit StringParameter(const T &data) : data(static_cast<u64>(to_underlying(data))), type(0) {}
+};
+
+/**
+ * Container for an encoded string, created by GetEncodedString.
+ */
+class EncodedString {
+public:
+	EncodedString() = default;
+
+	auto operator<=>(const EncodedString &) const = default;
+
+	std::String GetDecodedString() const;
+	EncodedString ReplaceParam(usize param, StringParameter &&value) const;
+
+	inline void clear() { this.string.clear(); }
+	inline bool empty() const { return this.string.empty(); }
+
+private:
+	std::String string; ///< The encoded string.
+
+	/* An EncodedString can only be created by GetEncodedStringWithArgs(). */
+	EncodedString(std::String &&string) : string(std::move(string)) {}
+
+	friend EncodedString GetEncodedStringWithArgs(StringID str, std::Span<const StringParameter> params);
+
+	template <typename Tcont, typename Titer>
+	friend class EndianBufferWriter;
+	friend class EndianBufferReader;
+	friend class ScriptText;
+};

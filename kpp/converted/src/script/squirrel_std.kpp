@@ -1,0 +1,141 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file squirrel_std.hpp Defines the Squirrel Standard Function class. */
+
+// macro written out at its uses: SQUIRREL_STD_HPP
+
+/**
+ * By default we want to give a set of standard commands to a SQ script.
+ * Most of them are easy wrappers around internal functions. Of course we
+ *  could just as easy include things like the stdmath of SQ, but of those
+ *  functions we are sure they work on all our supported targets.
+ */
+class SquirrelStd {
+public:
+
+	/**
+	 * Get the lowest of two integers.
+	 * @param vm The virtual machine to get the integers from, and write the result to.
+	 * @return The number of stack spaces to pop.
+	 */
+	static SQInteger min(HSQUIRRELVM vm)
+	{
+		SQInteger tmp1, tmp2;
+
+		sq_getinteger(vm, 2, &tmp1);
+		sq_getinteger(vm, 3, &tmp2);
+		sq_pushinteger(vm, std::min(tmp1, tmp2));
+		return 1;
+	}
+
+	/**
+	 * Get the highest of two integers.
+	 * @param vm The virtual machine to get the integers from, and write the result to.
+	 * @return The number of stack spaces to pop.
+	 */
+	static SQInteger max(HSQUIRRELVM vm)
+	{
+		SQInteger tmp1, tmp2;
+
+		sq_getinteger(vm, 2, &tmp1);
+		sq_getinteger(vm, 3, &tmp2);
+		sq_pushinteger(vm, std::max(tmp1, tmp2));
+		return 1;
+	}
+
+	/**
+	 * Load another file on runtime.
+	 * @note This is always loaded on the root-level, no matter where you call this.
+	 * @note The filename is always relative from the script it is called from. Absolute calls are NOT allowed!
+	 * @param vm The virtual machine to load the file into.
+	 * @return \c 0 upon success, or any other integer upon failure.
+	 */
+	static SQInteger require(HSQUIRRELVM vm)
+	{
+		SQInteger top = sq_gettop(vm);
+		std::StringView filename;
+
+		sq_getstring(vm, 2, filename);
+
+		/* Get the script-name of the current file, so we can work relative from it */
+		SQStackInfos si;
+		sq_stackinfos(vm, 1, &si);
+
+		/* Keep the dir, remove the rest */
+		std::String path{si.source};
+		auto p = path.find_last_of(PATHSEPCHAR);
+		/* Keep the PATHSEPCHAR there, remove the rest */
+		if (p != std::String::npos) path.erase(p + 1);
+		path << filename;
+
+		Squirrel *engine = (Squirrel *)sq_getforeignptr(vm);
+		bool ret = engine->LoadScript(vm, path);
+
+		/* Reset the top, so the stack stays correct */
+		sq_settop(vm, top);
+
+		return ret ? 0 : SQ_ERROR;
+	}
+
+	/**
+	 * Enable/disable stack trace showing for handled exceptions.
+	 * @param vm The virtual machine to change the notifications for.
+	 * @return \c 0 upon success, or any other integer upon failure.
+	 */
+	static SQInteger notifyallexceptions(HSQUIRRELVM vm)
+	{
+		SQBool b;
+
+		if (sq_gettop(vm) >= 1) {
+			if ((sq_getbool(vm, -1, &b)>=0)) {
+				sq_notifyallexceptions(vm, b);
+				return 0;
+			}
+		}
+
+		return SQ_ERROR;
+	}
+};
+
+/**
+ * Register all standard functions we want to give to a script.
+ * @param engine The engine to register the standard function to.
+ */
+
+/**
+ * Register all standard functions that are available on first startup.
+ * @note this set is very limited, and is only meant to load other scripts and things like that.
+ * @param engine The engine to register the functions to.
+ */
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file squirrel_std.cpp Implements the Squirrel Standard Function class. */
+
+void squirrel_register_global_std(Squirrel &engine)
+{
+	/* We don't use squirrel_helper here, as we want to register to the global
+	 *  scope and not to a class. */
+	engine.AddMethod("require",             &SquirrelStd::require,             ".s");
+	engine.AddMethod("notifyallexceptions", &SquirrelStd::notifyallexceptions, ".b");
+}
+
+void squirrel_register_std(Squirrel &engine)
+{
+	/* We don't use squirrel_helper here, as we want to register to the global
+	 *  scope and not to a class. */
+	engine.AddMethod("min", &SquirrelStd::min, ".ii");
+	engine.AddMethod("max", &SquirrelStd::max, ".ii");
+
+	sqstd_register_mathlib(engine.GetVM());
+}

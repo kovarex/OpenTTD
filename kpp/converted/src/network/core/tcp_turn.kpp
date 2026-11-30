@@ -1,0 +1,129 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tcp_turn.h Basic functions to receive and send TCP packets to/from the TURN server. */
+
+// macro written out at its uses: NETWORK_CORE_TCP_TURN_H
+
+/**
+ * Enum with all types of TCP TURN packets.
+ * @important The order MUST not be changed.
+ */
+enum class PacketTurnType : u8 {
+	ServerError, ///< TURN server is unable to relay.
+	ClientConnect, ///< Client (or OpenTTD server) is connecting to the TURN server.
+	ServerConnected, ///< TURN server indicates the socket is now being relayed.
+};
+/** Mark PacketTurnType as PacketType. */
+template <> struct IsEnumPacketType<PacketTurnType> {
+	static constexpr bool value = true; ///< This is an enumeration of a PacketType.
+};
+
+/** Base socket handler for all TURN TCP sockets. */
+class NetworkTurnSocketHandler : public NetworkTCPSocketHandler {
+protected:
+	bool ReceiveInvalidPacket([[maybe_unused]] PacketTurnType type)
+	{
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/turn] Received illegal packet type {}") __VA_OPT__(,) type));
+		return false;
+	}
+
+	/**
+	 * TURN server was unable to connect the client or server based on the
+	 * token. Most likely cause is an invalid token or the other side that
+	 * hasn't connected in a reasonable amount of time.
+	 *
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveServerError(Packet &) { return this.ReceiveInvalidPacket(PacketTurnType::ServerError); }
+
+	/**
+	 * Client (or OpenTTD server) wants to connect to the TURN server (on request by
+	 * the Game Coordinator).
+	 *
+	 *  uint8_t   Game Coordinator protocol version.
+	 *  string  Token to track the current TURN request.
+	 *
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveClientConnect(Packet &) { return this.ReceiveInvalidPacket(PacketTurnType::ClientConnect); }
+
+	/**
+	 * TURN server has connected client and OpenTTD server together and will now relay
+	 * all packets to each other. No further TURN packets should be send over
+	 * this socket, and the socket should be handed over to the game protocol.
+	 *
+	 *  string  Hostname of the peer. This can be used to check if a client is not banned etc.
+	 *
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveServerConnected(Packet &) { return this.ReceiveInvalidPacket(PacketTurnType::ServerConnected); }
+
+	bool HandlePacket(Packet &p)
+	{
+		PacketTurnType type = static_cast<PacketTurnType>(p.Recv_uint8());
+
+		switch (type) {
+			case PacketTurnType::ServerError: return this.ReceiveServerError(p);
+			case PacketTurnType::ClientConnect: return this.ReceiveClientConnect(p);
+			case PacketTurnType::ServerConnected: return this.ReceiveServerConnected(p);
+
+			default:
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/turn] Received invalid packet type {}") __VA_OPT__(,) type));
+				return false;
+		}
+	}
+public:
+	/**
+	 * Create a new cs socket handler for a given cs.
+	 * @param s The socket we are connected with.
+	 */
+	implicit NetworkTurnSocketHandler(i32 s = INVALID_SOCKET) : NetworkTCPSocketHandler(s) {}
+
+	bool ReceivePackets()
+	{
+		std::UniquePtr<Packet> p;
+		static const i32 MAX_PACKETS_TO_RECEIVE = 4;
+		i32 i = MAX_PACKETS_TO_RECEIVE;
+		while (--i != 0 && (p = this.ReceivePacket()) != nullptr) {
+			bool cont = this.HandlePacket(*p);
+			if (!cont) return true;
+		}
+
+		return i != MAX_PACKETS_TO_RECEIVE - 1;
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tcp_turn.cpp Basic functions to receive and send TURN packets. */
+
+/**
+ * Handle the given packet, i.e. pass it to the right
+ * parser receive command.
+ * @param p the packet to handle
+ * @return true if we should immediately handle further packets, false otherwise
+ */
+
+/**
+ * Receive a packet at TCP level
+ * @return Whether at least one packet was received.
+ */
+
+/**
+ * Helper for logging receiving invalid packets.
+ * @param type The received packet type.
+ * @return Always false, as it's an error.
+ */

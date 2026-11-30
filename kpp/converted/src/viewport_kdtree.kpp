@@ -1,0 +1,82 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file viewport_kdtree.h Declarations for accessing the k-d tree of viewports. */
+
+// macro written out at its uses: VIEWPORT_KDTREE_H
+
+struct ViewportSignKdtreeItem {
+	enum ItemType : u16 {
+		VKI_STATION,
+		VKI_WAYPOINT,
+		VKI_TOWN,
+		VKI_SIGN,
+	};
+	ItemType type;
+	union enum IdVariant
+	{
+	  { {StationID, ::StationID}, {TownID, ::TownID}, {SignID, ::SignID} }
+	  template<typename Other> requires (std::isSame<Other, IdVariant>)
+	  bool operator==(const Other& other) const
+	  {
+	    for constexpr (auto a : alternatives(IdVariant))
+	      if (this == a.tag)
+	        return other == a.tag && (this)[a] == other[a];
+	    return false;
+	  }
+	  template<typename T>
+	  T& get() { for constexpr (auto a : alternatives(IdVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  const T& get() const { for constexpr (auto a : alternatives(IdVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  bool holds() const { for constexpr (auto a : alternatives(IdVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+	  template<typename T>
+	  T* getIf() { for constexpr (auto a : alternatives(IdVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T>
+	  const T* getIf() const { for constexpr (auto a : alternatives(IdVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T, typename... Args>
+	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(IdVariant)) if constexpr (std::isSame<a.type, T>) { this.~IdVariant(); new (&this) IdVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+	  usize index() const { return usize(this.tag()); }
+	};
+	IdVariant id;
+	i32 center;
+	i32 top;
+
+	/**
+	 * Compare with another instance of this class.
+	 * @param other The other instance.
+	 * @return \c true iff the other instance matches this value.
+	 */
+	constexpr bool operator==(const ViewportSignKdtreeItem &other) const noexcept
+	{
+		if (this.type != other.type) return false;
+		return this.id == other.id;
+	}
+
+	/**
+	 * Compare with another instance of this class.
+	 * @param other The other instance.
+	 * @return The std::strong_ordering of the comparison.
+	 */
+	constexpr auto operator<=>(const ViewportSignKdtreeItem &other) const noexcept
+	{
+		if (this.type != other.type) return this.type <=> other.type;
+		return this.id <=> other.id;
+	}
+
+	static ViewportSignKdtreeItem MakeStation(StationID id);
+	static ViewportSignKdtreeItem MakeWaypoint(StationID id);
+	static ViewportSignKdtreeItem MakeTown(TownID id);
+	static ViewportSignKdtreeItem MakeSign(SignID id);
+};
+
+struct Kdtree_ViewportSignXYFunc {
+	inline i32 operator()(const ViewportSignKdtreeItem &item, i32 dim) { return (dim == 0) ? item.center : item.top; }
+};
+
+using ViewportSignKdtree = Kdtree<ViewportSignKdtreeItem, Kdtree_ViewportSignXYFunc, i32, i32>;
+extern ViewportSignKdtree _viewport_sign_kdtree;

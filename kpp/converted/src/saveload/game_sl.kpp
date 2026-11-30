@@ -1,0 +1,187 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file game_sl.cpp Handles the saveload part of the GameScripts. */
+
+private std::String _game_saveload_name;
+private i32         _game_saveload_version;
+private std::String _game_saveload_settings;
+
+private const SaveLoad _game_script_desc[] = {
+	SaveLoad::String("name", +[] (const void *, usize) -> const auto * { return std::addressOf(_game_saveload_name); }),
+	SaveLoad::String("settings", +[] (const void *, usize) -> const auto * { return std::addressOf(_game_saveload_settings); }),
+	SaveLoad::Variable<VarFileType::U32>("version", +[] (const void *, usize) -> const auto * { return std::addressOf(_game_saveload_version); }),
+};
+
+private void SaveReal_GSDT(i32)
+{
+	GameConfig *config = GameConfig::GetConfig();
+
+	if (config->HasScript()) {
+		_game_saveload_name = config->GetName();
+		_game_saveload_version = config->GetVersion();
+	} else {
+		/* No GameScript is configured for this so store an empty string as name. */
+		_game_saveload_name.clear();
+		_game_saveload_version = -1;
+	}
+
+	_game_saveload_settings = config->SettingsToString();
+
+	SlObject(nullptr, _game_script_desc);
+	Game::Save();
+}
+
+class GSDTChunkHandler : public ChunkHandler {
+public:
+	GSDTChunkHandler() : ChunkHandler("GSDT", ChunkType::Table) {}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_game_script_desc, _game_script_sl_compat);
+
+		/* Free all current data */
+		GameConfig::GetConfig(GameConfig::ScriptSettingSource::ForceCurrentGame)->Change(std::nullopt);
+
+		if (SlIterateArray() == -1) return;
+
+		_game_saveload_version = -1;
+		SlObject(nullptr, slt);
+
+		if (_game_mode == GameMode::Menu || (_networking && !_network_server)) {
+			GameInstance::LoadEmpty();
+			if (SlIterateArray() != -1) SlErrorCorrupt("Too many GameScript configs");
+			return;
+		}
+
+		GameConfig *config = GameConfig::GetConfig(GameConfig::ScriptSettingSource::ForceCurrentGame);
+		if (!_game_saveload_name.empty()) {
+			config->Change(_game_saveload_name, _game_saveload_version, false);
+			if (!config->HasScript()) {
+				/* No version of the GameScript available that can load the data. Try to load the
+				 * latest version of the GameScript instead. */
+				config->Change(_game_saveload_name, -1, false);
+				if (!config->HasScript()) {
+					if (_game_saveload_name != "%_dummy") {
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame has an GameScript by the name '{}', version {} which is no longer available.") __VA_OPT__(,) _game_saveload_name, _game_saveload_version));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("This game will continue to run without GameScript.") __VA_OPT__(,) ));
+					} else {
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame had no GameScript available at the time of saving.") __VA_OPT__(,) ));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("This game will continue to run without GameScript.") __VA_OPT__(,) ));
+					}
+				} else {
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame has an GameScript by the name '{}', version {} which is no longer available.") __VA_OPT__(,) _game_saveload_name, _game_saveload_version));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The latest version of that GameScript has been loaded instead, but it'll not get the savegame data as it's incompatible.") __VA_OPT__(,) ));
+				}
+				/* Make sure the GameScript doesn't get the saveload data, as it was not the
+				 *  writer of the saveload data in the first place */
+				_game_saveload_version = -1;
+			}
+		}
+
+		config->StringToSettings(_game_saveload_settings);
+
+		/* Load the GameScript saved data */
+		config->SetToLoadData(GameInstance::Load(_game_saveload_version));
+
+		if (SlIterateArray() != -1) SlErrorCorrupt("Too many GameScript configs");
+	}
+
+	void Save() const override
+	{
+		SlTableHeader(_game_script_desc);
+		SlSetArrayIndex(0);
+		SlAutolength(SaveReal_GSDT, 0);
+	}
+};
+
+extern std::SharedPtr<GameStrings> _current_gamestrings_data;
+
+private std::String _game_saveload_string;
+private u32 _game_saveload_strings;
+
+class SlGameLanguageString : public DefaultSaveLoadHandler<SlGameLanguageString, LanguageStrings> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::String("string", +[] (const void *, usize) -> const auto * { return std::addressOf(_game_saveload_string); }, StringValidationSettings{StringValidationSetting::AllowControlCode, StringValidationSetting::ReplaceTabCrNlWithSpace}),
+	};
+	static inline const SaveLoadCompatTable compat_description = _game_language_string_sl_compat;
+
+	void Save(LanguageStrings *ls) const override
+	{
+		SlSetStructListLength(ls->lines.size());
+
+		for (const auto &string : ls->lines) {
+			_game_saveload_string = string;
+			SlObject(nullptr, this.GetDescription());
+		}
+	}
+
+	void Load(LanguageStrings *ls) const override
+	{
+		u32 length = IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength) ? _game_saveload_strings : (u32)SlGetStructListLength(UINT32_MAX);
+
+		for (u32 i = 0; i < length; i++) {
+			SlObject(nullptr, this.GetLoadDescription());
+			ls->lines.emplace_back(_game_saveload_string);
+		}
+	}
+};
+
+private const SaveLoad _game_language_desc[] = {
+	SaveLoad::String("language", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const LanguageStrings *>(b)->language); }),
+	SaveLoad::Variable<VarFileType::U32>("count", +[] (const void *, usize) -> const auto * { return std::addressOf(_game_saveload_strings); }, SaveLoadVersion::MinVersion, SaveLoadVersion::SaveloadListLength),
+	SaveLoad::StructList<SlGameLanguageString>("strings"),
+};
+
+class GSTRChunkHandler : public ChunkHandler {
+public:
+	GSTRChunkHandler() : ChunkHandler("GSTR", ChunkType::Table) {}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_game_language_desc, _game_language_sl_compat);
+
+		_current_gamestrings_data = std::makeShared<GameStrings>();
+
+		while (SlIterateArray() != -1) {
+			LanguageStrings ls;
+			SlObject(&ls, slt);
+			_current_gamestrings_data->raw_strings.push_back(std::move(ls));
+		}
+
+		/* If there were no strings in the savegame, set GameStrings to nullptr */
+		if (_current_gamestrings_data->raw_strings.empty()) {
+			_current_gamestrings_data.reset();
+			return;
+		}
+
+		_current_gamestrings_data->Compile();
+		ReconsiderGameScriptLanguage();
+	}
+
+	void Save() const override
+	{
+		SlTableHeader(_game_language_desc);
+
+		if (_current_gamestrings_data == nullptr) return;
+
+		for (uint i = 0; i < _current_gamestrings_data->raw_strings.size(); i++) {
+			SlSetArrayIndex(i);
+			SlObject(&_current_gamestrings_data->raw_strings[i], _game_language_desc);
+		}
+	}
+};
+
+private const GSTRChunkHandler GSTR;
+private const GSDTChunkHandler GSDT;
+private const ChunkHandlerRef game_chunk_handlers[] = {
+	GSTR,
+	GSDT,
+};
+
+extern const ChunkHandlerTable _game_chunk_handlers = ChunkHandlerTable(game_chunk_handlers);

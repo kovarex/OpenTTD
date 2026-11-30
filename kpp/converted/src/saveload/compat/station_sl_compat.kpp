@@ -1,0 +1,175 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file station_sl_compat.h Loading of station chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_STATION_H
+
+/** Original field order for _roadstop_desc. */
+const SaveLoadCompat _roadstop_sl_compat[] = {
+	{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::CountPaidForCargo},
+	{"status", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::CountPaidForCargo},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::LastVehicleType},
+	{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::CountPaidForCargo},
+	{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::ImproveMultistop},
+	{{}, 1, SaveLoadVersion::ImproveMultistop, SaveLoadVersion::LastVehicleType},
+};
+
+/** Original field order for SlStationSpecList. */
+const SaveLoadCompat _station_spec_list_sl_compat[] = {
+	{"grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"localidx", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlStationCargo. */
+const SaveLoadCompat _station_cargo_sl_compat[] = {
+	{"first", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"second", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlStationFlow. */
+const SaveLoadCompat _station_flow_sl_compat[] = {
+	{"source", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"via", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"share", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"restricted", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlStationGoods. */
+const SaveLoadCompat _station_goods_sl_compat[] = {
+	{"waiting_acceptance", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"status", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::FeederShare, SaveLoadVersion::CargoPackets},
+	{"time_since_pickup", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"rating", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_source", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_source_xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_days", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_speed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo_feeder_share", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"amount_fract", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"packets", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"old_num_dests", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo.reserved_count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"link_graph", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"node", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"old_num_flows", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"max_waiting_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"flow", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlStationBase. */
+const SaveLoadCompat _station_base_sl_compat[] = {
+	{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"string_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"delete_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"facilities", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"build_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"random_bits", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"waiting_triggers", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"num_specs", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlStationNormal. */
+const SaveLoadCompat _station_normal_sl_compat[] = {
+	{"base", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"bus_stops", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"truck_stops", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::MultitileDocks},
+	{"ship_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"ship_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"ship_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"docking_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"docking_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"docking_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.layout", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.rotation", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"storage", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.psa", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"indtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"time_since_load", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"time_since_unload", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"last_vehicle_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"had_vehicle_of_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"loading_vehicles", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"always_accepted", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"goods", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlStationWaypoint. */
+const SaveLoadCompat _station_waypoint_sl_compat[] = {
+	{"base", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"town_cn", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for _station_desc. */
+const SaveLoadCompat _station_sl_compat[] = {
+	{"facilities", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"normal", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"waypoint", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"speclist", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for _old_station_desc. */
+const SaveLoadCompat _old_station_sl_compat[] = {
+	{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{"train_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::MultitileDocks},
+	{"town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"train_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TownTolerancePauseMode},
+	{"string_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"indtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"had_vehicle_of_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"time_since_load", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"time_since_unload", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"delete_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"facilities", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"airport.type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::BigMap},
+	{"airport.flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::LastVehicleType},
+	{"last_vehicle_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::BiggerStationVariables, SaveLoadVersion::LastVehicleType},
+	{"build_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"bus_stops", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"truck_stops", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"random_bits", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"waiting_triggers", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"num_specs", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"loading_vehicles", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 32, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::MaxVersion},
+	{"goods", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"speclist", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

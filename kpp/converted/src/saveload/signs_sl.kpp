@@ -1,0 +1,69 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file signs_sl.cpp Code handling saving and loading of economy data. */
+
+/** Description of a sign within the savegame. */
+private const SaveLoad _sign_desc[] = {
+	SaveLoad::Variable<VarFileType::StringID>("name", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->name); }, SaveLoadVersion::MinVersion, SaveLoadVersion::ReplaceCustomNameArray),
+	SaveLoad::String("name", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->name); }, StringValidationSetting::AllowControlCode, SaveLoadVersion::ReplaceCustomNameArray),
+	SaveLoad::Variable<VarFileType::I16>("x", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->x); }, SaveLoadVersion::MinVersion, SaveLoadVersion::BigMap),
+	SaveLoad::Variable<VarFileType::I16>("y", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->y); }, SaveLoadVersion::MinVersion, SaveLoadVersion::BigMap),
+	SaveLoad::Variable<VarFileType::I32>("x", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->x); }, SaveLoadVersion::BigMap),
+	SaveLoad::Variable<VarFileType::I32>("y", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->y); }, SaveLoadVersion::BigMap),
+	SaveLoad::Variable<VarFileType::U8>("owner", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->owner); }, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U8>("z", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->z); }, SaveLoadVersion::MinVersion, SaveLoadVersion::VehicleCentreAndZPos),
+	SaveLoad::Variable<VarFileType::I32>("z", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->z); }, SaveLoadVersion::VehicleCentreAndZPos),
+	SaveLoad::Variable<VarFileType::U8>("text_colour", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Sign *>(b)->text_colour); }, SaveLoadVersion::SignTextColours),
+};
+
+class SIGNChunkHandler : public ChunkHandler {
+public:
+	SIGNChunkHandler() : ChunkHandler("SIGN", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_sign_desc);
+
+		for (Sign *si : Sign::Iterate()) {
+			SlSetArrayIndex(si->index);
+			SlObject(si, _sign_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_sign_desc, _sign_sl_compat);
+
+		i32 index;
+		while ((index = SlIterateArray()) != -1) {
+			Sign *si = Sign::CreateAtIndex(SignID(index));
+			SlObject(si, slt);
+			/* Before version 6.1, signs didn't have owner.
+			 * Before version 83, invalid signs were determined by si->str == 0.
+			 * Before version 103, owner could be a bankrupted company.
+			 *  - we can't use IsValidCompany() now, so this is fixed in AfterLoadGame()
+			 * All signs that were saved are valid (including those with just 'Sign' and INVALID_OWNER).
+			 *  - so set owner to OWNER_NONE if needed (signs from pre-version 6.1 would be lost) */
+			if (IsSavegameVersionBefore(SaveLoadVersion::MultipleRoadStops, 1) || (IsSavegameVersionBefore(SaveLoadVersion::DepotWaterOwners) && si->owner == INVALID_OWNER)) {
+				si->owner = OWNER_NONE;
+			}
+
+			/* Signs placed in scenario editor shall now be OWNER_DEITY */
+			if (IsSavegameVersionBefore(SaveLoadVersion::ScenarioDeitySigns) && si->owner == OWNER_NONE && _file_to_saveload.ftype.abstract == AbstractFileType::Scenario) {
+				si->owner = OWNER_DEITY;
+			}
+		}
+	}
+};
+
+private const SIGNChunkHandler SIGN;
+private const ChunkHandlerRef sign_chunk_handlers[] = {
+	SIGN,
+};
+
+extern const ChunkHandlerTable _sign_chunk_handlers = ChunkHandlerTable(sign_chunk_handlers);

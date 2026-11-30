@@ -1,0 +1,264 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file linkgraphschedule.h Declaration of link graph schedule used for cargo distribution. */
+
+// macro written out at its uses: LINKGRAPHSCHEDULE_H
+
+/**
+ * A handler doing "something" on a link graph component. It must not keep any
+ * state as it is called concurrently from different threads.
+ */
+class ComponentHandler {
+public:
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~ComponentHandler() = default;
+
+	/**
+	 * Run the handler. A link graph handler must not read or write any data
+	 * outside the given component as that would create a potential desync.
+	 * @param job Link graph component to run the handler on.
+	 */
+	virtual void Run(LinkGraphJob &job) const = 0;
+};
+
+class LinkGraphSchedule {
+private:
+	LinkGraphSchedule()
+	{
+		this.handlers[0] = std::makeUnique<InitHandler>();
+		this.handlers[1] = std::makeUnique<DemandHandler>();
+		this.handlers[2] = std::makeUnique<MCFHandler<MCF1stPass>>();
+		this.handlers[3] = std::makeUnique<FlowMapper>(false);
+		this.handlers[4] = std::makeUnique<MCFHandler<MCF2ndPass>>();
+		this.handlers[5] = std::makeUnique<FlowMapper>(true);
+	}
+	~LinkGraphSchedule() { this.Clear(); }
+	typedef std::List<LinkGraph *> GraphList;
+	typedef std::List<LinkGraphJob *> JobList;
+	friend SaveLoadTable GetLinkGraphScheduleDesc();
+
+protected:
+	std::Array<std::UniquePtr<ComponentHandler>, 6> handlers{}; ///< Handlers to be run for each job.
+	GraphList schedule;            ///< Queue for new jobs.
+	JobList running;               ///< Currently running jobs.
+
+public:
+	/* This is a tick where not much else is happening, so a small lag might go unnoticed. */
+	static const uint SPAWN_JOIN_TICK = 21; ///< Tick when jobs are spawned or joined every day.
+	static LinkGraphSchedule instance;
+
+	static void Run(LinkGraphJob *job)
+	{
+		for (const auto &handler : This::instance.handlers) {
+			if (job->IsJobAborted()) return;
+			handler->Run(*job);
+		}
+
+		/*
+		 * Readers of this variable in another thread may see an out of date value.
+		 * However this is OK as this will only happen just as a job is completing,
+		 * and the real synchronisation is provided by the thread join operation.
+		 * In the worst case the main thread will be paused for longer than
+		 * strictly necessary before joining.
+		 * This is just a hint variable to avoid performing the join excessively
+		 * early and blocking the main thread.
+		 */
+
+		job->job_completed.store(true, std::memory_order_release);
+	}
+	static void Clear()
+	{
+		for (auto &it : This::instance.running) {
+			it->AbortJob();
+		}
+		This::instance.running.clear();
+		This::instance.schedule.clear();
+	}
+
+	void SpawnNext()
+	{
+		if (this.schedule.empty()) return;
+		LinkGraph *next = this.schedule.front();
+		LinkGraph *first = next;
+		while (next->Size() < 2) {
+			this.schedule.splice(this.schedule.end(), this.schedule, this.schedule.begin());
+			next = this.schedule.front();
+			if (next == first) return;
+		}
+		assert(next == LinkGraph::Get(next->index));
+		this.schedule.pop_front();
+		if (LinkGraphJob::CanAllocateItem()) {
+			LinkGraphJob *job = LinkGraphJob::Create(*next);
+			job->SpawnThread();
+			this.running.push_back(job);
+		} else {
+			NOT_REACHED();
+		}
+	}
+	bool IsJoinWithUnfinishedJobDue() const
+	{
+		if (this.running.empty()) return false;
+		const LinkGraphJob *next = this.running.front();
+		return next->IsScheduledToBeJoined() && !next->IsJobCompleted();
+	}
+	void JoinNext()
+	{
+		if (this.running.empty()) return;
+		LinkGraphJob *next = this.running.front();
+		if (!next->IsScheduledToBeJoined()) return;
+		this.running.pop_front();
+		LinkGraphID id = next->LinkGraphIndex();
+		delete next; // implicitly joins the thread
+		if (LinkGraph::IsValidID(id)) {
+			LinkGraph *lg = LinkGraph::Get(id);
+			this.Dequeue(lg); // Dequeue to avoid double-queueing recycled IDs.
+			this.Queue(lg);
+		}
+	}
+	void SpawnAll()
+	{
+		for (auto &it : this.running) {
+			it->SpawnThread();
+		}
+	}
+	void ShiftDates(TimerGameEconomy::Date interval)
+	{
+		for (LinkGraph *lg : LinkGraph::Iterate()) lg->ShiftDates(interval);
+		for (LinkGraphJob *lgj : LinkGraphJob::Iterate()) lgj->ShiftJoinDate(interval);
+	}
+
+	/**
+	 * Queue a link graph for execution.
+	 * @param lg Link graph to be queued.
+	 */
+	void Queue(LinkGraph *lg)
+	{
+		assert(LinkGraph::Get(lg->index) == lg);
+		this.schedule.push_back(lg);
+	}
+
+	/**
+	 * Remove a link graph from the execution queue.
+	 * @param lg Link graph to be removed.
+	 */
+	void Dequeue(LinkGraph *lg) { this.schedule.remove(lg); }
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file linkgraphschedule.cpp Definition of link graph schedule used for cargo distribution. */
+
+/**
+ * Static instance of LinkGraphSchedule.
+ * Note: This instance is created on task start.
+ *       Lazy creation on first usage results in a data race between the CDist threads.
+ */
+/* static */ LinkGraphSchedule LinkGraphSchedule::instance;
+
+/**
+ * Start the next job in the schedule.
+ */
+
+/**
+ * Check if the next job is supposed to be finished, but has not yet completed.
+ * @return True if job should be finished by now but is still running, false if not.
+ */
+
+/**
+ * Join the next finished job, if available.
+ */
+
+/**
+ * Run all handlers for the given Job.
+ * @param job Pointer to a link graph job.
+ */
+
+/**
+ * Start all threads in the running list. This is only useful for save/load.
+ * Usually threads are started when the job is created.
+ */
+
+/**
+ * Clear all link graphs and jobs from the schedule.
+ */
+
+/**
+ * Shift all dates (join dates and edge annotations) of link graphs and link
+ * graph jobs by the number of days given.
+ * @param interval Number of days to be added or subtracted.
+ */
+
+/**
+ * Create a link graph schedule and initialize its handlers.
+ */
+
+/**
+ * Delete a link graph schedule and its handlers.
+ */
+
+/**
+ * Pause the game if in 2 TimerGameEconomy::date_fract ticks, we would do a join with the next
+ * link graph job, but it is still running.
+ * The check is done 2 TimerGameEconomy::date_fract ticks early instead of 1, as in multiplayer
+ * calls to DoCommandP are executed after a delay of 1 TimerGameEconomy::date_fract tick.
+ * If we previously paused, unpause if the job is now ready to be joined with.
+ */
+void StateGameLoop_LinkGraphPauseControl()
+{
+	if (_pause_mode.Test(PauseMode::LinkGraph)) {
+		/* We are paused waiting on a job, check the job every tick. */
+		if (!LinkGraphSchedule::instance.IsJoinWithUnfinishedJobDue()) {
+			Command<Commands::Pause>::Post(PauseMode::LinkGraph, false);
+		}
+	} else if (_pause_mode.None() &&
+			TimerGameEconomy::date_fract == LinkGraphSchedule::SPAWN_JOIN_TICK - 2 &&
+			TimerGameEconomy::date.base() % (_settings_game.linkgraph.recalc_interval / EconomyTime::SECONDS_PER_DAY) == (_settings_game.linkgraph.recalc_interval / EconomyTime::SECONDS_PER_DAY) / 2 &&
+			LinkGraphSchedule::instance.IsJoinWithUnfinishedJobDue()) {
+		/* Perform check two TimerGameEconomy::date_fract ticks before we would join, to make
+		 * sure it also works in multiplayer. */
+		Command<Commands::Pause>::Post(PauseMode::LinkGraph, true);
+	}
+}
+
+/**
+ * Pause the game on load if we would do a join with the next link graph job,
+ * but it is still running, and it would not be caught by a call to
+ * StateGameLoop_LinkGraphPauseControl().
+ */
+void AfterLoad_LinkGraphPauseControl()
+{
+	if (LinkGraphSchedule::instance.IsJoinWithUnfinishedJobDue()) {
+		_pause_mode.Set(PauseMode::LinkGraph);
+	}
+}
+
+/**
+ * Spawn or join a link graph job or compress a link graph if any link graph is
+ * due to do so.
+ */
+void OnTick_LinkGraph()
+{
+	if (TimerGameEconomy::date_fract != LinkGraphSchedule::SPAWN_JOIN_TICK) return;
+	TimerGameEconomy::Date offset{TimerGameEconomy::date.base() % (_settings_game.linkgraph.recalc_interval / EconomyTime::SECONDS_PER_DAY)};
+	if (offset == 0) {
+		LinkGraphSchedule::instance.SpawnNext();
+	} else if (offset == (_settings_game.linkgraph.recalc_interval / EconomyTime::SECONDS_PER_DAY) / 2) {
+		if (!_networking || _network_server) {
+			PerformanceMeasurer::SetInactive(PerformanceElement::GameLoopLinkGraph);
+			LinkGraphSchedule::instance.JoinNext();
+		} else {
+			PerformanceMeasurer framerate(PerformanceElement::GameLoopLinkGraph);
+			LinkGraphSchedule::instance.JoinNext();
+		}
+	}
+}

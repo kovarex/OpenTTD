@@ -1,0 +1,79 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file ai_config.hpp AIConfig stores the configuration settings of every AI. */
+
+// macro written out at its uses: AI_CONFIG_HPP
+
+/** AI instantion of script configuration. */
+class AIConfig : public ScriptConfig {
+public:
+	/**
+	 * Get the AI configuration of specific company.
+	 * @param company The company to get the configuration for.
+	 * @param source The context, i.e. current / new game mode.
+	 * @return The configuration.
+	 */
+	static AIConfig *GetConfig(CompanyID company, ScriptSettingSource source = ScriptSettingSource::Default)
+	{
+		assert(company < MAX_COMPANIES);
+
+		if (source == ScriptSettingSource::Default && _game_mode == GameMode::Menu) source = ScriptSettingSource::ForceNewGame;
+
+		if (source == ScriptSettingSource::Default) {
+			Company *c = Company::GetIfValid(company);
+			if (c != nullptr && c->ai_config != nullptr) return c->ai_config.get();
+		}
+
+		auto &config = (source == ScriptSettingSource::ForceNewGame) ? _settings_newgame.script_config.ai[company] : _settings_game.script_config.ai[company];
+		if (config == nullptr) config = std::makeUnique<AIConfig>();
+
+		return config.get();
+	}
+
+	AIConfig() :
+		ScriptConfig() {}
+
+	/**
+	 * Copy constructor.
+	 * @param config The configuration to copy.
+	 */
+	AIConfig(const AIConfig &config) :
+		ScriptConfig(config) {}
+
+	/** @copydoc ScriptConfig::GetInfo. */
+	class AIInfo *GetInfo() const { return static_cast<class AIInfo *>(ScriptConfig::GetInfo()); }
+
+	/**
+	 * When ever the AI Scanner is reloaded, all infos become invalid. This
+	 *  function tells AIConfig about this.
+	 * @param force_exact_match If true try to find the exact same version
+	 *   as specified. If false any version is ok.
+	 * @return \c true if the reset was successful, \c false if the AI was no longer
+	 *  found.
+	 */
+	bool ResetInfo(bool force_exact_match)
+	{
+		this.info = (ScriptInfo *)AI::FindInfo(this.name, force_exact_match ? this.version : -1, force_exact_match);
+		return this.info != nullptr;
+	}
+
+protected:
+	ScriptInfo *FindInfo(const std::String &name, i32 version, bool force_exact_match) override
+	{
+		return static_cast<ScriptInfo *>(AI::FindInfo(name, version, force_exact_match));
+	}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file ai_config.cpp Implementation of AIConfig. */

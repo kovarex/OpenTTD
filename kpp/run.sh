@@ -1,0 +1,79 @@
+#!/bin/bash
+# OpenTTD to kpp: the whole pipeline, from this checkout's C++ to `kpp --check` of the converted tree (README.md).
+# usage: kpp/run.sh KPP WORKDIR [--keep]
+#   KPP      a kpp binary at compiler/build/kpp of a kovarex/kpp checkout: the fix passes run that checkout's
+#            programs/factorio and tools/unused scripts (KPP_ROOT=DIR names another checkout)
+#   WORKDIR  OpenTTD's CMake build, the tree, the converted tree and the logs; the CMake build is kept between runs
+#   --keep   the converted tree and the converter's report then replace kpp/converted/
+# Needs clang, cmake, ninja, python3 and OpenTTD's libraries for its CMake (zlib, liblzma, libpng).
+set -e
+HERE=$(cd "$(dirname "$0")" && pwd)
+O=$(dirname "$HERE")
+K=$(realpath "$1"); W=$(realpath -m "$2"); KEEP=$3
+KROOT=${KPP_ROOT:-$(realpath "$(dirname "$K")/../..")}
+[ -x "$K" ] && [ -f "$KROOT/programs/factorio/apply-fixes.py" ] || { echo "usage: kpp/run.sh KPP WORKDIR [--keep]"; exit 2; }
+mkdir -p "$W/logs"
+L=$W/logs
+
+# 1. OpenTTD's own configuration: the dedicated server, Debug. Its generators write the generated files; its
+#    compile_commands.json gives the file list and the -D flags.
+B=$W/cmake
+mkdir -p "$B"
+(cd "$B" && CC=clang CXX=clang++ cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug -DOPTION_DEDICATED=ON \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "$O" > "$L/cmake-configure.log")
+(cd "$B" && ninja find_version table_strings table_settings script_window script_ai script_ai_includes script_game \
+  script_game_includes script_template > "$L/cmake-generate.log")
+
+# 2. The tree: every header of src but 3rdparty's and other platforms', the sources that build compiles (without
+#    3rdparty and the host tools strgen and settingsgen), the generated files at the paths their includes reach, and
+#    Squirrel, converted with the game: its <...> includes become paths the converter resolves from every file.
+T=$W/tree
+rm -rf "$T"; mkdir -p "$T"
+cd "$O"
+find src -type f \( -name '*.h' -o -name '*.hpp' \) -not -path 'src/3rdparty/*' -not -path 'src/os/windows/*' \
+  -not -path 'src/os/macosx/*' -not -path 'src/video/cocoa/*' | while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done
+python3 -I "$HERE/tools/compile-commands.py" "$B/compile_commands.json" "$O" "$W/sources.txt" "$W/predefines-own.txt"
+while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done < "$W/sources.txt"
+G=$B/generated
+cp "$G/table/strings.h" "$G/table/settings.h" "$T/src/table/"
+cp "$G/rev.cpp" "$T/src/rev.cpp"
+cp "$G/script/api/script_window.hpp" "$T/src/script/api/"
+for d in ai game template; do mkdir -p "$T/src/script/api/$d"; cp "$G/script/api/$d/"* "$T/src/script/api/$d/"; done
+Q=$O/src/3rdparty/squirrel
+mkdir -p "$T/src/3rdparty/squirrel"
+cp -r "$Q/include" "$Q/squirrel" "$Q/sqstdlib" "$T/src/3rdparty/squirrel/"
+rm -f "$T/src/3rdparty/squirrel/"*/CMakeLists.txt
+grep -rl -E '#include <(squirrel|sqstdaux|sqstdmath)\.h>|#include <\.\./squirrel/' "$T" | while read -r f; do
+  sed -i -E 's@#include <(squirrel|sqstdaux|sqstdmath)\.h>@#include "3rdparty/squirrel/include/\1.h"@; s@#include <\.\./squirrel/([a-z]+\.h)>@#include "3rdparty/squirrel/squirrel/\1"@' "$f"
+done
+
+# 3. The predefined macros: clang's for x86-64 and the build's -D flags.
+clang++ -std=c++20 -march=x86-64 -msse2 -dM -E -x c++ /dev/null > "$W/predefines.txt"
+cat "$W/predefines-own.txt" >> "$W/predefines.txt"
+
+set +e
+cd "$W"
+rm -rf "$W/out"
+start=$(date +%s%N)
+"$K" --no-std --convert "$W/out" --convert-base "$T" --convert-platform linux --convert-predefines "$W/predefines.txt" \
+  --ext .cpp,.hpp,.h "$T/src" > "$L/convert.log" 2>&1
+status=$?
+seconds=$(( ($(date +%s%N) - start) / 1000000 ))
+echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000))) s; $(grep -E 'parse errors|[Ff]iles written' "$L/convert.log" | tr '\n' ' ')"
+[ $status -eq 0 ] || exit 1
+"$K" --this-pointer --check --errors 0 "$W/out/src" > "$L/check-raw.log" 2>&1
+raw=$(grep -c 'error:' "$L/check-raw.log")
+echo "check before the fix passes: $raw errors"
+
+# 4. The fix passes, then the check.
+bash "$HERE/tools/fixpasses.sh" "$K" "$KROOT" "$W/out/src" "$L"
+python3 -I "$HERE/tools/classify.py" "$L/check-final.log" | tee "$W/summary.txt"
+echo "OpenTTD $(git -C "$O" rev-parse --short=8 HEAD), $("$K" --version 2>&1 | head -1): $raw errors before the fix passes, $(grep -c 'error:' "$L/check-final.log") after"
+
+# 5. --keep: the converted tree and the converter's report replace kpp/converted/.
+if [ "$KEEP" = "--keep" ]; then
+  rm -rf "$HERE/converted"; mkdir -p "$HERE/converted"
+  cp -r "$W/out/src" "$HERE/converted/src"
+  cp "$W/out/CONVERSION.md" "$HERE/converted/"
+  echo "converted/ replaced: $(find "$HERE/converted" -name '*.kpp' | wc -l) files"
+fi

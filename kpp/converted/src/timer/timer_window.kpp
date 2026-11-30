@@ -1,0 +1,92 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file timer_window.h Definition of the Window system. */
+
+// macro written out at its uses: TIMER_WINDOW_H
+
+/**
+ * Timer that represents the real time, usable for the Window system.
+ *
+ * This can be used to create intervals based on milliseconds, seconds, etc.
+ * Mostly used for animation, scrolling, etc.
+ *
+ * Please be mindful that the order in which timers are called is not guaranteed.
+ *
+ * @note The lowest possible interval is 1ms.
+ * @note These timers can only be used in the Window system.
+ */
+class TimerWindow {
+public:
+	using TPeriod = std::Milliseconds;
+	using TElapsed = std::Milliseconds;
+	struct TStorage {
+		std::Milliseconds elapsed;
+	};
+};
+
+/** Interval used by blinking interface elements. */
+constexpr std::Milliseconds TIMER_BLINK_INTERVAL{450};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file timer_window.cpp This file implements the timer logic for the Window system. */
+
+template <>
+void IntervalTimer<TimerWindow>::Elapsed(TimerWindow::TElapsed delta)
+{
+	if (this.period == std::Milliseconds::zero()) return;
+
+	this.storage.elapsed += delta;
+
+	uint count = 0;
+	while (this.storage.elapsed >= this.period) {
+		this.storage.elapsed -= this.period;
+		count++;
+	}
+
+	if (count > 0) {
+		this.callback(count);
+	}
+}
+
+template <>
+void TimeoutTimer<TimerWindow>::Elapsed(TimerWindow::TElapsed delta)
+{
+	if (this.fired) return;
+	if (this.period == std::Milliseconds::zero()) return;
+
+	this.storage.elapsed += delta;
+
+	if (this.storage.elapsed >= this.period) {
+		this.fired = true;
+		this.callback();
+	}
+}
+
+template <>
+bool TimerManager<TimerWindow>::Elapsed(TimerWindow::TElapsed delta)
+{
+	/* Make a temporary copy of the timers, as a timer's callback might add/remove other timers. */
+	auto timers = TimerManager<TimerWindow>::GetTimers();
+
+	for (auto timer : timers) {
+		timer->Elapsed(delta);
+	}
+
+	return true;
+}
+
+template <>
+void TimerManager<TimerWindow>::Validate(TimerWindow::TPeriod)
+{
+}

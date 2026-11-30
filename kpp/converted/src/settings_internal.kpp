@@ -1,0 +1,440 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file settings_internal.h Functions and types used internally for the settings configurations. */
+
+// macro written out at its uses: SETTINGS_INTERNAL_H
+
+/** Flags describing the behaviour of a setting. */
+enum class SettingFlag : u8 {
+	GuiZeroIsSpecial, ///< A value of zero is possible and has a custom string (the one after "strval").
+	GuiDropdown, ///< The value represents a limited number of string-options (internally integer) presented as dropdown.
+	GuiCurrency, ///< The number represents money, so when reading value multiply by exchange rate.
+	NetworkOnly, ///< This setting only applies to network games.
+	NoNetwork, ///< This setting does not apply to network games; it may not be changed during the game.
+	NewgameOnly, ///< This setting cannot be changed in a game.
+	SceneditToo, ///< This setting can be changed in the scenario editor (only makes sense when SettingFlag::NewgameOnly is set).
+	SceneditOnly, ///< This setting can only be changed in the scenario editor.
+	PerCompany, ///< This setting can be different for each company (saved in company struct).
+	NotInSave, ///< Do not save with savegame, basically client-based.
+	NotInConfig, ///< Do not save to config file.
+	NoNetworkSync, ///< Do not synchronize over network (but it is saved if SettingFlag::NotInSave is not set).
+	Sandbox, ///< This setting is a sandbox setting.
+};
+
+/** Bitset of \c SettingFlag elements. */
+using SettingFlags = EnumBitSet<SettingFlag, u16>;
+
+/**
+ * A SettingCategory defines a grouping of the settings.
+ * The group #SC_BASIC is intended for settings which also a novice player would like to change and is able to understand.
+ * The group #SC_ADVANCED is intended for settings which an experienced player would like to use. This is the case for most settings.
+ * Finally #SC_EXPERT settings only few people want to see in rare cases.
+ * The grouping is meant to be inclusive, i.e. all settings in #SC_BASIC also will be included
+ * in the set of settings in #SC_ADVANCED. The group #SC_EXPERT contains all settings.
+ */
+enum SettingCategory : u8 {
+	SC_NONE = 0,
+
+	/* Filters for the list */
+	SC_BASIC_LIST      = 1 << 0,    ///< Settings displayed in the list of basic settings.
+	SC_ADVANCED_LIST   = 1 << 1,    ///< Settings displayed in the list of advanced settings.
+	SC_EXPERT_LIST     = 1 << 2,    ///< Settings displayed in the list of expert settings.
+
+	/* Setting classification */
+	SC_BASIC           = SC_BASIC_LIST | SC_ADVANCED_LIST | SC_EXPERT_LIST,  ///< Basic settings are part of all lists.
+	SC_ADVANCED        = SC_ADVANCED_LIST | SC_EXPERT_LIST,                  ///< Advanced settings are part of advanced and expert list.
+	SC_EXPERT          = SC_EXPERT_LIST,                                     ///< Expert settings can only be seen in the expert list.
+
+	SC_END,
+};
+
+/**
+ * Type of settings for filtering.
+ */
+enum SettingType : u8 {
+	ST_GAME,      ///< Game setting.
+	ST_COMPANY,   ///< Company setting.
+	ST_CLIENT,    ///< Client setting.
+
+	ST_ALL,       ///< Used in setting filter to match all types.
+};
+
+/**
+ * Type is convertible to TTo, either directly, through ConvertibleThroughBase or through to_underlying.
+ * @tparam T The type under consideration.
+ * @tparam TTo The type to convert to.
+ */
+template <typename T, typename TTo>
+concept ConvertibleThroughBaseOrUnderlyingOrTo = ConvertibleThroughBaseOrTo<T, TTo> || (is_scoped_enum_v<T> && std::isConvertible<std::UnderlyingType<T>, TTo>);
+
+/** Properties of config file settings. */
+class SettingDesc {
+public:
+	SettingDesc(const SaveLoad &save, SettingFlags flags, bool startup) :
+		flags(flags), startup(startup), save(save) {}
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~SettingDesc() = default;
+
+	SettingFlags flags;  ///< Handles how a setting would show up in the GUI (text/currency, etc.).
+	bool startup;       ///< Setting has to be loaded directly at startup?.
+	SaveLoad save;      ///< Internal structure (going to savegame, parts to config).
+
+	bool IsEditable(bool do_command = false) const;
+	SettingType GetType() const;
+
+	/**
+	 * Get the name of this setting.
+	 * @return The name of the setting.
+	 */
+	constexpr const std::String &GetName() const { return this.save.name; }
+
+	/**
+	 * Check whether this setting is an integer type setting.
+	 * @return True when the underlying type is an integer.
+	 */
+	virtual bool IsIntSetting() const { return false; }
+
+	/**
+	 * Check whether this setting is an string type setting.
+	 * @return True when the underlying type is a string.
+	 */
+	virtual bool IsStringSetting() const { return false; }
+
+	const struct IntSettingDesc *AsIntSetting() const;
+	const struct StringSettingDesc *AsStringSetting() const;
+
+	/**
+	 * Format the value of the setting associated with this object.
+	 * @param object The object the setting is in.
+	 * @return The string representing the given value in human readable format.
+	 */
+	virtual std::String FormatValue(const void *object) const = 0;
+
+	/**
+	 * Parse/read the value from the Ini item into the setting associated with this object.
+	 * @param item The Ini item with the content of this setting.
+	 * @param object The object the setting is in.
+	 */
+	virtual void ParseValue(const IniItem *item, void *object) const = 0;
+
+	/**
+	 * Check whether the value in the Ini item is the same as is saved in this setting in the object.
+	 * It might be that determining whether the value is the same is way more expensive than just
+	 * writing the value. In those cases this function may unconditionally return false even though
+	 * the value might be the same as in the Ini item.
+	 * @param item The Ini item with the content of this setting.
+	 * @param object The object the setting is in.
+	 * @return True if the value is definitely the same (might be false when the same).
+	 */
+	virtual bool IsSameValue(const IniItem *item, void *object) const = 0;
+
+	/**
+	 * Check whether the value is the same as the default value.
+	 *
+	 * @param object The object the setting is in.
+	 * @return true iff the value is the default value.
+	 */
+	virtual bool IsDefaultValue(void *object) const = 0;
+
+	/**
+	 * Reset the setting to its default value.
+	 * @param object The object to set the value of.
+	 */
+	virtual void ResetToDefault(void *object) const = 0;
+};
+
+/** Base integer type, including boolean, settings. Only these are shown in the settings UI. */
+class IntSettingDesc : public SettingDesc {
+public:
+	/**
+	 * Callback to get the title for the settings panel of this setting.
+	 * @param sd The setting to consider.
+	 * @return The StringID of the title.
+	 */
+	using GetTitleCallback = StringID(const IntSettingDesc &sd);
+
+	/**
+	 * Callback to get the help description for the settings panel of this setting.
+	 * @param sd The setting to consider.
+	 * @return The StringID of the help.
+	 */
+	using GetHelpCallback = StringID(const IntSettingDesc &sd);
+
+	/**
+	 * Callback to parameters for string formatting for this setting.
+	 * @param sd The setting to consider.
+	 * @param value The value of the setting.
+	 * @return The string parameters.
+	 */
+	using GetValueParamsCallback = std::Pair<StringParameter, StringParameter>(const IntSettingDesc &sd, i32 value);
+
+	/**
+	 * Callback to get default value for this setting.
+	 * @param sd The setting to consider.
+	 * @return The default value.
+	 */
+	using GetDefaultValueCallback = i32(const IntSettingDesc &sd);
+
+	/**
+	 * Callback to get range of valid values for this setting.
+	 * @param sd The setting to consider.
+	 * @return The range, start and end are included..
+	 */
+	using GetRangeCallback = std::Tuple<i32, u32>(const IntSettingDesc &sd);
+
+	/**
+	 * A check to be performed before the setting gets changed. The passed integer may be
+	 * changed by the check if that is important, for example to remove some unwanted bit.
+	 * The return value denotes whether the value, potentially after the changes,
+	 * is allowed to be used/set in the configuration.
+	 * @param value The prospective new value for the setting.
+	 * @return True when the setting is accepted.
+	 */
+	using PreChangeCheck = bool(i32 &value);
+	/**
+	 * A callback to denote that a setting has been changed.
+	 * @param new_value The new value for the setting.
+	 */
+	using PostChangeCallback = void(i32 new_value);
+
+	template <ConvertibleThroughBaseOrUnderlyingOrTo<i32> Tdef, ConvertibleThroughBaseOrUnderlyingOrTo<i32> Tmin, ConvertibleThroughBaseOrUnderlyingOrTo<u32> Tmax, ConvertibleThroughBaseOrUnderlyingOrTo<i32> Tinterval>
+	IntSettingDesc(const SaveLoad &save, SettingFlags flags, bool startup, Tdef def,
+			Tmin min, Tmax max, Tinterval interval, StringID str, StringID str_help, StringID str_val,
+			SettingCategory cat, PreChangeCheck pre_check, PostChangeCallback post_callback,
+			GetTitleCallback get_title_cb, GetHelpCallback get_help_cb, GetValueParamsCallback get_value_params_cb,
+			GetDefaultValueCallback get_def_cb, GetRangeCallback get_range_cb) :
+		SettingDesc(save, flags, startup),
+			str(str), str_help(str_help), str_val(str_val), cat(cat), pre_check(pre_check),
+			post_callback(post_callback),
+			get_title_cb(get_title_cb), get_help_cb(get_help_cb), get_value_params_cb(get_value_params_cb),
+			get_def_cb(get_def_cb), get_range_cb(get_range_cb)
+	{
+		if constexpr (ConvertibleThroughBase<Tdef>) {
+			this.def = def.base();
+		} else if constexpr (is_scoped_enum_v<Tdef>) {
+			this.def = to_underlying(def);
+		} else {
+			this.def = def;
+		}
+
+		if constexpr (ConvertibleThroughBase<Tmin>) {
+			this.min = min.base();
+		} else if constexpr (is_scoped_enum_v<Tmin>) {
+			this.min = to_underlying(min);
+		} else {
+			this.min = min;
+		}
+
+		if constexpr (ConvertibleThroughBase<Tmax>) {
+			this.max = max.base();
+		} else if constexpr (is_scoped_enum_v<Tmax>) {
+			this.max = to_underlying(max);
+		} else {
+			this.max = max;
+		}
+
+		if constexpr (ConvertibleThroughBase<Tinterval>) {
+			this.interval = interval.base();
+		} else if constexpr (is_scoped_enum_v<Tinterval>) {
+			this.interval = to_underlying(interval);
+		} else {
+			this.interval = interval;
+		}
+	}
+
+	i32 def;              ///< default value given when none is present
+	i32 min;              ///< minimum values
+	u32 max;             ///< maximum values
+	i32 interval;         ///< the interval to use between settings in the 'settings' window. If interval is '0' the interval is dynamically determined
+	StringID str;           ///< (translated) string with descriptive text; gui and console
+	StringID str_help;      ///< (Translated) string with help text; gui only.
+	StringID str_val;       ///< (Translated) first string describing the value.
+	SettingCategory cat;    ///< assigned categories of the setting
+	PreChangeCheck *pre_check;         ///< Callback to check for the validity of the setting.
+	PostChangeCallback *post_callback; ///< Callback when the setting has been changed.
+	GetTitleCallback *get_title_cb;
+	GetHelpCallback *get_help_cb;
+	GetValueParamsCallback *get_value_params_cb;
+	GetDefaultValueCallback *get_def_cb; ///< Callback to set the correct default value
+	GetRangeCallback *get_range_cb;
+
+	StringID GetTitle() const;
+	StringID GetHelp() const;
+	std::Pair<StringParameter, StringParameter> GetValueParams(i32 value) const;
+	i32 GetDefaultValue() const;
+	std::Tuple<i32, u32> GetRange() const;
+
+	/**
+	 * Check whether this setting is a boolean type setting.
+	 * @return True when the underlying type is an integer.
+	 */
+	virtual bool IsBoolSetting() const { return false; }
+	bool IsIntSetting() const override { return true; }
+
+	void ChangeValue(const void *object, i32 newvalue) const;
+	void MakeValueValidAndWrite(const void *object, i32 value) const;
+
+	virtual i32 ParseValue(std::StringView str) const;
+	std::String FormatValue(const void *object) const override;
+	void ParseValue(const IniItem *item, void *object) const override;
+	static std::Optional<i32> ParseSingleValue(std::StringView str, i32 min, u32 max);
+
+	bool IsSameValue(const IniItem *item, void *object) const override;
+	bool IsDefaultValue(void *object) const override;
+	void ResetToDefault(void *object) const override;
+	i32 Read(const void *object) const;
+
+private:
+	void MakeValueValid(i32 &value) const;
+	void Write(const void *object, i32 value) const;
+};
+
+/** Boolean setting. */
+class BoolSettingDesc : public IntSettingDesc {
+public:
+	BoolSettingDesc(const SaveLoad &save, SettingFlags flags, bool startup, bool def,
+			StringID str, StringID str_help, StringID str_val, SettingCategory cat,
+			PreChangeCheck pre_check, PostChangeCallback post_callback,
+			GetTitleCallback get_title_cb, GetHelpCallback get_help_cb, GetValueParamsCallback get_value_params_cb,
+			GetDefaultValueCallback get_def_cb) :
+		IntSettingDesc(save, flags, startup, def ? 1 : 0, 0, 1, 0, str, str_help, str_val, cat,
+			pre_check, post_callback, get_title_cb, get_help_cb, get_value_params_cb, get_def_cb, nullptr) {}
+
+	static std::Optional<bool> ParseSingleValue(std::StringView str);
+
+	bool IsBoolSetting() const override { return true; }
+	i32 ParseValue(std::StringView str) const override;
+	std::String FormatValue(const void *object) const override;
+};
+
+/** One of many setting. */
+class OneOfManySettingDesc : public IntSettingDesc {
+public:
+	typedef std::Optional<u32> OnConvert(std::StringView value); ///< callback prototype for conversion error
+
+	template <ConvertibleThroughBaseOrUnderlyingOrTo<i32> Tdef, ConvertibleThroughBaseOrUnderlyingOrTo<u32> Tmax>
+	OneOfManySettingDesc(const SaveLoad &save, SettingFlags flags, bool startup, Tdef def,
+			Tmax max, StringID str, StringID str_help, StringID str_val, SettingCategory cat,
+			PreChangeCheck pre_check, PostChangeCallback post_callback,
+			GetTitleCallback get_title_cb, GetHelpCallback get_help_cb, GetValueParamsCallback get_value_params_cb,
+			GetDefaultValueCallback get_def_cb, std::InitializerList<std::StringView> many, OnConvert *many_cnvt) :
+		IntSettingDesc(save, flags, startup, def, 0, max, 0, str, str_help, str_val, cat,
+			pre_check, post_callback, get_title_cb, get_help_cb, get_value_params_cb, get_def_cb, nullptr), many_cnvt(many_cnvt)
+	{
+		for (auto one : many) this.many.push_back(one);
+	}
+
+	std::Vector<std::StringView> many; ///< possible values for this type
+	OnConvert *many_cnvt;          ///< callback procedure when loading value mechanism fails
+
+	static std::Optional<u32> ParseSingleValue(std::StringView str, std::Span<const std::StringView> many);
+	std::String FormatSingleValue(uint id) const;
+
+	i32 ParseValue(std::StringView str) const override;
+	std::String FormatValue(const void *object) const override;
+};
+
+/** Many of many setting. */
+class ManyOfManySettingDesc : public OneOfManySettingDesc {
+public:
+	template <ConvertibleThroughBaseOrTo<i32> Tdef>
+	ManyOfManySettingDesc(const SaveLoad &save, SettingFlags flags, bool startup,
+		Tdef def, StringID str, StringID str_help, StringID str_val, SettingCategory cat,
+		PreChangeCheck pre_check, PostChangeCallback post_callback,
+		GetTitleCallback get_title_cb, GetHelpCallback get_help_cb, GetValueParamsCallback get_value_params_cb,
+		GetDefaultValueCallback get_def_cb, std::InitializerList<std::StringView> many, OnConvert *many_cnvt) :
+		OneOfManySettingDesc(save, flags, startup, def, (1 << many.size()) - 1, str, str_help,
+			str_val, cat, pre_check, post_callback, get_title_cb, get_help_cb, get_value_params_cb, get_def_cb, many, many_cnvt) {}
+
+	i32 ParseValue(std::StringView str) const override;
+	std::String FormatValue(const void *object) const override;
+};
+
+/** String settings. */
+class StringSettingDesc : public SettingDesc {
+public:
+	/**
+	 * A check to be performed before the setting gets changed. The passed string may be
+	 * changed by the check if that is important, for example to remove unwanted white
+	 * space. The return value denotes whether the value, potentially after the changes,
+	 * is allowed to be used/set in the configuration.
+	 * @param value The prospective new value for the setting.
+	 * @return True when the setting is accepted.
+	 */
+	typedef bool PreChangeCheck(std::String &value);
+	/**
+	 * A callback to denote that a setting has been changed.
+	 * @param The new value for the setting.
+	 */
+	typedef void PostChangeCallback(const std::String &value);
+
+	StringSettingDesc(const SaveLoad &save, SettingFlags flags, bool startup, std::StringView def,
+			u32 max_length, PreChangeCheck pre_check, PostChangeCallback post_callback) :
+		SettingDesc(save, flags, startup), def(def), max_length(max_length),
+			pre_check(pre_check), post_callback(post_callback) {}
+
+	std::StringView def; ///< Default value given when none is present
+	u32 max_length;                 ///< Maximum length of the string, 0 means no maximum length
+	PreChangeCheck *pre_check;         ///< Callback to check for the validity of the setting.
+	PostChangeCallback *post_callback; ///< Callback when the setting has been changed.
+
+	bool IsStringSetting() const override { return true; }
+	void ChangeValue(const void *object, std::String &&newval) const;
+
+	std::String FormatValue(const void *object) const override;
+	void ParseValue(const IniItem *item, void *object) const override;
+	bool IsSameValue(const IniItem *item, void *object) const override;
+	bool IsDefaultValue(void *object) const override;
+	void ResetToDefault(void *object) const override;
+	const std::String &Read(const void *object) const;
+
+private:
+	void MakeValueValid(std::String &str) const;
+	void Write(const void *object, std::StringView str) const;
+};
+
+/** List/array settings. */
+class ListSettingDesc : public SettingDesc {
+public:
+	ListSettingDesc(const SaveLoad &save, SettingFlags flags, bool startup, std::StringView def) :
+		SettingDesc(save, flags, startup), def(def) {}
+
+	std::StringView def; ///< default value given when none is present
+
+	std::String FormatValue(const void *object) const override;
+	void ParseValue(const IniItem *item, void *object) const override;
+	bool IsSameValue(const IniItem *item, void *object) const override;
+	bool IsDefaultValue(void *object) const override;
+	void ResetToDefault(void *object) const override;
+};
+
+/** Placeholder for settings that have been removed, but might still linger in the savegame. */
+class NullSettingDesc : public SettingDesc {
+public:
+	implicit NullSettingDesc(const SaveLoad &save) :
+		SettingDesc(save, SettingFlag::NotInConfig, false) {}
+	std::String FormatValue(const void *) const override { NOT_REACHED(); }
+	void ParseValue(const IniItem *, void *) const override { NOT_REACHED(); }
+	bool IsSameValue(const IniItem *, void *) const override { NOT_REACHED(); }
+	bool IsDefaultValue(void *) const override { NOT_REACHED(); }
+	void ResetToDefault(void *) const override { NOT_REACHED(); }
+};
+
+typedef std::Variant<IntSettingDesc, BoolSettingDesc, OneOfManySettingDesc, ManyOfManySettingDesc, StringSettingDesc, ListSettingDesc, NullSettingDesc> SettingVariant;
+
+/**
+ * Helper to convert the type of the iterated settings description to a pointer to it.
+ * @param desc The type of the iterator of the value in SettingTable.
+ * @return The actual pointer to SettingDesc.
+ */
+constexpr const SettingDesc *GetSettingDesc(const SettingVariant &desc)
+{
+	return std::visit([](auto&& arg) -> const SettingDesc * { return &arg; }, desc);
+}
+
+typedef std::Span<const SettingVariant> SettingTable;

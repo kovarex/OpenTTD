@@ -1,0 +1,47 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file unix.cpp Implementation of Unix specific file handling. */
+
+bool FiosIsRoot(const std::String &path) { return path == "/"; }
+void FiosGetDrives(FileList &) { return; }
+std::Optional<u64> FiosGetDiskFreeSpace([[maybe_unused]] const std::String &path) { return std::nullopt; }
+bool FiosIsHiddenFile(const std::filesystem::path &path) { return path.filename().string().starts_with("."); }
+void ShowInfoI(std::StringView str) { fmt::print(stderr, "{}\n", str); }
+
+void ShowOSErrorBox(std::StringView buf, bool)
+{
+	/* All unix systems, except OSX. Only use escape codes on a TTY. */
+	if (isatty(fileno(stderr))) {
+		fmt::print(stderr, "\033[1;31mError: {}\033[0;39m\n", buf);
+	} else {
+		fmt::print(stderr, "Error: {}\n", buf);
+	}
+}
+
+std::Optional<std::String> GetClipboardContents()
+{
+	return std::nullopt;
+}
+
+void OSOpenBrowser(const std::String &url)
+{
+	pid_t child_pid = fork();
+	if (child_pid != 0) return;
+
+	const char *args[3];
+	args[0] = "xdg-open";
+	args[1] = url.c_str();
+	args[2] = nullptr;
+	execvp(args[0], const_cast<char * const *>(args));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Failed to open url: {}") __VA_OPT__(,) url));
+	exit(0);
+}
+
+void SetCurrentThreadName([[maybe_unused]] const std::String &thread_name)
+{
+}

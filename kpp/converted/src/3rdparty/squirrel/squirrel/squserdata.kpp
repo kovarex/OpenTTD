@@ -1,0 +1,33 @@
+/*	see copyright notice in squirrel.h */
+// macro written out at its uses: _SQUSERDATA_H_
+
+class SQUserData : public SQDelegable
+{
+public:
+	SQUserData([[maybe_unused]] SQSharedState *ss, SQInteger size){ this._delegate = nullptr; this._hook = nullptr; INIT_CHAIN(); ADD_TO_CHAIN(&_ss(&this)->_gc_chain, &this); this._size = size; this._typetag = nullptr;
+}
+	~SQUserData()
+	{
+		REMOVE_FROM_CHAIN(&_ss(&this)->_gc_chain, &this);
+		this.SetDelegate(nullptr);
+	}
+	static SQUserData* Create(SQSharedState *ss, SQInteger size)
+	{
+		SQUserData* ud = (SQUserData*)SQ_MALLOC(sizeof(SQUserData)+(size-1));
+		new (ud, sizeof(SQUserData)+(size-1)) SQUserData(ss, size);
+		return ud;
+	}
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {this.SetDelegate(nullptr);}
+	void Release() override {
+		if (this._hook) this._hook(this._val,this._size);
+		SQInteger tsize = this._size - 1;
+		this.~SQUserData();
+		SQ_FREE(&this, sizeof(SQUserData) + tsize);
+	}
+
+	SQInteger _size;
+	SQRELEASEHOOK _hook;
+	SQUserPointer _typetag;
+	char _val[1];
+};

@@ -1,0 +1,82 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file town_sl_compat.h Loading of town chunks before table headers were added. */
+
+// macro written out at its uses: SAVELOAD_COMPAT_TOWN_H
+
+/** Original field order for SlTownSupplied. */
+const SaveLoadCompat _town_supplied_sl_compat[] = {
+	{"old_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"new_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlTownReceived. */
+const SaveLoadCompat _town_received_sl_compat[] = {
+	{"old_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"new_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for SlTownAcceptanceMatrix. */
+const SaveLoadCompat _town_acceptance_matrix_sl_compat[] = {
+	{"area.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"area.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"area.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};
+
+/** Original field order for town_desc. */
+const SaveLoadCompat _town_sl_compat[] = {
+	{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::BiggerStationVariables},
+	{{}, 4, SaveLoadVersion::BiggerStationVariables, SaveLoadVersion::MaglevMonorailPaxWagonLivery},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::RemoveHouseCount},
+	{"townnamegrfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"townnametype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"townnameparts", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"statues", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::VehicleCurrencyStationChanges},
+	{"have_ratings", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"ratings", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"unwanted", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"supplied[CT_PASSENGERS].old_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"supplied[CT_MAIL].old_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"supplied[CT_PASSENGERS].new_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"supplied[CT_MAIL].new_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"supplied[CT_PASSENGERS].old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"supplied[CT_MAIL].old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"supplied[CT_PASSENGERS].new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"supplied[CT_MAIL].new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::VehicleCentreAndZPos},
+	{"received[TE_FOOD].old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"received[TE_WATER].old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"received[TE_FOOD].new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"received[TE_WATER].new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"goal", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"text", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"time_until_rebuild", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"grow_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"growth_rate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"fund_buildings_months", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"road_build_months", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"exclusivity", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"exclusive_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"larger_town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"layout", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"psa_list", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{{}, 4, SaveLoadVersion::InfrastructureMaintenanceCosts, SaveLoadVersion::ExtendCargotypes},
+	{{}, 8, SaveLoadVersion::ExtendCargotypes, SaveLoadVersion::RemoveTownCargoCache},
+	{{}, 30, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::RemoveTownCargoCache},
+	{"supplied", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"received", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+	{"acceptance_matrix", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion},
+};

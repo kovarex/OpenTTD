@@ -1,0 +1,78 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file textbuf_type.h Stuff related to text buffers. */
+
+// macro written out at its uses: TEXTBUF_TYPE_H
+
+/**
+ * Return values for Textbuf::HandleKeypress
+ */
+enum class HandleKeyPressResult : u8 {
+	Editing, ///< Textbuf content changed.
+	Cursor, ///< Non-text change, e.g. cursor position.
+	Confirm, ///< Return or enter key pressed.
+	Cancel, ///< Escape key pressed.
+	NotHandled, ///< Key does not affect editboxes.
+};
+
+/** Helper/buffer for input fields. */
+class Textbuf {
+public:
+	CharSetFilter afilter;    ///< Allowed characters
+	u16 max_bytes;         ///< the maximum size of the buffer in bytes (including terminating '\0')
+	u16 max_chars;         ///< the maximum size of the buffer in characters (including terminating '\0')
+	u16 chars;             ///< the current size of the string in characters (including terminating '\0')
+	u16 pixels;            ///< the current size of the string in pixels
+	bool caret;               ///< is the caret ("_") visible or not
+	u16 caretpos;          ///< the current position of the caret in the buffer, in bytes
+	u16 caretxoffs;        ///< the current position of the caret in pixels
+	u16 markpos;           ///< the start position of the marked area in the buffer, in bytes
+	u16 markend;           ///< the end position of the marked area in the buffer, in bytes
+	u16 markxoffs;         ///< the start position of the marked area in pixels
+	u16 marklength;        ///< the length of the marked area in pixels
+
+	Textbuf(u16 max_bytes, u16 max_chars = UINT16_MAX);
+
+	void Assign(std::StringView text);
+
+	void DeleteAll();
+	bool InsertClipboard();
+
+	bool InsertChar(char32_t key);
+	bool InsertString(std::StringView str, bool marked,
+			std::Optional<usize> caret = std::nullopt,
+			std::Optional<usize> insert_location = std::nullopt, std::Optional<usize> replacement_end = std::nullopt);
+
+	bool DeleteChar(u16 keycode);
+	bool MovePos(u16 keycode);
+
+	HandleKeyPressResult HandleKeyPress(char32_t key, u16 keycode);
+
+	bool HandleCaret();
+	void UpdateSize();
+
+	void DiscardMarkedText(bool update = true);
+
+	std::StringView GetText() const;
+
+private:
+	std::String buf; ///< buffer in which text is saved
+	std::UniquePtr<StringIterator> char_iter;
+
+	bool CanDelChar(bool backspace);
+
+	bool MovePrev(StringIterator::IterType what);
+	bool MoveNext(StringIterator::IterType what);
+
+	void DeleteText(u16 from, u16 to, bool update);
+
+	void UpdateStringIter();
+	void UpdateWidth();
+	void UpdateCaretPosition();
+	void UpdateMarkedText();
+};
