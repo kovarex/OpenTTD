@@ -66,7 +66,7 @@ public:
 		if (!::IsValidTile(tile)) return INVALID_TILE;
 
 		/* If it's a tunnel already, take the easy way out! */
-		if (IsTunnelTile(tile)) return ::GetOtherTunnelEnd(tile);
+		if (This::IsTunnelTile(tile)) return ::GetOtherTunnelEnd(tile);
 
 		auto [start_tileh, start_z] = ::GetTileSlopeZ(tile);
 		DiagDirection direction = ::GetInclinedSlopeDirection(start_tileh);
@@ -99,7 +99,7 @@ public:
 		DiagDirection dir_1 = ::DiagdirBetweenTiles(end, start);
 		DiagDirection dir_2 = ::ReverseDiagDir(dir_1);
 
-		return ScriptObject::Command<Commands::BuildRoad>::Do(&::_DoCommandReturnBuildTunnel2, start + ::TileOffsByDiagDir(dir_1), ::DiagDirToRoadBits(dir_2), ScriptRoad::GetRoadType(), {}, TownID::Invalid());
+		return ScriptObject::Command<Commands::BuildRoad>::Do(&::_DoCommandReturnBuildTunnel2, start + ::TileOffsByDiagDir(dir_1), ::DiagDirToRoadBits(dir_2), ScriptRoad::GetRoadType(), EnumBitSet<DisallowedRoadDirection, u8, 8>{}, TownID::Invalid());
 	}
 
 	/**
@@ -117,7 +117,7 @@ public:
 		DiagDirection dir_1 = ::DiagdirBetweenTiles(end, start);
 		DiagDirection dir_2 = ::ReverseDiagDir(dir_1);
 
-		return ScriptObject::Command<Commands::BuildRoad>::Do(end + ::TileOffsByDiagDir(dir_2), ::DiagDirToRoadBits(dir_1), ScriptRoad::GetRoadType(), {}, TownID::Invalid());
+		return ScriptObject::Command<Commands::BuildRoad>::Do(end + ::TileOffsByDiagDir(dir_2), ::DiagDirToRoadBits(dir_1), ScriptRoad::GetRoadType(), EnumBitSet<DisallowedRoadDirection, u8, 8>{}, TownID::Invalid());
 	}
 
 	/**
@@ -173,7 +173,7 @@ public:
 	static bool RemoveTunnel(TileIndex tile)
 	{
 		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
-		if (!(IsTunnelTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsTunnelTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 
 		return ScriptObject::Command<Commands::LandscapeClear>::Do(tile);
 	}

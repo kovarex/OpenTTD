@@ -62,7 +62,7 @@ protected:
 	{
 		NetworkCoordinatorErrorType error = static_cast<NetworkCoordinatorErrorType>(p.Recv_uint8());
 		std::String detail = p.Recv_string(NETWORK_ERROR_DETAIL_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorError({}, {})") __VA_OPT__(,) error, detail));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorError(", u8(error), ", ", detail, ")"));
 
 		switch (error) {
 			case NetworkCoordinatorErrorType::Unknown:
@@ -103,7 +103,7 @@ protected:
 				return false;
 
 			default:
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Invalid error type {} received from Game Coordinator") __VA_OPT__(,) error));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Invalid error type ", u8(error), " received from Game Coordinator"));
 				this.CloseConnection();
 				return false;
 		}
@@ -116,7 +116,7 @@ protected:
 		_settings_client.network.server_invite_code = p.Recv_string(NETWORK_INVITE_CODE_LENGTH);
 		_settings_client.network.server_invite_code_secret = p.Recv_string(NETWORK_INVITE_CODE_SECRET_LENGTH);
 		_network_server_connection_type = static_cast<ConnectionType>(p.Recv_uint8());
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorRegisterAck({}, {})") __VA_OPT__(,) _settings_client.network.server_invite_code, _network_server_connection_type));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorRegisterAck(", _settings_client.network.server_invite_code, ", ", u8(_network_server_connection_type), ")"));
 
 		if (_network_server_connection_type == ConnectionType::Isolated) {
 			ShowErrorMessage(
@@ -157,14 +157,14 @@ protected:
 				default: game_type = "Unknown"; // Should never happen, but don't fail if it does.
 			}
 
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("----------------------------------------") __VA_OPT__(,) ));
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Your server is now registered with the Game Coordinator:") __VA_OPT__(,) ));
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("  Game type:       {}") __VA_OPT__(,) game_type));
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("  Connection type: {}") __VA_OPT__(,) connection_type));
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("  Invite code:     {}") __VA_OPT__(,) _network_server_invite_code));
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("----------------------------------------") __VA_OPT__(,) ));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("----------------------------------------"));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Your server is now registered with the Game Coordinator:"));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("  Game type:       ", game_type));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("  Connection type: ", connection_type));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("  Invite code:     ", _network_server_invite_code));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("----------------------------------------"));
 		} else {
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Game Coordinator registered our server with invite code '{}'") __VA_OPT__(,) _network_server_invite_code));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Game Coordinator registered our server with invite code '", _network_server_invite_code, "'"));
 		}
 
 		return true;
@@ -172,7 +172,7 @@ protected:
 	bool ReceiveGameCoordinatorListing(Packet &p) override
 	{
 		u8 servers = p.Recv_uint16();
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorListing({})") __VA_OPT__(,) servers));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorListing(", servers, ")"));
 
 		/* End of list; we can now remove all expired items from the list. */
 		if (servers == 0) {
@@ -205,7 +205,7 @@ protected:
 	{
 		std::String token = p.Recv_string(NETWORK_TOKEN_LENGTH);
 		std::String invite_code = p.Recv_string(NETWORK_INVITE_CODE_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorConnecting({}, {})") __VA_OPT__(,) token, invite_code));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorConnecting(", token, ", ", invite_code, ")"));
 
 		/* Find the connecter based on the invite code. */
 		auto connecter_pre_it = this.connecter_pre.find(invite_code);
@@ -223,7 +223,7 @@ protected:
 	bool ReceiveGameCoordinatorConnectFailed(Packet &p) override
 	{
 		std::String token = p.Recv_string(NETWORK_TOKEN_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorConnectFailed({})") __VA_OPT__(,) token));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorConnectFailed(", token, ")"));
 		this.CloseToken(token);
 
 		return true;
@@ -234,7 +234,7 @@ protected:
 		u8 tracking_number = p.Recv_uint8();
 		std::String hostname = p.Recv_string(NETWORK_HOSTNAME_LENGTH);
 		u16 port = p.Recv_uint16();
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorDirectConnect({}, {}, {}, {})") __VA_OPT__(,) token, tracking_number, hostname, port));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorDirectConnect(", token, ", ", tracking_number, ", ", hostname, ", ", port, ")"));
 
 		/* Ensure all other pending connection attempts are killed. */
 		if (this.game_connecter != nullptr) {
@@ -248,7 +248,7 @@ protected:
 	bool ReceiveGameCoordinatorStunRequest(Packet &p) override
 	{
 		std::String token = p.Recv_string(NETWORK_TOKEN_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorStunRequest({})") __VA_OPT__(,) token));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorStunRequest(", token, ")"));
 
 		this.stun_handlers[token][AF_INET6] = ClientNetworkStunSocketHandler::Stun(token, AF_INET6);
 		this.stun_handlers[token][AF_INET] = ClientNetworkStunSocketHandler::Stun(token, AF_INET);
@@ -292,7 +292,7 @@ protected:
 		this.newgrf_lookup_table_cursor = p.Recv_uint32();
 
 		u16 newgrfs = p.Recv_uint16();
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorNewGRFLookup({}, {})") __VA_OPT__(,) this.newgrf_lookup_table_cursor, newgrfs));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorNewGRFLookup(", this.newgrf_lookup_table_cursor, ", ", newgrfs, ")"));
 		for (; newgrfs> 0; newgrfs--) {
 			u32 index = p.Recv_uint32();
 			DeserializeGRFIdentifierWithName(p, this.newgrf_lookup_table[index]);
@@ -305,7 +305,7 @@ protected:
 		u8 tracking_number = p.Recv_uint8();
 		std::String ticket = p.Recv_string(NETWORK_TOKEN_LENGTH);
 		std::String connection_string = p.Recv_string(NETWORK_HOSTNAME_PORT_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::ReceiveGameCoordinatorTurnConnect({}, {}, {}, {})") __VA_OPT__(,) token, tracking_number, ticket, connection_string));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::ReceiveGameCoordinatorTurnConnect(", token, ", ", tracking_number, ", ", ticket, ", ", connection_string, ")"));
 
 		/* Ensure all other pending connection attempts are killed. */
 		if (this.game_connecter != nullptr) {
@@ -403,7 +403,7 @@ public:
 				return;
 			}
 
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Connection with Game Coordinator lost; reconnecting...") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Connection with Game Coordinator lost; reconnecting..."));
 			this.Register();
 			return;
 		}
@@ -458,7 +458,7 @@ public:
 		p->Send_string(token);
 		p->Send_uint8(tracking_number);
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::SendConnectFailure({}, {})") __VA_OPT__(,) token, tracking_number));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::SendConnectFailure(", token, ", ", tracking_number, ")"));
 		this.SendPacket(std::move(p));
 
 		/* We do not close the associated connecter here yet, as the
@@ -473,7 +473,7 @@ public:
 
 		if (_network_server) {
 			if (!ServerNetworkGameSocketHandler::ValidateClient(sock, address)) return;
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[{}] Client connected from {} on frame {}") __VA_OPT__(,) ServerNetworkGameSocketHandler::GetName(), address.GetHostname(), _frame_counter));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("[", ServerNetworkGameSocketHandler::GetName(), "] Client connected from ", address.GetHostname(), " on frame ", _frame_counter));
 			ServerNetworkGameSocketHandler::AcceptConnection(sock, address);
 		} else {
 			/* The client informs the Game Coordinator about the success. The server
@@ -481,7 +481,7 @@ public:
 			auto p = std::makeUnique<Packet>(&this, PacketCoordinatorType::ClientConnected);
 			p->Send_uint8(NETWORK_COORDINATOR_VERSION);
 			p->Send_string(token);
-			if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::SendConnectSuccess({})") __VA_OPT__(,) token));
+			if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::SendConnectSuccess(", token, ")"));
 			this.SendPacket(std::move(p));
 
 			/* Find the connecter; it can happen it no longer exist, in cases where
@@ -504,7 +504,7 @@ public:
 		p->Send_string(token);
 		p->Send_uint8(family);
 		p->Send_bool(result);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::SendStunResult({}, {}, {})") __VA_OPT__(,) token, family, result));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::SendStunResult(", token, ", ", family, ", ", result, ")"));
 		this.SendPacket(std::move(p));
 	}
 
@@ -618,18 +618,18 @@ public:
 			p->Send_string(_settings_client.network.server_invite_code_secret);
 		}
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::SendRegister({}, {}, {})") __VA_OPT__(,) _settings_client.network.server_game_type, _settings_client.network.server_port, _settings_client.network.server_invite_code));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::SendRegister(", u8(_settings_client.network.server_game_type), ", ", _settings_client.network.server_port, ", ", _settings_client.network.server_invite_code, ")"));
 		this.SendPacket(std::move(p));
 	}
 	void SendServerUpdate()
 	{
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("Sending server update to Game Coordinator") __VA_OPT__(,) ));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString("Sending server update to Game Coordinator"));
 
 		auto p = std::makeUnique<Packet>(&this, PacketCoordinatorType::ServerUpdate, TCP_MTU);
 		p->Send_uint8(NETWORK_COORDINATOR_VERSION);
 		SerializeNetworkGameInfo(*p, GetCurrentNetworkServerGameInfo(), this.next_update.time_since_epoch() != std::Nanoseconds::zero());
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::SendServerUpdate()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::SendServerUpdate()"));
 		this.SendPacket(std::move(p));
 
 		this.next_update = std::SteadyClock::now() + NETWORK_COORDINATOR_DELAY_BETWEEN_UPDATES;
@@ -646,7 +646,7 @@ public:
 		p->Send_string(_openttd_revision);
 		p->Send_uint32(this.newgrf_lookup_table_cursor);
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::SendGetListing({}, {})") __VA_OPT__(,) _openttd_revision, this.newgrf_lookup_table_cursor));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::SendGetListing(", _openttd_revision, ", ", this.newgrf_lookup_table_cursor, ")"));
 		this.SendPacket(std::move(p));
 	}
 
@@ -672,7 +672,7 @@ public:
 		p->Send_uint8(NETWORK_COORDINATOR_VERSION);
 		p->Send_string(invite_code);
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Coordinator::SendConnectToClient({})") __VA_OPT__(,) invite_code));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Coordinator::SendConnectToClient(", invite_code, ")"));
 		this.SendPacket(std::move(p));
 	}
 	void StartTurnConnection(std::StringView token)

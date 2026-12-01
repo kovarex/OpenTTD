@@ -71,17 +71,17 @@ public:
 		this.InitNested();
 
 		static constexpr Severity severity = Severity::Critical;
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("TILE: {0} (0x{0:x}) ({1},{2})") __VA_OPT__(,) (TileIndex)tile, TileX(tile), TileY(tile)));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("type   = 0x{:x}") __VA_OPT__(,) tile.type()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("height = 0x{:x}") __VA_OPT__(,) tile.height()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("m1     = 0x{:x}") __VA_OPT__(,) tile.m1()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("m2     = 0x{:x}") __VA_OPT__(,) tile.m2()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("m3     = 0x{:x}") __VA_OPT__(,) tile.m3()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("m4     = 0x{:x}") __VA_OPT__(,) tile.m4()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("m5     = 0x{:x}") __VA_OPT__(,) tile.m5()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("m6     = 0x{:x}") __VA_OPT__(,) tile.m6()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("m7     = 0x{:x}") __VA_OPT__(,) tile.m7()));
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, fmt::format(FMT_STRING("m8     = 0x{:x}") __VA_OPT__(,) tile.m8()));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("TILE: ", (TileIndex)tile, " (0x", std::hex((TileIndex)tile), ") (", TileX(tile), ",", TileY(tile), ")"));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("type   = 0x", std::hex(tile.type())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("height = 0x", std::hex(tile.height())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m1     = 0x", std::hex(tile.m1())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m2     = 0x", std::hex(tile.m2())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m3     = 0x", std::hex(tile.m3())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m4     = 0x", std::hex(tile.m4())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m5     = 0x", std::hex(tile.m5())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m6     = 0x", std::hex(tile.m6())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m7     = 0x", std::hex(tile.m7())));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m8     = 0x", std::hex(tile.m8())));
 
 		PrintWaterRegionDebugInfo(tile);
 	}
@@ -108,7 +108,7 @@ public:
 			if (td.owner_type[i] == STR_NULL) continue;
 
 			if (td.owner[i] == OWNER_NONE || td.owner[i] == OWNER_WATER) {
-				this.landinfo_data.push_back(GetString(td.owner_type[i], STR_LAND_AREA_INFORMATION_OWNER_N_A, monostate{}));
+				this.landinfo_data.push_back(GetString(td.owner_type[i], STR_LAND_AREA_INFORMATION_OWNER_N_A, std::Monostate{}));
 			} else {
 				auto params = GetParamsForOwnedBy(td.owner[i], this.tile);
 				this.landinfo_data.push_back(GetStringWithArgs(td.owner_type[i], params));
@@ -145,7 +145,7 @@ public:
 
 		/* Local authority */
 		if (t == nullptr) {
-			this.landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_LOCAL_AUTHORITY, STR_LAND_AREA_INFORMATION_LOCAL_AUTHORITY_NONE, monostate{}));
+			this.landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_LOCAL_AUTHORITY, STR_LAND_AREA_INFORMATION_LOCAL_AUTHORITY_NONE, std::Monostate{}));
 		} else {
 			this.landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_LOCAL_AUTHORITY, STR_TOWN_NAME, t->index));
 		}

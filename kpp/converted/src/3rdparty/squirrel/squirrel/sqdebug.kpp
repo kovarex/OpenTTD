@@ -55,9 +55,9 @@ SQString *SQVM::PrintObjVal(const SQObject &o)
 	switch(((o)._type)) {
 	case OT_STRING: return ((o)._unVal.pString);
 	case OT_INTEGER:
-		return SQString::Create((&this)->_sharedstate, fmt::format("{}", ((o)._unVal.nInteger)));
+		return SQString::Create((&this)->_sharedstate, std::toString(((o)._unVal.nInteger)));
 	case OT_FLOAT:
-		return SQString::Create((&this)->_sharedstate, fmt::format("{:.14g}", ((o)._unVal.fFloat)));
+		return SQString::Create((&this)->_sharedstate, std::toString(std::significant(((o)._unVal.fFloat), 14)));
 	default:
 		return SQString::Create((&this)->_sharedstate, GetTypeName(o));
 	}
@@ -88,5 +88,5 @@ void SQVM::Raise_ParamTypeError(SQInteger nparam,SQInteger typemask,SQInteger ty
 			this.StringCat(exptypes,SQString::Create((&this)->_sharedstate, IdType2Name((SQObjectType)mask)), exptypes);
 		}
 	}
-	this.Raise_Error(fmt::format("parameter {} has an invalid type '{}' ; expected: '{}'", nparam, IdType2Name((SQObjectType)type), (exptypes)._unVal.pString->View()));
+	this.Raise_Error(std::toString("parameter ", nparam, " has an invalid type '", IdType2Name((SQObjectType)type), "' ; expected: '", (exptypes)._unVal.pString->View(), "'"));
 }

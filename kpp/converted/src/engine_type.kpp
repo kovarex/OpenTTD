@@ -199,32 +199,7 @@ struct EngineInfo {
 	u8 load_amount = 0;
 	LandscapeTypes climates{}; ///< Climates supported by the engine.
 	CargoType cargo_type{};
-	union enum Cargo_labelVariant
-	{
-	  { {CargoLabel, ::CargoLabel}, {MixedCargoType, ::MixedCargoType} }
-	  template<typename Other> requires (std::isSame<Other, Cargo_labelVariant>)
-	  bool operator==(const Other& other) const
-	  {
-	    for constexpr (auto a : alternatives(Cargo_labelVariant))
-	      if (this == a.tag)
-	        return other == a.tag && (this)[a] == other[a];
-	    return false;
-	  }
-	  template<typename T>
-	  T& get() { for constexpr (auto a : alternatives(Cargo_labelVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
-	  template<typename T>
-	  const T& get() const { for constexpr (auto a : alternatives(Cargo_labelVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
-	  template<typename T>
-	  bool holds() const { for constexpr (auto a : alternatives(Cargo_labelVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
-	  template<typename T>
-	  T* getIf() { for constexpr (auto a : alternatives(Cargo_labelVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
-	  template<typename T>
-	  const T* getIf() const { for constexpr (auto a : alternatives(Cargo_labelVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
-	  template<typename T, typename... Args>
-	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(Cargo_labelVariant)) if constexpr (std::isSame<a.type, T>) { this.~Cargo_labelVariant(); new (&this) Cargo_labelVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
-	  usize index() const { return usize(this.tag()); }
-	};
-	Cargo_labelVariant cargo_label{};
+	CargoLabelOrMixedCargoType cargo_label{};
 	CargoTypes refit_mask{};
 	u8 refit_cost = 0;
 	EngineMiscFlags misc_flags{}; ///< Miscellaneous flags. @see EngineMiscFlags

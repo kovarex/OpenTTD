@@ -25,4 +25,4 @@ for r in 1 2; do
   python3 -I "$F/apply-fixes.py" "$L/fix-override-$r.txt" | tail -1
 done
 "$K" --tests --check --errors 0 "$OUT" > "$L/check-final.log" 2>&1
-echo "final check exit $?, $(grep -c 'error:' "$L/check-final.log") errors"
+echo "final check exit $?, $(grep -c ': error: ' "$L/check-final.log") errors"

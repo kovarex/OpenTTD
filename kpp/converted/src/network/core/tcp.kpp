@@ -70,7 +70,7 @@ public:
 				if (!err.WouldBlock()) {
 					/* Something went wrong.. close client! */
 					if (!closing_down) {
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Send failed: {}") __VA_OPT__(,) err.AsString()));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Send failed: ", err.AsString()));
 						this.CloseConnection();
 					}
 					return SendPacketsState::Closed;
@@ -104,17 +104,17 @@ public:
 		fd_set read_fd, write_fd;
 		struct timeval tv;
 
-		(((fd_set*)(&read_fd))->fd_count = 0);
-		(((fd_set*)(&write_fd))->fd_count = 0);
+		(*(fd_set*)(&read_fd) = fd_set{});
+		(*(fd_set*)(&write_fd) = fd_set{});
 
-		kppFdSet((SOCKET)(this.sock), (fd_set*)(&read_fd));
-		kppFdSet((SOCKET)(this.sock), (fd_set*)(&write_fd));
+		((void)(((__fd_mask*)(&read_fd))[(this.sock) / (8 * (i32)sizeof(__fd_mask))] |= (__fd_mask)1 << ((this.sock) % (8 * (i32)sizeof(__fd_mask)))));
+		((void)(((__fd_mask*)(&write_fd))[(this.sock) / (8 * (i32)sizeof(__fd_mask))] |= (__fd_mask)1 << ((this.sock) % (8 * (i32)sizeof(__fd_mask)))));
 
 		tv.tv_sec = tv.tv_usec = 0; // don't block at all.
 		if (select(FD_SETSIZE, &read_fd, &write_fd, nullptr, &tv) < 0) return false;
 
-		this.writable = !!__WSAFDIsSet((SOCKET)(this.sock), (fd_set*)(&write_fd));
-		return __WSAFDIsSet((SOCKET)(this.sock), (fd_set*)(&read_fd)) != 0;
+		this.writable = !!((((__fd_mask*)(&write_fd))[(this.sock) / (8 * (i32)sizeof(__fd_mask))] & ((__fd_mask)1 << ((this.sock) % (8 * (i32)sizeof(__fd_mask))))) != 0);
+		return ((((__fd_mask*)(&read_fd))[(this.sock) / (8 * (i32)sizeof(__fd_mask))] & ((__fd_mask)1 << ((this.sock) % (8 * (i32)sizeof(__fd_mask))))) != 0) != 0;
 	}
 
 	/**
@@ -295,7 +295,7 @@ std::UniquePtr<Packet> NetworkTCPSocketHandler::ReceivePacket()
 				NetworkError err = NetworkError::GetLast();
 				if (!err.WouldBlock()) {
 					/* Something went wrong... */
-					if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Recv failed: {}") __VA_OPT__(,) err.AsString()));
+					if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Recv failed: ", err.AsString()));
 					this.CloseConnection();
 					return nullptr;
 				}
@@ -323,7 +323,7 @@ std::UniquePtr<Packet> NetworkTCPSocketHandler::ReceivePacket()
 			NetworkError err = NetworkError::GetLast();
 			if (!err.WouldBlock()) {
 				/* Something went wrong... */
-				if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Recv failed: {}") __VA_OPT__(,) err.AsString()));
+				if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Recv failed: ", err.AsString()));
 				this.CloseConnection();
 				return nullptr;
 			}
@@ -338,7 +338,7 @@ std::UniquePtr<Packet> NetworkTCPSocketHandler::ReceivePacket()
 	}
 
 	if (!p.PrepareToRead()) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Invalid packet received (too small / decryption error)") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Invalid packet received (too small / decryption error)"));
 		this.CloseConnection();
 		return nullptr;
 	}

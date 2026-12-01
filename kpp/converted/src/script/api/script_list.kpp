@@ -316,7 +316,7 @@ public:
 	SQInteger Next()
 	{
 		if (!this.initialized) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("Next() is invalid as Begin() is never called") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("Next() is invalid as Begin() is never called"));
 			return 0;
 		}
 		return this.sorter->Next().value_or(0);
@@ -336,7 +336,7 @@ public:
 	bool IsEnd() const
 	{
 		if (!this.initialized) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("IsEnd() is invalid as Begin() is never called") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("IsEnd() is invalid as Begin() is never called"));
 			return true;
 		}
 		return this.sorter->IsEnd();

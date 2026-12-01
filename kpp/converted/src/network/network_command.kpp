@@ -82,7 +82,7 @@ template <Commands Tcmd, usize Tcb>
 constexpr UnpackNetworkCommandProc MakeUnpackNetworkCommandCallback() noexcept
 {
 	/* Check if the callback matches with the command arguments. If not, don't generate an Unpack proc. */
-	using Tcallback = tuple_element_t<Tcb, decltype(_callback_tuple)>;
+	using Tcallback = std::TupleElementType<Tcb, decltype(_callback_tuple)>;
 	if constexpr (std::isSame<Tcallback, CommandCallback * const> || // Callback type is CommandCallback.
 			std::isSame<Tcallback, CommandCallbackData * const> || // Callback type is CommandCallbackData.
 			std::isSame<typename CommandTraits<Tcmd>::CbArgs, typename CallbackArgsHelper<Tcallback>::Args> || // Callback proc takes all command return values and parameters.
@@ -100,12 +100,12 @@ constexpr UnpackDispatchT MakeUnpackNetworkCommand(std::IndexSequence<i...>) noe
 }
 
 template <typename T, T... i, usize... j>
-constexpr auto MakeDispatchTable(integer_sequence<T, i...>, std::IndexSequence<j...>) noexcept
+constexpr auto MakeDispatchTable(std::IntegerSequence<T, i...>, std::IndexSequence<j...>) noexcept
 {
 	return EnumIndexArray<CommandDispatch, Commands, static_cast<Commands>(sizeof...(i))>{{{ { &SanitizeCmdStrings<static_cast<Commands>(i)>, &NetworkReplaceCommandClientId<static_cast<Commands>(i)>, MakeUnpackNetworkCommand<static_cast<Commands>(i)>(std::MakeIndexSequence<_callback_tuple_size>{}) }... }}};
 }
 /** Command dispatch table. */
-private constexpr auto _cmd_dispatch = MakeDispatchTable(make_integer_sequence<std::UnderlyingType<Commands>, to_underlying(Commands::End)>{}, std::MakeIndexSequence<_callback_tuple_size>{});
+private constexpr auto _cmd_dispatch = MakeDispatchTable(std::MakeIntegerSequence<std::UnderlyingType<Commands>, to_underlying(Commands::End)>{}, std::MakeIndexSequence<_callback_tuple_size>{});
 
 /** Local queue of packets waiting for handling. */
 private CommandQueue _local_wait_queue;
@@ -198,7 +198,7 @@ void NetworkExecuteLocalCommandQueue()
 		if (_frame_counter > cp->frame) {
 			/* If we reach here, it means for whatever reason, we've already executed
 			 * past the command we need to execute. */
-			FatalErrorI(fmt::format(FMT_STRING("[net] Trying to execute a packet in the past!") __VA_OPT__(,) ));
+			FatalErrorI(std::toString("[net] Trying to execute a packet in the past!"));
 		}
 
 		/* We can execute this command */
@@ -326,7 +326,7 @@ void NetworkGameSocketHandler::SendCommand(Packet &p, const CommandPacket &cp)
 
 	usize callback = FindCallbackIndex(cp.callback);
 	if (callback > UINT8_MAX || _cmd_dispatch[cp.cmd].Unpack[callback] == nullptr) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Unknown callback for command; no callback sent (command: {})") __VA_OPT__(,) cp.cmd));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Unknown callback for command; no callback sent (command: ", u8(cp.cmd), ")"));
 		callback = 0; // _callback_table[0] == nullptr
 	}
 	p.Send_uint8 ((u8)callback);

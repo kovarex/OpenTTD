@@ -558,7 +558,7 @@ public:
 	{
 		auto result = this.Peek(len);
 		if (len != This::npos && len != result.size()) {
-			This::LogError(fmt::format("Source buffer too short: {} > {}", len, result.size()));
+			This::LogError(std::toString("Source buffer too short: ", len, " > ", result.size()));
 		}
 		this.Skip(result.size());
 		return result;
@@ -572,7 +572,7 @@ public:
 		if (len == std::StringView::npos) {
 			this.position = this.src.size();
 		} else if (size_type max_len = this.GetBytesLeft(); len > max_len) {
-			This::LogError(fmt::format("Source buffer too short: {} > {}", len, max_len));
+			This::LogError(std::toString("Source buffer too short: ", len, " > ", max_len));
 			this.position = this.src.size();
 		} else {
 			this.position += len;
@@ -899,7 +899,7 @@ private:
 				T value = static_cast<T>(0 - uvalue);
 				if (value > 0) {
 					if (!clamp) {
-						if (log_errors) This::LogError(fmt::format("Integer out of range: '{}'", src.substr(0, len + 3)));
+						if (log_errors) This::LogError(std::toString("Integer out of range: '", src.substr(0, len + 3), "'"));
 						return {};
 					}
 					value = std::Limits<T>::lowest();
@@ -913,11 +913,11 @@ private:
 
 		T value{};
 		assert(base == 8 || base == 10 || base == 16); // we only support these bases when skipping
-		auto result = from_chars(src.data(), src.data() + src.size(), value, base);
+		auto result = std::fromChars(src.data(), src.data() + src.size(), value, base);
 		auto len = result.ptr - src.data();
 		if (result.ec == std::Errc::result_out_of_range) {
 			if (!clamp) {
-				if (log_errors) This::LogError(fmt::format("Integer out of range: '{}'+'{}'", src.substr(0, len), src.substr(len, 4)));
+				if (log_errors) This::LogError(std::toString("Integer out of range: '", src.substr(0, len), "'+'", src.substr(len, 4), "'"));
 				return {};
 			}
 			if (src.starts_with("-")) {
@@ -926,7 +926,7 @@ private:
 				value = std::Limits<T>::max();
 			}
 		} else if (result.ec != std::Errc{}) {
-			if (log_errors) This::LogError(fmt::format("Cannot parse integer: '{}'+'{}'", src.substr(0, len), src.substr(len, 4)));
+			if (log_errors) This::LogError(std::toString("Cannot parse integer: '", src.substr(0, len), "'+'", src.substr(len, 4), "'"));
 			return {};
 		}
 		return {len, value};

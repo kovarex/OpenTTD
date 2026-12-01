@@ -32,7 +32,7 @@ private void CfgApply(ByteReader &buf)
 
 	/* Check if the sprite is a pseudo sprite. We can't operate on real sprites. */
 	if (type != 0xFF) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("CfgApply: Ignoring (next sprite is real, unsupported)") __VA_OPT__(,) ));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("CfgApply: Ignoring (next sprite is real, unsupported)"));
 
 		/* Reset the file position to the start of the next sprite */
 		file.SeekTo(pos, SEEK_SET);
@@ -73,11 +73,11 @@ private void CfgApply(ByteReader &buf)
 		/* If the parameter is a GRF parameter (not an internal variable) check
 		 * if it (and all further sequential parameters) has been defined. */
 		if (param_num < 0x80 && (param_num + (param_size - 1) / 4) >= std::size(_cur_gps.grffile->param)) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("CfgApply: Ignoring (param {} not set)") __VA_OPT__(,) (param_num + (param_size - 1) / 4)));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("CfgApply: Ignoring (param ", (param_num + (param_size - 1) / 4), " not set)"));
 			break;
 		}
 
-		if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace2))) GrfMsgI(Severity::Trace2, fmt::format(FMT_STRING("CfgApply: Applying {} bytes from parameter 0x{:02X} at offset 0x{:04X}") __VA_OPT__(,) param_size, param_num, offset));
+		if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace2))) GrfMsgI(Severity::Trace2, std::toString("CfgApply: Applying ", param_size, " bytes from parameter 0x", std::hexUpper(param_num, 2), " at offset 0x", std::hexUpper(offset, 4)));
 
 		bool carry = false;
 		for (uint i = 0; i < param_size && offset + i < num; i++) {

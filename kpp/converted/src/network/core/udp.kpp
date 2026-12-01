@@ -30,9 +30,9 @@ protected:
 	/** The opened sockets. */
 	SocketList sockets;
 
-	void ReceiveInvalidPacket([[maybe_unused]] PacketUDPType type, [[maybe_unused]] NetworkAddress &client_addr)
+	void ReceiveInvalidPacket(PacketUDPType type, NetworkAddress &client_addr)
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[udp] Received packet type {} on wrong port from {}") __VA_OPT__(,) type, client_addr.GetAddressAsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[udp] Received packet type ", u8(type), " on wrong port from ", client_addr.GetAddressAsString()));
 	}
 
 	/**
@@ -61,7 +61,7 @@ protected:
 			case PacketUDPType::ServerResponse: this.ReceiveServerResponse(p, client_addr);
 
 			default:
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[udp] Received invalid packet type {} from {}") __VA_OPT__(,) type, client_addr.GetAddressAsString()));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[udp] Received invalid packet type ", u8(type), " from ", client_addr.GetAddressAsString()));
 		}
 	}
 public:
@@ -120,7 +120,7 @@ public:
 				/* Enable broadcast */
 				unsigned long val = 1;
 				if (setsockopt(s.first, SOL_SOCKET, SO_BROADCAST, (char *) &val, sizeof(val)) < 0) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Setting broadcast mode failed: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Setting broadcast mode failed: ", NetworkError::GetLast().AsString()));
 				}
 			}
 
@@ -128,10 +128,10 @@ public:
 			i64 res = p.TransferOut([&](std::Span<const u8> buffer) {
 				return sendto(s.first, reinterpret_cast<const char *>(buffer.data()), static_cast<i32>(buffer.size()), 0, reinterpret_cast<const struct sockaddr *>(send.GetAddress()), send.GetAddressLength());
 			});
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace1))) DebugPrint(Facility::Net, Severity::Trace1, fmt::format(FMT_STRING("sendto({})") __VA_OPT__(,) send.GetAddressAsString()));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace1))) DebugPrint(Facility::Net, Severity::Trace1, std::toString("sendto(", send.GetAddressAsString(), ")"));
 
 			/* Check for any errors, but ignore it otherwise */
-			if (res == -1) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("sendto({}) failed: {}") __VA_OPT__(,) send.GetAddressAsString(), NetworkError::GetLast().AsString()));
+			if (res == -1) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("sendto(", send.GetAddressAsString(), ") failed: ", NetworkError::GetLast().AsString()));
 
 			if (!all) break;
 		}
@@ -161,11 +161,11 @@ public:
 				/* If the size does not match the packet must be corrupted.
 				 * Otherwise it will be marked as corrupted later on. */
 				if (!p.ParsePacketSize() || static_cast<usize>(nbytes) != p.Size()) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Received a packet with mismatching size from {}") __VA_OPT__(,) address.GetAddressAsString()));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Received a packet with mismatching size from ", address.GetAddressAsString()));
 					continue;
 				}
 				if (!p.PrepareToRead()) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Invalid packet received (too small / decryption error)") __VA_OPT__(,) ));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Invalid packet received (too small / decryption error)"));
 					continue;
 				}
 

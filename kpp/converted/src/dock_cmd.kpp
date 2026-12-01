@@ -8,6 +8,3 @@
 /** @file dock_cmd.h Command definitions related to docks. */
 
 // macro written out at its uses: DOCK_CMD_H
-
-CommandCallback CcBuildDocks;
-CommandCallback CcPlaySound_CONSTRUCTION_WATER;

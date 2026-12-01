@@ -475,7 +475,7 @@ public:
 	 * Check if the vehicle is a ground vehicle.
 	 * @return True iff the vehicle is a train or a road vehicle.
 	 */
-	[[debug_inline]] inline bool IsGroundVehicle() const
+	[[gnu::always_inline]] inline bool IsGroundVehicle() const
 	{
 		return this.type == VehicleType::Train || this.type == VehicleType::Road;
 	}
@@ -901,7 +901,7 @@ public:
 	 * Check if the vehicle is a front engine.
 	 * @return Returns true if the vehicle is a front engine.
 	 */
-	[[debug_inline]] inline bool IsFrontEngine() const { return this.IsGroundVehicle() && HasBit(this.subtype, GVSF_FRONT); }
+	[[gnu::always_inline]] inline bool IsFrontEngine() const { return this.IsGroundVehicle() && HasBit(this.subtype, GVSF_FRONT); }
 
 	/**
 	 * Check if the vehicle is an articulated part of an engine.

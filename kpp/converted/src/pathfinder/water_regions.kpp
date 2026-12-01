@@ -151,7 +151,7 @@ public:
 	 */
 	void ForceUpdate()
 	{
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Notice))) DebugPrint(Facility::Map, Severity::Notice, fmt::format(FMT_STRING("Updating water region ({},{})") __VA_OPT__(,) GetWaterRegionX(this.tile_area.tile), GetWaterRegionY(this.tile_area.tile)));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Notice))) DebugPrint(Facility::Map, Severity::Notice, std::toString("Updating water region (", GetWaterRegionX(this.tile_area.tile), ",", GetWaterRegionY(this.tile_area.tile), ")"));
 		this.data.has_cross_region_aqueducts = false;
 
 		/* Acquire a tile patch label array if this region does not already have one */
@@ -219,30 +219,30 @@ public:
 
 	void PrintDebugInfo()
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("Water region {},{} labels and edge traversability = ...") __VA_OPT__(,) GetWaterRegionX(this.tile_area.tile), GetWaterRegionY(this.tile_area.tile)));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("Water region ", GetWaterRegionX(this.tile_area.tile), ",", GetWaterRegionY(this.tile_area.tile), " labels and edge traversability = ..."));
 
-		const usize max_element_width = fmt::format("{}", this.NumberOfPatches()).size();
+		const usize max_element_width = std::toString(this.NumberOfPatches()).size();
 
 		std::String traversability = fmt::format("{:0{}b}", this.GetEdgeTraversabilityBits(DiagDirection::NW), WATER_REGION_EDGE_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("    {:{}}") __VA_OPT__(,) fmt::join(traversability, " "), max_element_width));
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("  +{:->{}}+") __VA_OPT__(,) "", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("    {:{}}"), fmt::join(traversability, " "), max_element_width));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("  +", std::alignRight("", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1, '-'), "+"));
 
 		for (i32 y = 0; y < WATER_REGION_EDGE_LENGTH; ++y) {
 			std::String line{};
 			for (i32 x = 0; x < WATER_REGION_EDGE_LENGTH; ++x) {
 				const auto label = this.GetLabel(TileAddXY(this.tile_area.tile, x, y));
 				if (label == INVALID_WATER_REGION_PATCH) {
-					line = fmt::format("{:{}} {}", ".", max_element_width, line);
+					line = std::toString(std::alignLeft(".", max_element_width), " ", line);
 				} else {
 					line = fmt::format("{:{}} {}", label, max_element_width, line);
 				}
 			}
-			if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("{} | {}| {}") __VA_OPT__(,) GB(this.GetEdgeTraversabilityBits(DiagDirection::SW), y, 1), line, GB(this.GetEdgeTraversabilityBits(DiagDirection::NE), y, 1)));
+			if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString(GB(this.GetEdgeTraversabilityBits(DiagDirection::SW), y, 1), " | ", line, "| ", GB(this.GetEdgeTraversabilityBits(DiagDirection::NE), y, 1)));
 		}
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("  +{:->{}}+") __VA_OPT__(,) "", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("  +", std::alignRight("", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1, '-'), "+"));
 		traversability = fmt::format("{:0{}b}", this.GetEdgeTraversabilityBits(DiagDirection::SE), WATER_REGION_EDGE_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("    {:{}}") __VA_OPT__(,) fmt::join(traversability, " "), max_element_width));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("    {:{}}"), fmt::join(traversability, " "), max_element_width));
 	}
 };
 
@@ -345,7 +345,7 @@ void InvalidateWaterRegion(TileIndex tile)
 
 	auto invalidate_region = [](TileIndex tile) {
 		const WaterRegionIndex water_region_index = GetWaterRegionIndex(tile);
-		if (!_is_water_region_valid[water_region_index]) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Notice))) DebugPrint(Facility::Map, Severity::Notice, fmt::format(FMT_STRING("Invalidated water region ({},{})") __VA_OPT__(,) GetWaterRegionX(tile), GetWaterRegionY(tile)));
+		if (!_is_water_region_valid[water_region_index]) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Notice))) DebugPrint(Facility::Map, Severity::Notice, std::toString("Invalidated water region (", GetWaterRegionX(tile), ",", GetWaterRegionY(tile), ")"));
 		_is_water_region_valid[water_region_index] = false;
 	};
 
@@ -450,7 +450,7 @@ void AllocateWaterRegions()
 	_is_water_region_valid.clear();
 	_is_water_region_valid.resize(number_of_regions, false);
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Warning))) DebugPrint(Facility::Map, Severity::Warning, fmt::format(FMT_STRING("Allocating {} x {} water regions") __VA_OPT__(,) GetWaterRegionMapSizeX(), GetWaterRegionMapSizeY()));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Warning))) DebugPrint(Facility::Map, Severity::Warning, std::toString("Allocating ", GetWaterRegionMapSizeX(), " x ", GetWaterRegionMapSizeY(), " water regions"));
 	assert(_is_water_region_valid.size() == _water_region_data.size());
 }
 

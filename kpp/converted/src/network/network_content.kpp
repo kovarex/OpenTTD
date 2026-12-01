@@ -171,7 +171,7 @@ protected:
 			if (this.cur_info->filename.find("..") != std::String::npos ||
 					this.cur_info->filename.find('/') != std::String::npos ||
 					this.cur_info->filename.find('\\') != std::String::npos) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Invalid filename received [{}]") __VA_OPT__(,) this.cur_info->filename));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Invalid filename received [", this.cur_info->filename, "]"));
 				this.CloseConnection();
 				return false;
 			}
@@ -396,7 +396,7 @@ protected:
 				/* Check for the server sneaking in '..' or '\'. '/' are already removed by the loop above. */
 				if (filename.find("..") != std::String::npos ||
 						filename.find('\\') != std::String::npos) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Invalid filename received [{}]") __VA_OPT__(,) filename));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Invalid filename received [", filename, "]"));
 					throw std::Exception{};
 				}
 
@@ -469,7 +469,7 @@ protected:
 	{
 		std::String content_request;
 		for (const ContentID &id : content) {
-			format_append(content_request, "{}\n", id);
+			format_append(content_request, id, "\n");
 		}
 
 		this.http_response_index = -1;
@@ -905,7 +905,7 @@ ClientNetworkContentSocketHandler _network_content_client;
 /** Check whether NewGRF content exists. @copydoc HasContentProc */
 private bool HasGRFConfig(const ContentInfo &ci, bool md5sum)
 {
-	return FindGRFConfig(UnflattenNewGRFLabel<GrfID>(byteswap(ci.unique_id)), md5sum ? FindGRFConfigMode::Exact : FindGRFConfigMode::Any, md5sum ? &ci.md5sum : nullptr) != nullptr;
+	return FindGRFConfig(UnflattenNewGRFLabel<GrfID>(std::byteswap(ci.unique_id)), md5sum ? FindGRFConfigMode::Exact : FindGRFConfigMode::Any, md5sum ? &ci.md5sum : nullptr) != nullptr;
 }
 
 /**

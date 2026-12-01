@@ -86,7 +86,7 @@ private:
 	{
 		newsize = (newsize > 0)?newsize:4;
 		if (newsize > SIZE_MAX / sizeof(T)) {
-			std::String msg = fmt::format("cannot resize to {}", newsize);
+			std::String msg = std::toString("cannot resize to ", newsize);
 			throw Script_FatalError(msg);
 		}
 		this._vals = (T*)sq_vm_realloc((this._vals),(this._allocated * sizeof(T)),(newsize * sizeof(T)));;

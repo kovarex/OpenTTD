@@ -22,7 +22,7 @@ enum class RoadTileType : u8 {
  * @pre IsTileType(t, TileType::Road)
  * @return The road tile type.
  */
-[[debug_inline]] inline RoadTileType GetRoadTileType(Tile t)
+[[gnu::always_inline]] inline RoadTileType GetRoadTileType(Tile t)
 {
 	assert(IsTileType(t, TileType::Road));
 	return static_cast<RoadTileType>(GB(t.m5(), 6, 2));
@@ -34,14 +34,14 @@ enum class RoadTileType : u8 {
  * @pre IsTileType(t, TileType::Road)
  * @return True if normal road.
  */
-[[debug_inline]] inline bool IsNormalRoad(Tile t) { return GetRoadTileType(t) == RoadTileType::Normal; }
+[[gnu::always_inline]] inline bool IsNormalRoad(Tile t) { return GetRoadTileType(t) == RoadTileType::Normal; }
 
 /**
  * Return whether a tile is a normal road tile.
  * @param t Tile to query.
  * @return True if normal road tile.
  */
-[[debug_inline]] inline bool IsNormalRoadTile(Tile t) { return IsTileType(t, TileType::Road) && IsNormalRoad(t); }
+[[gnu::always_inline]] inline bool IsNormalRoadTile(Tile t) { return IsTileType(t, TileType::Road) && IsNormalRoad(t); }
 
 /**
  * Return whether a tile is a level crossing.
@@ -64,14 +64,14 @@ inline bool IsLevelCrossingTile(Tile t) { return IsTileType(t, TileType::Road) &
  * @pre IsTileType(t, TileType::Road)
  * @return True if road depot.
  */
-[[debug_inline]] inline bool IsRoadDepot(Tile t) { return GetRoadTileType(t) == RoadTileType::Depot; }
+[[gnu::always_inline]] inline bool IsRoadDepot(Tile t) { return GetRoadTileType(t) == RoadTileType::Depot; }
 
 /**
  * Return whether a tile is a road depot tile.
  * @param t Tile to query.
  * @return True if road depot tile.
  */
-[[debug_inline]] inline bool IsRoadDepotTile(Tile t) { return IsTileType(t, TileType::Road) && IsRoadDepot(t); }
+[[gnu::always_inline]] inline bool IsRoadDepotTile(Tile t) { return IsTileType(t, TileType::Road) && IsRoadDepot(t); }
 
 /**
  * Get the present road bits for a specific road type.

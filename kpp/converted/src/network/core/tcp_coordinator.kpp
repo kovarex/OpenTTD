@@ -67,9 +67,9 @@ enum class NetworkCoordinatorErrorType : u8 {
 /** Base socket handler for all Game Coordinator TCP sockets. */
 class NetworkCoordinatorSocketHandler : public NetworkTCPSocketHandler {
 protected:
-	bool ReceiveInvalidPacket([[maybe_unused]] PacketCoordinatorType type)
+	bool ReceiveInvalidPacket(PacketCoordinatorType type)
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/coordinator] Received illegal packet type {}") __VA_OPT__(,) type));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/coordinator] Received illegal packet type ", u8(type)));
 		return false;
 	}
 
@@ -330,7 +330,7 @@ protected:
 			case PacketCoordinatorType::GameCoordinatorTurnConnect: return this.ReceiveGameCoordinatorTurnConnect(p);
 
 			default:
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/coordinator] Received invalid packet type {}") __VA_OPT__(,) type));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/coordinator] Received invalid packet type ", u8(type)));
 				return false;
 		}
 	}

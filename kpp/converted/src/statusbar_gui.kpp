@@ -121,7 +121,7 @@ public:
 			case WID_S_MIDDLE:
 				/* Draw status bar */
 				if (this.saving) { // true when saving is active
-					DrawString(tr, STR_STATUSBAR_SAVING_GAME, TextColour::FromString, {AlignmentH::Centre, AlignmentV::Middle});
+					DrawString(tr, STR_STATUSBAR_SAVING_GAME, TextColour::FromString, Alignment{AlignmentH::Centre, AlignmentV::Middle});
 				} else if (_do_autosave) {
 					DrawString(tr, STR_STATUSBAR_AUTOSAVE, TextColour::FromString, AlignmentH::Centre);
 				} else if (_pause_mode.Any()) {

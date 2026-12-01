@@ -37,7 +37,7 @@ public:
 
 		implicit Iterator(const RailStationTileLayout &stl) : stl(stl) {}
 		bool operator==(const Iterator &rhs) const { return this.position == rhs.position; }
-		bool operator==(const default_sentinel_t &) const { return this.position == this.stl.platforms * this.stl.length; }
+		bool operator==(const std::DefaultSentinel &) const { return this.position == this.stl.platforms * this.stl.length; }
 
 		/**
 		 * Dereference operator.
@@ -60,5 +60,5 @@ public:
 	};
 
 	Iterator begin() const { return Iterator(this); }
-	default_sentinel_t end() const { return default_sentinel_t(); }
+	std::DefaultSentinel end() const { return std::DefaultSentinel(); }
 };

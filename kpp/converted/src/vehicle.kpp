@@ -283,14 +283,14 @@ void ShowNewGrfVehicleError(EngineID engine, StringID part1, StringID part2, GRF
 	if (!grfconfig->grf_bugs.Test(bug_type)) {
 		grfconfig->grf_bugs.Set(bug_type);
 		ShowErrorMessage(GetEncodedString(part1, grfconfig->GetName()),
-			GetEncodedString(part2, monostate{}, engine), WarningLevel::Critical);
+			GetEncodedString(part2, std::Monostate{}, engine), WarningLevel::Critical);
 		if (!_networking) Command<Commands::Pause>::Do(DoCommandFlag::Execute, critical ? PauseMode::Error : PauseMode::Normal, true);
 	}
 
 	/* debug output */
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("{}") __VA_OPT__(,) StrMakeValid(GetString(part1, grfconfig->GetName()))));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString(StrMakeValid(GetString(part1, grfconfig->GetName()))));
 
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("{}") __VA_OPT__(,) StrMakeValid(GetString(part2, monostate{}, engine))));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString(StrMakeValid(GetString(part2, std::Monostate{}, engine))));
 }
 
 /**
@@ -1007,7 +1007,7 @@ void CallVehicleTicks()
 		if (error_message == STR_ERROR_TRAIN_TOO_LONG_AFTER_REPLACEMENT) {
 			headline = GetEncodedString(error_message, v->index);
 		} else {
-			headline = GetEncodedString(STR_NEWS_VEHICLE_AUTORENEW_FAILED, v->index, error_message, monostate{});
+			headline = GetEncodedString(STR_NEWS_VEHICLE_AUTORENEW_FAILED, v->index, error_message, std::Monostate{});
 		}
 
 		AddVehicleAdviceNewsItem(AdviceType::AutorenewFailed, std::move(headline), v->index);
@@ -2245,7 +2245,7 @@ void Vehicle::CancelReservation(StationID next, Station *st)
 	for (Vehicle *v = &this; v != nullptr; v = v->next) {
 		VehicleCargoList &cargo = v->cargo;
 		if (cargo.ActionCount(VehicleCargoList::MoveToAction::Load) > 0) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("cancelling cargo reservation") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("cancelling cargo reservation"));
 			cargo.Return(UINT_MAX, &st->goods[v->cargo_type].GetOrCreateData().cargo, next, v->tile);
 		}
 		cargo.KeepAll();

@@ -30,7 +30,7 @@ private void FeatureNewName(ByteReader &buf)
 
 	GrfSpecFeature feature{buf.ReadByte()};
 	if (feature >= GrfSpecFeature::End && feature != GrfSpecFeature::OriginalStrings) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureNewName: Unsupported feature 0x{:02X}, skipping") __VA_OPT__(,) feature));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureNewName: Unsupported feature 0x", std::hexUpper(u8(feature), 2), ", skipping"));
 		return;
 	}
 
@@ -50,14 +50,14 @@ private void FeatureNewName(ByteReader &buf)
 
 	u16 endid = id + num;
 
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureNewName: About to rename engines {}..{} (feature 0x{:02X}) in language 0x{:02X}") __VA_OPT__(,) id, endid, feature, lang));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureNewName: About to rename engines ", id, "..", endid, " (feature 0x", std::hexUpper(u8(feature), 2), ") in language 0x", std::hexUpper(lang, 2)));
 
 	/* Feature overlay to make non-generic strings unique in their feature. We use feature + 1 so that generic strings stay as they are. */
 	u32 feature_overlay = generic ? 0 : ((to_underlying(feature) + 1) << 16);
 
 	for (; id < endid && buf.HasData(); id++) {
 		std::StringView name = buf.ReadString();
-		if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace2))) GrfMsgI(Severity::Trace2, fmt::format(FMT_STRING("FeatureNewName: 0x{:04X} <- {}") __VA_OPT__(,) id, StrMakeValid(name)));
+		if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace2))) GrfMsgI(Severity::Trace2, std::toString("FeatureNewName: 0x", std::hexUpper(id, 4), " <- ", StrMakeValid(name)));
 
 		switch (feature) {
 			case GrfSpecFeature::Trains, GrfSpecFeature::RoadVehicles, GrfSpecFeature::Ships, GrfSpecFeature::Aircraft:
@@ -74,7 +74,7 @@ private void FeatureNewName(ByteReader &buf)
 				if (!generic) {
 					auto found = _cur_gps.grffile->badge_map.find(id);
 					if (found == std::end(_cur_gps.grffile->badge_map)) {
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureNewName: Attempt to name undefined badge 0x{:X}, ignoring") __VA_OPT__(,) id));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureNewName: Attempt to name undefined badge 0x", std::hexUpper(id), ", ignoring"));
 					} else {
 						Badge &badge = *GetBadge(found->second);
 						badge.name = AddGRFString(_cur_gps.grffile->grfid, GRFStringID{feature_overlay | id}, lang, true, false, name, STR_UNDEFINED);
@@ -93,7 +93,7 @@ private void FeatureNewName(ByteReader &buf)
 				switch (GB(id, 8, 8)) {
 					case 0xC4: // Station class name
 						if (GB(id, 0, 8) >= _cur_gps.grffile->stations.size() || _cur_gps.grffile->stations[GB(id, 0, 8)] == nullptr) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureNewName: Attempt to name undefined station 0x{:X}, ignoring") __VA_OPT__(,) GB(id, 0, 8)));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureNewName: Attempt to name undefined station 0x", std::hexUpper(GB(id, 0, 8)), ", ignoring"));
 						} else {
 							StationClassID class_index = _cur_gps.grffile->stations[GB(id, 0, 8)]->class_index;
 							StationClass::Get(class_index)->name = AddGRFString(_cur_gps.grffile->grfid, GRFStringID{id}, lang, new_scheme, false, name, STR_UNDEFINED);
@@ -101,27 +101,27 @@ private void FeatureNewName(ByteReader &buf)
 
 					case 0xC5: // Station name
 						if (GB(id, 0, 8) >= _cur_gps.grffile->stations.size() || _cur_gps.grffile->stations[GB(id, 0, 8)] == nullptr) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureNewName: Attempt to name undefined station 0x{:X}, ignoring") __VA_OPT__(,) GB(id, 0, 8)));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureNewName: Attempt to name undefined station 0x", std::hexUpper(GB(id, 0, 8)), ", ignoring"));
 						} else {
 							_cur_gps.grffile->stations[GB(id, 0, 8)]->name = AddGRFString(_cur_gps.grffile->grfid, GRFStringID{id}, lang, new_scheme, false, name, STR_UNDEFINED);
 						}
 
 					case 0xC7: // Airporttile name
 						if (GB(id, 0, 8) >= _cur_gps.grffile->airtspec.size() || _cur_gps.grffile->airtspec[GB(id, 0, 8)] == nullptr) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureNewName: Attempt to name undefined airport tile 0x{:X}, ignoring") __VA_OPT__(,) GB(id, 0, 8)));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureNewName: Attempt to name undefined airport tile 0x", std::hexUpper(GB(id, 0, 8)), ", ignoring"));
 						} else {
 							_cur_gps.grffile->airtspec[GB(id, 0, 8)]->name = AddGRFString(_cur_gps.grffile->grfid, GRFStringID{id}, lang, new_scheme, false, name, STR_UNDEFINED);
 						}
 
 					case 0xC9: // House name
 						if (GB(id, 0, 8) >= _cur_gps.grffile->housespec.size() || _cur_gps.grffile->housespec[GB(id, 0, 8)] == nullptr) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureNewName: Attempt to name undefined house 0x{:X}, ignoring.") __VA_OPT__(,) GB(id, 0, 8)));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureNewName: Attempt to name undefined house 0x", std::hexUpper(GB(id, 0, 8)), ", ignoring."));
 						} else {
 							_cur_gps.grffile->housespec[GB(id, 0, 8)]->building_name = AddGRFString(_cur_gps.grffile->grfid, GRFStringID{id}, lang, new_scheme, false, name, STR_UNDEFINED);
 						}
 
 					default:
-						if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("FeatureNewName: Unsupported ID (0x{:04X})") __VA_OPT__(,) id));
+						if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("FeatureNewName: Unsupported ID (0x", std::hexUpper(id, 4), ")"));
 				}
 		}
 	}

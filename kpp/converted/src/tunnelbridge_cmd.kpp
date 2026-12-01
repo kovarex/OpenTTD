@@ -9,6 +9,9 @@
 
 // macro written out at its uses: TUNNELBRIDGE_CMD_H
 
+template <> struct CommandTraits<Commands::BuildBridge> { using ProcType = decltype(&CmdBuildBridge); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuildBridge; static constexpr auto &proc = CmdBuildBridge; static constexpr CommandFlags flags = CommandFlags({CommandFlag::Deity, CommandFlag::Auto, CommandFlag::NoWater}); static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdBuildBridge"; };
+template <> struct CommandTraits<Commands::BuildTunnel> { using ProcType = decltype(&CmdBuildTunnel); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuildTunnel; static constexpr auto &proc = CmdBuildTunnel; static constexpr CommandFlags flags = CommandFlags({CommandFlag::Deity, CommandFlag::Auto}); static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdBuildTunnel"; };
+
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.

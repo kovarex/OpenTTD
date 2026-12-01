@@ -75,37 +75,37 @@ void TCPConnecter::Connect(addrinfo *address)
 {
 	i32 sock = socket(address->ai_family, address->ai_socktype, address->ai_protocol);
 	if (sock == INVALID_SOCKET) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Could not create {} {} socket: {}") __VA_OPT__(,) NetworkAddress::SocketTypeAsString(address->ai_socktype), NetworkAddress::AddressFamilyAsString(address->ai_family), NetworkError::GetLast().AsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Could not create ", NetworkAddress::SocketTypeAsString(address->ai_socktype), " ", NetworkAddress::AddressFamilyAsString(address->ai_family), " socket: ", NetworkError::GetLast().AsString()));
 		return;
 	}
 
 	if (!SetReusePort(sock)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Setting reuse-port mode failed: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Setting reuse-port mode failed: ", NetworkError::GetLast().AsString()));
 	}
 
 	if (this.bind_address.GetPort() > 0) {
 		if (bind(sock, (const sockaddr *)this.bind_address.GetAddress(), this.bind_address.GetAddressLength()) != 0) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Could not bind socket on {}: {}") __VA_OPT__(,) this.bind_address.GetAddressAsString(), NetworkError::GetLast().AsString()));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Could not bind socket on ", this.bind_address.GetAddressAsString(), ": ", NetworkError::GetLast().AsString()));
 			close(sock);
 			return;
 		}
 	}
 
 	if (!SetNoDelay(sock)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Setting TCP_NODELAY failed: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Setting TCP_NODELAY failed: ", NetworkError::GetLast().AsString()));
 	}
 	if (!SetNonBlocking(sock)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Setting non-blocking mode failed: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Setting non-blocking mode failed: ", NetworkError::GetLast().AsString()));
 	}
 
 	NetworkAddress network_address = NetworkAddress(address->ai_addr, (i32)address->ai_addrlen);
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("Attempting to connect to {}") __VA_OPT__(,) network_address.GetAddressAsString()));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("Attempting to connect to ", network_address.GetAddressAsString()));
 
 	i32 err = connect(sock, address->ai_addr, (i32)address->ai_addrlen);
 	if (err != 0 && !NetworkError::GetLast().IsConnectInProgress()) {
 		close(sock);
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Could not connect to {}: {}") __VA_OPT__(,) network_address.GetAddressAsString(), NetworkError::GetLast().AsString()));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Could not connect to ", network_address.GetAddressAsString(), ": ", NetworkError::GetLast().AsString()));
 		return;
 	}
 
@@ -185,11 +185,11 @@ void TCPConnecter::OnResolved(addrinfo *ai)
 
 	if (IsVisibleSeverity(Facility::Net, Severity::Debug2)) {
 		if (this.addresses.empty()) {
-			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("{} did not resolve") __VA_OPT__(,) this.connection_string));
+			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString(this.connection_string, " did not resolve"));
 		} else {
-			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("{} resolved in:") __VA_OPT__(,) this.connection_string));
+			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString(this.connection_string, " resolved in:"));
 			for (const auto &address : this.addresses) {
-				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("- {}") __VA_OPT__(,) NetworkAddress(address->ai_addr, (i32)address->ai_addrlen).GetAddressAsString()));
+				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString("- ", NetworkAddress(address->ai_addr, (i32)address->ai_addrlen).GetAddressAsString()));
 			}
 		}
 	}
@@ -213,7 +213,7 @@ void TCPConnecter::Resolve()
 	hints.ai_flags = AI_ADDRCONFIG;
 	hints.ai_socktype = SOCK_STREAM;
 
-	std::String port_name = fmt::format("{}", address.GetPort());
+	std::String port_name = std::toString(address.GetPort());
 
 	static bool getaddrinfo_timeout_error_shown = false;
 	auto start = std::SteadyClock::now();
@@ -224,13 +224,13 @@ void TCPConnecter::Resolve()
 	auto end = std::SteadyClock::now();
 	auto duration = std::durationCast<std::Seconds>(end - start);
 	if (!getaddrinfo_timeout_error_shown && duration >= std::Seconds(5)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("getaddrinfo() for address \"{}\" took {} seconds") __VA_OPT__(,) this.connection_string, duration.count()));
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("  This is likely an issue in the DNS name resolver's configuration causing it to time out") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo() for address \"", this.connection_string, "\" took ", duration.count(), " seconds"));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("  This is likely an issue in the DNS name resolver's configuration causing it to time out"));
 		getaddrinfo_timeout_error_shown = true;
 	}
 
 	if (error != 0) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Failed to resolve DNS for {}") __VA_OPT__(,) this.connection_string));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Failed to resolve DNS for ", this.connection_string));
 		this.status = Status::Failure;
 		return;
 	}
@@ -297,9 +297,9 @@ bool TCPConnecter::CheckActivity()
 	}
 
 	fd_set write_fd;
-	(((fd_set*)(&write_fd))->fd_count = 0);
+	(*(fd_set*)(&write_fd) = fd_set{});
 	for (const auto &socket : this.sockets) {
-		kppFdSet((SOCKET)(socket), (fd_set*)(&write_fd));
+		((void)(((__fd_mask*)(&write_fd))[(socket) / (8 * (i32)sizeof(__fd_mask))] |= (__fd_mask)1 << ((socket) % (8 * (i32)sizeof(__fd_mask)))));
 	}
 
 	timeval tv;
@@ -309,7 +309,7 @@ bool TCPConnecter::CheckActivity()
 	/* select() failed; hopefully next try it doesn't. */
 	if (n < 0) {
 		/* select() normally never fails; so hopefully it works next try! */
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("select() failed: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("select() failed: ", NetworkError::GetLast().AsString()));
 		return false;
 	}
 
@@ -326,7 +326,7 @@ bool TCPConnecter::CheckActivity()
 
 		/* More than 3 seconds no socket reported activity, and there are no
 		 * more address to try. Timeout the attempt. */
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Timeout while connecting to {}") __VA_OPT__(,) this.connection_string));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Timeout while connecting to ", this.connection_string));
 
 		for (const auto &socket : this.sockets) {
 			close(socket);
@@ -345,7 +345,7 @@ bool TCPConnecter::CheckActivity()
 	for (auto it = this.sockets.begin(); it != this.sockets.end(); /* nothing */) {
 		NetworkError socket_error = GetSocketError(*it);
 		if (socket_error.HasError()) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Could not connect to {}: {}") __VA_OPT__(,) this.sock_to_address[*it].GetAddressAsString(), socket_error.AsString()));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Could not connect to ", this.sock_to_address[*it].GetAddressAsString(), ": ", socket_error.AsString()));
 			close(*it);
 			this.sock_to_address.erase(*it);
 			it = this.sockets.erase(it);
@@ -353,7 +353,7 @@ bool TCPConnecter::CheckActivity()
 		}
 
 		/* No error but writeable means connected. */
-		if (connected_socket == INVALID_SOCKET && __WSAFDIsSet((SOCKET)(*it), (fd_set*)(&write_fd))) {
+		if (connected_socket == INVALID_SOCKET && ((((__fd_mask*)(&write_fd))[(*it) / (8 * (i32)sizeof(__fd_mask))] & ((__fd_mask)1 << ((*it) % (8 * (i32)sizeof(__fd_mask))))) != 0)) {
 			connected_socket = *it;
 		}
 
@@ -372,8 +372,8 @@ bool TCPConnecter::CheckActivity()
 		it = this.sockets.erase(it);
 	}
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Connected to {}") __VA_OPT__(,) this.connection_string));
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("- using {}") __VA_OPT__(,) NetworkAddress::GetPeerName(connected_socket)));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Connected to ", this.connection_string));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("- using ", NetworkAddress::GetPeerName(connected_socket)));
 
 	this.OnConnect(connected_socket);
 	this.status = Status::Connected;

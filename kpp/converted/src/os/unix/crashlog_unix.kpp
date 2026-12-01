@@ -33,7 +33,7 @@ class CrashLogUnix : public CrashLog {
 
 		/* Setup a longjump in case a crash happens. */
 		if (setjmp(this.internal_fault_jmp_buf) != 0) {
-			fmt::print("Something went wrong when attempting to fill {} section of the crash log.\n", section_name);
+			std::print("Something went wrong when attempting to fill ", section_name, " section of the crash log.\n");
 
 			/* Reset the signals and continue on. The handler is responsible for dealing with the crash. */
 			sigset_t sigs;
@@ -110,7 +110,7 @@ private sigset_t SetSignals(void(*handler)(i32))
 private void  HandleInternalCrash([[maybe_unused]] i32 signum)
 {
 	if (CrashLogUnix::current == nullptr || !CrashLogUnix::current->try_execute_active) {
-		fmt::print("Something went seriously wrong when creating the crash log. Aborting.\n");
+		std::print("Something went seriously wrong when creating the crash log. Aborting.\n");
 		::_Exit(1);
 	}
 
@@ -135,15 +135,15 @@ private void  HandleCrash(i32 signum)
 	sigprocmask(SIG_UNBLOCK, &sigs, &old_sigset);
 
 	if (_gamelog.TestEmergency()) {
-		fmt::print("A serious fault condition occurred in the game. The game will shut down.\n");
-		fmt::print("As you loaded an emergency savegame no crash information will be generated.\n");
+		std::print("A serious fault condition occurred in the game. The game will shut down.\n");
+		std::print("As you loaded an emergency savegame no crash information will be generated.\n");
 		::_Exit(3);
 	}
 
 	if (SaveloadCrashWithMissingNewGRFs()) {
-		fmt::print("A serious fault condition occurred in the game. The game will shut down.\n");
-		fmt::print("As you loaded an savegame for which you do not have the required NewGRFs\n");
-		fmt::print("no crash information will be generated.\n");
+		std::print("A serious fault condition occurred in the game. The game will shut down.\n");
+		std::print("As you loaded an savegame for which you do not have the required NewGRFs\n");
+		std::print("no crash information will be generated.\n");
 		::_Exit(3);
 	}
 

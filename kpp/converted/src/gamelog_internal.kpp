@@ -49,7 +49,7 @@ public:
 	 * @param grf_names Cache/mapping of names of NewGRFs seen in the logs.
 	 * @param action_type The context in which this method was called.
 	 */
-	virtual void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) = 0;
+	virtual void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) = 0;
 
 	GamelogChangeType ct{}; ///< The type of change.
 };
@@ -67,7 +67,7 @@ public:
 	 */
 	LoggedChangeMode(GameMode mode, LandscapeType landscape) :
 		LoggedChange(GamelogChangeType::Mode), mode(mode), landscape(landscape) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 
 	GameMode mode{}; ///< new game mode - Editor x Game
 	LandscapeType landscape{}; ///< landscape (temperate, arctic, ...)
@@ -88,7 +88,7 @@ public:
 	 */
 	LoggedChangeRevision(const std::String &text, u32 newgrf, u16 slver, u8 modified) :
 		LoggedChange(GamelogChangeType::Revision), text(text), newgrf(newgrf), slver(slver), modified(modified) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 
 	std::String text{}; ///< revision string, _openttd_revision
 	u32 newgrf = 0; ///< _openttd_newgrf_version
@@ -109,7 +109,7 @@ public:
 	 */
 	LoggedChangeOldVersion(u32 type, u32 version) :
 		LoggedChange(GamelogChangeType::OldVer), type(type), version(version) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 
 	u32 type = 0; ///< type of savegame, @see SavegameType
 	u32 version = 0; ///< major and minor version OR ttdp version
@@ -127,7 +127,7 @@ public:
 	 */
 	implicit LoggedChangeGRFAdd(const GRFIdentifier &ident) :
 		LoggedChange(GamelogChangeType::GRFAdd), GRFIdentifier(ident) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 };
 
 /** A log entry for a NewGRF that was removed. */
@@ -142,7 +142,7 @@ public:
 	 */
 	implicit LoggedChangeGRFRemoved(GrfID grfid) :
 		LoggedChange(GamelogChangeType::GRFRem), grfid(grfid) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 
 	GrfID grfid{}; ///< ID of removed GRF
 };
@@ -159,7 +159,7 @@ public:
 	 */
 	implicit LoggedChangeGRFChanged(const GRFIdentifier &ident) :
 		LoggedChange(GamelogChangeType::GRFCompat), GRFIdentifier(ident) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 };
 
 /** A log entry for a NewGRF for which a parameter was changed. */
@@ -174,7 +174,7 @@ public:
 	 */
 	implicit LoggedChangeGRFParameterChanged(GrfID grfid) :
 		LoggedChange(GamelogChangeType::GRFParam), grfid(grfid) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 
 	GrfID grfid{}; ///< ID of GRF with changed parameters
 };
@@ -192,7 +192,7 @@ public:
 	 */
 	LoggedChangeGRFMoved(GrfID grfid, i32 offset) :
 		LoggedChange(GamelogChangeType::GRFMove), grfid(grfid), offset(offset) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 
 	GrfID grfid{}; ///< ID of moved GRF
 	i32 offset = 0; ///< offset, positive = move down
@@ -212,7 +212,7 @@ public:
 	 */
 	LoggedChangeSettingChanged(const std::String &name, i32 oldval, i32 newval) :
 		LoggedChange(GamelogChangeType::Setting), name(name), oldval(oldval), newval(newval) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 
 	std::String name{}; ///< name of the setting
 	i32 oldval = 0; ///< old value
@@ -233,7 +233,7 @@ public:
 	 */
 	LoggedChangeGRFBug(u64 data, GrfID grfid, GRFBug bug) :
 		LoggedChange(GamelogChangeType::GRFBug), data(data), grfid(grfid), bug(bug) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 
 	u64 data = 0; ///< additional data
 	GrfID grfid{}; ///< ID of problematic GRF
@@ -245,7 +245,7 @@ class LoggedChangeEmergencySave : public LoggedChange {
 public:
 	/** Create the entry. */
 	LoggedChangeEmergencySave() : LoggedChange(GamelogChangeType::Emergency) {}
-	void FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
 };
 
 /** Contains information about one logged action that caused at least one logged change */

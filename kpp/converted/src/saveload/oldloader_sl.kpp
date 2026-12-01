@@ -89,7 +89,7 @@ private u32 RemapOldTownName(u32 townnameparts, u8 old_town_name_type)
 			return fix_num(townnameparts - 86, (sizeof(ArraySizeHelper(_name_french_real))), 0);
 
 		case 2: // German
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("German Townnames are buggy ({})") __VA_OPT__(,) townnameparts));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("German Townnames are buggy (", townnameparts, ")"));
 			return townnameparts;
 
 		case 4: // Latin-American
@@ -496,9 +496,9 @@ private void ReadTTDPatchFlags(LoadgameState &ls)
 	for (TileIndex i{}; i < 9; i++) ClearOldMap3(i);
 	for (TileIndex i = TileXY(0, Map::MaxY()); i < Map::Size(); i++) ClearOldMap3(i);
 
-	if (_savegame_type == SavegameType::TTDP2) if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Warning))) DebugPrint(Facility::Oldloader, Severity::Warning, fmt::format(FMT_STRING("Found TTDPatch game") __VA_OPT__(,) ));
+	if (_savegame_type == SavegameType::TTDP2) if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Warning))) DebugPrint(Facility::Oldloader, Severity::Warning, std::toString("Found TTDPatch game"));
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Vehicle-multiplier is set to {} ({} vehicles)") __VA_OPT__(,) ls.vehicle_multiplier, ls.vehicle_multiplier * 850));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Vehicle-multiplier is set to ", ls.vehicle_multiplier, " (", ls.vehicle_multiplier * 850, " vehicles)"));
 }
 
 private std::Array<Town::SuppliedHistory, 2> _old_pass_supplied{};
@@ -1089,7 +1089,7 @@ private bool LoadOldVehicleUnion(LoadgameState &ls, i32)
 
 	/* This chunk size should always be 10 bytes */
 	if (ls.total_read - temp != 10) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, fmt::format(FMT_STRING("Assert failed in VehicleUnion: invalid chunk size") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Assert failed in VehicleUnion: invalid chunk size"));
 		return false;
 	}
 
@@ -1293,7 +1293,7 @@ bool LoadOldVehicle(LoadgameState &ls, i32 num)
 
 			/* This should be consistent, else we have a big problem... */
 			if (v->index != _current_vehicle_id) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, fmt::format(FMT_STRING("Loading failed - vehicle-array is invalid") __VA_OPT__(,) ));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Loading failed - vehicle-array is invalid"));
 				return false;
 			}
 		}
@@ -1496,7 +1496,7 @@ private bool LoadTTDPatchExtraChunks(LoadgameState &ls, i32)
 {
 	ReadTTDPatchFlags(ls);
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Warning))) DebugPrint(Facility::Oldloader, Severity::Warning, fmt::format(FMT_STRING("Found {} extra chunk(s)") __VA_OPT__(,) _old_extra_chunk_nums));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Warning))) DebugPrint(Facility::Oldloader, Severity::Warning, std::toString("Found ", _old_extra_chunk_nums, " extra chunk(s)"));
 
 	for (i32 i = 0; i != _old_extra_chunk_nums; i++) {
 		u16 id = ReadUint16(ls);
@@ -1517,7 +1517,7 @@ private bool LoadTTDPatchExtraChunks(LoadgameState &ls, i32)
 						auto c = std::makeUnique<GRFConfig>("TTDP game, no information");
 						c->ident.grfid = grfid;
 
-						if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("TTDPatch game using GRF file with GRFID {}") __VA_OPT__(,) FormatArrayAsHex(c->ident.grfid)));
+						if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("TTDPatch game using GRF file with GRFID ", FormatArrayAsHex(c->ident.grfid)));
 						AppendToGRFConfigList(_grfconfig, std::move(c));
 					}
 					len -= 5;
@@ -1530,12 +1530,12 @@ private bool LoadTTDPatchExtraChunks(LoadgameState &ls, i32)
 			/* TTDPatch version and configuration */
 			case 0x3:
 				_ttdp_version = ReadUint32(ls);
-				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Game saved with TTDPatch version {}.{}.{} r{}") __VA_OPT__(,) GB(_ttdp_version, 24, 8), GB(_ttdp_version, 20, 4), GB(_ttdp_version, 16, 4), GB(_ttdp_version, 0, 16)));
+				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Game saved with TTDPatch version ", GB(_ttdp_version, 24, 8), ".", GB(_ttdp_version, 20, 4), ".", GB(_ttdp_version, 16, 4), " r", GB(_ttdp_version, 0, 16)));
 				len -= 4;
 				while (len-- != 0) ReadByte(ls); // skip the configuration
 
 			default:
-				if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Info))) DebugPrint(Facility::Oldloader, Severity::Info, fmt::format(FMT_STRING("Skipping unknown extra chunk {}") __VA_OPT__(,) id));
+				if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Info))) DebugPrint(Facility::Oldloader, Severity::Info, std::toString("Skipping unknown extra chunk ", id));
 				while (len-- != 0) ReadByte(ls);
 		}
 	}
@@ -1721,17 +1721,17 @@ private const OldChunks main_chunk[] = {
 
 bool LoadTTDMain(LoadgameState &ls)
 {
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Reading main chunk...") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Reading main chunk..."));
 
 	_read_ttdpatch_flags = false;
 
 	/* Load the biggest chunk */
 	if (!LoadChunk(ls, nullptr, main_chunk)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, fmt::format(FMT_STRING("Loading failed") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Loading failed"));
 		return false;
 	}
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Done, converting game data...") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Done, converting game data..."));
 
 	FixTTDMapArray();
 	FixTTDDepots();
@@ -1746,15 +1746,15 @@ bool LoadTTDMain(LoadgameState &ls)
 	/* We have a new difficulty setting */
 	_settings_game.difficulty.town_council_tolerance = Clamp(_old_diff_level, 0, 2);
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Finished converting game data") __VA_OPT__(,) ));
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Error))) DebugPrint(Facility::Oldloader, Severity::Error, fmt::format(FMT_STRING("TTD(Patch) savegame successfully converted") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Finished converting game data"));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Error))) DebugPrint(Facility::Oldloader, Severity::Error, std::toString("TTD(Patch) savegame successfully converted"));
 
 	return true;
 }
 
 bool LoadTTOMain(LoadgameState &ls)
 {
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Reading main chunk...") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Reading main chunk..."));
 
 	_read_ttdpatch_flags = false;
 
@@ -1763,10 +1763,10 @@ bool LoadTTOMain(LoadgameState &ls)
 
 	/* Load the biggest chunk */
 	if (!LoadChunk(ls, nullptr, main_chunk)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, fmt::format(FMT_STRING("Loading failed") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Loading failed"));
 		return false;
 	}
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Done, converting game data...") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Done, converting game data..."));
 
 	if (_settings_game.game_creation.town_name != 0) _settings_game.game_creation.town_name++;
 
@@ -1774,7 +1774,7 @@ bool LoadTTOMain(LoadgameState &ls)
 	_trees_tick_ctr = 0xFF;
 
 	if (!FixTTOMapArray() || !FixTTOEngines()) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, fmt::format(FMT_STRING("Conversion failed") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Conversion failed"));
 		return false;
 	}
 
@@ -1791,8 +1791,8 @@ bool LoadTTOMain(LoadgameState &ls)
 	 * the vehicles stay the same" */
 	_economy.inflation_payment = std::min(_economy.inflation_payment * 124 / 74, MAX_INFLATION);
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Finished converting game data") __VA_OPT__(,) ));
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Error))) DebugPrint(Facility::Oldloader, Severity::Error, fmt::format(FMT_STRING("TTO savegame successfully converted") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Finished converting game data"));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Error))) DebugPrint(Facility::Oldloader, Severity::Error, std::toString("TTO savegame successfully converted"));
 
 	return true;
 }

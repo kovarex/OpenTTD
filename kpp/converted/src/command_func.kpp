@@ -78,7 +78,7 @@ inline CommandCost &ExtractCommandCost(Tret &ret)
 	if constexpr (std::isSame<Tret, CommandCost>) {
 		return ret;
 	} else {
-		static_assert(std::isSame<tuple_element_t<0, Tret>, CommandCost>);
+		static_assert(std::isSame<std::TupleElementType<0, Tret>, CommandCost>);
 		return std::get<0>(ret);
 	}
 }
@@ -90,7 +90,7 @@ inline CommandCost ExtractCommandCost(Tret &&ret)
 	if constexpr (std::isSame<Tret, CommandCost>) {
 		return ret;
 	} else {
-		static_assert(std::isSame<tuple_element_t<0, Tret>, CommandCost>);
+		static_assert(std::isSame<std::TupleElementType<0, Tret>, CommandCost>);
 		return std::get<0>(ret);
 	}
 }
@@ -133,7 +133,7 @@ public:
 	 */
 	static Tret Do(DoCommandFlags flags, Targs... args)
 	{
-		if constexpr (std::isSame<TileIndex, tuple_element_t<0, std::Tuple<Targs...>>>) {
+		if constexpr (std::isSame<TileIndex, std::TupleElementType<0, std::Tuple<Targs...>>>) {
 			/* Do not even think about executing out-of-bounds tile-commands. */
 			TileIndex tile = std::get<0>(std::makeTuple(args...));
 			if (tile != 0 && (tile >= Map::Size() || (!IsValidTile(tile) && !flags.Test(DoCommandFlag::AllTiles)))) return This::MakeResult(CMD_ERROR);
@@ -282,7 +282,7 @@ protected:
 	{
 		/* Where to show the message? */
 		TileIndex tile{};
-		if constexpr (std::isSame<TileIndex, tuple_element_t<0, decltype(args)>>) {
+		if constexpr (std::isSame<TileIndex, std::TupleElementType<0, decltype(args)>>) {
 			tile = std::get<0>(args);
 		}
 
@@ -359,7 +359,7 @@ protected:
 	template <class Ttuple>
 	static inline Money ExtractAdditionalMoney([[maybe_unused]] Ttuple &values)
 	{
-		if constexpr (std::isSame<tuple_element_t<1, Tret>, Money>) {
+		if constexpr (std::isSame<std::TupleElementType<1, Tret>, Money>) {
 			return std::get<1>(values);
 		} else {
 			return {};

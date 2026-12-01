@@ -25,7 +25,7 @@ template <typename T>
 constexpr CommandInfo CommandFromTrait() noexcept { return { T::name, T::flags, T::type }; };
 
 template <typename T, T... i>
-constexpr auto MakeCommandsFromTraits(integer_sequence<T, i...>) noexcept {
+constexpr auto MakeCommandsFromTraits(std::IntegerSequence<T, i...>) noexcept {
 	return EnumIndexArray<CommandInfo, Commands, static_cast<Commands>(sizeof...(i))>{{{ CommandFromTrait<CommandTraits<static_cast<Commands>(i)>>()... }}};
 }
 
@@ -34,7 +34,7 @@ constexpr auto MakeCommandsFromTraits(integer_sequence<T, i...>) noexcept {
  *
  * This contains the #CommandInfo for all possible #Commands functions.
  */
-private constexpr auto _command_table = MakeCommandsFromTraits(make_integer_sequence<std::UnderlyingType<Commands>, to_underlying(Commands::End)>{});
+private constexpr auto _command_table = MakeCommandsFromTraits(std::MakeIntegerSequence<std::UnderlyingType<Commands>, to_underlying(Commands::End)>{});
 
 /**
  * This function range-checks a Commands. This is primarily for Commands coming from the network.
@@ -195,9 +195,9 @@ void CommandHelperBase::InternalPostResult(CommandCost &res, TileIndex tile, boo
  * @param args The encoded arguments of the command.
  * @param failed Whether the command failed.
  */
-void CommandHelperBase::LogCommandExecution([[maybe_unused]] Commands cmd, [[maybe_unused]] StringID err_message, [[maybe_unused]] const CommandDataBuffer &args, [[maybe_unused]] bool failed)
+void CommandHelperBase::LogCommandExecution(Commands cmd, StringID err_message, const CommandDataBuffer &args, bool failed)
 {
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("{}: {:08x}; {:02x}; {:02x}; {:08x}; {:08x}; {} ({})") __VA_OPT__(,) failed ? "cmdf" : "cmd", (u32)TimerGameEconomy::date.base(), TimerGameEconomy::date_fract, _current_company, cmd, err_message, FormatArrayAsHex(args), GetCommandName(cmd)));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString(failed ? "cmdf" : "cmd", ": ", std::hex((u32)TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(_current_company, 2), "; ", std::hex(u8(cmd), 8), "; ", std::hex(err_message, 8), "; ", FormatArrayAsHex(args), " (", GetCommandName(cmd), ")"));
 }
 
 /**

@@ -67,7 +67,7 @@ public:
 	 */
 	static BridgeType GetBridgeType(TileIndex tile)
 	{
-		if (!IsBridgeTile(tile)) return (BridgeType)-1;
+		if (!This::IsBridgeTile(tile)) return (BridgeType)-1;
 		return (BridgeType)::GetBridgeType(tile);
 	}
 
@@ -161,7 +161,7 @@ public:
 		DiagDirection dir_1 = ::DiagdirBetweenTiles(end, start);
 		DiagDirection dir_2 = ::ReverseDiagDir(dir_1);
 
-		return ScriptObject::Command<Commands::BuildRoad>::Do(&::_DoCommandReturnBuildBridge2, start + ::TileOffsByDiagDir(dir_1), ::DiagDirToRoadBits(dir_2), (::RoadType)ScriptRoad::GetCurrentRoadType(), {}, TownID::Invalid());
+		return ScriptObject::Command<Commands::BuildRoad>::Do(&::_DoCommandReturnBuildBridge2, start + ::TileOffsByDiagDir(dir_1), ::DiagDirToRoadBits(dir_2), (::RoadType)ScriptRoad::GetCurrentRoadType(), EnumBitSet<DisallowedRoadDirection, u8, 8>{}, TownID::Invalid());
 	}
 
 	/**
@@ -179,7 +179,7 @@ public:
 		DiagDirection dir_1 = ::DiagdirBetweenTiles(end, start);
 		DiagDirection dir_2 = ::ReverseDiagDir(dir_1);
 
-		return ScriptObject::Command<Commands::BuildRoad>::Do(end + ::TileOffsByDiagDir(dir_2), ::DiagDirToRoadBits(dir_1), (::RoadType)ScriptRoad::GetCurrentRoadType(), {}, TownID::Invalid());
+		return ScriptObject::Command<Commands::BuildRoad>::Do(end + ::TileOffsByDiagDir(dir_2), ::DiagDirToRoadBits(dir_1), (::RoadType)ScriptRoad::GetCurrentRoadType(), EnumBitSet<DisallowedRoadDirection, u8, 8>{}, TownID::Invalid());
 	}
 
 	/**
@@ -247,7 +247,7 @@ public:
 	static bool RemoveBridge(TileIndex tile)
 	{
 		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
-		if (!(IsBridgeTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsBridgeTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 		return ScriptObject::Command<Commands::LandscapeClear>::Do(tile);
 	}
 
@@ -261,7 +261,7 @@ public:
 	static TileIndex GetOtherBridgeEnd(TileIndex tile)
 	{
 		if (!::IsValidTile(tile)) return INVALID_TILE;
-		if (!IsBridgeTile(tile)) return INVALID_TILE;
+		if (!This::IsBridgeTile(tile)) return INVALID_TILE;
 
 		return ::GetOtherBridgeEnd(tile);
 	}

@@ -130,8 +130,8 @@ struct IndustrySpec {
 	std::Vector<u8> random_sounds; ///< Random sounds;
 	std::Vector<BadgeID> badges;
 
-	std::Array<std::Variant<CargoLabel, MixedCargoType>, INDUSTRY_ORIGINAL_NUM_OUTPUTS> produced_cargo_label; ///< Cargo labels of produced cargo for default industries.
-	std::Array<std::Variant<CargoLabel, MixedCargoType>, INDUSTRY_ORIGINAL_NUM_INPUTS> accepts_cargo_label; ///< Cargo labels of accepted cargo for default industries.
+	std::Array<CargoLabelOrMixedCargoType, INDUSTRY_ORIGINAL_NUM_OUTPUTS> produced_cargo_label; ///< Cargo labels of produced cargo for default industries.
+	std::Array<CargoLabelOrMixedCargoType, INDUSTRY_ORIGINAL_NUM_INPUTS> accepts_cargo_label; ///< Cargo labels of accepted cargo for default industries.
 
 	bool IsRawIndustry() const;
 	bool IsProcessingIndustry() const;
@@ -162,7 +162,7 @@ struct IndustryTileSpec {
 	SubstituteGRFFileProps grf_prop{INVALID_INDUSTRYTILE}; ///< properties related to the grf file
 	std::Vector<BadgeID> badges{}; ///< Badge list.
 
-	std::Array<std::Variant<CargoLabel, MixedCargoType>, INDUSTRY_ORIGINAL_NUM_INPUTS> accepts_cargo_label; ///< Cargo labels of accepted cargo for default industry tiles.
+	std::Array<CargoLabelOrMixedCargoType, INDUSTRY_ORIGINAL_NUM_INPUTS> accepts_cargo_label; ///< Cargo labels of accepted cargo for default industry tiles.
 
 	IndustryTileSpec() = default;
 
@@ -179,7 +179,7 @@ struct IndustryTileSpec {
 	 * @param a2 Next frame of animation.
 	 * @param a3 Chooses between animation or construction stage.
 	 */
-	constexpr IndustryTileSpec(i8 ca1, std::Variant<CargoLabel, MixedCargoType> c1, i8 ca2, std::Variant<CargoLabel, MixedCargoType> c2, i8 ca3, std::Variant<CargoLabel, MixedCargoType> c3, Slope sl, IndustryGfx a1, IndustryGfx a2, bool a3) :
+	constexpr IndustryTileSpec(i8 ca1, CargoLabelOrMixedCargoType c1, i8 ca2, CargoLabelOrMixedCargoType c2, i8 ca3, CargoLabelOrMixedCargoType c3, Slope sl, IndustryGfx a1, IndustryGfx a2, bool a3) :
 		accepts_cargo{INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO, INVALID_CARGO},
 		acceptance{ca1, ca2, ca3}, slopes_refused(sl), anim_production(a1), anim_next(a2), anim_state(a3), accepts_cargo_label{c1, c2, c3}
 	{}
@@ -192,7 +192,7 @@ struct IndustryTileSpec {
 	 * @param cargo2 Second cargo.
 	 * @param is_construction Chooses between animation or construction stage.
 	 */
-	constexpr IndustryTileSpec(i8 cargo_acceptance1, std::Variant<CargoLabel, MixedCargoType> cargo1, i8 cargo_acceptance2, std::Variant<CargoLabel, MixedCargoType> cargo2, bool is_construction) :
+	constexpr IndustryTileSpec(i8 cargo_acceptance1, CargoLabelOrMixedCargoType cargo1, i8 cargo_acceptance2, CargoLabelOrMixedCargoType cargo2, bool is_construction) :
 		IndustryTileSpec(cargo_acceptance1, cargo1, cargo_acceptance2, cargo2, 0, CT_INVALID, SLOPE_STEEP, INDUSTRYTILE_NOANIM, INDUSTRYTILE_NOANIM, is_construction)
 	{}
 };
@@ -224,3 +224,29 @@ inline IndustryGfx GetTranslatedIndustryTileID(IndustryGfx gfx)
 	const IndustryTileSpec *it = &_industry_tile_specs[gfx];
 	return it->grf_prop.override_id == INVALID_INDUSTRYTILE ? gfx : it->grf_prop.override_id;
 }
+
+union enum CargoLabelOrMixedCargoType
+{
+  { {CargoLabel, ::CargoLabel}, {MixedCargoType, ::MixedCargoType} }
+  template<typename Other> requires (std::isSame<Other, CargoLabelOrMixedCargoType>)
+  bool operator==(const Other& other) const
+  {
+    for constexpr (auto a : alternatives(CargoLabelOrMixedCargoType))
+      if (this == a.tag)
+        return other == a.tag && (this)[a] == other[a];
+    return false;
+  }
+  template<typename T>
+  T& get() { for constexpr (auto a : alternatives(CargoLabelOrMixedCargoType)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  const T& get() const { for constexpr (auto a : alternatives(CargoLabelOrMixedCargoType)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  bool holds() const { for constexpr (auto a : alternatives(CargoLabelOrMixedCargoType)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+  template<typename T>
+  T* getIf() { for constexpr (auto a : alternatives(CargoLabelOrMixedCargoType)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T>
+  const T* getIf() const { for constexpr (auto a : alternatives(CargoLabelOrMixedCargoType)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T, typename... Args>
+  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(CargoLabelOrMixedCargoType)) if constexpr (std::isSame<a.type, T>) { this.~CargoLabelOrMixedCargoType(); new (&this) CargoLabelOrMixedCargoType(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+  usize index() const { return usize(this.tag()); }
+};

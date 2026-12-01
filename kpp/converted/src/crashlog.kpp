@@ -133,22 +133,22 @@ public:
 	}
 	void PrintCrashLog() const
 	{
-		fmt::print("  OpenTTD version:\n");
-		fmt::print("    Version: {}\n", this.survey["info"]["openttd"]["version"]["revision"].get<std::String>());
-		fmt::print("    Hash: {}\n", this.survey["info"]["openttd"]["version"]["hash"].get<std::String>());
-		fmt::print("    NewGRF ver: {}\n", this.survey["info"]["openttd"]["version"]["newgrf"].get<std::String>());
-		fmt::print("    Content ver: {}\n", this.survey["info"]["openttd"]["version"]["content"].get<std::String>());
-		fmt::print("\n");
+		std::print("  OpenTTD version:\n");
+		std::print("    Version: ", this.survey["info"]["openttd"]["version"]["revision"].get<std::String>(), "\n");
+		std::print("    Hash: ", this.survey["info"]["openttd"]["version"]["hash"].get<std::String>(), "\n");
+		std::print("    NewGRF ver: ", this.survey["info"]["openttd"]["version"]["newgrf"].get<std::String>(), "\n");
+		std::print("    Content ver: ", this.survey["info"]["openttd"]["version"]["content"].get<std::String>(), "\n");
+		std::print("\n");
 
-		fmt::print("  Crash:\n");
-		fmt::print("    Reason: {}\n", this.survey["crash"]["reason"].get<std::String>());
-		fmt::print("\n");
+		std::print("  Crash:\n");
+		std::print("    Reason: ", this.survey["crash"]["reason"].get<std::String>(), "\n");
+		std::print("\n");
 
-		fmt::print("  Stacktrace:\n");
+		std::print("  Stacktrace:\n");
 		for (const auto &line : this.survey["stacktrace"]) {
-			fmt::print("    {}\n", line.get<std::String>());
+			std::print("    ", line.get<std::String>(), "\n");
 		}
-		fmt::print("\n");
+		std::print("\n");
 	}
 
 	bool WriteCrashLog()
@@ -167,7 +167,7 @@ public:
 	}
 	virtual bool WriteCrashDump()
 	{
-		fmt::print("No method to create a crash.dmp available.\n");
+		std::print("No method to create a crash.dmp available.\n");
 		return false;
 	}
 	bool WriteSavegame()
@@ -212,46 +212,46 @@ public:
 		if (crashlogged) return;
 		crashlogged = true;
 
-		fmt::print("Crash encountered, generating crash log...\n");
+		std::print("Crash encountered, generating crash log...\n");
 		this.FillCrashLog();
-		fmt::print("Crash log generated.\n\n");
+		std::print("Crash log generated.\n\n");
 
-		fmt::print("Crash in summary:\n");
+		std::print("Crash in summary:\n");
 		this.TryExecute("crashlog", [&this]() { this.PrintCrashLog(); return true; });
 
-		fmt::print("Writing crash log to disk...\n");
+		std::print("Writing crash log to disk...\n");
 		bool ret = this.TryExecute("crashlog", [&this]() { return this.WriteCrashLog(); });
 		if (ret) {
-			fmt::print("Crash log written to {}. Please add this file to any bug reports.\n\n", this.crashlog_filename);
+			std::print("Crash log written to ", this.crashlog_filename, ". Please add this file to any bug reports.\n\n");
 		} else {
-			fmt::print("Writing crash log failed. Please attach the output above to any bug reports.\n\n");
+			std::print("Writing crash log failed. Please attach the output above to any bug reports.\n\n");
 			this.crashlog_filename = "(failed to write crash log)";
 		}
 
-		fmt::print("Writing crash dump to disk...\n");
+		std::print("Writing crash dump to disk...\n");
 		ret = this.TryExecute("crashdump", [&this]() { return this.WriteCrashDump(); });
 		if (ret) {
-			fmt::print("Crash dump written to {}. Please add this file to any bug reports.\n\n", this.crashdump_filename);
+			std::print("Crash dump written to ", this.crashdump_filename, ". Please add this file to any bug reports.\n\n");
 		} else {
-			fmt::print("Writing crash dump failed.\n\n");
+			std::print("Writing crash dump failed.\n\n");
 			this.crashdump_filename = "(failed to write crash dump)";
 		}
 
-		fmt::print("Writing crash savegame...\n");
+		std::print("Writing crash savegame...\n");
 		ret = this.TryExecute("savegame", [&this]() { return this.WriteSavegame(); });
 		if (ret) {
-			fmt::print("Crash savegame written to {}. Please add this file and the last (auto)save to any bug reports.\n\n", this.savegame_filename);
+			std::print("Crash savegame written to ", this.savegame_filename, ". Please add this file and the last (auto)save to any bug reports.\n\n");
 		} else {
-			fmt::print("Writing crash savegame failed. Please attach the last (auto)save to any bug reports.\n\n");
+			std::print("Writing crash savegame failed. Please attach the last (auto)save to any bug reports.\n\n");
 			this.savegame_filename = "(failed to write crash savegame)";
 		}
 
-		fmt::print("Writing crash screenshot...\n");
+		std::print("Writing crash screenshot...\n");
 		ret = this.TryExecute("screenshot", [&this]() { return this.WriteScreenshot(); });
 		if (ret) {
-			fmt::print("Crash screenshot written to {}. Please add this file to any bug reports.\n\n", this.screenshot_filename);
+			std::print("Crash screenshot written to ", this.screenshot_filename, ". Please add this file to any bug reports.\n\n");
 		} else {
-			fmt::print("Writing crash screenshot failed.\n\n");
+			std::print("Writing crash screenshot failed.\n\n");
 			this.screenshot_filename = "(failed to write crash screenshot)";
 		}
 
@@ -318,10 +318,7 @@ private void SurveyRecentNews(nlohmann::json &json)
 	i32 i = 0;
 	for (const auto &news : GetNews()) {
 		TimerGameCalendar::YearMonthDay ymd = TimerGameCalendar::ConvertDateToYMD(news.date);
-		json.push_back(fmt::format("({}-{:02}-{:02}) String: {}, Type: {}, Ref1: {}, {}, Ref2: {}, {}",
-		               ymd.year, ymd.month + 1, ymd.day, news.GetStatusText(), news.type,
-		               news.ref1.index(), SerialiseNewsReference(news.ref1),
-		               news.ref2.index(), SerialiseNewsReference(news.ref2)));
+		json.push_back(std::toString("(", ymd.year, "-", std::zeroPadded(ymd.month + 1, 2), "-", std::zeroPadded(ymd.day, 2), ") String: ", news.GetStatusText(), ", Type: ", news.type, ", Ref1: ", news.ref1.index(), ", ", SerialiseNewsReference(news.ref1), ", Ref2: ", news.ref2.index(), ", ", SerialiseNewsReference(news.ref2)));
 		if (++i > 32) break;
 	}
 }
@@ -339,7 +336,7 @@ std::String CrashLog::CreateFileName(std::StringView ext, bool with_dir) const
 	if (crashname.empty()) {
 		crashname = fmt::format("crash{:%Y%m%d%H%M%S}", fmt::gmtime(time(nullptr)));
 	}
-	return fmt::format("{}{}{}", with_dir ? _personal_dir : std::String{}, crashname, ext);
+	return std::toString(with_dir ? _personal_dir : std::String{}, crashname, ext);
 }
 
 /**

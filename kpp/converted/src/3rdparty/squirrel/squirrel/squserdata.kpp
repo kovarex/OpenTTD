@@ -4,16 +4,16 @@
 class SQUserData : public SQDelegable
 {
 public:
-	SQUserData([[maybe_unused]] SQSharedState *ss, SQInteger size){ this._delegate = nullptr; this._hook = nullptr; INIT_CHAIN(); ADD_TO_CHAIN(&_ss(&this)->_gc_chain, &this); this._size = size; this._typetag = nullptr;
+	SQUserData(SQSharedState *ss, SQInteger size){ this._delegate = nullptr; this._hook = nullptr; {this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;}; This::AddToChain(&(&this)->_sharedstate->_gc_chain,&this); this._size = size; this._typetag = nullptr;
 }
 	~SQUserData()
 	{
-		REMOVE_FROM_CHAIN(&_ss(&this)->_gc_chain, &this);
+		{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&(&this)->_sharedstate->_gc_chain,&this);};
 		this.SetDelegate(nullptr);
 	}
 	static SQUserData* Create(SQSharedState *ss, SQInteger size)
 	{
-		SQUserData* ud = (SQUserData*)SQ_MALLOC(sizeof(SQUserData)+(size-1));
+		SQUserData* ud = (SQUserData*)sq_vm_malloc((sizeof(SQUserData)+(size-1)));;
 		new (ud, sizeof(SQUserData)+(size-1)) SQUserData(ss, size);
 		return ud;
 	}
@@ -23,7 +23,7 @@ public:
 		if (this._hook) this._hook(this._val,this._size);
 		SQInteger tsize = this._size - 1;
 		this.~SQUserData();
-		SQ_FREE(&this, sizeof(SQUserData) + tsize);
+		sq_vm_free((&this),(sizeof(SQUserData) + tsize));;
 	}
 
 	SQInteger _size;

@@ -112,15 +112,15 @@ public:
 	}
 
 private:
-	static void PNGAPI png_my_error(png_structp png_ptr, [[maybe_unused]] png_const_charp message)
+	static void PNGAPI png_my_error(png_structp png_ptr, png_const_charp message)
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[libpng] error: {} - {}") __VA_OPT__(,) message, *static_cast<std::StringView *>(png_get_error_ptr(png_ptr))));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[libpng] error: ", message, " - ", *static_cast<std::StringView *>(png_get_error_ptr(png_ptr))));
 		longjmp(png_jmpbuf(png_ptr), 1);
 	}
 
-	static void PNGAPI png_my_warning([[maybe_unused]] png_structp png_ptr, [[maybe_unused]] png_const_charp message)
+	static void PNGAPI png_my_warning(png_structp png_ptr, png_const_charp message)
 	{
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("[libpng] warning: {} - {}") __VA_OPT__(,) message, *static_cast<std::StringView *>(png_get_error_ptr(png_ptr))));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[libpng] warning: ", message, " - ", *static_cast<std::StringView *>(png_get_error_ptr(png_ptr))));
 	}
 
 private:

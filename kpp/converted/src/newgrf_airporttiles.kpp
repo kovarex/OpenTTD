@@ -176,7 +176,7 @@ void AirportTileOverrideManager::SetEntitySpec(AirportTileSpec &&airpts)
 	StationGfx airpt_id = this.AddEntityID(airpts.grf_prop.local_id, airpts.grf_prop.grfid, airpts.grf_prop.subst_id);
 
 	if (airpt_id == this.invalid_id) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("AirportTile.SetEntitySpec: Too many airport tiles allocated. Ignoring.") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("AirportTile.SetEntitySpec: Too many airport tiles allocated. Ignoring."));
 		return;
 	}
 

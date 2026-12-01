@@ -16,14 +16,14 @@ class NetworkSurveyHandler : public HTTPCallback {
 protected:
 	void OnFailure() override
 	{
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Survey: failed to send survey results") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Survey: failed to send survey results"));
 		this.transmitted = true;
 		this.transmitted_cv.notify_all();
 	}
 	void OnReceiveData(std::UniqueArray<char> data, usize) override
 	{
 		if (data == nullptr) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Survey: survey results sent") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Survey: survey results sent"));
 			this.transmitted = true;
 			this.transmitted_cv.notify_all();
 		}
@@ -42,16 +42,16 @@ public:
 	void Transmit(Reason reason, bool blocking = false)
 	{
 		if constexpr (!NetworkSurveyHandler::IsSurveyPossible()) {
-			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Info))) DebugPrint(Facility::Net, Severity::Info, fmt::format(FMT_STRING("Survey: not possible to send survey; most likely due to missing JSON library at compile-time") __VA_OPT__(,) ));
+			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Info))) DebugPrint(Facility::Net, Severity::Info, std::toString("Survey: not possible to send survey; most likely due to missing JSON library at compile-time"));
 			return;
 		}
 
 		if (_settings_client.network.participate_survey != ParticipateSurvey::Yes) {
-			if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("Survey: user is not participating in survey; skipping survey") __VA_OPT__(,) ));
+			if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("Survey: user is not participating in survey; skipping survey"));
 			return;
 		}
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Survey: sending survey results") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Survey: sending survey results"));
 		NetworkHTTPSocketHandler::Connect(NetworkSurveyUriString(), &this, this.CreatePayload(reason));
 
 		if (blocking) {
@@ -93,12 +93,17 @@ extern NetworkSurveyHandler _survey;
 /** @file network_survey.cpp Opt-in survey part of the network protocol. */
 
 /* Mapping to a string representation of the Reason enumeration. */
-NLOHMANN_JSON_SERIALIZE_ENUM(NetworkSurveyHandler::Reason, {
+template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const NetworkSurveyHandler::Reason& e) { static_assert(std::IsEnum<NetworkSurveyHandler::Reason>::value, "NetworkSurveyHandler::Reason" " must be an enum!"); static const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType> m[] = {
 	{NetworkSurveyHandler::Reason::Preview, "preview"},
 	{NetworkSurveyHandler::Reason::Leave, "leave"},
 	{NetworkSurveyHandler::Reason::Exit, "exit"},
 	{NetworkSurveyHandler::Reason::Crash, "crash"},
-})
+}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, NetworkSurveyHandler::Reason& e) { static_assert(std::IsEnum<NetworkSurveyHandler::Reason>::value, "NetworkSurveyHandler::Reason" " must be an enum!"); static const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType> m[] = {
+	{NetworkSurveyHandler::Reason::Preview, "preview"},
+	{NetworkSurveyHandler::Reason::Leave, "leave"},
+	{NetworkSurveyHandler::Reason::Exit, "exit"},
+	{NetworkSurveyHandler::Reason::Crash, "crash"},
+}; auto it = std::findIf(std::begin(m), std::end(m), [&j](const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType>& ej_pair) -> bool { return ej_pair.second == j; }); e = ((it != std::end(m)) ? it : std::begin(m))->first; }
 
 NetworkSurveyHandler _survey = {};
 

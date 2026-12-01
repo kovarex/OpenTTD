@@ -49,7 +49,7 @@ private ChangeInfoResult IndustrytilesChangeInfo(uint first, uint last, i32 prop
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_INDUSTRYTILES_PER_GRF) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("IndustryTilesChangeInfo: Too many industry tiles loaded ({}), max ({}). Ignoring.") __VA_OPT__(,) last, NUM_INDUSTRYTILES_PER_GRF));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("IndustryTilesChangeInfo: Too many industry tiles loaded (", last, "), max (", NUM_INDUSTRYTILES_PER_GRF, "). Ignoring."));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -70,7 +70,7 @@ private ChangeInfoResult IndustrytilesChangeInfo(uint first, uint last, i32 prop
 				u8 subs_id = buf.ReadByte();
 				if (subs_id >= NEW_INDUSTRYTILEOFFSET) {
 					/* The substitute id must be one of the original industry tile. */
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("IndustryTilesChangeInfo: Attempt to use new industry tile {} as substitute industry tile for {}. Ignoring.") __VA_OPT__(,) subs_id, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("IndustryTilesChangeInfo: Attempt to use new industry tile ", subs_id, " as substitute industry tile for ", id, ". Ignoring."));
 					continue;
 				}
 
@@ -96,7 +96,7 @@ private ChangeInfoResult IndustrytilesChangeInfo(uint first, uint last, i32 prop
 
 				/* The industry being overridden must be an original industry. */
 				if (ovrid >= NEW_INDUSTRYTILEOFFSET) {
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("IndustryTilesChangeInfo: Attempt to override new industry tile {} with industry tile id {}. Ignoring.") __VA_OPT__(,) ovrid, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("IndustryTilesChangeInfo: Attempt to override new industry tile ", ovrid, " with industry tile id ", id, ". Ignoring."));
 					continue;
 				}
 
@@ -267,7 +267,7 @@ private ChangeInfoResult IndustriesChangeInfo(uint first, uint last, i32 prop, B
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_INDUSTRYTYPES_PER_GRF) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("IndustriesChangeInfo: Too many industries loaded ({}), max ({}). Ignoring.") __VA_OPT__(,) last, NUM_INDUSTRYTYPES_PER_GRF));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("IndustriesChangeInfo: Too many industries loaded (", last, "), max (", NUM_INDUSTRYTYPES_PER_GRF, "). Ignoring."));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -293,7 +293,7 @@ private ChangeInfoResult IndustriesChangeInfo(uint first, uint last, i32 prop, B
 					continue;
 				} else if (subs_id >= NEW_INDUSTRYOFFSET) {
 					/* The substitute id must be one of the original industry. */
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("_industry_specs: Attempt to use new industry {} as substitute industry for {}. Ignoring.") __VA_OPT__(,) subs_id, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("_industry_specs: Attempt to use new industry ", subs_id, " as substitute industry for ", id, ". Ignoring."));
 					continue;
 				}
 
@@ -318,7 +318,7 @@ private ChangeInfoResult IndustriesChangeInfo(uint first, uint last, i32 prop, B
 
 				/* The industry being overridden must be an original industry. */
 				if (ovrid >= NEW_INDUSTRYOFFSET) {
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("IndustriesChangeInfo: Attempt to override new industry {} with industry id {}. Ignoring.") __VA_OPT__(,) ovrid, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("IndustriesChangeInfo: Attempt to override new industry ", ovrid, " with industry id ", id, ". Ignoring."));
 					continue;
 				}
 				indsp->grf_prop.override_id = ovrid;
@@ -341,7 +341,7 @@ private ChangeInfoResult IndustriesChangeInfo(uint first, uint last, i32 prop, B
 
 					for (uint k = 0;; k++) {
 						if (definition_end < buf.GetBytesRead()) {
-							if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, fmt::format(FMT_STRING("IndustriesChangeInfo: Incorrect size for industry tile layout definition for industry {}.") __VA_OPT__(,) id));
+							if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("IndustriesChangeInfo: Incorrect size for industry tile layout definition for industry ", id, "."));
 							/* Avoid warning twice */
 							definition_end = SIZE_MAX;
 						}
@@ -356,12 +356,12 @@ private ChangeInfoResult IndustriesChangeInfo(uint first, uint last, i32 prop, B
 							u8 laynbr = buf.ReadByte();
 
 							if (type >= (sizeof(ArraySizeHelper(_origin_industry_specs)))) {
-								if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("IndustriesChangeInfo: Invalid original industry number for layout import, industry {}") __VA_OPT__(,) id));
+								if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("IndustriesChangeInfo: Invalid original industry number for layout import, industry ", id));
 								DisableGrf(STR_NEWGRF_ERROR_INVALID_ID);
 								return ChangeInfoResult::Disabled;
 							}
 							if (laynbr >= _origin_industry_specs[type].layouts.size()) {
-								if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("IndustriesChangeInfo: Invalid original industry layout index for layout import, industry {}") __VA_OPT__(,) id));
+								if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("IndustriesChangeInfo: Invalid original industry layout index for layout import, industry ", id));
 								DisableGrf(STR_NEWGRF_ERROR_INVALID_ID);
 								return ChangeInfoResult::Disabled;
 							}
@@ -387,7 +387,7 @@ private ChangeInfoResult IndustriesChangeInfo(uint first, uint last, i32 prop, B
 							i32 tempid = _industile_mngr.GetID(local_tile_id, _cur_gps.grffile->grfid);
 
 							if (tempid == INVALID_INDUSTRYTILE) {
-								if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("IndustriesChangeInfo: Attempt to use industry tile {} with industry id {}, not yet defined. Ignoring.") __VA_OPT__(,) local_tile_id, id));
+								if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("IndustriesChangeInfo: Attempt to use industry tile ", local_tile_id, " with industry id ", id, ", not yet defined. Ignoring."));
 								invalid_layout = true;
 							} else {
 								/* Declared as been valid, can be used */
@@ -407,7 +407,7 @@ private ChangeInfoResult IndustriesChangeInfo(uint first, uint last, i32 prop, B
 							 */
 							if (_cur_gps.grffile->grf_version < 8 && it.ti.x < 0) it.ti.y += 1;
 						} else if (it.gfx >= NEW_INDUSTRYTILEOFFSET) {
-							if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("IndustriesChangeInfo: Attempt to use invalid industry tile {} with industry id {}. Ignoring.") __VA_OPT__(,) it.gfx, id));
+							if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("IndustriesChangeInfo: Attempt to use invalid industry tile ", it.gfx, " with industry id ", id, ". Ignoring."));
 							invalid_layout = true;
 						}
 					}
@@ -416,7 +416,7 @@ private ChangeInfoResult IndustriesChangeInfo(uint first, uint last, i32 prop, B
 
 					if (!ValidateIndustryLayout(layout)) {
 						/* The industry layout was not valid, so skip this one. */
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("IndustriesChangeInfo: Invalid industry layout for industry id {}. Ignoring") __VA_OPT__(,) id));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("IndustriesChangeInfo: Invalid industry layout for industry id ", id, ". Ignoring"));
 					} else {
 						layouts.push_back(layout);
 					}

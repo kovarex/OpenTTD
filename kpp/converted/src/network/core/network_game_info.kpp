@@ -160,7 +160,7 @@ std::StringView GetNetworkRevisionString()
 		} else {
 			/* Not tagged; add the githash suffix while ensuring the string does not become too long. */
 			assert(_openttd_revision_modified < 3);
-			std::String githash_suffix = fmt::format("-{}{}", "gum"[_openttd_revision_modified], _openttd_revision_hash);
+			std::String githash_suffix = std::toString("-", "gum"[_openttd_revision_modified], _openttd_revision_hash);
 			if (githash_suffix.size() > GITHASH_SUFFIX_LEN) githash_suffix.resize(GITHASH_SUFFIX_LEN);
 
 			/* Where did the hash start in the original string? Overwrite from that position, unless that would create a too long string. */
@@ -172,7 +172,7 @@ std::StringView GetNetworkRevisionString()
 			network_revision.replace(hash_end, std::String::npos, githash_suffix);
 		}
 		assert(network_revision.size() < NETWORK_REVISION_LENGTH); // size does not include terminator, constant does, hence strictly less than
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Network revision name: {}") __VA_OPT__(,) network_revision));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Network revision name: ", network_revision));
 	}
 
 	return network_revision;
@@ -480,7 +480,7 @@ void DeserializeNetworkGameInfo(Packet &p, NetworkGameInfo &info, const GameInfo
  */
 void SerializeGRFIdentifier(Packet &p, const GRFIdentifier &grf)
 {
-	p.Send_uint32(byteswap(FlattenNewGRFLabel(grf.grfid)));
+	p.Send_uint32(std::byteswap(FlattenNewGRFLabel(grf.grfid)));
 	p.Send_bytes(grf.md5sum);
 }
 
@@ -491,7 +491,7 @@ void SerializeGRFIdentifier(Packet &p, const GRFIdentifier &grf)
  */
 void DeserializeGRFIdentifier(Packet &p, GRFIdentifier &grf)
 {
-	grf.grfid = UnflattenNewGRFLabel<GrfID>(byteswap(p.Recv_uint32()));
+	grf.grfid = UnflattenNewGRFLabel<GrfID>(std::byteswap(p.Recv_uint32()));
 	p.Recv_bytes(grf.md5sum);
 }
 

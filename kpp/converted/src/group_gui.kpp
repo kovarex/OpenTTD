@@ -875,7 +875,7 @@ public:
 			// All vehicles
 			case WID_GL_ALL_VEHICLES, WID_GL_DEFAULT_VEHICLES: // Ungrouped vehicles
 				if (g->parent != GroupID::Invalid()) {
-					Command<Commands::AlterGroup>::Post(STR_ERROR_GROUP_CAN_T_SET_PARENT, AlterGroupMode::SetParent, this.group_sel, GroupID::Invalid(), {});
+					Command<Commands::AlterGroup>::Post(STR_ERROR_GROUP_CAN_T_SET_PARENT, AlterGroupMode::SetParent, this.group_sel, GroupID::Invalid(), std::String{});
 				}
 
 				this.group_sel = GroupID::Invalid();
@@ -887,7 +887,7 @@ public:
 				GroupID new_g = it == this.groups.end() ? GroupID::Invalid() : it->group->index;
 
 				if (this.group_sel != new_g && g->parent != new_g) {
-					Command<Commands::AlterGroup>::Post(STR_ERROR_GROUP_CAN_T_SET_PARENT, AlterGroupMode::SetParent, this.group_sel, new_g, {});
+					Command<Commands::AlterGroup>::Post(STR_ERROR_GROUP_CAN_T_SET_PARENT, AlterGroupMode::SetParent, this.group_sel, new_g, std::String{});
 				}
 
 				this.group_sel = GroupID::Invalid();

@@ -24,7 +24,7 @@ std::String GenerateUid(std::StringView subject)
 	RandomBytesWithFallback(random_bytes);
 
 	auto current_time = std::durationCast<std::Nanoseconds>(std::SteadyClock::now().time_since_epoch()).count();
-	std::String coding_string = fmt::format("{}{}", current_time, subject);
+	std::String coding_string = std::toString(current_time, subject);
 
 	std::Array<u8, 16> digest;
 	crypto_blake2b_ctx ctx;

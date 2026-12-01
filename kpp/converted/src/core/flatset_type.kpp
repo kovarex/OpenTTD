@@ -58,10 +58,10 @@ public:
 		return ranges::binary_search(this.data, key, Tcompare{});
 	}
 
-	const_iterator begin() const { return ::cbegin(this.data); }
-	const_iterator end() const { return ::cend(this.data); }
-	const_iterator cbegin() const { return ::cbegin(this.data); }
-	const_iterator cend() const { return ::cend(this.data); }
+	const_iterator begin() const { return std::cbegin(this.data); }
+	const_iterator end() const { return std::cend(this.data); }
+	const_iterator cbegin() const { return std::cbegin(this.data); }
+	const_iterator cend() const { return std::cend(this.data); }
 	usize size() const { return std::size(this.data); }
 	bool empty() const { return this.data.empty(); }
 	void clear() { this.data.clear(); }

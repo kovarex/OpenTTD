@@ -51,7 +51,7 @@ public:
 	void AskUserForPassword(std::SharedPtr<NetworkAuthenticationPasswordRequest> request) override { request->Reply(this.password); }
 };
 
-private void TestAuthentication(NetworkAuthenticationServerHandler &server, NetworkAuthenticationClientHandler &client,
+test private void TestAuthentication(NetworkAuthenticationServerHandler &server, NetworkAuthenticationClientHandler &client,
 		NetworkAuthenticationServerHandler::ResponseResult expected_response_result,
 		NetworkAuthenticationClientHandler::RequestResult expected_request_result)
 {
@@ -60,18 +60,18 @@ private void TestAuthentication(NetworkAuthenticationServerHandler &server, Netw
 
 	bool valid;
 	std::tie(request, valid) = CreatePacketForReading(request, &mock_socket_handler);
-	CHECK(valid);
-	CHECK(client.ReceiveRequest(request) == expected_request_result);
+	check(valid);
+	check(client.ReceiveRequest(request) == expected_request_result);
 
 	Packet response(&mock_socket_handler, PacketType{});
 	client.SendResponse(response);
 
 	std::tie(response, valid) = CreatePacketForReading(response, &mock_socket_handler);
-	CHECK(valid);
-	CHECK(server.ReceiveResponse(response) == expected_response_result);
+	check(valid);
+	check(server.ReceiveResponse(response) == expected_response_result);
 }
 
-TEST_CASE("Authentication_KeyExchangeOnly")
+test Authentication_KeyExchangeOnly
 {
 	X25519KeyExchangeOnlyServerHandler server(X25519SecretKey::CreateRandom());
 	X25519KeyExchangeOnlyClientHandler client(X25519SecretKey::CreateRandom());
@@ -89,19 +89,19 @@ private void TestAuthenticationPAKE(std::String server_password, std::String cli
 	TestAuthentication(server, client, expected_response_result, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
 }
 
-TEST_CASE("Authentication_PAKE")
+test Authentication_PAKE_CorrectPassword
 {
-	SECTION("Correct password") {
-		TestAuthenticationPAKE("sikrit", "sikrit", NetworkAuthenticationServerHandler::ResponseResult::Authenticated);
-	}
+	TestAuthenticationPAKE("sikrit", "sikrit", NetworkAuthenticationServerHandler::ResponseResult::Authenticated);
+}
 
-	SECTION("Empty password") {
-		TestAuthenticationPAKE("", "", NetworkAuthenticationServerHandler::ResponseResult::Authenticated);
-	}
+test Authentication_PAKE_EmptyPassword
+{
+	TestAuthenticationPAKE("", "", NetworkAuthenticationServerHandler::ResponseResult::Authenticated);
+}
 
-	SECTION("Wrong password") {
-		TestAuthenticationPAKE("sikrit", "secret", NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated);
-	}
+test Authentication_PAKE_WrongPassword
+{
+	TestAuthenticationPAKE("sikrit", "secret", NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated);
 }
 
 private void TestAuthenticationAuthorizedKey(const X25519SecretKey &client_secret_key, const X25519PublicKey &server_expected_public_key,
@@ -117,22 +117,25 @@ private void TestAuthenticationAuthorizedKey(const X25519SecretKey &client_secre
 	TestAuthentication(server, client, expected_response_result, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
 }
 
-TEST_CASE("Authentication_AuthorizedKey")
+test Authentication_AuthorizedKey_CorrectPublicKey
 {
 	auto client_secret_key = X25519SecretKey::CreateRandom();
 	auto valid_client_public_key = client_secret_key.CreatePublicKey();
 	auto invalid_client_public_key = X25519SecretKey::CreateRandom().CreatePublicKey();
 
-	SECTION("Correct public key") {
-		TestAuthenticationAuthorizedKey(client_secret_key, valid_client_public_key, NetworkAuthenticationServerHandler::ResponseResult::Authenticated);
-	}
-
-	SECTION("Incorrect public key") {
-		TestAuthenticationAuthorizedKey(client_secret_key, invalid_client_public_key, NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated);
-	}
+	TestAuthenticationAuthorizedKey(client_secret_key, valid_client_public_key, NetworkAuthenticationServerHandler::ResponseResult::Authenticated);
 }
 
-TEST_CASE("Authentication_Combined")
+test Authentication_AuthorizedKey_IncorrectPublicKey
+{
+	auto client_secret_key = X25519SecretKey::CreateRandom();
+	auto valid_client_public_key = client_secret_key.CreatePublicKey();
+	auto invalid_client_public_key = X25519SecretKey::CreateRandom().CreatePublicKey();
+
+	TestAuthenticationAuthorizedKey(client_secret_key, invalid_client_public_key, NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated);
+}
+
+test Authentication_Combined_InvalidAuthorizedKeysInvalidPassword
 {
 	auto client_secret_key = X25519SecretKey::CreateRandom();
 	std::String client_secret_key_str = FormatArrayAsHex(client_secret_key);
@@ -159,46 +162,174 @@ TEST_CASE("Authentication_Combined")
 
 	auto client = NetworkAuthenticationClientHandler::Create(std::makeShared<TestPasswordRequestHandler>(valid_password), client_secret_key_str, client_public_key_str);
 
-	SECTION("Invalid authorized keys, invalid password") {
-		auto server = NetworkAuthenticationServerHandler::Create(&invalid_password_provider, &invalid_authorized_key_handler);
+	auto server = NetworkAuthenticationServerHandler::Create(&invalid_password_provider, &invalid_authorized_key_handler);
 
-		TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::RetryNextMethod, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
-		TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
-	}
-
-	SECTION("Invalid authorized keys, valid password") {
-		auto server = NetworkAuthenticationServerHandler::Create(&valid_password_provider, &invalid_authorized_key_handler);
-
-		TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::RetryNextMethod, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
-		TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
-	}
-
-	SECTION("Valid authorized keys, valid password") {
-		auto server = NetworkAuthenticationServerHandler::Create(&valid_password_provider, &valid_authorized_key_handler);
-
-		TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
-	}
-
-	SECTION("No authorized keys, invalid password") {
-		auto server = NetworkAuthenticationServerHandler::Create(&invalid_password_provider, &no_authorized_key_handler);
-
-		TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
-	}
-
-	SECTION("No authorized keys, valid password") {
-		auto server = NetworkAuthenticationServerHandler::Create(&valid_password_provider, &no_authorized_key_handler);
-
-		TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
-	}
-
-	SECTION("No authorized keys, no password") {
-		auto server = NetworkAuthenticationServerHandler::Create(&no_password_provider, &no_authorized_key_handler);
-
-		TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
-	}
+	TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::RetryNextMethod, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
+	TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
 }
 
-private void CheckEncryption(MockNetworkSocketHandler *sending_socket_handler, MockNetworkSocketHandler *receiving_socket_handler)
+test Authentication_Combined_InvalidAuthorizedKeysValidPassword
+{
+	auto client_secret_key = X25519SecretKey::CreateRandom();
+	std::String client_secret_key_str = FormatArrayAsHex(client_secret_key);
+	auto client_public_key = client_secret_key.CreatePublicKey();
+	std::String client_public_key_str = FormatArrayAsHex(client_public_key);
+
+	NetworkAuthorizedKeys valid_authorized_keys;
+	valid_authorized_keys.Add(client_public_key_str);
+	NetworkAuthenticationDefaultAuthorizedKeyHandler valid_authorized_key_handler(valid_authorized_keys);
+
+	NetworkAuthorizedKeys invalid_authorized_keys;
+	invalid_authorized_keys.Add("not-a-valid-authorized-key");
+	NetworkAuthenticationDefaultAuthorizedKeyHandler invalid_authorized_key_handler(invalid_authorized_keys);
+
+	NetworkAuthorizedKeys no_authorized_keys;
+	NetworkAuthenticationDefaultAuthorizedKeyHandler no_authorized_key_handler(no_authorized_keys);
+
+	std::String no_password = "";
+	NetworkAuthenticationDefaultPasswordProvider no_password_provider(no_password);
+	std::String valid_password = "sikrit";
+	NetworkAuthenticationDefaultPasswordProvider valid_password_provider(valid_password);
+	std::String invalid_password = "secret";
+	NetworkAuthenticationDefaultPasswordProvider invalid_password_provider(invalid_password);
+
+	auto client = NetworkAuthenticationClientHandler::Create(std::makeShared<TestPasswordRequestHandler>(valid_password), client_secret_key_str, client_public_key_str);
+
+	auto server = NetworkAuthenticationServerHandler::Create(&valid_password_provider, &invalid_authorized_key_handler);
+
+	TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::RetryNextMethod, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
+	TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
+}
+
+test Authentication_Combined_ValidAuthorizedKeysValidPassword
+{
+	auto client_secret_key = X25519SecretKey::CreateRandom();
+	std::String client_secret_key_str = FormatArrayAsHex(client_secret_key);
+	auto client_public_key = client_secret_key.CreatePublicKey();
+	std::String client_public_key_str = FormatArrayAsHex(client_public_key);
+
+	NetworkAuthorizedKeys valid_authorized_keys;
+	valid_authorized_keys.Add(client_public_key_str);
+	NetworkAuthenticationDefaultAuthorizedKeyHandler valid_authorized_key_handler(valid_authorized_keys);
+
+	NetworkAuthorizedKeys invalid_authorized_keys;
+	invalid_authorized_keys.Add("not-a-valid-authorized-key");
+	NetworkAuthenticationDefaultAuthorizedKeyHandler invalid_authorized_key_handler(invalid_authorized_keys);
+
+	NetworkAuthorizedKeys no_authorized_keys;
+	NetworkAuthenticationDefaultAuthorizedKeyHandler no_authorized_key_handler(no_authorized_keys);
+
+	std::String no_password = "";
+	NetworkAuthenticationDefaultPasswordProvider no_password_provider(no_password);
+	std::String valid_password = "sikrit";
+	NetworkAuthenticationDefaultPasswordProvider valid_password_provider(valid_password);
+	std::String invalid_password = "secret";
+	NetworkAuthenticationDefaultPasswordProvider invalid_password_provider(invalid_password);
+
+	auto client = NetworkAuthenticationClientHandler::Create(std::makeShared<TestPasswordRequestHandler>(valid_password), client_secret_key_str, client_public_key_str);
+
+	auto server = NetworkAuthenticationServerHandler::Create(&valid_password_provider, &valid_authorized_key_handler);
+
+	TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
+}
+
+test Authentication_Combined_NoAuthorizedKeysInvalidPassword
+{
+	auto client_secret_key = X25519SecretKey::CreateRandom();
+	std::String client_secret_key_str = FormatArrayAsHex(client_secret_key);
+	auto client_public_key = client_secret_key.CreatePublicKey();
+	std::String client_public_key_str = FormatArrayAsHex(client_public_key);
+
+	NetworkAuthorizedKeys valid_authorized_keys;
+	valid_authorized_keys.Add(client_public_key_str);
+	NetworkAuthenticationDefaultAuthorizedKeyHandler valid_authorized_key_handler(valid_authorized_keys);
+
+	NetworkAuthorizedKeys invalid_authorized_keys;
+	invalid_authorized_keys.Add("not-a-valid-authorized-key");
+	NetworkAuthenticationDefaultAuthorizedKeyHandler invalid_authorized_key_handler(invalid_authorized_keys);
+
+	NetworkAuthorizedKeys no_authorized_keys;
+	NetworkAuthenticationDefaultAuthorizedKeyHandler no_authorized_key_handler(no_authorized_keys);
+
+	std::String no_password = "";
+	NetworkAuthenticationDefaultPasswordProvider no_password_provider(no_password);
+	std::String valid_password = "sikrit";
+	NetworkAuthenticationDefaultPasswordProvider valid_password_provider(valid_password);
+	std::String invalid_password = "secret";
+	NetworkAuthenticationDefaultPasswordProvider invalid_password_provider(invalid_password);
+
+	auto client = NetworkAuthenticationClientHandler::Create(std::makeShared<TestPasswordRequestHandler>(valid_password), client_secret_key_str, client_public_key_str);
+
+	auto server = NetworkAuthenticationServerHandler::Create(&invalid_password_provider, &no_authorized_key_handler);
+
+	TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
+}
+
+test Authentication_Combined_NoAuthorizedKeysValidPassword
+{
+	auto client_secret_key = X25519SecretKey::CreateRandom();
+	std::String client_secret_key_str = FormatArrayAsHex(client_secret_key);
+	auto client_public_key = client_secret_key.CreatePublicKey();
+	std::String client_public_key_str = FormatArrayAsHex(client_public_key);
+
+	NetworkAuthorizedKeys valid_authorized_keys;
+	valid_authorized_keys.Add(client_public_key_str);
+	NetworkAuthenticationDefaultAuthorizedKeyHandler valid_authorized_key_handler(valid_authorized_keys);
+
+	NetworkAuthorizedKeys invalid_authorized_keys;
+	invalid_authorized_keys.Add("not-a-valid-authorized-key");
+	NetworkAuthenticationDefaultAuthorizedKeyHandler invalid_authorized_key_handler(invalid_authorized_keys);
+
+	NetworkAuthorizedKeys no_authorized_keys;
+	NetworkAuthenticationDefaultAuthorizedKeyHandler no_authorized_key_handler(no_authorized_keys);
+
+	std::String no_password = "";
+	NetworkAuthenticationDefaultPasswordProvider no_password_provider(no_password);
+	std::String valid_password = "sikrit";
+	NetworkAuthenticationDefaultPasswordProvider valid_password_provider(valid_password);
+	std::String invalid_password = "secret";
+	NetworkAuthenticationDefaultPasswordProvider invalid_password_provider(invalid_password);
+
+	auto client = NetworkAuthenticationClientHandler::Create(std::makeShared<TestPasswordRequestHandler>(valid_password), client_secret_key_str, client_public_key_str);
+
+	auto server = NetworkAuthenticationServerHandler::Create(&valid_password_provider, &no_authorized_key_handler);
+
+	TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::AwaitUserInput);
+}
+
+test Authentication_Combined_NoAuthorizedKeysNoPassword
+{
+	auto client_secret_key = X25519SecretKey::CreateRandom();
+	std::String client_secret_key_str = FormatArrayAsHex(client_secret_key);
+	auto client_public_key = client_secret_key.CreatePublicKey();
+	std::String client_public_key_str = FormatArrayAsHex(client_public_key);
+
+	NetworkAuthorizedKeys valid_authorized_keys;
+	valid_authorized_keys.Add(client_public_key_str);
+	NetworkAuthenticationDefaultAuthorizedKeyHandler valid_authorized_key_handler(valid_authorized_keys);
+
+	NetworkAuthorizedKeys invalid_authorized_keys;
+	invalid_authorized_keys.Add("not-a-valid-authorized-key");
+	NetworkAuthenticationDefaultAuthorizedKeyHandler invalid_authorized_key_handler(invalid_authorized_keys);
+
+	NetworkAuthorizedKeys no_authorized_keys;
+	NetworkAuthenticationDefaultAuthorizedKeyHandler no_authorized_key_handler(no_authorized_keys);
+
+	std::String no_password = "";
+	NetworkAuthenticationDefaultPasswordProvider no_password_provider(no_password);
+	std::String valid_password = "sikrit";
+	NetworkAuthenticationDefaultPasswordProvider valid_password_provider(valid_password);
+	std::String invalid_password = "secret";
+	NetworkAuthenticationDefaultPasswordProvider invalid_password_provider(invalid_password);
+
+	auto client = NetworkAuthenticationClientHandler::Create(std::makeShared<TestPasswordRequestHandler>(valid_password), client_secret_key_str, client_public_key_str);
+
+	auto server = NetworkAuthenticationServerHandler::Create(&no_password_provider, &no_authorized_key_handler);
+
+	TestAuthentication(*server, *client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
+}
+
+test private void CheckEncryption(MockNetworkSocketHandler *sending_socket_handler, MockNetworkSocketHandler *receiving_socket_handler)
 {
 	PacketType sent_packet_type{ 1 };
 	u64 sent_value = 0x1234567890ABCDEF;
@@ -209,8 +340,8 @@ private void CheckEncryption(MockNetworkSocketHandler *sending_socket_handler, M
 		request.Send_uint64(sent_value);
 
 		auto [response, valid] = CreatePacketForReading(request, receiving_socket_handler);
-		CHECK(valid);
-		CHECK(response.Recv_uint64() == sent_value);
+		check(valid);
+		check(response.Recv_uint64() == sent_value);
 
 		encrypted_packet_types.insert(request.GetPacketType());
 	}
@@ -225,10 +356,10 @@ private void CheckEncryption(MockNetworkSocketHandler *sending_socket_handler, M
 	 * Roughly in the order of 2**((iterations - 1) * 8), which with 10 iterations is in the
 	 * one-in-sextillion (10**21) order of magnitude.
 	 */
-	CHECK(encrypted_packet_types.size() != 1);
+	check(encrypted_packet_types.size() != 1);
 }
 
-TEST_CASE("Encryption handling")
+test EncryptionHandling_EncryptionHappeningClientServer
 {
 	X25519KeyExchangeOnlyServerHandler server(X25519SecretKey::CreateRandom());
 	X25519KeyExchangeOnlyClientHandler client(X25519SecretKey::CreateRandom());
@@ -240,25 +371,57 @@ TEST_CASE("Encryption handling")
 
 	bool valid;
 	std::tie(packet, valid) = CreatePacketForReading(packet, &mock_socket_handler);
-	CHECK(valid);
-	CHECK(client.ReceiveEnableEncryption(packet));
+	check(valid);
+	check(client.ReceiveEnableEncryption(packet));
 
 	MockNetworkSocketHandler server_socket_handler(server.CreateClientToServerEncryptionHandler(), server.CreateServerToClientEncryptionHandler());
 	MockNetworkSocketHandler client_socket_handler(client.CreateServerToClientEncryptionHandler(), client.CreateClientToServerEncryptionHandler());
 
-	SECTION("Encryption happening client -> server") {
-		CheckEncryption(&client_socket_handler, &server_socket_handler);
-	}
+	CheckEncryption(&client_socket_handler, &server_socket_handler);
+}
 
-	SECTION("Encryption happening server -> client") {
-		CheckEncryption(&server_socket_handler, &client_socket_handler);
-	}
+test EncryptionHandling_EncryptionHappeningServerClient
+{
+	X25519KeyExchangeOnlyServerHandler server(X25519SecretKey::CreateRandom());
+	X25519KeyExchangeOnlyClientHandler client(X25519SecretKey::CreateRandom());
 
-	SECTION("Unencrypted packet sent causes invalid read packet") {
-		Packet request(&mock_socket_handler, PacketType{});
-		request.Send_uint64(0);
+	TestAuthentication(server, client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
 
-		auto [response, valid] = CreatePacketForReading(request, &client_socket_handler);
-		CHECK(!valid);
-	}
+	Packet packet(&mock_socket_handler, PacketType{});
+	server.SendEnableEncryption(packet);
+
+	bool valid;
+	std::tie(packet, valid) = CreatePacketForReading(packet, &mock_socket_handler);
+	check(valid);
+	check(client.ReceiveEnableEncryption(packet));
+
+	MockNetworkSocketHandler server_socket_handler(server.CreateClientToServerEncryptionHandler(), server.CreateServerToClientEncryptionHandler());
+	MockNetworkSocketHandler client_socket_handler(client.CreateServerToClientEncryptionHandler(), client.CreateClientToServerEncryptionHandler());
+
+	CheckEncryption(&server_socket_handler, &client_socket_handler);
+}
+
+test EncryptionHandling_UnencryptedPacketSentCausesInvalidReadPacket
+{
+	X25519KeyExchangeOnlyServerHandler server(X25519SecretKey::CreateRandom());
+	X25519KeyExchangeOnlyClientHandler client(X25519SecretKey::CreateRandom());
+
+	TestAuthentication(server, client, NetworkAuthenticationServerHandler::ResponseResult::Authenticated, NetworkAuthenticationClientHandler::RequestResult::ReadyForResponse);
+
+	Packet packet(&mock_socket_handler, PacketType{});
+	server.SendEnableEncryption(packet);
+
+	bool valid;
+	std::tie(packet, valid) = CreatePacketForReading(packet, &mock_socket_handler);
+	check(valid);
+	check(client.ReceiveEnableEncryption(packet));
+
+	MockNetworkSocketHandler server_socket_handler(server.CreateClientToServerEncryptionHandler(), server.CreateServerToClientEncryptionHandler());
+	MockNetworkSocketHandler client_socket_handler(client.CreateServerToClientEncryptionHandler(), client.CreateClientToServerEncryptionHandler());
+
+	Packet request(&mock_socket_handler, PacketType{});
+	request.Send_uint64(0);
+
+	auto [response, valid] = CreatePacketForReading(request, &client_socket_handler);
+	check(!valid);
 }

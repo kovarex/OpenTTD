@@ -43,7 +43,7 @@ private ChangeInfoResult CargoReserveInfo(uint first, uint last, i32 prop, ByteR
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_CARGO) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("CargoChangeInfo: Cargo type {} out of range (max {})") __VA_OPT__(,) last, NUM_CARGO - 1));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("CargoChangeInfo: Cargo type ", last, " out of range (max ", NUM_CARGO - 1, ")"));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -126,7 +126,7 @@ private ChangeInfoResult CargoReserveInfo(uint first, uint last, i32 prop, ByteR
 					case 0x09: cs->town_acceptance_effect = TownAcceptanceEffect::Water;
 					case 0x0B: cs->town_acceptance_effect = TownAcceptanceEffect::Food;
 					default:
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("CargoChangeInfo: Unknown town growth substitute value {}, setting to none.") __VA_OPT__(,) substitute_type));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("CargoChangeInfo: Unknown town growth substitute value ", substitute_type, ", setting to none."));
 						fallthrough;
 					case 0xFF: cs->town_acceptance_effect = TownAcceptanceEffect::None;
 				}
@@ -148,7 +148,7 @@ private ChangeInfoResult CargoReserveInfo(uint first, uint last, i32 prop, ByteR
 					case 0x00: cs->town_production_effect = TownProductionEffect::Passengers;
 					case 0x02: cs->town_production_effect = TownProductionEffect::Mail;
 					default:
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("CargoChangeInfo: Unknown town production substitute value {}, setting to none.") __VA_OPT__(,) substitute_type));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("CargoChangeInfo: Unknown town production substitute value ", substitute_type, ", setting to none."));
 						fallthrough;
 					case 0xFF: cs->town_production_effect = TownProductionEffect::None;
 				}

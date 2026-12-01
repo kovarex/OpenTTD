@@ -113,7 +113,7 @@ public:
 	 * Total number of cargospecs, both valid and invalid
 	 * @return length of CargoSpec::array
 	 */
-	static inline usize GetArraySize() { return lengthof(CargoSpec::array); }
+	static inline usize GetArraySize() { return (sizeof(ArraySizeHelper(CargoSpec::array))); }
 
 	/**
 	 * Retrieve cargo details for the given cargo type.
@@ -123,7 +123,7 @@ public:
 	 */
 	static inline CargoSpec *Get(usize index)
 	{
-		assert(index < lengthof(CargoSpec::array));
+		assert(index < (sizeof(ArraySizeHelper(CargoSpec::array))));
 		return &CargoSpec::array[index];
 	}
 
@@ -361,7 +361,7 @@ void SetupCargoForClimate(LandscapeType l)
 			}
 		};
 
-		*insert = std::visit(visitor{}, cl);
+		*insert = [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::CargoLabelOrInt::CargoLabel: return visitor(value[::CargoLabelOrInt::CargoLabel]); case ::CargoLabelOrInt::Int: return visitor(value[::CargoLabelOrInt::Int]); } }(visitor{}, cl);
 
 		if (insert->IsValid()) {
 			_cargo_mask.Set(insert->Index());

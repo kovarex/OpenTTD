@@ -425,7 +425,31 @@ public:
 	void ResetToDefault(void *) const override { NOT_REACHED(); }
 };
 
-typedef std::Variant<IntSettingDesc, BoolSettingDesc, OneOfManySettingDesc, ManyOfManySettingDesc, StringSettingDesc, ListSettingDesc, NullSettingDesc> SettingVariant;
+union enum SettingVariant
+{
+  { {IntSettingDesc, ::IntSettingDesc}, {BoolSettingDesc, ::BoolSettingDesc}, {OneOfManySettingDesc, ::OneOfManySettingDesc}, {ManyOfManySettingDesc, ::ManyOfManySettingDesc}, {StringSettingDesc, ::StringSettingDesc}, {ListSettingDesc, ::ListSettingDesc}, {NullSettingDesc, ::NullSettingDesc} }
+  template<typename Other> requires (std::isSame<Other, SettingVariant>)
+  bool operator==(const Other& other) const
+  {
+    for constexpr (auto a : alternatives(SettingVariant))
+      if (this == a.tag)
+        return other == a.tag && (this)[a] == other[a];
+    return false;
+  }
+  template<typename T>
+  T& get() { for constexpr (auto a : alternatives(SettingVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  const T& get() const { for constexpr (auto a : alternatives(SettingVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  bool holds() const { for constexpr (auto a : alternatives(SettingVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+  template<typename T>
+  T* getIf() { for constexpr (auto a : alternatives(SettingVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T>
+  const T* getIf() const { for constexpr (auto a : alternatives(SettingVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T, typename... Args>
+  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(SettingVariant)) if constexpr (std::isSame<a.type, T>) { this.~SettingVariant(); new (&this) SettingVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+  usize index() const { return usize(this.tag()); }
+};
 
 /**
  * Helper to convert the type of the iterated settings description to a pointer to it.
@@ -434,7 +458,7 @@ typedef std::Variant<IntSettingDesc, BoolSettingDesc, OneOfManySettingDesc, Many
  */
 constexpr const SettingDesc *GetSettingDesc(const SettingVariant &desc)
 {
-	return std::visit([](auto&& arg) -> const SettingDesc * { return &arg; }, desc);
+	return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::SettingVariant::IntSettingDesc: return visitor(value[::SettingVariant::IntSettingDesc]); case ::SettingVariant::BoolSettingDesc: return visitor(value[::SettingVariant::BoolSettingDesc]); case ::SettingVariant::OneOfManySettingDesc: return visitor(value[::SettingVariant::OneOfManySettingDesc]); case ::SettingVariant::ManyOfManySettingDesc: return visitor(value[::SettingVariant::ManyOfManySettingDesc]); case ::SettingVariant::StringSettingDesc: return visitor(value[::SettingVariant::StringSettingDesc]); case ::SettingVariant::ListSettingDesc: return visitor(value[::SettingVariant::ListSettingDesc]); case ::SettingVariant::NullSettingDesc: return visitor(value[::SettingVariant::NullSettingDesc]); } }([](auto&& arg) -> const SettingDesc * { return &arg; }, desc);
 }
 
 typedef std::Span<const SettingVariant> SettingTable;

@@ -145,9 +145,9 @@ public:
 					default:
 						etypename = this._lex.Tok2Str(tok).value_or("<unknown>");
 					}
-					throw CompileException(fmt::format("expected '{}'", etypename));
+					throw CompileException(std::toString("expected '", etypename, "'"));
 				}
-				throw CompileException(fmt::format("expected '{:c}'", tok));
+				throw CompileException(std::toString("expected '", char(tok), "'"));
 			}
 		}
 		SQObjectPtr ret;
@@ -627,7 +627,7 @@ public:
 							this.Expect('.'); constid = this.Expect(TK_IDENTIFIER);
 							if(!((constant)._unVal.pTable)->Get(constid,constval)) {
 								constval.Null();
-								throw CompileException(fmt::format("invalid constant [{}.{}]", (id)._unVal.pString->View(),(constid)._unVal.pString->View()));
+								throw CompileException(std::toString("invalid constant [", (id)._unVal.pString->View(), ".", (constid)._unVal.pString->View(), "]"));
 							}
 						}
 						else {
@@ -639,7 +639,7 @@ public:
 							this._fs->AddInstruction(_OP_LOADINT, (this._expstates.top())._deref,((constval)._unVal.nInteger));
 						}
 						else if(ctype == OT_FLOAT && sizeof(SQFloat) == sizeof(SQInt32)) {
-							this._fs->AddInstruction(_OP_LOADFLOAT, (this._expstates.top())._deref, bit_cast<SQInt32>(((constval)._unVal.fFloat)));
+							this._fs->AddInstruction(_OP_LOADFLOAT, (this._expstates.top())._deref, std::bitCast<SQInt32>(((constval)._unVal.fFloat)));
 						}
 						else {
 							this._fs->AddInstruction(_OP_LOAD, (this._expstates.top())._deref, this._fs->GetConstant(constval));
@@ -681,7 +681,7 @@ public:
 						 }
 		case TK_FLOAT:
 			if(sizeof(SQFloat) == sizeof(SQInt32)) {
-				this._fs->AddInstruction(_OP_LOADFLOAT, this._fs->PushTarget(), bit_cast<SQInt32>(this._lex._fvalue));
+				this._fs->AddInstruction(_OP_LOADFLOAT, this._fs->PushTarget(), std::bitCast<SQInt32>(this._lex._fvalue));
 			}
 			else {
 				this._fs->AddInstruction(_OP_LOAD, this._fs->PushTarget(), this._fs->GetNumericConstant(this._lex._fvalue));

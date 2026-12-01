@@ -53,6 +53,6 @@ extern BridgeSpec _bridge[MAX_BRIDGES];
  */
 inline const BridgeSpec *GetBridgeSpec(BridgeType i)
 {
-	assert(i < lengthof(_bridge));
+	assert(i < (sizeof(ArraySizeHelper(_bridge))));
 	return &_bridge[i];
 }

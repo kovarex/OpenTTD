@@ -1911,7 +1911,7 @@ public:
 	/** Result type of testing clicked position. */
 	union enum ClickedAtResult
 	{
-	  { {Monostate, monostate}, {HouseID, ::HouseID}, {IndustryType, ::IndustryType}, {CargoType, ::CargoType} }
+	  { {Monostate, std::Monostate}, {HouseID, ::HouseID}, {IndustryType, ::IndustryType}, {CargoType, ::CargoType} }
 	  template<typename Other> requires (std::isSame<Other, ClickedAtResult>)
 	  bool operator==(const Other& other) const
 	  {
@@ -1958,7 +1958,7 @@ public:
 
 	void Draw(Rect r) const override
 	{
-		DrawStringMultiLine(r, this.header, TextColour::White, {AlignmentH::Centre, AlignmentV::Middle}, false, ChainField::fontsize);
+		DrawStringMultiLine(r, this.header, TextColour::White, Alignment{AlignmentH::Centre, AlignmentV::Middle}, false, ChainField::fontsize);
 	}
 };
 
@@ -2261,7 +2261,7 @@ public:
 	{
 		const IndustrySpec *indsp = GetIndustrySpec(this.industry_type);
 		DrawFrameRect(r, this.colour, FrameFlags{});
-		DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.frametext), indsp->name, TextColour::White, {AlignmentH::Centre, AlignmentV::Middle}, false, ChainField::fontsize);
+		DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.frametext), indsp->name, TextColour::White, Alignment{AlignmentH::Centre, AlignmentV::Middle}, false, ChainField::fontsize);
 
 		Rect blob = r.Shrink(This::blob_distance).CentreToWidth(ChainField::legend.width).WithHeight(ChainField::legend.height, true);
 		GfxFillRect(blob, PC_BLACK);
@@ -2295,7 +2295,7 @@ public:
 	void Draw(Rect r) const override
 	{
 		DrawFrameRect(r, Colours::Grey, FrameFlags{});
-		DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.frametext), STR_INDUSTRY_CARGOES_HOUSES, TextColour::White, {AlignmentH::Centre, AlignmentV::Middle}, false, ChainField::fontsize);
+		DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.frametext), STR_INDUSTRY_CARGOES_HOUSES, TextColour::White, Alignment{AlignmentH::Centre, AlignmentV::Middle}, false, ChainField::fontsize);
 
 		this.AcceptsProducesChainField::Draw(r);
 	}
@@ -2416,7 +2416,7 @@ public:
 
 			if (This::IsValidColumn(col) && this.columns[col] != nullptr) {
 				auto result = this.columns[col]->ClickedAt(r_col, pt);
-				if (!std::holdsAlternative<monostate>(result)) return result;
+				if (!std::holdsAlternative<std::Monostate>(result)) return result;
 			}
 
 			r = r.Indent(width, rtl);
@@ -2777,12 +2777,12 @@ public:
 		if (widget != WID_IC_CAPTION) return this.Window::GetWidgetString(widget, stringid);
 
 		struct visitor {
-			std::String operator()(monostate) { return GetString(STR_NULL); }
+			std::String operator()(std::Monostate) { return GetString(STR_NULL); }
 			std::String operator()(IndustryType industry_type) { return GetString(STR_INDUSTRY_CARGOES_INDUSTRY_CAPTION, GetIndustrySpec(industry_type)->name); }
 			std::String operator()(CargoType cargo_type) { return GetString(STR_INDUSTRY_CARGOES_CARGO_CAPTION, CargoSpec::Get(cargo_type)->name); }
 			std::String operator()(HouseID) { return GetString(STR_INDUSTRY_CARGOES_INDUSTRY_CAPTION, STR_INDUSTRY_CARGOES_HOUSES); }
 		};
-		return [&]() { auto visitor = visitor{}; auto&& value = this.ind_cargo; switch (value) { case ::ChainField::ClickedAtResult::Monostate: return visitor(value[::ChainField::ClickedAtResult::Monostate]); case ::ChainField::ClickedAtResult::HouseID: return visitor(value[::ChainField::ClickedAtResult::HouseID]); case ::ChainField::ClickedAtResult::IndustryType: return visitor(value[::ChainField::ClickedAtResult::IndustryType]); case ::ChainField::ClickedAtResult::CargoType: return visitor(value[::ChainField::ClickedAtResult::CargoType]); } }();
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::ChainField::ClickedAtResult::Monostate: return visitor(value[::ChainField::ClickedAtResult::Monostate]); case ::ChainField::ClickedAtResult::HouseID: return visitor(value[::ChainField::ClickedAtResult::HouseID]); case ::ChainField::ClickedAtResult::IndustryType: return visitor(value[::ChainField::ClickedAtResult::IndustryType]); case ::ChainField::ClickedAtResult::CargoType: return visitor(value[::ChainField::ClickedAtResult::CargoType]); } }(visitor{}, this.ind_cargo);
 	}
 
 	/**
@@ -3131,7 +3131,7 @@ public:
 			uint row_height = it->Height();
 
 			auto result = it->ClickedAt(r.WithHeight(row_height), pt);
-			if (!std::holdsAlternative<monostate>(result)) return result;
+			if (!std::holdsAlternative<std::Monostate>(result)) return result;
 
 			r = r.Translate(0, row_height + ChainField::vert_inter_industry_space);
 		}
@@ -3150,12 +3150,12 @@ public:
 
 		struct visitor {
 			IndustryCargoesWindow *w;
-			bool operator()(monostate) { return false; }
+			bool operator()(std::Monostate) { return false; }
 			bool operator()(HouseID) { return this.w->ComputeHouseDisplay(); }
 			bool operator()(IndustryType industry_type) { return this.w->ComputeIndustryDisplay(industry_type); }
 			bool operator()(CargoType cargo_type) { return this.w->ComputeCargoDisplay(cargo_type); }
 		};
-		if ([&]() { auto visitor = visitor{&this}; auto&& value = clicked_at; switch (value) { case ::ChainField::ClickedAtResult::Monostate: return visitor(value[::ChainField::ClickedAtResult::Monostate]); case ::ChainField::ClickedAtResult::HouseID: return visitor(value[::ChainField::ClickedAtResult::HouseID]); case ::ChainField::ClickedAtResult::IndustryType: return visitor(value[::ChainField::ClickedAtResult::IndustryType]); case ::ChainField::ClickedAtResult::CargoType: return visitor(value[::ChainField::ClickedAtResult::CargoType]); } }() && update_history) {
+		if ([](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::ChainField::ClickedAtResult::Monostate: return visitor(value[::ChainField::ClickedAtResult::Monostate]); case ::ChainField::ClickedAtResult::HouseID: return visitor(value[::ChainField::ClickedAtResult::HouseID]); case ::ChainField::ClickedAtResult::IndustryType: return visitor(value[::ChainField::ClickedAtResult::IndustryType]); case ::ChainField::ClickedAtResult::CargoType: return visitor(value[::ChainField::ClickedAtResult::CargoType]); } }(visitor{&this}, clicked_at) && update_history) {
 			this.AppendHistory();
 			SndClickBeep();
 		}
@@ -3249,7 +3249,7 @@ public:
 		struct visitor {
 			IndustryCargoesWindow *w; ///< The industry cargoes window.
 			TooltipCloseCondition close_cond; ///< The tooltip condition.
-			bool operator()(monostate) { return false; }
+			bool operator()(std::Monostate) { return false; }
 			bool operator()(HouseID)
 			{
 				GuiShowTooltips(this.w, GetEncodedString(STR_INDUSTRY_CARGOES_ACCEPTS_PRODUCES_TOOLTIP, STR_INDUSTRY_CARGOES_HOUSES, ChainField::town_accepts, ChainField::town_produces), this.close_cond);
@@ -3269,7 +3269,7 @@ public:
 			}
 		};
 
-		return [&]() { auto visitor = visitor{&this, close_cond}; auto&& value = this.ClickedAt(pt); switch (value) { case ::ChainField::ClickedAtResult::Monostate: return visitor(value[::ChainField::ClickedAtResult::Monostate]); case ::ChainField::ClickedAtResult::HouseID: return visitor(value[::ChainField::ClickedAtResult::HouseID]); case ::ChainField::ClickedAtResult::IndustryType: return visitor(value[::ChainField::ClickedAtResult::IndustryType]); case ::ChainField::ClickedAtResult::CargoType: return visitor(value[::ChainField::ClickedAtResult::CargoType]); } }();
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::ChainField::ClickedAtResult::Monostate: return visitor(value[::ChainField::ClickedAtResult::Monostate]); case ::ChainField::ClickedAtResult::HouseID: return visitor(value[::ChainField::ClickedAtResult::HouseID]); case ::ChainField::ClickedAtResult::IndustryType: return visitor(value[::ChainField::ClickedAtResult::IndustryType]); case ::ChainField::ClickedAtResult::CargoType: return visitor(value[::ChainField::ClickedAtResult::CargoType]); } }(visitor{&this, close_cond}, this.ClickedAt(pt));
 	}
 
 	void OnResize() override

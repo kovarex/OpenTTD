@@ -17,31 +17,31 @@ private CargoType TranslateCargo(GrfSpecFeature feature, u8 ctype)
 
 	/* Check if the cargo type is out of bounds of the cargo translation table */
 	if (ctype >= cargo_list.size()) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("TranslateCargo: Cargo type {} out of range (max {}), skipping.") __VA_OPT__(,) ctype, (u32)_cur_gps.grffile->cargo_list.size() - 1));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("TranslateCargo: Cargo type ", ctype, " out of range (max ", (u32)_cur_gps.grffile->cargo_list.size() - 1, "), skipping."));
 		return INVALID_CARGO;
 	}
 
 	/* Look up the cargo label from the translation table */
 	CargoLabel cl = cargo_list[ctype];
 	if (cl == CT_INVALID) {
-		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("TranslateCargo: Cargo type {} not available in this climate, skipping.") __VA_OPT__(,) ctype));
+		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("TranslateCargo: Cargo type ", ctype, " not available in this climate, skipping."));
 		return INVALID_CARGO;
 	}
 
 	CargoType cargo_type = GetCargoTypeByLabel(cl);
 	if (!IsValidCargoType(cargo_type)) {
-		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("TranslateCargo: Cargo '{}' unsupported, skipping.") __VA_OPT__(,) cl.AsString()));
+		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("TranslateCargo: Cargo '", cl.AsString(), "' unsupported, skipping."));
 		return INVALID_CARGO;
 	}
 
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("TranslateCargo: Cargo '{}' mapped to cargo type {}.") __VA_OPT__(,) cl.AsString(), cargo_type));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("TranslateCargo: Cargo '", cl.AsString(), "' mapped to cargo type ", u8(cargo_type), "."));
 	return cargo_type;
 }
 
-private bool IsValidGroupID(u16 groupid, [[maybe_unused]] std::StringView function)
+private bool IsValidGroupID(u16 groupid, std::StringView function)
 {
 	if (groupid > MAX_SPRITEGROUP || _cur_gps.spritegroups[groupid] == nullptr) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("{}: Spritegroup 0x{:04X} out of range or empty, skipping.") __VA_OPT__(,) function, groupid));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString(function, ": Spritegroup 0x", std::hexUpper(groupid, 4), " out of range or empty, skipping."));
 		return false;
 	}
 
@@ -60,11 +60,11 @@ private void VehicleMapSpriteGroup(ByteReader &buf, GrfSpecFeature feature, u8 i
 		idcount = GB(idcount, 0, 7);
 
 		if (last_engines.empty()) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("VehicleMapSpriteGroup: WagonOverride: No engine to do override with") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("VehicleMapSpriteGroup: WagonOverride: No engine to do override with"));
 			return;
 		}
 
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("VehicleMapSpriteGroup: WagonOverride: {} engines, {} wagons") __VA_OPT__(,) last_engines.size(), idcount));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("VehicleMapSpriteGroup: WagonOverride: ", last_engines.size(), " engines, ", idcount, " wagons"));
 	} else {
 		last_engines.resize(idcount);
 	}
@@ -91,7 +91,7 @@ private void VehicleMapSpriteGroup(ByteReader &buf, GrfSpecFeature feature, u8 i
 		u16 groupid = buf.ReadWord();
 		if (!IsValidGroupID(groupid, "VehicleMapSpriteGroup")) continue;
 
-		if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace2))) GrfMsgI(Severity::Trace2, fmt::format(FMT_STRING("VehicleMapSpriteGroup: * [{}] Cargo type 0x{:X}, group id 0x{:02X}") __VA_OPT__(,) c, ctype, groupid));
+		if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace2))) GrfMsgI(Severity::Trace2, std::toString("VehicleMapSpriteGroup: * [", c, "] Cargo type 0x", std::hexUpper(ctype), ", group id 0x", std::hexUpper(groupid, 2)));
 
 		CargoType cargo_type = TranslateCargo(feature, ctype);
 		if (!IsValidCargoType(cargo_type)) continue;
@@ -99,7 +99,7 @@ private void VehicleMapSpriteGroup(ByteReader &buf, GrfSpecFeature feature, u8 i
 		for (uint i = 0; i < idcount; i++) {
 			EngineID engine = engines[i];
 
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("VehicleMapSpriteGroup: [{}] Engine {}...") __VA_OPT__(,) i, engine));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("VehicleMapSpriteGroup: [", i, "] Engine ", engine, "..."));
 
 			if (wagover) {
 				SetWagonOverrideSprites(engine, cargo_type, _cur_gps.spritegroups[groupid], last_engines);
@@ -112,7 +112,7 @@ private void VehicleMapSpriteGroup(ByteReader &buf, GrfSpecFeature feature, u8 i
 	u16 groupid = buf.ReadWord();
 	if (!IsValidGroupID(groupid, "VehicleMapSpriteGroup")) return;
 
-	if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace2))) GrfMsgI(Severity::Trace2, fmt::format(FMT_STRING("-- Default group id 0x{:04X}") __VA_OPT__(,) groupid));
+	if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace2))) GrfMsgI(Severity::Trace2, std::toString("-- Default group id 0x", std::hexUpper(groupid, 4)));
 
 	for (uint i = 0; i < idcount; i++) {
 		EngineID engine = engines[i];
@@ -154,6 +154,7 @@ public:
  * @param local_id The local id of the spec to retrieve.
  * @return The retrieved spec.
  */
+template <typename T> static auto *GetSpec(GRFFile *grffile, u16 local_id);
 
 /** Common handler for mapping sprite groups for features which only support "Purchase" and "Default" sprites. */
 template <typename T>
@@ -162,9 +163,9 @@ public:
 	void MapSpecific(u16 local_id, u8 cid, const SpriteGroup *group) override
 	{
 		if (cid != 0xFF) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("MapSpriteGroup: Invalid cargo bitnum {}, skipping.") __VA_OPT__(,) cid));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("MapSpriteGroup: Invalid cargo bitnum ", cid, ", skipping."));
 		} else if (T *spec = GetSpec<T>(_cur_gps.grffile, local_id); spec == nullptr) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("MapSpriteGroup: {} undefined, skipping.") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("MapSpriteGroup: ", local_id, " undefined, skipping."));
 		} else {
 			spec->grf_prop.SetSpriteGroup(StandardSpriteGroup::Purchase, group);
 		}
@@ -173,7 +174,7 @@ public:
 	void MapDefault(u16 local_id, const SpriteGroup *group) override
 	{
 		if (T *spec = GetSpec<T>(_cur_gps.grffile, local_id); spec == nullptr) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("MapSpriteGroup: {} undefined, skipping.") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("MapSpriteGroup: ", local_id, " undefined, skipping."));
 		} else {
 			spec->grf_prop.SetSpriteGroup(StandardSpriteGroup::Default, group);
 			spec->grf_prop.SetGRFFile(_cur_gps.grffile);
@@ -192,7 +193,7 @@ public:
 		if (!IsValidCargoType(cargo_type)) return;
 
 		if (T *spec = GetSpec<T>(_cur_gps.grffile, local_id); spec == nullptr) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("MapSpriteGroup: {} undefined, skipping") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("MapSpriteGroup: ", local_id, " undefined, skipping"));
 		} else {
 			spec->grf_prop.SetSpriteGroup(cargo_type, group);
 		}
@@ -201,9 +202,9 @@ public:
 	void MapDefault(u16 local_id, const SpriteGroup *group) override
 	{
 		if (T *spec = GetSpec<T>(_cur_gps.grffile, local_id); spec == nullptr) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("MapSpriteGroup: {} undefined, skipping") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("MapSpriteGroup: ", local_id, " undefined, skipping"));
 		} else if (spec->grf_prop.HasGrfFile()) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("MapSpriteGroup: {} mapped multiple times, skipping") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("MapSpriteGroup: ", local_id, " mapped multiple times, skipping"));
 		} else {
 			spec->grf_prop.SetSpriteGroup(CargoGRFFileProps::SG_DEFAULT, group);
 			spec->grf_prop.SetGRFFile(_cur_gps.grffile);
@@ -220,7 +221,7 @@ public:
 	void MapDefault(u16 local_id, const SpriteGroup *group) override
 	{
 		if (local_id >= to_underlying(CanalFeature::End)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("CanalMapSpriteGroup: Canal subset {} out of range, skipping") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("CanalMapSpriteGroup: Canal subset ", local_id, " out of range, skipping"));
 		} else {
 			auto &feature = _water_feature[static_cast<CanalFeature>(local_id)];
 			feature.grffile = _cur_gps.grffile;
@@ -252,7 +253,7 @@ public:
 	void MapDefault(u16 local_id, const SpriteGroup *group) override
 	{
 		if (local_id >= NUM_CARGO) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("CargoMapSpriteGroup: Cargo type {} out of range, skipping") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("CargoMapSpriteGroup: Cargo type ", local_id, " out of range, skipping"));
 		} else {
 			CargoSpec *cs = CargoSpec::Get(local_id);
 			cs->grffile = _cur_gps.grffile;
@@ -326,7 +327,7 @@ public:
 
 		auto found = _cur_gps.grffile->badge_map.find(local_id);
 		if (found == std::end(_cur_gps.grffile->badge_map)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("BadgeMapSpriteGroup: Badge {} undefined, skipping") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("BadgeMapSpriteGroup: Badge ", local_id, " undefined, skipping"));
 		} else {
 			auto &badge = *GetBadge(found->second);
 			badge.grf_prop.SetSpriteGroup(static_cast<GrfSpecFeature>(cid), group);
@@ -337,7 +338,7 @@ public:
 	{
 		auto found = _cur_gps.grffile->badge_map.find(local_id);
 		if (found == std::end(_cur_gps.grffile->badge_map)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("BadgeMapSpriteGroup: Badge {} undefined, skipping") __VA_OPT__(,) local_id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("BadgeMapSpriteGroup: Badge ", local_id, " undefined, skipping"));
 		} else {
 			auto &badge = *GetBadge(found->second);
 			badge.grf_prop.SetSpriteGroup(GrfSpecFeature::Default, group);
@@ -396,7 +397,7 @@ private void FeatureMapSpriteGroup(ByteReader &buf)
 	u8 idcount = buf.ReadByte();
 
 	if (feature >= GrfSpecFeature::End) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureMapSpriteGroup: Unsupported feature 0x{:02X}, skipping") __VA_OPT__(,) feature));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureMapSpriteGroup: Unsupported feature 0x", std::hexUpper(u8(feature), 2), ", skipping"));
 		return;
 	}
 
@@ -407,7 +408,7 @@ private void FeatureMapSpriteGroup(ByteReader &buf)
 		u16 groupid = buf.ReadWord();
 		if (!IsValidGroupID(groupid, "FeatureMapSpriteGroup")) return;
 
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureMapSpriteGroup: Adding generic feature callback for feature 0x{:02X}") __VA_OPT__(,) feature));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureMapSpriteGroup: Adding generic feature callback for feature 0x", std::hexUpper(u8(feature), 2)));
 
 		AddGenericCallback(feature, _cur_gps.grffile, _cur_gps.spritegroups[groupid]);
 		return;
@@ -416,7 +417,7 @@ private void FeatureMapSpriteGroup(ByteReader &buf)
 	/* Mark the feature as used by the grf (generic callbacks do not count) */
 	_cur_gps.grffile->grf_features.Set(feature);
 
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureMapSpriteGroup: Feature 0x{:02X}, {} ids") __VA_OPT__(,) feature, idcount));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureMapSpriteGroup: Feature 0x", std::hexUpper(u8(feature), 2), ", ", idcount, " ids"));
 
 	switch (feature) {
 		case GrfSpecFeature::Trains, GrfSpecFeature::RoadVehicles, GrfSpecFeature::Ships, GrfSpecFeature::Aircraft: VehicleMapSpriteGroup(buf, feature, idcount); return;
@@ -436,7 +437,7 @@ private void FeatureMapSpriteGroup(ByteReader &buf)
 		case GrfSpecFeature::Badges: MapSpriteGroup(buf, idcount, BadgeMapSpriteGroupHandler{}); return;
 
 		default:
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureMapSpriteGroup: Unsupported feature 0x{:02X}, skipping") __VA_OPT__(,) feature));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureMapSpriteGroup: Unsupported feature 0x", std::hexUpper(u8(feature), 2), ", skipping"));
 			return;
 	}
 }

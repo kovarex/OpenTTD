@@ -79,11 +79,11 @@ public:
 		this.railtypes = railtype_override;
 	}
 
-	[[debug_inline]] static inline TransportType TT() { return Ttr_type_; }
-	[[debug_inline]] static inline bool IsWaterTT() { return This::TT() == TransportType::Water; }
-	[[debug_inline]] static inline bool IsRailTT() { return This::TT() == TransportType::Rail; }
+	[[gnu::always_inline]] static inline TransportType TT() { return Ttr_type_; }
+	[[gnu::always_inline]] static inline bool IsWaterTT() { return This::TT() == TransportType::Water; }
+	[[gnu::always_inline]] static inline bool IsRailTT() { return This::TT() == TransportType::Rail; }
 	inline bool IsTram() { return This::IsRoadTT() && RoadTypeIsTram(RoadVehicle::From(this.veh)->roadtype); }
-	[[debug_inline]] static inline bool IsRoadTT() { return This::TT() == TransportType::Road; }
+	[[gnu::always_inline]] static inline bool IsRoadTT() { return This::TT() == TransportType::Road; }
 	static inline bool Allow90degTurns() { return T90deg_turns_allowed_; }
 	static inline bool DoTrackMasking() { return Tmask_reserved_tracks; }
 

@@ -129,13 +129,13 @@ bool MusicSet::FillSetDetails(const IniFile &ini, const std::String &path, const
 				this.songinfo[i].filetype = MTT_MPSMIDI;
 				auto value = ParseInteger(*item->value);
 				if (!value.has_value()) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Invalid base music set song index: {}/{}") __VA_OPT__(,) filename, *item->value));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Invalid base music set song index: ", filename, "/", *item->value));
 					continue;
 				}
 				this.songinfo[i].cat_index = *value;
 				auto songname = GetMusicCatEntryName(filename, this.songinfo[i].cat_index);
 				if (!songname.has_value()) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Base music set song missing from CAT file: {}/{}") __VA_OPT__(,) filename, this.songinfo[i].cat_index));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Base music set song missing from CAT file: ", filename, "/", this.songinfo[i].cat_index));
 					continue;
 				}
 				this.songinfo[i].songname = *songname;
@@ -167,7 +167,7 @@ bool MusicSet::FillSetDetails(const IniFile &ini, const std::String &path, const
 				if (item != nullptr && item->value.has_value() && !item->value->empty()) {
 					this.songinfo[i].songname = item->value.value();
 				} else {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Base music set song name missing: {}") __VA_OPT__(,) filename));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Base music set song name missing: ", filename));
 					return false;
 				}
 			}

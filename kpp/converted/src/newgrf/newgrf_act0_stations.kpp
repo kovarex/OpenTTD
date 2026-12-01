@@ -23,7 +23,7 @@ private ChangeInfoResult StationChangeInfo(uint first, uint last, i32 prop, Byte
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_STATIONS_PER_GRF) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("StationChangeInfo: Station {} is invalid, max {}, ignoring") __VA_OPT__(,) last, NUM_STATIONS_PER_GRF));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("StationChangeInfo: Station ", last, " is invalid, max ", NUM_STATIONS_PER_GRF, ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -35,7 +35,7 @@ private ChangeInfoResult StationChangeInfo(uint first, uint last, i32 prop, Byte
 
 		/* Check that the station we are modifying is defined. */
 		if (statspec == nullptr && prop != 0x08) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StationChangeInfo: Attempt to modify undefined station {}, ignoring") __VA_OPT__(,) id));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StationChangeInfo: Attempt to modify undefined station ", id, ", ignoring"));
 			return ChangeInfoResult::InvalidId;
 		}
 
@@ -93,7 +93,7 @@ private ChangeInfoResult StationChangeInfo(uint first, uint last, i32 prop, Byte
 
 				/* Number of layouts must be even, alternating X and Y */
 				if (statspec->renderdata.size() & 1) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("StationChangeInfo: Station {} defines an odd number of sprite layouts, dropping the last item") __VA_OPT__(,) id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("StationChangeInfo: Station ", id, " defines an odd number of sprite layouts, dropping the last item"));
 					statspec->renderdata.pop_back();
 				}
 			}
@@ -103,7 +103,7 @@ private ChangeInfoResult StationChangeInfo(uint first, uint last, i32 prop, Byte
 				const StationSpec *srcstatspec = srcid >= _cur_gps.grffile->stations.size() ? nullptr : _cur_gps.grffile->stations[srcid].get();
 
 				if (srcstatspec == nullptr) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("StationChangeInfo: Station {} is not defined, cannot copy sprite layout to {}.") __VA_OPT__(,) srcid, id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("StationChangeInfo: Station ", srcid, " is not defined, cannot copy sprite layout to ", id, "."));
 					continue;
 				}
 
@@ -140,7 +140,7 @@ private ChangeInfoResult StationChangeInfo(uint first, uint last, i32 prop, Byte
 					/* Ensure the first bit, axis, is zero. The rest of the value is validated during rendering, as we don't know the range yet. */
 					for (auto &tile : layout) {
 						if ((tile & ~1U) != tile) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("StationChangeInfo: Invalid tile {} in layout {}x{}") __VA_OPT__(,) tile, length, number));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("StationChangeInfo: Invalid tile ", tile, " in layout ", length, "x", number));
 							tile &= ~1U;
 						}
 					}
@@ -151,7 +151,7 @@ private ChangeInfoResult StationChangeInfo(uint first, uint last, i32 prop, Byte
 				const StationSpec *srcstatspec = srcid >= _cur_gps.grffile->stations.size() ? nullptr : _cur_gps.grffile->stations[srcid].get();
 
 				if (srcstatspec == nullptr) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("StationChangeInfo: Station {} is not defined, cannot copy tile layout to {}.") __VA_OPT__(,) srcid, id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("StationChangeInfo: Station ", srcid, " is not defined, cannot copy tile layout to ", id, "."));
 					continue;
 				}
 
@@ -233,7 +233,7 @@ private ChangeInfoResult StationChangeInfo(uint first, uint last, i32 prop, Byte
 
 				/* Number of layouts must be even, alternating X and Y */
 				if (statspec->renderdata.size() & 1) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("StationChangeInfo: Station {} defines an odd number of sprite layouts, dropping the last item") __VA_OPT__(,) id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("StationChangeInfo: Station ", id, " defines an odd number of sprite layouts, dropping the last item"));
 					statspec->renderdata.pop_back();
 				}
 			}

@@ -62,7 +62,7 @@ protected:
 			 */
 			blitters.insert(Blitters::value_type(this.name, &this));
 		} else {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Not registering blitter {} as it is not usable") __VA_OPT__(,) name));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Not registering blitter ", name, " as it is not usable"));
 		}
 	}
 
@@ -93,7 +93,7 @@ public:
 
 		This::GetActiveBlitter() = b->CreateInstance();
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Successfully {} blitter '{}'") __VA_OPT__(,) name.empty() ? "probed" : "loaded", GetCurrentBlitter()->GetName()));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Successfully ", name.empty() ? "probed" : "loaded", " blitter '", This::GetCurrentBlitter()->GetName(), "'"));
 		return This::GetCurrentBlitter();
 	}
 
@@ -127,14 +127,14 @@ public:
 	 * Fill a buffer with information about the blitters.
 	 * @param output_iterator The buffer to fill.
 	 */
-	static void GetBlittersInfo(back_insert_iterator<std::String> &output_iterator)
+	static void GetBlittersInfo(std::BackInsertIterator<std::String> &output_iterator)
 	{
-		fmt::format_to(output_iterator, "List of blitters:\n");
+		std::formatTo(output_iterator, "List of blitters:\n");
 		for (auto &it : This::GetBlitters()) {
 			BlitterFactory *b = it.second;
-			fmt::format_to(output_iterator, "{:>18}: {}\n", b->name, b->GetDescription());
+			std::formatTo(output_iterator, std::alignRight(b->name, 18), ": ", b->GetDescription(), "\n");
 		}
-		fmt::format_to(output_iterator, "\n");
+		std::formatTo(output_iterator, "\n");
 	}
 
 	/**

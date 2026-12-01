@@ -159,7 +159,7 @@ public:
 		if (!list.empty()) {
 			auto elem = ranges::max_element(list, FiosItemModificationDateSorter);
 			std::String name = elem->title.GetDecodedString();
-			from_chars(name.data() + this.prefix.size(), name.data() + name.size(), this.number);
+			std::fromChars(name.data() + this.prefix.size(), name.data() + name.size(), this.number);
 		}
 	}
 	std::String Filename();
@@ -231,7 +231,7 @@ DirectoryCreateResult FiosCreateDirectory(std::StringView name)
 	std::StringView base = *_fios_path;
 	if (!base.empty() && base.back() == PATHSEPCHAR) base.remove_suffix(1);
 	/* Join with a single separator, converting via OTTD2FS so non-ASCII names work on Windows. */
-	std::filesystem::path target = OTTD2FS(fmt::format("{}{}{}", base, "/", name));
+	std::filesystem::path target = OTTD2FS(std::toString(base, "/", name));
 
 	std::ErrorCode error_code;
 	if (std::filesystem::create_directory(target, error_code)) {
@@ -311,7 +311,7 @@ private std::String FiosMakeFilename(const std::String *path, std::StringView na
 	auto period = name.find_last_of('.');
 	if (period != std::StringView::npos && StrEqualsIgnoreCase(name.substr(period), ext)) ext = "";
 
-	return fmt::format("{}{}{}{}", base_path, "/", name, ext);
+	return std::toString(base_path, "/", name, ext);
 }
 
 /**
@@ -333,7 +333,7 @@ std::String FiosMakeSavegameName(std::StringView name)
  */
 std::String FiosMakeHeightmapName(std::StringView name)
 {
-	return FiosMakeFilename(_fios_path, name, fmt::format(".{}", GetCurrentScreenshotExtension()));
+	return FiosMakeFilename(_fios_path, name, std::toString(".", GetCurrentScreenshotExtension()));
 }
 
 typedef std::Tuple<FiosType, std::String> FiosGetTypeAndNameProc(SaveLoadOperation fop, std::StringView filename, std::StringView ext);
@@ -430,12 +430,12 @@ private void FiosGetFileList(SaveLoadOperation fop, bool show_dirs, FiosGetTypeA
 		std::ErrorCode error_code;
 		for (const auto &dir_entry : std::filesystem::directory_iterator(OTTD2FS(*_fios_path), error_code)) {
 			if (!dir_entry.is_directory()) continue;
-			if (FiosIsHiddenFile(dir_entry) && dir_entry.path().filename() != PERSONAL_DIR) continue;
+			if (FiosIsHiddenFile(dir_entry) && dir_entry.path().filename() != ".openttd") continue;
 
 			FiosItem &fios = file_list.emplace_back();
 			fios.type = FIOS_TYPE_DIR;
 			fios.mtime = 0;
-			fios.name = FS2OTTD(dir_entry.path().filename().native());
+			fios.name = FS2OTTD(dir_entry.path().filename().string());
 			fios.title = GetEncodedString(STR_SAVELOAD_DIRECTORY, fios.name + "/");
 		}
 
@@ -469,7 +469,7 @@ private void FiosGetFileList(SaveLoadOperation fop, bool show_dirs, FiosGetTypeA
  */
 private std::String GetFileTitle(std::StringView file, Subdirectory subdir)
 {
-	std::String filename = fmt::format("{}.title", file);
+	std::String filename = std::toString(file, ".title");
 	auto f = FioFOpenFile(filename, "r", subdir);
 	if (!f.has_value()) return {};
 
@@ -795,11 +795,11 @@ void ScanScenarios() { _scanner.Scan(true); }
 std::String FiosNumberedSaveName::Filename()
 {
 	if (++this.number >= _settings_client.gui.max_num_autosaves) this.number = 0;
-	return fmt::format("{}{}.sav", this.prefix, this.number);
+	return std::toString(this.prefix, this.number, ".sav");
 }
 
 /**
  * Generate an extension for a savegame name.
  * @return An extension in format "-<prefix>.sav".
  */
-std::String FiosNumberedSaveName::Extension() { return fmt::format("-{}.sav", this.prefix); }
+std::String FiosNumberedSaveName::Extension() { return std::toString("-", this.prefix, ".sav"); }

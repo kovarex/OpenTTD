@@ -208,6 +208,7 @@ public:
 	 * @returns the raw value.
 	 */
 	constexpr Tstorage base() const noexcept { return this.data; }
+	void appendTo(std::String &out) const { out << this.base(); }
 
 	/**
 	 * Test that the raw value of this bit set is valid.

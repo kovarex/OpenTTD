@@ -35,7 +35,7 @@ public:
 
 		if (force_exact_match) {
 			/* Try to find a direct 'name.version' match */
-			std::String name_with_version = fmt::format("{}.{}", name, version);
+			std::String name_with_version = std::toString(name, ".", version);
 			auto it = this.info_list.find(name_with_version);
 			if (it != this.info_list.end()) return static_cast<GameInfo *>(it->second);
 			return nullptr;
@@ -59,7 +59,7 @@ public:
 
 protected:
 	std::String GetScriptName(ScriptInfo &info) override;
-	std::StringView GetFileName() const override { return PATHSEP "info.nut"; }
+	std::StringView GetFileName() const override { return "/" "info.nut"; }
 	Subdirectory GetDirectory() const override { return Subdirectory::Gs; }
 	std::StringView GetScannerName() const override { return "Game Scripts"; }
 	void RegisterAPI(class Squirrel &engine) override { GameInfo::RegisterAPI(engine); }
@@ -79,7 +79,7 @@ public:
 	class GameLibrary *FindLibrary(const std::String &library, i32 version)
 	{
 		/* Internally we store libraries as 'library.version' */
-		std::String library_name = fmt::format("{}.{}", library, version);
+		std::String library_name = std::toString(library, ".", version);
 
 		/* Check if the library + version exists */
 		auto it = this.info_list.find(library_name);
@@ -90,7 +90,7 @@ public:
 
 protected:
 	std::String GetScriptName(ScriptInfo &info) override;
-	std::StringView GetFileName() const override { return PATHSEP "library.nut"; }
+	std::StringView GetFileName() const override { return "/" "library.nut"; }
 	Subdirectory GetDirectory() const override { return Subdirectory::GsLibrary; }
 	std::StringView GetScannerName() const override { return "GS Libraries"; }
 	void RegisterAPI(class Squirrel &engine) override { GameLibrary::RegisterAPI(engine); }
@@ -110,5 +110,5 @@ std::String GameScannerInfo::GetScriptName(ScriptInfo &info) { return info.GetNa
 std::String GameScannerLibrary::GetScriptName(ScriptInfo &info)
 {
 	GameLibrary &library = static_cast<GameLibrary &>(info);
-	return fmt::format("{}.{}", library.GetCategory(), library.GetInstanceName());
+	return std::toString(library.GetCategory(), ".", library.GetInstanceName());
 }

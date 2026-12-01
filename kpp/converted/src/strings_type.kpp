@@ -69,7 +69,7 @@ constexpr StringID SPECSTR_PRESIDENT_NAME{0x70E7}; ///< Special string for the p
 
 union enum StringParameterData
 {
-  { {Monostate, monostate}, {Uint64_t, u64}, {String, std::String} }
+  { {Monostate, std::Monostate}, {Uint64_t, u64}, {String, std::String} }
   template<typename Other> requires (std::isSame<Other, StringParameterData>)
   bool operator==(const Other& other) const
   {
@@ -100,7 +100,7 @@ struct StringParameter {
 
 	StringParameter() = default;
 	implicit inline StringParameter(StringParameterData &&data) : data(std::move(data)), type(0) {}
-	implicit inline StringParameter(const monostate &data) : data(data), type(0) {}
+	implicit inline StringParameter(const std::Monostate &data) : data(data), type(0) {}
 	implicit inline StringParameter(u64 data) : data(data), type(0) {}
 	implicit inline StringParameter(std::StringView data) : data(std::String{data}), type(0) {}
 	implicit inline StringParameter(std::String &&data) : data(std::move(data)), type(0) {}

@@ -353,7 +353,7 @@ std::Array<StringParameter, 2> GetParamsForOwnedBy(Owner owner, TileIndex tile)
 	}
 
 	if (!Company::IsValidID(owner)) {
-		return {STR_COMPANY_SOMEONE, monostate{}};
+		return {STR_COMPANY_SOMEONE, std::Monostate{}};
 	}
 
 	return {STR_COMPANY_NAME, owner};
@@ -490,7 +490,7 @@ private Colours GenerateCompanyColour()
 {
 	/* Initialize colour table. */
 	std::Vector<Colours> colours(to_underlying(Colours::End));
-	iota(colours.begin(), colours.end(), Colours::Begin);
+	std::iota(colours.begin(), colours.end(), Colours::Begin);
 
 	/* And randomize it */
 	for (uint i = 0; i < 100; i++) {
@@ -504,7 +504,7 @@ private Colours GenerateCompanyColour()
 	/* Move the colours that look similar to each company's colour to the side */
 	for (const Company *c : Company::Iterate()) {
 		/* This company's colour is not available at all. */
-		erase(colours, c->colour);
+		std::erase(colours, c->colour);
 
 		for (Colours similar : _similar_colour[to_underlying(c->colour)]) {
 			auto it = std::find(colours, similar);
@@ -1472,7 +1472,7 @@ u32 MaskCompanyManagerFaceBits(const CompanyManagerFace &cmf, FaceVars vars)
 std::String FormatCompanyManagerFaceCode(const CompanyManagerFace &cmf)
 {
 	u32 masked_face_bits = MaskCompanyManagerFaceBits(cmf, GetCompanyManagerFaceVars(cmf.style));
-	return fmt::format("{}:{}", cmf.style_label, masked_face_bits);
+	return std::toString(cmf.style_label, ":", masked_face_bits);
 }
 
 /**

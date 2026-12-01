@@ -36,7 +36,7 @@ class Kdtree {
 		usize left;     ///< Index of node to the left, INVALID_NODE if none
 		usize right;    ///< Index of node to the right, INVALID_NODE if none
 
-		implicit node(T element) : element(element), left(INVALID_NODE), right(INVALID_NODE) { }
+		implicit node(T element) : element(element), left(Kdtree::INVALID_NODE), right(Kdtree::INVALID_NODE) { }
 	};
 
 	static const usize INVALID_NODE = SIZE_MAX;     ///< Index value indicating no-such-node
@@ -93,7 +93,7 @@ class Kdtree {
 		i64 count = end - begin;
 
 		if (count == 0) {
-			return INVALID_NODE;
+			return This::INVALID_NODE;
 		} else if (count == 1) {
 			return this.AddNode(*begin);
 		} else if (count > 1) {
@@ -158,7 +158,7 @@ class Kdtree {
 		/* Which side to insert on */
 		usize &next = (ec < nc) ? n.left : n.right;
 
-		if (next == INVALID_NODE) {
+		if (next == This::INVALID_NODE) {
 			/* New leaf */
 			usize newidx = this.AddNode(element);
 			/* Vector may have been reallocated at this point, n and next are invalid */
@@ -182,17 +182,17 @@ class Kdtree {
 		/* We'll be appending items to the free_list, get index of our first item */
 		usize first_free = this.free_list.size();
 		/* Prepare the descent with our children */
-		if (n.left != INVALID_NODE) this.free_list.push_back(n.left);
-		if (n.right != INVALID_NODE) this.free_list.push_back(n.right);
-		n.left = n.right = INVALID_NODE;
+		if (n.left != This::INVALID_NODE) this.free_list.push_back(n.left);
+		if (n.right != This::INVALID_NODE) this.free_list.push_back(n.right);
+		n.left = n.right = This::INVALID_NODE;
 
 		/* Recursively free the nodes being collected */
 		for (usize i = first_free; i < this.free_list.size(); i++) {
 			node &fn = this.nodes[this.free_list[i]];
 			subtree_elements.push_back(fn.element);
-			if (fn.left != INVALID_NODE) this.free_list.push_back(fn.left);
-			if (fn.right != INVALID_NODE) this.free_list.push_back(fn.right);
-			fn.left = fn.right = INVALID_NODE;
+			if (fn.left != This::INVALID_NODE) this.free_list.push_back(fn.left);
+			if (fn.right != This::INVALID_NODE) this.free_list.push_back(fn.right);
+			fn.left = fn.right = This::INVALID_NODE;
 		}
 
 		return subtree_elements;
@@ -213,9 +213,9 @@ class Kdtree {
 		if (n.element == element) {
 			/* Remove this one */
 			this.free_list.push_back(node_idx);
-			if (n.left == INVALID_NODE && n.right == INVALID_NODE) {
+			if (n.left == This::INVALID_NODE && n.right == This::INVALID_NODE) {
 				/* Simple case, leaf, new child node for parent is "none" */
-				return INVALID_NODE;
+				return This::INVALID_NODE;
 			} else {
 				/* Complex case, rebuild the sub-tree */
 				std::Vector<T> subtree_elements = this.FreeSubtree(node_idx);
@@ -231,7 +231,7 @@ class Kdtree {
 			CoordT ec = TxyFunc()(element, dim);
 			/* Which side to remove from */
 			usize next = (ec < nc) ? n.left : n.right;
-			assert(next != INVALID_NODE); // node must exist somewhere and must be found before a leaf is reached
+			assert(next != This::INVALID_NODE); // node must exist somewhere and must be found before a leaf is reached
 			/* Descend */
 			usize new_branch = this.RemoveRecursive(element, next, level + 1);
 			if (new_branch != next) {
@@ -288,7 +288,7 @@ class Kdtree {
 
 		/* Next node to visit */
 		usize next = (xy[dim] < c) ? n.left : n.right;
-		if (next != INVALID_NODE) {
+		if (next != This::INVALID_NODE) {
 			/* Check if there is a better node down the tree */
 			best = This::SelectNearestNodeDistance(best, this.FindNearestRecursive(xy, next, level + 1));
 		}
@@ -298,7 +298,7 @@ class Kdtree {
 		/* Check if the distance from current best is worse than distance from target to splitting line,
 		 * if it is we also need to check the other side of the split. */
 		usize opposite = (xy[dim] >= c) ? n.left : n.right; // reverse of above
-		if (opposite != INVALID_NODE && limit >= std::abs((i32)xy[dim] - (i32)c)) {
+		if (opposite != This::INVALID_NODE && limit >= std::abs((i32)xy[dim] - (i32)c)) {
 			node_distance other_candidate = this.FindNearestRecursive(xy, opposite, level + 1, limit);
 			best = This::SelectNearestNodeDistance(best, other_candidate);
 		}
@@ -323,10 +323,10 @@ class Kdtree {
 		if (ec >= p1[dim] && ec < p2[dim] && oc >= p1[1 - dim] && oc < p2[1 - dim]) outputter(n.element);
 
 		/* Recurse left if part of rectangle is left of split */
-		if (p1[dim] < ec && n.left != INVALID_NODE) this.FindContainedRecursive(p1, p2, n.left, level + 1, outputter);
+		if (p1[dim] < ec && n.left != This::INVALID_NODE) this.FindContainedRecursive(p1, p2, n.left, level + 1, outputter);
 
 		/* Recurse right if part of rectangle is right of split */
-		if (p2[dim] > ec && n.right != INVALID_NODE) this.FindContainedRecursive(p1, p2, n.right, level + 1, outputter);
+		if (p2[dim] > ec && n.right != This::INVALID_NODE) this.FindContainedRecursive(p1, p2, n.right, level + 1, outputter);
 	}
 
 	/**
@@ -337,7 +337,7 @@ class Kdtree {
 	 */
 	usize CountValue(const T &element, usize node_idx) const
 	{
-		if (node_idx == INVALID_NODE) return 0;
+		if (node_idx == This::INVALID_NODE) return 0;
 		const node &n = this.nodes[node_idx];
 		return this.CountValue(element, n.left) + this.CountValue(element, n.right) + ((n.element == element) ? 1 : 0);
 	}
@@ -366,7 +366,7 @@ class Kdtree {
 	 */
 	void CheckInvariant(usize node_idx, i32 level, CoordT min_x, CoordT max_x, CoordT min_y, CoordT max_y) const
 	{
-		if (node_idx == INVALID_NODE) return;
+		if (node_idx == This::INVALID_NODE) return;
 
 		const node &n = this.nodes[node_idx];
 		CoordT cx = TxyFunc()(n.element, 0);
@@ -395,7 +395,7 @@ class Kdtree {
 
 public:
 	/** Construct a new Kdtree with the given xyfunc */
-	Kdtree() : root(INVALID_NODE), unbalanced(0) { }
+	Kdtree() : root(This::INVALID_NODE), unbalanced(0) { }
 
 	/**
 	 * Clear and rebuild the tree from a new sequence of elements,

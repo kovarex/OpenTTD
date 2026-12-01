@@ -24,9 +24,9 @@ template <> struct IsEnumPacketType<PacketStunType> {
 /** Base socket handler for all STUN TCP sockets. */
 class NetworkStunSocketHandler : public NetworkTCPSocketHandler {
 protected:
-	bool ReceiveInvalidPacket([[maybe_unused]] PacketStunType type)
+	bool ReceiveInvalidPacket(PacketStunType type)
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/stun] Received illegal packet type {}") __VA_OPT__(,) type));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/stun] Received illegal packet type ", u8(type)));
 		return false;
 	}
 

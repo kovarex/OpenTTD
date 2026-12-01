@@ -45,7 +45,7 @@ private ChangeInfoResult RoadStopChangeInfo(uint first, uint last, i32 prop, Byt
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_ROADSTOPS_PER_GRF) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RoadStopChangeInfo: RoadStop {} is invalid, max {}, ignoring") __VA_OPT__(,) last, NUM_ROADSTOPS_PER_GRF));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RoadStopChangeInfo: RoadStop ", last, " is invalid, max ", NUM_ROADSTOPS_PER_GRF, ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -55,7 +55,7 @@ private ChangeInfoResult RoadStopChangeInfo(uint first, uint last, i32 prop, Byt
 		auto &rs = _cur_gps.grffile->roadstops[id];
 
 		if (rs == nullptr && prop != 0x08) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RoadStopChangeInfo: Attempt to modify undefined road stop {}, ignoring") __VA_OPT__(,) id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RoadStopChangeInfo: Attempt to modify undefined road stop ", id, ", ignoring"));
 			ChangeInfoResult cir = IgnoreRoadStopProperty(prop, buf);
 			if (cir > ret) ret = cir;
 			continue;

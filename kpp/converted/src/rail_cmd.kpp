@@ -20,10 +20,6 @@ template <> struct CommandTraits<Commands::ConvertRail> { using ProcType = declt
 template <> struct CommandTraits<Commands::BuildSignalLong> { using ProcType = decltype(&CmdBuildSignalTrack); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuildSignalLong; static constexpr auto &proc = CmdBuildSignalTrack; static constexpr CommandFlags flags = CommandFlag::Auto; static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdBuildSignalTrack"; };
 template <> struct CommandTraits<Commands::RemoveSignalLong> { using ProcType = decltype(&CmdRemoveSignalTrack); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::RemoveSignalLong; static constexpr auto &proc = CmdRemoveSignalTrack; static constexpr CommandFlags flags = CommandFlag::Auto; static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdRemoveSignalTrack"; };
 
-CommandCallback CcPlaySound_CONSTRUCTION_RAIL;
-CommandCallback CcStation;
-CommandCallback CcBuildRailTunnel;
-
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.

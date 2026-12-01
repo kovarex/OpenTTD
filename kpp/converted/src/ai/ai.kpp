@@ -113,9 +113,9 @@ public:
 	static void Save(CompanyID company);
 
 	/** @copydoc ScriptScanner::GetConsoleList */
-	static void GetConsoleList(back_insert_iterator<std::String> &output_iterator, bool newest_only);
+	static void GetConsoleList(std::BackInsertIterator<std::String> &output_iterator, bool newest_only);
 	/** @copydoc ScriptScanner::GetConsoleList */
-	static void GetConsoleLibraryList(back_insert_iterator<std::String> &output_iterator, bool newest_only);
+	static void GetConsoleLibraryList(std::BackInsertIterator<std::String> &output_iterator, bool newest_only);
 	/** @copydoc ScriptScanner::GetInfoList */
 	static const ScriptInfoList *GetInfoList();
 	/** @copydoc ScriptScanner::GetUniqueInfoList */

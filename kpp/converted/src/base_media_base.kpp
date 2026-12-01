@@ -197,7 +197,7 @@ public:
 	static bool SetSet(const Tbase_set *set);
 	static bool SetSetByName(const std::String &name);
 	static bool SetSetByShortname(u32 shortname);
-	static void GetSetsList(back_insert_iterator<std::String> &output_iterator);
+	static void GetSetsList(std::BackInsertIterator<std::String> &output_iterator);
 	static i32 GetNumSets();
 	static i32 GetIndexOfUsedSet();
 	static const Tbase_set *GetSet(i32 index);

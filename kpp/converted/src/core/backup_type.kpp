@@ -46,7 +46,7 @@ public:
 		if (this.valid) {
 			/* We cannot assert here, as missing restoration is 'normal' when exceptions are thrown.
 			 * Exceptions are especially used to abort world generation. */
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("{}:{}: Backed-up value was not restored!") __VA_OPT__(,) this.location.file_name(), this.location.line()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString(this.location.file_name(), ":", this.location.line(), ": Backed-up value was not restored!"));
 			this.Restore();
 		}
 	}

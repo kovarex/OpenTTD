@@ -43,13 +43,13 @@ extern const u8 _palmap_w2d[];
  * @param line the line where the error occurs.
  * @return always false (to tell loading the sprite failed)
  */
-private bool WarnCorruptSprite(const SpriteFile &file, [[maybe_unused]] usize file_pos, [[maybe_unused]] i32 line)
+private bool WarnCorruptSprite(const SpriteFile &file, usize file_pos, i32 line)
 {
 	static Severity severity = Severity::Critical;
 	if (severity == Severity::Critical) {
 		ShowErrorMessage(GetEncodedString(STR_NEWGRF_ERROR_CORRUPT_SPRITE, file.GetSimplifiedFilename()), EncodedString{}, WarningLevel::Error);
 	}
-	if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (severity))) DebugPrint(Facility::Sprite, severity, fmt::format(FMT_STRING("[{}] Loading corrupted sprite from {} at position {}") __VA_OPT__(,) line, file.GetSimplifiedFilename(), file_pos));
+	if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (severity))) DebugPrint(Facility::Sprite, severity, std::toString("[", line, "] Loading corrupted sprite from ", file.GetSimplifiedFilename(), " at position ", file_pos));
 	severity = Severity::Debug2;
 	return false;
 }
@@ -194,7 +194,7 @@ bool DecodeSingleSprite(SpriteLoader::Sprite *sprite, SpriteFile &file, usize fi
 
 		if (dest_size > sprite_size) {
 			static Severity severity = Severity::Critical;
-			if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (severity))) DebugPrint(Facility::Sprite, severity, fmt::format(FMT_STRING("Ignoring {} unused extra bytes from the sprite from {} at position {}") __VA_OPT__(,) dest_size - sprite_size, file.GetSimplifiedFilename(), file_pos));
+			if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (severity))) DebugPrint(Facility::Sprite, severity, std::toString("Ignoring ", dest_size - sprite_size, " unused extra bytes from the sprite from ", file.GetSimplifiedFilename(), " at position ", file_pos));
 			severity = Severity::Debug2;
 		}
 
@@ -324,7 +324,7 @@ private ZoomLevels LoadSpriteV2(SpriteLoader::SpriteCollection &sprite, SpriteFi
 
 			if (loaded_sprites.Test(zoom_lvl)) {
 				/* We already have this zoom level, skip sprite. */
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Error))) DebugPrint(Facility::Sprite, Severity::Error, fmt::format(FMT_STRING("Ignoring duplicate zoom level sprite {} from {}") __VA_OPT__(,) id, file.GetSimplifiedFilename()));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Error))) DebugPrint(Facility::Sprite, Severity::Error, std::toString("Ignoring duplicate zoom level sprite ", id, " from ", file.GetSimplifiedFilename()));
 				file.SkipBytes(num - 2);
 				continue;
 			}

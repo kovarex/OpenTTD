@@ -252,7 +252,7 @@ void SetCustomEngineSprites(EngineID engine, CargoType cargo, const SpriteGroup 
 	Engine *e = Engine::Get(engine);
 
 	if (e->grf_prop.GetSpriteGroup(cargo) != nullptr) {
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("SetCustomEngineSprites: engine {} cargo {} already has group -- replacing") __VA_OPT__(,) engine, cargo));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("SetCustomEngineSprites: engine ", engine, " cargo ", u8(cargo), " already has group -- replacing"));
 	}
 	e->grf_prop.SetSpriteGroup(cargo, group);
 }
@@ -1375,7 +1375,7 @@ void CommitVehicleListOrderChanges()
 {
 	/* Build a list of EngineIDs. EngineIDs are sequential from 0 up to the number of pool items with no gaps. */
 	std::Vector<EngineID> ordering(Engine::GetNumItems());
-	iota(std::begin(ordering), std::end(ordering), EngineID::Begin());
+	std::iota(std::begin(ordering), std::end(ordering), EngineID::Begin());
 
 	/* Pre-sort engines by scope-grfid and local index */
 	ranges::sort(ordering, EnginePreSort);

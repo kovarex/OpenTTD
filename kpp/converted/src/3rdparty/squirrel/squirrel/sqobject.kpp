@@ -105,20 +105,20 @@ class SQObjectPtr : public SQObject
 public:
 	SQObjectPtr()
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_NULL;
 		this._unVal.pUserPointer=nullptr;
 	}
 	SQObjectPtr(const SQObjectPtr &o)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=o._type;
 		this._unVal=o._unVal;
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	SQObjectPtr(SQObjectPtr &&o)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type = OT_NULL;
 		this._unVal.pUserPointer = nullptr;
 		std::swap(this._type, o._type);
@@ -126,134 +126,134 @@ public:
 	}
 	implicit SQObjectPtr(const SQObject &o)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=o._type;
 		this._unVal=o._unVal;
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQTable *pTable)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_TABLE;
 		this._unVal.pTable=pTable;
 		assert(this._unVal.pTable);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQClass *pClass)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_CLASS;
 		this._unVal.pClass=pClass;
 		assert(this._unVal.pClass);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQInstance *pInstance)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_INSTANCE;
 		this._unVal.pInstance=pInstance;
 		assert(this._unVal.pInstance);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQArray *pArray)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_ARRAY;
 		this._unVal.pArray=pArray;
 		assert(this._unVal.pArray);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQClosure *pClosure)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_CLOSURE;
 		this._unVal.pClosure=pClosure;
 		assert(this._unVal.pClosure);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQGenerator *pGenerator)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_GENERATOR;
 		this._unVal.pGenerator=pGenerator;
 		assert(this._unVal.pGenerator);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQNativeClosure *pNativeClosure)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_NATIVECLOSURE;
 		this._unVal.pNativeClosure=pNativeClosure;
 		assert(this._unVal.pNativeClosure);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQString *pString)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_STRING;
 		this._unVal.pString=pString;
 		assert(this._unVal.pString);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQUserData *pUserData)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_USERDATA;
 		this._unVal.pUserData=pUserData;
 		assert(this._unVal.pUserData);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQVM *pThread)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_THREAD;
 		this._unVal.pThread=pThread;
 		assert(this._unVal.pThread);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQWeakRef *pWeakRef)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_WEAKREF;
 		this._unVal.pWeakRef=pWeakRef;
 		assert(this._unVal.pWeakRef);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQFunctionProto *pFunctionProto)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_FUNCPROTO;
 		this._unVal.pFunctionProto=pFunctionProto;
 		assert(this._unVal.pFunctionProto);
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
 	}
 	implicit SQObjectPtr(SQInteger nInteger)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_INTEGER;
 		this._unVal.nInteger=nInteger;
 	}
 	implicit SQObjectPtr(SQFloat fFloat)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_FLOAT;
 		this._unVal.fFloat=fFloat;
 	}
 	implicit SQObjectPtr(bool bBool)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type = OT_BOOL;
 		this._unVal.nInteger = bBool?1:0;
 	}
 	implicit SQObjectPtr(SQUserPointer pUserPointer)
 	{
-		SQ_OBJECT_RAWINIT()
+		{ this._unVal.raw = 0; }
 		this._type=OT_USERPOINTER;
 		this._unVal.pUserPointer=pUserPointer;
 	}
 	~SQObjectPtr()
 	{
-		if(ISREFCOUNTED(this._type) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
+		if((this._type&SQOBJECT_REF_COUNTED) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
 	}
 	inline void Null()
 	{
@@ -263,20 +263,20 @@ public:
 		unOldVal = this._unVal;
 		this._type = OT_NULL;
 		this._unVal.pUserPointer = nullptr;
-		if(ISREFCOUNTED(tOldType) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
+		if((tOldType&SQOBJECT_REF_COUNTED) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
 	}
-	inline SQObjectPtr& operator=([[maybe_unused]] SQInteger i)
+	inline SQObjectPtr& operator=(SQInteger i)
 	{
-		if(ISREFCOUNTED(this._type) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
-		SQ_OBJECT_RAWINIT()
+		if((this._type&SQOBJECT_REF_COUNTED) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
+		{ this._unVal.raw = 0; }
 		this._unVal.nInteger = i;
 		this._type = OT_INTEGER;
 		return this;
 	}
-	inline SQObjectPtr& operator=([[maybe_unused]] SQFloat f)
+	inline SQObjectPtr& operator=(SQFloat f)
 	{
-		if(ISREFCOUNTED(this._type) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
-		SQ_OBJECT_RAWINIT()
+		if((this._type&SQOBJECT_REF_COUNTED) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
+		{ this._unVal.raw = 0; }
 		this._unVal.fFloat = f;
 		this._type = OT_FLOAT;
 		return this;
@@ -289,8 +289,8 @@ public:
 		unOldVal=this._unVal;
 		this._unVal = obj._unVal;
 		this._type = obj._type;
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
-		if(ISREFCOUNTED(tOldType) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+		if((tOldType&SQOBJECT_REF_COUNTED) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
 		return this;
 	}
 	inline SQObjectPtr& operator=(SQObjectPtr &&obj)
@@ -307,8 +307,8 @@ public:
 		unOldVal=this._unVal;
 		this._unVal = obj._unVal;
 		this._type = obj._type;
-		if(ISREFCOUNTED(this._type)) { this._unVal.pRefCounted->_uiRef++; };
-		if(ISREFCOUNTED(tOldType) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+		if((tOldType&SQOBJECT_REF_COUNTED) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
 		return this;
 	}
 	private:
@@ -621,7 +621,7 @@ bool WriteObject(HSQUIRRELVM v,SQUserPointer up,SQWRITEFUNC write,SQObjectPtr &o
 		{ if(!SafeWrite(v,write,up,&((o)._unVal.fFloat),sizeof(SQFloat)))return false; };
 	case OT_NULL:
 	default:
-		v->Raise_Error(fmt::format("cannot serialize a {}",GetTypeName(o)));
+		v->Raise_Error(std::toString("cannot serialize a ", GetTypeName(o)));
 		return false;
 	}
 	return true;
@@ -649,7 +649,7 @@ bool ReadObject(HSQUIRRELVM v,SQUserPointer up,SQREADFUNC read,SQObjectPtr &o)
 	case OT_NULL:
 		o=_null_;
 	default:
-		v->Raise_Error(fmt::format("cannot serialize a {}",IdType2Name(t)));
+		v->Raise_Error(std::toString("cannot serialize a ", IdType2Name(t)));
 		return false;
 	}
 	return true;

@@ -49,12 +49,12 @@ typedef std::List<ErrorMessageData> ErrorList;
 
 /** @file error.cpp Reporting of errors. */
 
-[[noreturn]] void NOT_REACHED([[maybe_unused]] const std::CallerLocation location = std::CallerLocation::current())
+[[noreturn]] void NOT_REACHED(const std::CallerLocation location = std::CallerLocation::current())
 {
-	FatalErrorI(fmt::format(FMT_STRING("NOT_REACHED triggered at line {} of {}") __VA_OPT__(,) location.line(), location.file_name()));
+	FatalErrorI(std::toString("NOT_REACHED triggered at line ", location.line(), " of ", location.file_name()));
 }
 
-[[noreturn]] void AssertFailedError([[maybe_unused]] std::StringView expression, [[maybe_unused]] const std::CallerLocation location = std::CallerLocation::current())
+[[noreturn]] void AssertFailedError(std::StringView expression, const std::CallerLocation location = std::CallerLocation::current())
 {
-	FatalErrorI(fmt::format(FMT_STRING("Assertion failed at line {} of {}: {}") __VA_OPT__(,) location.line(), location.file_name(), expression));
+	FatalErrorI(std::toString("Assertion failed at line ", location.line(), " of ", location.file_name(), ": ", expression));
 }

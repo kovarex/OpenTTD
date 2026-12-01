@@ -352,10 +352,10 @@ public:
 			case WID_RV_CAPTION:
 				switch (this.sel_group.base()) {
 					case ALL_GROUP.base():
-						return GetString(STR_REPLACE_VEHICLES_WHITE, STR_REPLACE_VEHICLE_TRAIN + this.window_number, STR_GROUP_ALL_TRAINS + this.window_number, monostate{});
+						return GetString(STR_REPLACE_VEHICLES_WHITE, STR_REPLACE_VEHICLE_TRAIN + this.window_number, STR_GROUP_ALL_TRAINS + this.window_number, std::Monostate{});
 
 					case DEFAULT_GROUP.base():
-						return GetString(STR_REPLACE_VEHICLES_WHITE, STR_REPLACE_VEHICLE_TRAIN + this.window_number, STR_GROUP_DEFAULT_TRAINS + this.window_number, monostate{});
+						return GetString(STR_REPLACE_VEHICLES_WHITE, STR_REPLACE_VEHICLE_TRAIN + this.window_number, STR_GROUP_DEFAULT_TRAINS + this.window_number, std::Monostate{});
 
 					default:
 						return GetString(STR_REPLACE_VEHICLES_WHITE, STR_REPLACE_VEHICLE_TRAIN + this.window_number, STR_GROUP_NAME, this.sel_group);
@@ -371,7 +371,7 @@ public:
 				} else {
 					const Company *c = Company::Get(_local_company);
 					bool remove_wagon = c->settings.renew_keep_length;
-					return GetString(STR_REPLACE_REMOVE_WAGON, STR_GROUP_DEFAULT_TRAINS + this.window_number, monostate{}, remove_wagon ? STR_CONFIG_SETTING_ON : STR_CONFIG_SETTING_OFF);
+					return GetString(STR_REPLACE_REMOVE_WAGON, STR_GROUP_DEFAULT_TRAINS + this.window_number, std::Monostate{}, remove_wagon ? STR_CONFIG_SETTING_ON : STR_CONFIG_SETTING_OFF);
 				}
 
 			case WID_RV_TRAIN_ENGINEWAGON_DROPDOWN:

@@ -20,7 +20,7 @@ private ChangeInfoResult CanalChangeInfo(uint first, uint last, i32 prop, ByteRe
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > to_underlying(CanalFeature::End)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("CanalChangeInfo: Canal feature 0x{:02X} is invalid, max {}, ignoring") __VA_OPT__(,) last, CanalFeature::End));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("CanalChangeInfo: Canal feature 0x", std::hexUpper(last, 2), " is invalid, max ", CanalFeature::End, ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 

@@ -302,12 +302,10 @@ private void  HandleSavegameLoadCrash(i32 signum)
 		for (const auto &c : _grfconfig) {
 			if (c->flags.Test(GRFConfigFlag::Compatible)) {
 				const GRFIdentifier &replaced = _gamelog.GetOverriddenIdentifier(*c);
-				format_append(message, "NewGRF {} (checksum {}) not found.\n  Loaded NewGRF \"{}\" (checksum {}) with same GRF ID instead.\n",
-						FormatArrayAsHex(c->ident.grfid), FormatArrayAsHex(c->original_md5sum), c->filename, FormatArrayAsHex(replaced.md5sum));
+				format_append(message, "NewGRF ", FormatArrayAsHex(c->ident.grfid), " (checksum ", FormatArrayAsHex(c->original_md5sum), ") not found.\n  Loaded NewGRF \"", c->filename, "\" (checksum ", FormatArrayAsHex(replaced.md5sum), ") with same GRF ID instead.\n");
 			}
 			if (c->status == GRFStatus::NotFound) {
-				format_append(message, "NewGRF {} ({}) not found; checksum {}.\n",
-						FormatArrayAsHex(c->ident.grfid), c->filename, FormatArrayAsHex(c->ident.md5sum));
+				format_append(message, "NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", c->filename, ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum), ".\n");
 			}
 		}
 	} else {
@@ -502,8 +500,8 @@ bool AfterLoadGame()
 	if (IsSavegameVersionBefore(SaveLoadVersion::PauseModes)) {
 		_pause_mode = (_pause_mode.base() == 2) ? PauseMode::Normal : PauseModes{};
 	} else if (_network_dedicated && _pause_mode.Test(PauseMode::Error)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("The loading savegame was paused due to an error state") __VA_OPT__(,) ));
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("  This savegame cannot be used for multiplayer") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("The loading savegame was paused due to an error state"));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("  This savegame cannot be used for multiplayer"));
 		/* Restore the signals */
 		ResetSignalHandlers();
 		return false;
@@ -2255,7 +2253,7 @@ bool AfterLoadGame()
 			/* At some point, invalid depots were saved into the game (possibly those removed in the past?)
 			 * Remove them here, so they don't cause issues further down the line */
 			if (!IsDepotTile(tile)) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("Removing invalid depot {} at {}, {}") __VA_OPT__(,) d->index, TileX(d->xy), TileY(d->xy)));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString("Removing invalid depot ", d->index, " at ", TileX(d->xy), ", ", TileY(d->xy)));
 				delete d;
 				d = nullptr;
 				continue;

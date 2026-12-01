@@ -334,8 +334,7 @@ uint GetPartialPixelZ(i32 x, i32 y, Slope corners)
 		case SLOPE_NWS: return x < y                   ? TILE_HEIGHT - ((1 + y - x)             >> 1) : TILE_HEIGHT;
 
 		/* Two corners at opposite sides are up. */
-		case SLOPE_NS: return x + y < (i32)TILE_SIZE ? (TILE_SIZE - x - y) >> 1 : (1 + x + y - TILE_SIZE) >> 1;
-		fallthrough;
+		case SLOPE_NS: return (x + y < (i32)TILE_SIZE) ? (TILE_SIZE - x - y) >> 1 : (1 + x + y - TILE_SIZE) >> 1;
 		case SLOPE_EW: return x >= y ? (x - y) >> 1 : (1 + y - x) >> 1;
 
 		/* Very special cases. */
@@ -897,7 +896,7 @@ private void GenerateTerrain(i32 type, uint flag)
 
 	/* Choose one of the templates from the graphics file. */
 	const Sprite *templ = GetSprite((((r >> 24) * _genterrain_tbl_1[type]) >> 8) + _genterrain_tbl_2[type] + SPR_MAPGEN_BEGIN, SpriteType::MapGen);
-	if (templ == nullptr) UserErrorI(fmt::format(FMT_STRING("Map generator sprites could not be loaded") __VA_OPT__(,) ));
+	if (templ == nullptr) UserErrorI(std::toString("Map generator sprites could not be loaded"));
 
 	/* Chose a random location to apply the template to. */
 	uint x = r & Map::MaxX();

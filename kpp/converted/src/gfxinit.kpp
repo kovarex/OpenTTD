@@ -39,25 +39,25 @@ private uint LoadGrfFile(const std::String &filename, SpriteID load_index, bool 
 
 	SpriteFile &file = OpenCachedSpriteFile(filename, Subdirectory::Baseset, needs_palette_remap);
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, fmt::format(FMT_STRING("Reading grf-file '{}'") __VA_OPT__(,) filename));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, std::toString("Reading grf-file '", filename, "'"));
 
 	u8 container_ver = file.GetContainerVersion();
-	if (container_ver == 0) UserErrorI(fmt::format(FMT_STRING("Base grf '{}' is corrupt") __VA_OPT__(,) filename));
+	if (container_ver == 0) UserErrorI(std::toString("Base grf '", filename, "' is corrupt"));
 	ReadGRFSpriteOffsets(file);
 	if (container_ver >= 2) {
 		/* Read compression. */
 		u8 compression = file.ReadByte();
-		if (compression != 0) UserErrorI(fmt::format(FMT_STRING("Unsupported compression format") __VA_OPT__(,) ));
+		if (compression != 0) UserErrorI(std::toString("Unsupported compression format"));
 	}
 
 	while (LoadNextSprite(load_index, file, sprite_id)) {
 		load_index++;
 		sprite_id++;
 		if (load_index >= MAX_SPRITES) {
-			UserErrorI(fmt::format(FMT_STRING("Too many sprites. Recompile with higher MAX_SPRITES value or remove some custom GRF files.") __VA_OPT__(,) ));
+			UserErrorI(std::toString("Too many sprites. Recompile with higher MAX_SPRITES value or remove some custom GRF files."));
 		}
 	}
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, fmt::format(FMT_STRING("Currently {} sprites are loaded") __VA_OPT__(,) load_index));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, std::toString("Currently ", load_index, " sprites are loaded"));
 
 	return load_index - load_index_org;
 }
@@ -74,15 +74,15 @@ private void LoadGrfFileIndexed(const std::String &filename, std::Span<const std
 
 	SpriteFile &file = OpenCachedSpriteFile(filename, Subdirectory::Baseset, needs_palette_remap);
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, fmt::format(FMT_STRING("Reading indexed grf-file '{}'") __VA_OPT__(,) filename));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, std::toString("Reading indexed grf-file '", filename, "'"));
 
 	u8 container_ver = file.GetContainerVersion();
-	if (container_ver == 0) UserErrorI(fmt::format(FMT_STRING("Base grf '{}' is corrupt") __VA_OPT__(,) filename));
+	if (container_ver == 0) UserErrorI(std::toString("Base grf '", filename, "' is corrupt"));
 	ReadGRFSpriteOffsets(file);
 	if (container_ver >= 2) {
 		/* Read compression. */
 		u8 compression = file.ReadByte();
-		if (compression != 0) UserErrorI(fmt::format(FMT_STRING("Unsupported compression format") __VA_OPT__(,) ));
+		if (compression != 0) UserErrorI(std::toString("Unsupported compression format"));
 	}
 
 	for (const auto &pair : index_tbl) {
@@ -105,28 +105,28 @@ void CheckExternalFiles()
 
 	const GraphicsSet *used_set = BaseGraphics::GetUsedSet();
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("Using the {} base graphics set") __VA_OPT__(,) used_set->name));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("Using the ", used_set->name, " base graphics set"));
 
 	std::String error_msg;
 	auto output_iterator = std::backInserter(error_msg);
 	if (used_set->GetNumInvalid() != 0) {
 		/* Not all files were loaded successfully, see which ones */
-		fmt::format_to(output_iterator, "Trying to load graphics set '{}', but it is incomplete. The game will probably not run correctly until you properly install this set or select another one. See section 1.4 of README.md.\n\nThe following files are corrupted or missing:\n", used_set->name);
+		std::formatTo(output_iterator, "Trying to load graphics set '", used_set->name, "', but it is incomplete. The game will probably not run correctly until you properly install this set or select another one. See section 1.4 of README.md.\n\nThe following files are corrupted or missing:\n");
 		for (const auto &file : used_set->files) {
 			MD5File::ChecksumResult res = GraphicsSet::CheckMD5(&file, Subdirectory::Baseset);
-			if (res != MD5File::ChecksumResult::Match) fmt::format_to(output_iterator, "\t{} is {} ({})\n", file.filename, res == MD5File::ChecksumResult::Mismatch ? "corrupt" : "missing", file.missing_warning);
+			if (res != MD5File::ChecksumResult::Match) std::formatTo(output_iterator, "\t", file.filename, " is ", res == MD5File::ChecksumResult::Mismatch ? "corrupt" : "missing", " (", file.missing_warning, ")\n");
 		}
-		fmt::format_to(output_iterator, "\n");
+		std::formatTo(output_iterator, "\n");
 	}
 
 	const SoundsSet *sounds_set = BaseSounds::GetUsedSet();
 	if (sounds_set->GetNumInvalid() != 0) {
-		fmt::format_to(output_iterator, "Trying to load sound set '{}', but it is incomplete. The game will probably not run correctly until you properly install this set or select another one. See section 1.4 of README.md.\n\nThe following files are corrupted or missing:\n", sounds_set->name);
+		std::formatTo(output_iterator, "Trying to load sound set '", sounds_set->name, "', but it is incomplete. The game will probably not run correctly until you properly install this set or select another one. See section 1.4 of README.md.\n\nThe following files are corrupted or missing:\n");
 
 		static_assert(SoundsSet::NUM_FILES == 1);
 		/* No need to loop each file, as long as there is only a single
 		 * sound file. */
-		fmt::format_to(output_iterator, "\t{} is {} ({})\n", sounds_set->files[0].filename, SoundsSet::CheckMD5(&sounds_set->files[0], Subdirectory::Baseset) == MD5File::ChecksumResult::Mismatch ? "corrupt" : "missing", sounds_set->files[0].missing_warning);
+		std::formatTo(output_iterator, "\t", sounds_set->files[0].filename, " is ", SoundsSet::CheckMD5(&sounds_set->files[0], Subdirectory::Baseset) == MD5File::ChecksumResult::Mismatch ? "corrupt" : "missing", " (", sounds_set->files[0].missing_warning, ")\n");
 	}
 
 	if (!error_msg.empty()) ShowInfoI(error_msg);
@@ -204,9 +204,9 @@ private void LoadSpriteTables()
 	LoadNewGRF(SPR_NEWGRFS_BASE, 2);
 
 	uint total_extra_graphics = SPR_NEWGRFS_BASE - SPR_OPENTTD_BASE;
-	if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, fmt::format(FMT_STRING("Checking sprites from fallback grf") __VA_OPT__(,) ));
+	if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, std::toString("Checking sprites from fallback grf"));
 	_missing_extra_graphics = GetSpriteCountForFile(default_filename, SPR_OPENTTD_BASE, SPR_NEWGRFS_BASE);
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Error))) DebugPrint(Facility::Sprite, Severity::Error, fmt::format(FMT_STRING("{} extra sprites, {} from baseset, {} from fallback") __VA_OPT__(,) total_extra_graphics, total_extra_graphics - _missing_extra_graphics, _missing_extra_graphics));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Error))) DebugPrint(Facility::Sprite, Severity::Error, std::toString(total_extra_graphics, " extra sprites, ", total_extra_graphics - _missing_extra_graphics, " from baseset, ", _missing_extra_graphics, " from fallback"));
 
 	/* The original baseset extra graphics intentionally make use of the fallback graphics.
 	 * Let's say everything which provides less than 500 sprites misses the rest intentionally. */
@@ -221,14 +221,14 @@ private void RealChangeBlitter(std::StringView repl_blitter)
 	std::StringView cur_blitter = BlitterFactory::GetCurrentBlitter()->GetName();
 	if (cur_blitter == repl_blitter) return;
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Switching blitter from '{}' to '{}'... ") __VA_OPT__(,) cur_blitter, repl_blitter));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Switching blitter from '", cur_blitter, "' to '", repl_blitter, "'... "));
 	Blitter *new_blitter = BlitterFactory::SelectBlitter(repl_blitter);
 	if (new_blitter == nullptr) NOT_REACHED();
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Successfully switched to {}.") __VA_OPT__(,) repl_blitter));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Successfully switched to ", repl_blitter, "."));
 
 	if (!VideoDriver::GetInstance()->AfterBlitterChange()) {
 		/* Failed to switch blitter, let's hope we can return to the old one. */
-		if (BlitterFactory::SelectBlitter(cur_blitter) == nullptr || !VideoDriver::GetInstance()->AfterBlitterChange()) UserErrorI(fmt::format(FMT_STRING("Failed to reinitialize video driver. Specify a fixed blitter in the config") __VA_OPT__(,) ));
+		if (BlitterFactory::SelectBlitter(cur_blitter) == nullptr || !VideoDriver::GetInstance()->AfterBlitterChange()) UserErrorI(std::toString("Failed to reinitialize video driver. Specify a fixed blitter in the config"));
 	}
 
 	/* Clear caches that might have sprites for another blitter. */
@@ -318,7 +318,7 @@ void CheckBlitter()
 /** Initialise and load all the sprites. */
 void GfxLoadSprites()
 {
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, fmt::format(FMT_STRING("Loading sprite set {}") __VA_OPT__(,) _settings_game.game_creation.landscape));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, std::toString("Loading sprite set ", u8(_settings_game.game_creation.landscape)));
 
 	SwitchNewGRFBlitter();
 	VideoDriver::GetInstance()->ClearSystemSprites();

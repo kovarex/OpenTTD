@@ -68,13 +68,13 @@ public:
 
 			case WID_NCDS_PROGRESS_TEXT:
 				if (this.downloaded_bytes == this.total_bytes) {
-					DrawStringMultiLine(r, STR_CONTENT_DOWNLOAD_COMPLETE, TextColour::FromString, {AlignmentH::Centre, AlignmentV::Middle});
+					DrawStringMultiLine(r, STR_CONTENT_DOWNLOAD_COMPLETE, TextColour::FromString, Alignment{AlignmentH::Centre, AlignmentV::Middle});
 				} else if (!this.name.empty()) {
 					DrawStringMultiLine(r,
 						GetString(STR_CONTENT_DOWNLOAD_FILE, this.name, this.downloaded_files, this.total_files),
 						TextColour::FromString, Alignment{AlignmentH::Centre, AlignmentV::Middle});
 				} else {
-					DrawStringMultiLine(r, STR_CONTENT_DOWNLOAD_INITIALISE, TextColour::FromString, {AlignmentH::Centre, AlignmentV::Middle});
+					DrawStringMultiLine(r, STR_CONTENT_DOWNLOAD_INITIALISE, TextColour::FromString, Alignment{AlignmentH::Centre, AlignmentV::Middle});
 				}
 		}
 	}
@@ -351,7 +351,7 @@ class NetworkContentListWindow : public Window, ContentCallback {
 				if (!first) url.push_back(',');
 				first = false;
 
-				format_append(url, "{:08X}:{}", ci->unique_id, FormatArrayAsHex(ci->md5sum));
+				format_append(url, std::hexUpper(ci->unique_id, 8), ":", FormatArrayAsHex(ci->md5sum));
 			}
 		} else {
 			url << "do=searchtext&q=";
@@ -363,7 +363,7 @@ class NetworkContentListWindow : public Window, ContentCallback {
 
 				/* Escape special chars, such as &%,= */
 				if (static_cast<u8>(search) < 0x30) {
-					format_append(url, "%{:02X}", search);
+					format_append(url, fmt::runtime("%{:02X}"), search);
 				} else {
 					url.push_back(search);
 				}

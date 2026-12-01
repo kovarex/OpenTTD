@@ -73,7 +73,7 @@ std::Optional<std::StringView> VideoDriver_Null::Start(const StringList &parm)
 	ScreenSizeChanged();
 
 	/* Do not render, nor blit */
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("Forcing blitter 'null'...") __VA_OPT__(,) ));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Forcing blitter 'null'..."));
 	BlitterFactory::SelectBlitter("null");
 	return std::nullopt;
 }

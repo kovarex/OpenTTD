@@ -23,6 +23,7 @@ struct DestinationID {
 	constexpr DepotID ToDepotID() const noexcept { return static_cast<DepotID>(this.value); }
 	constexpr StationID ToStationID() const noexcept { return static_cast<StationID>(this.value); }
 	constexpr BaseType base() const noexcept { return this.value; }
+	void appendTo(std::String &out) const { out << this.base(); }
 	constexpr bool operator ==(const DestinationID &destination) const { return this.value == destination.value; }
 	constexpr bool operator ==(const StationID &station) const { return this.value == station; }
 };

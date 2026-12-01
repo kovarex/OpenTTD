@@ -67,15 +67,15 @@ public:
 				config->Change(_game_saveload_name, -1, false);
 				if (!config->HasScript()) {
 					if (_game_saveload_name != "%_dummy") {
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame has an GameScript by the name '{}', version {} which is no longer available.") __VA_OPT__(,) _game_saveload_name, _game_saveload_version));
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("This game will continue to run without GameScript.") __VA_OPT__(,) ));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an GameScript by the name '", _game_saveload_name, "', version ", _game_saveload_version, " which is no longer available."));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("This game will continue to run without GameScript."));
 					} else {
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame had no GameScript available at the time of saving.") __VA_OPT__(,) ));
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("This game will continue to run without GameScript.") __VA_OPT__(,) ));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame had no GameScript available at the time of saving."));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("This game will continue to run without GameScript."));
 					}
 				} else {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame has an GameScript by the name '{}', version {} which is no longer available.") __VA_OPT__(,) _game_saveload_name, _game_saveload_version));
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The latest version of that GameScript has been loaded instead, but it'll not get the savegame data as it's incompatible.") __VA_OPT__(,) ));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an GameScript by the name '", _game_saveload_name, "', version ", _game_saveload_version, " which is no longer available."));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The latest version of that GameScript has been loaded instead, but it'll not get the savegame data as it's incompatible."));
 				}
 				/* Make sure the GameScript doesn't get the saveload data, as it was not the
 				 *  writer of the saveload data in the first place */

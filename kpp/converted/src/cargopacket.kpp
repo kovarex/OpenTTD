@@ -52,7 +52,9 @@ public:
 	/** Maximum number of items in a single cargo packet. */
 	static const u16 MAX_COUNT = UINT16_MAX;
 
-	implicit CargoPacket(CargoPacketID index);
+	implicit CargoPacket(CargoPacketID index) : CargoPacketPool::PoolItem<&_cargopacket_pool>(index)
+	{
+	}
 	CargoPacket(CargoPacketID index, StationID first_station, u16 count, Source source) :
 			CargoPacketPool::PoolItem<&_cargopacket_pool>(index),
 			count(count),
@@ -823,7 +825,7 @@ public:
 	}
 	uint Reroute(uint max_move, StationCargoList *dest, StationID avoid, StationID avoid2, const GoodsEntry *ge)
 	{
-		return this.ShiftCargo(StationCargoReroute(&this, dest, max_move, avoid, avoid2, ge), {&avoid, 1}, false);
+		return this.ShiftCargo(StationCargoReroute(&this, dest, max_move, avoid, avoid2, ge), std::Span<const StationID>{&avoid, 1}, false);
 	}
 };
 
@@ -847,9 +849,6 @@ template void CargoPacketPool::CleanPool();
  * Create a new packet for savegame loading.
  * @param index Index into the cargo packet pool.
  */
-CargoPacket::CargoPacket(CargoPacketID index) : CargoPacketPool::PoolItem<&_cargopacket_pool>(index)
-{
-}
 
 /**
  * Creates a new cargo packet.

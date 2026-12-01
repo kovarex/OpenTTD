@@ -320,12 +320,12 @@ TypedIndexContainer<std::Vector<GRFTempEngineData>, EngineID> _gted;  ///< Tempo
  * @param severity debugging severity level, see debug.h
  * @param msg the message
  */
-void GrfMsgI(Severity severity, [[maybe_unused]] const std::String &msg)
+void GrfMsgI(Severity severity, const std::String &msg)
 {
 	if (_cur_gps.grfconfig == nullptr) {
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (severity))) DebugPrint(Facility::Grf, severity, fmt::format(FMT_STRING("{}") __VA_OPT__(,) msg));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (severity))) DebugPrint(Facility::Grf, severity, std::toString(msg));
 	} else {
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (severity))) DebugPrint(Facility::Grf, severity, fmt::format(FMT_STRING("[{}:{}] {}") __VA_OPT__(,) _cur_gps.grfconfig->filename, _cur_gps.nfo_line, msg));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (severity))) DebugPrint(Facility::Grf, severity, std::toString("[", _cur_gps.grfconfig->filename, ":", _cur_gps.nfo_line, "] ", msg));
 	}
 }
 
@@ -415,10 +415,10 @@ void SetNewGRFOverride(GrfID source_grfid, GrfID target_grfid)
 {
 	if (target_grfid.Empty()) {
 		_grf_id_overrides.erase(source_grfid);
-		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("SetNewGRFOverride: Removed override of {}") __VA_OPT__(,) FormatArrayAsHex(source_grfid)));
+		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("SetNewGRFOverride: Removed override of ", FormatArrayAsHex(source_grfid)));
 	} else {
 		_grf_id_overrides[source_grfid] = target_grfid;
-		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("SetNewGRFOverride: Added override of {} to {}") __VA_OPT__(,) FormatArrayAsHex(source_grfid), FormatArrayAsHex(target_grfid)));
+		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("SetNewGRFOverride: Added override of ", FormatArrayAsHex(source_grfid), " to ", FormatArrayAsHex(target_grfid)));
 	}
 }
 
@@ -456,9 +456,9 @@ Engine *GetNewEngine(const GRFFile *file, VehicleType type, u16 internal_id, boo
 			scope_grfid = it->second;
 			const GRFFile *grf_match = GetFileByGRFID(scope_grfid);
 			if (grf_match == nullptr) {
-				if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("Tried mapping from GRFID {} to {} but target is not loaded") __VA_OPT__(,) FormatArrayAsHex(file->grfid), FormatArrayAsHex(scope_grfid)));
+				if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("Tried mapping from GRFID ", FormatArrayAsHex(file->grfid), " to ", FormatArrayAsHex(scope_grfid), " but target is not loaded"));
 			} else {
-				if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("Mapping from GRFID {} to {}") __VA_OPT__(,) FormatArrayAsHex(file->grfid), FormatArrayAsHex(scope_grfid)));
+				if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("Mapping from GRFID ", FormatArrayAsHex(file->grfid), " to ", FormatArrayAsHex(scope_grfid)));
 			}
 		}
 
@@ -480,7 +480,7 @@ Engine *GetNewEngine(const GRFFile *file, VehicleType type, u16 internal_id, boo
 
 		if (!e->grf_prop.HasGrfFile()) {
 			e->grf_prop.SetGRFFile(file);
-			if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("Replaced engine at index {} for GRFID {}, type {}, index {}") __VA_OPT__(,) e->index, FormatArrayAsHex(file->grfid), type, internal_id));
+			if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("Replaced engine at index ", e->index, " for GRFID ", FormatArrayAsHex(file->grfid), ", type ", u8(type), ", index ", internal_id));
 		}
 
 		return e;
@@ -489,7 +489,7 @@ Engine *GetNewEngine(const GRFFile *file, VehicleType type, u16 internal_id, boo
 	if (static_access) return nullptr;
 
 	if (!Engine::CanAllocateItem()) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("Can't allocate any more engines") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("Can't allocate any more engines"));
 		return nullptr;
 	}
 
@@ -511,7 +511,7 @@ Engine *GetNewEngine(const GRFFile *file, VehicleType type, u16 internal_id, boo
 		for (RailType rt : e->VehInfo<RailVehicleInfo>().railtypes) _gted[e->index].railtypelabels.push_back(GetRailTypeInfo(rt)->label);
 	}
 
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("Created new engine at index {} for GRFID {}, type {}, index {}") __VA_OPT__(,) e->index, FormatArrayAsHex(file->grfid), type, internal_id));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("Created new engine at index ", e->index, " for GRFID ", FormatArrayAsHex(file->grfid), ", type ", u8(type), ", index ", internal_id));
 
 	return e;
 }
@@ -561,7 +561,7 @@ CargoTypes TranslateRefitMask(u32 refit_mask)
  * @param error_location Function name for grf error messages
  * @param[out] index If \a base_pointer is valid, \a index is assigned to the matching price; else it is left unchanged
  */
-void ConvertTTDBasePrice(u32 base_pointer, [[maybe_unused]] std::StringView error_location, Price *index)
+void ConvertTTDBasePrice(u32 base_pointer, std::StringView error_location, Price *index)
 {
 	/* Special value for 'none' */
 	if (base_pointer == 0) {
@@ -573,7 +573,7 @@ void ConvertTTDBasePrice(u32 base_pointer, [[maybe_unused]] std::StringView erro
 	static const u32 size  = 6;      ///< Size of each base price record
 
 	if (base_pointer < start || (base_pointer - start) % size != 0 || (base_pointer - start) / size >= to_underlying(Price::End)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("{}: Unsupported running cost base 0x{:04X}, ignoring") __VA_OPT__(,) error_location, base_pointer));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString(error_location, ": Unsupported running cost base 0x", std::hexUpper(base_pointer, 4), ", ignoring"));
 		return;
 	}
 
@@ -822,7 +822,7 @@ private CargoLabel GetActiveCargoLabel(const std::InitializerList<CargoLabel> &l
  * @param label Cargo label or climate-dependent mixed cargo type.
  * @returns Active cargo label, or CT_INVALID if cargo label is not active.
  */
-private CargoLabel GetActiveCargoLabel(const std::Variant<CargoLabel, MixedCargoType> &label)
+private CargoLabel GetActiveCargoLabel(const CargoLabelOrMixedCargoType &label)
 {
 	struct visitor {
 		CargoLabel operator()(const CargoLabel &label) { return label; }
@@ -837,7 +837,7 @@ private CargoLabel GetActiveCargoLabel(const std::Variant<CargoLabel, MixedCargo
 		}
 	};
 
-	return std::visit(visitor{}, label);
+	return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::CargoLabelOrMixedCargoType::CargoLabel: return visitor(value[::CargoLabelOrMixedCargoType::CargoLabel]); case ::CargoLabelOrMixedCargoType::MixedCargoType: return visitor(value[::CargoLabelOrMixedCargoType::MixedCargoType]); } }(visitor{}, label);
 }
 
 /**
@@ -1108,7 +1108,7 @@ private void FinaliseEngineArray()
 			/* Engine looped back on itself, so clear the variant. */
 			e->info.variant_id = EngineID::Invalid();
 
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FinaliseEngineArray: Variant of engine {:x} in '{}' loops back on itself") __VA_OPT__(,) e->grf_prop.local_id, e->GetGRF()->filename));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FinaliseEngineArray: Variant of engine ", std::hex(e->grf_prop.local_id), " in '", e->GetGRF()->filename, "' loops back on itself"));
 			break;
 		}
 
@@ -1159,7 +1159,7 @@ private bool IsHouseSpecValid(HouseSpec &hs, const HouseSpec *next1, const House
 				(next2 == nullptr || !next2->enabled || next2->building_flags.Any(BUILDING_HAS_1_TILE) ||
 				next3 == nullptr || !next3->enabled || next3->building_flags.Any(BUILDING_HAS_1_TILE)))) {
 		hs.enabled = false;
-		if (!filename.empty()) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("FinaliseHouseArray: {} defines house {} as multitile, but no suitable tiles follow. Disabling house.") __VA_OPT__(,) filename, hs.grf_prop.local_id));
+		if (!filename.empty()) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("FinaliseHouseArray: ", filename, " defines house ", hs.grf_prop.local_id, " as multitile, but no suitable tiles follow. Disabling house."));
 		return false;
 	}
 
@@ -1169,7 +1169,7 @@ private bool IsHouseSpecValid(HouseSpec &hs, const HouseSpec *next1, const House
 	if ((hs.building_flags.Any(BUILDING_HAS_2_TILES) && next1->population != 0) ||
 			(hs.building_flags.Any(BUILDING_HAS_4_TILES) && (next2->population != 0 || next3->population != 0))) {
 		hs.enabled = false;
-		if (!filename.empty()) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("FinaliseHouseArray: {} defines multitile house {} with non-zero population on additional tiles. Disabling house.") __VA_OPT__(,) filename, hs.grf_prop.local_id));
+		if (!filename.empty()) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("FinaliseHouseArray: ", filename, " defines multitile house ", hs.grf_prop.local_id, " with non-zero population on additional tiles. Disabling house."));
 		return false;
 	}
 
@@ -1177,14 +1177,14 @@ private bool IsHouseSpecValid(HouseSpec &hs, const HouseSpec *next1, const House
 	 * This check should only be done for NewGRF houses because grf_prop.subst_id is not set for original houses.*/
 	if (!filename.empty() && (hs.building_flags & BUILDING_HAS_1_TILE) != (HouseSpec::Get(hs.grf_prop.subst_id)->building_flags & BUILDING_HAS_1_TILE)) {
 		hs.enabled = false;
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("FinaliseHouseArray: {} defines house {} with different house size then it's substitute type. Disabling house.") __VA_OPT__(,) filename, hs.grf_prop.local_id));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("FinaliseHouseArray: ", filename, " defines house ", hs.grf_prop.local_id, " with different house size then it's substitute type. Disabling house."));
 		return false;
 	}
 
 	/* Make sure that additional parts of multitile houses are not available. */
 	if (!hs.building_flags.Any(BUILDING_HAS_1_TILE) && hs.building_availability.Any(HZ_ZONE_ALL) && hs.building_availability.Any(HZ_CLIMATE_ALL)) {
 		hs.enabled = false;
-		if (!filename.empty()) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("FinaliseHouseArray: {} defines house {} without a size but marked it as available. Disabling house.") __VA_OPT__(,) filename, hs.grf_prop.local_id));
+		if (!filename.empty()) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("FinaliseHouseArray: ", filename, " defines house ", hs.grf_prop.local_id, " without a size but marked it as available. Disabling house."));
 		return false;
 	}
 
@@ -1422,9 +1422,9 @@ struct InvokeGrfActionHandler {
 	{
 		Invoker func = action < std::size(This::funcs) ? This::funcs[action] : nullptr;
 		if (func == nullptr) {
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("DecodeSpecialSprite: Skipping unknown action 0x{:02X}") __VA_OPT__(,) action));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("DecodeSpecialSprite: Skipping unknown action 0x", std::hexUpper(action, 2)));
 		} else {
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("DecodeSpecialSprite: Handling action 0x{:02X} in stage {}") __VA_OPT__(,) action, stage));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("DecodeSpecialSprite: Handling action 0x", std::hexUpper(action, 2), " in stage ", u8(stage)));
 			func(buf, stage);
 		}
 	}
@@ -1449,7 +1449,7 @@ private void DecodeSpecialSprite(ReusableBuffer<u8> &allocator, uint num, GrfLoa
 		/* Use the preloaded sprite data. */
 		buf = it->second.data();
 		assert(it->second.size() == num);
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("DecodeSpecialSprite: Using preloaded pseudo sprite data") __VA_OPT__(,) ));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("DecodeSpecialSprite: Using preloaded pseudo sprite data"));
 
 		/* Skip the real (original) content of this action. */
 		_cur_gps.file->SeekTo(num, SEEK_CUR);
@@ -1461,14 +1461,14 @@ private void DecodeSpecialSprite(ReusableBuffer<u8> &allocator, uint num, GrfLoa
 		u8 action = br.ReadByte();
 
 		if (action == 0xFF) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("DecodeSpecialSprite: Unexpected data block, skipping") __VA_OPT__(,) ));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("DecodeSpecialSprite: Unexpected data block, skipping"));
 		} else if (action == 0xFE) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("DecodeSpecialSprite: Unexpected import block, skipping") __VA_OPT__(,) ));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("DecodeSpecialSprite: Unexpected import block, skipping"));
 		} else {
 			InvokeGrfActionHandler::Invoke(action, stage, br);
 		}
 	} catch (...) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("DecodeSpecialSprite: Tried to read past end of pseudo-sprite data") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("DecodeSpecialSprite: Tried to read past end of pseudo-sprite data"));
 		DisableGrf(STR_NEWGRF_ERROR_READ_BOUNDS);
 	}
 }
@@ -1484,11 +1484,11 @@ private void LoadNewGRFFileFromFile(GRFConfig &config, GrfLoadingStage stage, Sp
 	AutoRestoreBackup cur_file(_cur_gps.file, &file);
 	AutoRestoreBackup cur_config(_cur_gps.grfconfig, &config);
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Warning))) DebugPrint(Facility::Grf, Severity::Warning, fmt::format(FMT_STRING("LoadNewGRFFile: Reading NewGRF-file '{}'") __VA_OPT__(,) config.filename));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Warning))) DebugPrint(Facility::Grf, Severity::Warning, std::toString("LoadNewGRFFile: Reading NewGRF-file '", config.filename, "'"));
 
 	u8 grf_container_version = file.GetContainerVersion();
 	if (grf_container_version == 0) {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Trace1))) DebugPrint(Facility::Grf, Severity::Trace1, fmt::format(FMT_STRING("LoadNewGRFFile: Custom .grf has invalid format") __VA_OPT__(,) ));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Trace1))) DebugPrint(Facility::Grf, Severity::Trace1, std::toString("LoadNewGRFFile: Custom .grf has invalid format"));
 		return;
 	}
 
@@ -1505,7 +1505,7 @@ private void LoadNewGRFFileFromFile(GRFConfig &config, GrfLoadingStage stage, Sp
 		/* Read compression value. */
 		u8 compression = file.ReadByte();
 		if (compression != 0) {
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Trace1))) DebugPrint(Facility::Grf, Severity::Trace1, fmt::format(FMT_STRING("LoadNewGRFFile: Unsupported compression format") __VA_OPT__(,) ));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Trace1))) DebugPrint(Facility::Grf, Severity::Trace1, std::toString("LoadNewGRFFile: Unsupported compression format"));
 			return;
 		}
 	}
@@ -1517,7 +1517,7 @@ private void LoadNewGRFFileFromFile(GRFConfig &config, GrfLoadingStage stage, Sp
 	if (num == 4 && file.ReadByte() == 0xFF) {
 		file.ReadDword();
 	} else {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Trace1))) DebugPrint(Facility::Grf, Severity::Trace1, fmt::format(FMT_STRING("LoadNewGRFFile: Custom .grf has invalid format") __VA_OPT__(,) ));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Trace1))) DebugPrint(Facility::Grf, Severity::Trace1, std::toString("LoadNewGRFFile: Custom .grf has invalid format"));
 		return;
 	}
 
@@ -1533,7 +1533,7 @@ private void LoadNewGRFFileFromFile(GRFConfig &config, GrfLoadingStage stage, Sp
 			if (_cur_gps.skip_sprites == 0) {
 				/* Limit the special sprites to 1 MiB. */
 				if (num > 1024 * 1024) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("LoadNewGRFFile: Unexpectedly large sprite, disabling") __VA_OPT__(,) ));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("LoadNewGRFFile: Unexpectedly large sprite, disabling"));
 					DisableGrf(STR_NEWGRF_ERROR_UNEXPECTED_SPRITE);
 					break;
 				}
@@ -1549,7 +1549,7 @@ private void LoadNewGRFFileFromFile(GRFConfig &config, GrfLoadingStage stage, Sp
 			}
 		} else {
 			if (_cur_gps.skip_sprites == 0) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("LoadNewGRFFile: Unexpected sprite, disabling") __VA_OPT__(,) ));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("LoadNewGRFFile: Unexpected sprite, disabling"));
 				DisableGrf(STR_NEWGRF_ERROR_UNEXPECTED_SPRITE);
 				break;
 			}
@@ -1590,7 +1590,7 @@ void LoadNewGRFFile(GRFConfig &config, GrfLoadingStage stage, Subdirectory subdi
 	 * processed once at initialization.  */
 	if (stage != GrfLoadingStage::FileScan && stage != GrfLoadingStage::SafetyScan && stage != GrfLoadingStage::LabelScan) {
 		_cur_gps.grffile = GetFileByFilename(filename);
-		if (_cur_gps.grffile == nullptr) UserErrorI(fmt::format(FMT_STRING("File '{}' lost in cache.\n") __VA_OPT__(,) filename));
+		if (_cur_gps.grffile == nullptr) UserErrorI(std::toString("File '", filename, "' lost in cache.\n"));
 		if (stage == GrfLoadingStage::Reserve && config.status != GRFStatus::Initialised) return;
 		if (stage == GrfLoadingStage::Activation && !config.flags.Test(GRFConfigFlag::Reserved)) return;
 	}
@@ -1697,7 +1697,7 @@ private void FinalisePriceBaseMultipliers()
 		for (Price p : EnumRange(Price::End)) {
 			/* No price defined -> nothing to do */
 			if (!features.Test(_price_base_specs[p].grf_feature) || source.price_base_multipliers[p] == INVALID_PRICE_MODIFIER) continue;
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, fmt::format(FMT_STRING("'{}' overrides price base multiplier {} of '{}'") __VA_OPT__(,) source.filename, p, dest.filename));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, std::toString("'", source.filename, "' overrides price base multiplier ", u8(p), " of '", dest.filename, "'"));
 			dest.price_base_multipliers[p] = source.price_base_multipliers[p];
 		}
 	}
@@ -1715,7 +1715,7 @@ private void FinalisePriceBaseMultipliers()
 		for (Price p : EnumRange(Price::End)) {
 			/* Already a price defined -> nothing to do */
 			if (!features.Test(_price_base_specs[p].grf_feature) || dest.price_base_multipliers[p] != INVALID_PRICE_MODIFIER) continue;
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, fmt::format(FMT_STRING("Price base multiplier {} from '{}' propagated to '{}'") __VA_OPT__(,) p, source.filename, dest.filename));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, std::toString("Price base multiplier ", u8(p), " from '", source.filename, "' propagated to '", dest.filename, "'"));
 			dest.price_base_multipliers[p] = source.price_base_multipliers[p];
 		}
 	}
@@ -1733,7 +1733,7 @@ private void FinalisePriceBaseMultipliers()
 		for (Price p : EnumRange(Price::End)) {
 			if (!features.Test(_price_base_specs[p].grf_feature)) continue;
 			if (source.price_base_multipliers[p] != dest.price_base_multipliers[p]) {
-				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, fmt::format(FMT_STRING("Price base multiplier {} from '{}' propagated to '{}'") __VA_OPT__(,) p, dest.filename, source.filename));
+				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, std::toString("Price base multiplier ", u8(p), " from '", dest.filename, "' propagated to '", source.filename, "'"));
 			}
 			source.price_base_multipliers[p] = dest.price_base_multipliers[p];
 		}
@@ -1764,11 +1764,11 @@ private void FinalisePriceBaseMultipliers()
 				if (!file.grf_features.Test(_price_base_specs[p].grf_feature)) {
 					/* The grf does not define any objects of the feature,
 					 * so it must be a difficulty setting. Apply it globally */
-					if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, fmt::format(FMT_STRING("'{}' sets global price base multiplier {}") __VA_OPT__(,) file.filename, p));
+					if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, std::toString("'", file.filename, "' sets global price base multiplier ", u8(p)));
 					SetPriceBaseMultiplier(p, price_base_multipliers[p]);
 					price_base_multipliers[p] = 0;
 				} else {
-					if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, fmt::format(FMT_STRING("'{}' sets local price base multiplier {}") __VA_OPT__(,) file.filename, p));
+					if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Notice))) DebugPrint(Facility::Grf, Severity::Notice, std::toString("'", file.filename, "' sets local price base multiplier ", u8(p)));
 				}
 			}
 		}
@@ -1789,7 +1789,7 @@ void AddBadgeToSpecs(T &specs, GrfSpecFeature feature, Badge &badge)
 private void FinaliseBadges()
 {
 	for (const auto &file : _grf_files) {
-		Badge *badge = GetBadgeByLabel(fmt::format("newgrf/{}", FormatArrayAsHex(file.grfid)));
+		Badge *badge = GetBadgeByLabel(std::toString("newgrf/", FormatArrayAsHex(file.grfid)));
 		if (badge == nullptr) continue;
 
 		for (Engine *e : Engine::Iterate()) {
@@ -2017,7 +2017,7 @@ void LoadNewGRF(SpriteID load_index, uint num_baseset)
 
 			Subdirectory subdir = num_grfs < num_baseset ? Subdirectory::Baseset : Subdirectory::NewGrf;
 			if (!FioCheckFileExists(c->filename, subdir)) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("NewGRF file is missing '{}'; disabling") __VA_OPT__(,) c->filename));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("NewGRF file is missing '", c->filename, "'; disabling"));
 				c->status = GRFStatus::NotFound;
 				continue;
 			}
@@ -2026,7 +2026,7 @@ void LoadNewGRF(SpriteID load_index, uint num_baseset)
 
 			if (!c->flags.Test(GRFConfigFlag::Static) && !c->flags.Test(GRFConfigFlag::System)) {
 				if (num_non_static == NETWORK_MAX_GRF_COUNT) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("'{}' is not loaded as the maximum number of non-static GRFs has been reached") __VA_OPT__(,) c->filename));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("'", c->filename, "' is not loaded as the maximum number of non-static GRFs has been reached"));
 					c->status = GRFStatus::Disabled;
 					c->errors.emplace_back(STR_NEWGRF_ERROR_MSG_FATAL, 0, STR_NEWGRF_ERROR_TOO_MANY_NEWGRFS_LOADED);
 					continue;
@@ -2044,7 +2044,7 @@ void LoadNewGRF(SpriteID load_index, uint num_baseset)
 				assert(GetFileByGRFID(c->ident.grfid) == _cur_gps.grffile);
 				ClearTemporaryNewGRFData(_cur_gps.grffile);
 				BuildCargoTranslationMap();
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, fmt::format(FMT_STRING("LoadNewGRF: Currently {} sprites are loaded") __VA_OPT__(,) _cur_gps.spriteid));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Warning))) DebugPrint(Facility::Sprite, Severity::Warning, std::toString("LoadNewGRF: Currently ", _cur_gps.spriteid, " sprites are loaded"));
 			} else if (stage == GrfLoadingStage::Init && c->flags.Test(GRFConfigFlag::InitOnly)) {
 				/* We're not going to activate this, so free whatever data we allocated */
 				ClearTemporaryNewGRFData(_cur_gps.grffile);

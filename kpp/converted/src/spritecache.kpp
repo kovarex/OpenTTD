@@ -62,7 +62,7 @@ SpriteCache *AllocateSpriteCache(uint index)
 		/* Add another 1024 items to the 'pool' */
 		uint items = Align(index + 1, 1024);
 
-		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, fmt::format(FMT_STRING("Increasing sprite cache to {} items ({} bytes)") __VA_OPT__(,) items, items * sizeof(SpriteCache)));
+		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, std::toString("Increasing sprite cache to ", items, " items (", items * sizeof(SpriteCache), " bytes)"));
 
 		_spritecache.resize(items);
 	}
@@ -199,7 +199,7 @@ uint GetSpriteCountForFile(const std::String &filename, SpriteID begin, SpriteID
 			SpriteCache *sc = GetSpriteCache(i);
 			if (sc->file == file) {
 				count++;
-				if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, fmt::format(FMT_STRING("Sprite: {}") __VA_OPT__(,) i));
+				if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, std::toString("Sprite: ", i));
 			}
 		}
 	}
@@ -474,7 +474,7 @@ private void *ReadSprite(const SpriteCache *sc, SpriteID id, SpriteType sprite_t
 	assert(IsMapgenSpriteID(id) == (sprite_type == SpriteType::MapGen));
 	assert(sc->type == sprite_type);
 
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Trace3))) DebugPrint(Facility::Sprite, Severity::Trace3, fmt::format(FMT_STRING("Load sprite {}") __VA_OPT__(,) id));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Trace3))) DebugPrint(Facility::Sprite, Severity::Trace3, std::toString("Load sprite ", id));
 
 	SpriteLoader::SpriteCollection sprite;
 	ZoomLevels sprite_avail;
@@ -497,7 +497,7 @@ private void *ReadSprite(const SpriteCache *sc, SpriteID id, SpriteType sprite_t
 
 	if (sprite_avail.None()) {
 		if (sprite_type == SpriteType::MapGen) return nullptr;
-		if (id == SPR_IMG_QUERY) UserErrorI(fmt::format(FMT_STRING("Okay... something went horribly wrong. I couldn't load the fallback sprite. What should I do?") __VA_OPT__(,) ));
+		if (id == SPR_IMG_QUERY) UserErrorI(std::toString("Okay... something went horribly wrong. I couldn't load the fallback sprite. What should I do?"));
 		return (void*)GetRawSprite(SPR_IMG_QUERY, SpriteType::Normal, &allocator, encoder);
 	}
 
@@ -531,7 +531,7 @@ private void *ReadSprite(const SpriteCache *sc, SpriteID id, SpriteType sprite_t
 	}
 
 	if (!ResizeSprites(sprite, sprite_avail, encoder)) {
-		if (id == SPR_IMG_QUERY) UserErrorI(fmt::format(FMT_STRING("Okay... something went horribly wrong. I couldn't resize the fallback sprite. What should I do?") __VA_OPT__(,) ));
+		if (id == SPR_IMG_QUERY) UserErrorI(std::toString("Okay... something went horribly wrong. I couldn't resize the fallback sprite. What should I do?"));
 		return (void*)GetRawSprite(SPR_IMG_QUERY, SpriteType::Normal, &allocator, encoder);
 	}
 
@@ -665,13 +665,13 @@ bool LoadNextSprite(SpriteID load_index, SpriteFile &file, uint file_sprite_id)
 	if (type == SpriteType::Invalid) return false;
 
 	if (load_index >= MAX_SPRITES) {
-		UserErrorI(fmt::format(FMT_STRING("Tried to load too many sprites (#{}; max {})") __VA_OPT__(,) load_index, MAX_SPRITES));
+		UserErrorI(std::toString("Tried to load too many sprites (#", load_index, "; max ", MAX_SPRITES, ")"));
 	}
 
 	bool is_mapgen = IsMapgenSpriteID(load_index);
 
 	if (is_mapgen) {
-		if (type != SpriteType::Normal) UserErrorI(fmt::format(FMT_STRING("Uhm, would you be so kind not to load a NewGRF that changes the type of the map generator sprites?") __VA_OPT__(,) ));
+		if (type != SpriteType::Normal) UserErrorI(std::toString("Uhm, would you be so kind not to load a NewGRF that changes the type of the map generator sprites?"));
 		type = SpriteType::MapGen;
 	}
 
@@ -710,7 +710,7 @@ void DupSprite(SpriteID old_spr, SpriteID new_spr)
  */
 private void DeleteEntriesFromSpriteCache(usize to_remove)
 {
-	[[maybe_unused]] const usize initial_in_use = _spritecache_bytes_used;
+	const usize initial_in_use = _spritecache_bytes_used;
 
 	struct SpriteInfo {
 		u32 lru;
@@ -725,13 +725,13 @@ private void DeleteEntriesFromSpriteCache(usize to_remove)
 
 	auto push = [&](SpriteInfo info) {
 		candidates.push_back(info);
-		push_heap(candidates.begin(), candidates.end());
+		std::pushHeap(candidates.begin(), candidates.end());
 		candidate_bytes += info.size;
 	};
 
 	auto pop = [&]() {
 		candidate_bytes -= candidates.front().size;
-		pop_heap(candidates.begin(), candidates.end());
+		std::popHeap(candidates.begin(), candidates.end());
 		candidates.pop_back();
 	};
 
@@ -759,7 +759,7 @@ private void DeleteEntriesFromSpriteCache(usize to_remove)
 		GetSpriteCache(it.id)->ClearSpriteData();
 	}
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Notice))) DebugPrint(Facility::Sprite, Severity::Notice, fmt::format(FMT_STRING("DeleteEntriesFromSpriteCache, deleted: {}, freed: {}, in use: {} --> {}, requested: {}") __VA_OPT__(,) candidates.size(), candidate_bytes, initial_in_use, _spritecache_bytes_used, to_remove));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Notice))) DebugPrint(Facility::Sprite, Severity::Notice, std::toString("DeleteEntriesFromSpriteCache, deleted: ", candidates.size(), ", freed: ", candidate_bytes, ", in use: ", initial_in_use, " --> ", _spritecache_bytes_used, ", requested: ", to_remove));
 }
 
 void IncreaseSpriteLRU()
@@ -771,7 +771,7 @@ void IncreaseSpriteLRU()
 	}
 
 	if (_sprite_lru_counter >= 0xC0000000) {
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Notice))) DebugPrint(Facility::Sprite, Severity::Notice, fmt::format(FMT_STRING("Fixing lru {}, inuse={}") __VA_OPT__(,) _sprite_lru_counter, _spritecache_bytes_used));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Notice))) DebugPrint(Facility::Sprite, Severity::Notice, std::toString("Fixing lru ", _sprite_lru_counter, ", inuse=", _spritecache_bytes_used));
 
 		for (SpriteCache &sc : _spritecache) {
 			if (sc.ptr != nullptr) {
@@ -820,16 +820,16 @@ private void *HandleInvalidSpriteRequest(SpriteID sprite, SpriteType requested, 
 
 	Severity warning_level = sc->warned ? Severity::Debug2 : Severity::Critical;
 	sc->warned = true;
-	if ((warning_level) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (warning_level))) DebugPrint(Facility::Sprite, warning_level, fmt::format(FMT_STRING("Tried to load {} sprite #{} as a {} sprite. Probable cause: NewGRF interference") __VA_OPT__(,) sprite_types[static_cast<u8>(available)], sprite, sprite_types[static_cast<u8>(requested)]));
+	if ((warning_level) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (warning_level))) DebugPrint(Facility::Sprite, warning_level, std::toString("Tried to load ", sprite_types[static_cast<u8>(available)], " sprite #", sprite, " as a ", sprite_types[static_cast<u8>(requested)], " sprite. Probable cause: NewGRF interference"));
 
 	switch (requested) {
 		case SpriteType::Normal:
-			if (sprite == SPR_IMG_QUERY) UserErrorI(fmt::format(FMT_STRING("Uhm, would you be so kind not to load a NewGRF that makes the 'query' sprite a non-normal sprite?") __VA_OPT__(,) ));
+			if (sprite == SPR_IMG_QUERY) UserErrorI(std::toString("Uhm, would you be so kind not to load a NewGRF that makes the 'query' sprite a non-normal sprite?"));
 			fallthrough;
 		case SpriteType::Font:
 			return GetRawSprite(SPR_IMG_QUERY, SpriteType::Normal, allocator, encoder);
 		case SpriteType::Recolour:
-			if (sprite == PALETTE_TO_DARK_BLUE) UserErrorI(fmt::format(FMT_STRING("Uhm, would you be so kind not to load a NewGRF that makes the 'PALETTE_TO_DARK_BLUE' sprite a non-remap sprite?") __VA_OPT__(,) ));
+			if (sprite == PALETTE_TO_DARK_BLUE) UserErrorI(std::toString("Uhm, would you be so kind not to load a NewGRF that makes the 'PALETTE_TO_DARK_BLUE' sprite a non-remap sprite?"));
 			return GetRawSprite(PALETTE_TO_DARK_BLUE, SpriteType::Recolour, allocator, encoder);
 		case SpriteType::MapGen:
 			fallthrough;
@@ -855,7 +855,7 @@ void *GetRawSprite(SpriteID sprite, SpriteType type, SpriteAllocator *allocator 
 	assert(type < SpriteType::Invalid);
 
 	if (!SpriteExists(sprite)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Error))) DebugPrint(Facility::Sprite, Severity::Error, fmt::format(FMT_STRING("Tried to load non-existing sprite #{}. Probable cause: Wrong/missing NewGRFs") __VA_OPT__(,) sprite));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Error))) DebugPrint(Facility::Sprite, Severity::Error, std::toString("Tried to load non-existing sprite #", sprite, ". Probable cause: Wrong/missing NewGRFs"));
 
 		/* SPR_IMG_QUERY is a BIG FAT RED ? */
 		sprite = SPR_IMG_QUERY;

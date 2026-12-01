@@ -287,6 +287,7 @@ public:
  * @param bst Station of custom spec list.
  * @return Speclist of custom spec type.
  */
+template <class T> std::Vector<SpecMapping<T>> &GetStationSpecList(BaseStation *bst);
 /** @copydoc GetStationSpecList */
 template <> inline std::Vector<SpecMapping<StationSpec>> &GetStationSpecList<StationSpec>(BaseStation *bst) { return bst->speclist; }
 /** @copydoc GetStationSpecList */

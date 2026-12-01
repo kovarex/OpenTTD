@@ -505,7 +505,7 @@ void OrderList::DebugCheckSanity() const
 	TimerGameTick::Ticks check_timetable_duration = 0;
 	TimerGameTick::Ticks check_total_duration = 0;
 
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, fmt::format(FMT_STRING("Checking OrderList {} for sanity...") __VA_OPT__(,) this.index));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Checking OrderList ", this.index, " for sanity..."));
 
 	for (const Order &o : this.orders) {
 		++check_num_orders;
@@ -523,7 +523,7 @@ void OrderList::DebugCheckSanity() const
 		assert(v->orders == &this);
 	}
 	assert(this.num_vehicles == check_num_vehicles);
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, fmt::format(FMT_STRING("... detected {} orders ({} manual), {} vehicles, {} timetabled, {} total") __VA_OPT__(,) (uint)this.GetNumOrders(), (uint)this.num_manual_orders, this.num_vehicles, this.timetable_duration, this.total_duration));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("... detected ", (uint)this.GetNumOrders(), " orders (", (uint)this.num_manual_orders, " manual), ", this.num_vehicles, " vehicles, ", this.timetable_duration, " timetabled, ", this.total_duration, " total"));
 }
 
 /**

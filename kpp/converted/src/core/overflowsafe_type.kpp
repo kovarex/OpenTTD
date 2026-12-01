@@ -27,7 +27,7 @@ private:
 	 * @param value The value to be converted.
 	 * @return The value converted to the base type.
 	 */
-	static constexpr T ConvertIfSafe(integral auto value)
+	static constexpr T ConvertIfSafe(std::Integral auto value)
 	{
 		/* T must be larger than value or the same size and the same sign. */
 		static_assert(sizeof(T) > sizeof(value) || (sizeof(T) == sizeof(value) && std::Limits<T>::is_signed == std::Limits<decltype(value)>::is_signed));
@@ -48,7 +48,7 @@ public:
 	 * Construct an overflow-safe type from an integral type.
 	 * @param value The value.
 	 */
-	implicit constexpr OverflowSafeInt(integral auto value) : m_value(This::ConvertIfSafe(value)) {}
+	implicit constexpr OverflowSafeInt(std::Integral auto value) : m_value(This::ConvertIfSafe(value)) {}
 
 	/**
 	 * Safely construct an overflow-safe type from an overflow-safe type with a different base type.
@@ -64,7 +64,7 @@ public:
 	 * @param other The value to assign.
 	 * @return This instance.
 	 */
-	constexpr OverflowSafeInt &operator=(integral auto other) { this.m_value = This::ConvertIfSafe(other); return this; }
+	constexpr OverflowSafeInt &operator=(std::Integral auto other) { this.m_value = This::ConvertIfSafe(other); return this; }
 	constexpr OverflowSafeInt operator-() const { return OverflowSafeInt{this.m_value == This::T_MIN ? This::T_MAX : -this.m_value}; }
 
 	/**
@@ -109,7 +109,7 @@ public:
 	 * @return The result of the addition.
 	 */
 	constexpr OverflowSafeInt operator+(const OverflowSafeInt &other) const { OverflowSafeInt result = this; result += other; return result; }
-	constexpr OverflowSafeInt operator+(integral auto other) const { OverflowSafeInt result = this; result += other; return result; }
+	constexpr OverflowSafeInt operator+(std::Integral auto other) const { OverflowSafeInt result = this; result += other; return result; }
 	/** @} */
 
 	/** @{
@@ -118,7 +118,7 @@ public:
 	 * @return The result of the subtraction.
 	 */
 	constexpr OverflowSafeInt operator-(const OverflowSafeInt &other) const { OverflowSafeInt result = this; result -= other; return result; }
-	constexpr OverflowSafeInt operator-(integral auto other) const { OverflowSafeInt result = this; result -= other; return result; }
+	constexpr OverflowSafeInt operator-(std::Integral auto other) const { OverflowSafeInt result = this; result -= other; return result; }
 	/** @} */
 
 	constexpr OverflowSafeInt &operator++() { return this += 1; }
@@ -157,7 +157,7 @@ public:
 	 * @return The result of the multiplication.
 	 */
 	constexpr OverflowSafeInt operator*(const OverflowSafeInt &factor) const { OverflowSafeInt result = this; result *= factor; return result; }
-	constexpr OverflowSafeInt operator*(integral auto factor) const { OverflowSafeInt result = this; result *= factor; return result; }
+	constexpr OverflowSafeInt operator*(std::Integral auto factor) const { OverflowSafeInt result = this; result *= factor; return result; }
 	/** @} */
 
 	/**
@@ -173,7 +173,7 @@ public:
 	 * @return The result of the division.
 	 */
 	constexpr OverflowSafeInt operator/(const OverflowSafeInt &divisor) const { OverflowSafeInt result = this; result /= divisor; return result; }
-	constexpr OverflowSafeInt operator/(integral auto divisor) const { OverflowSafeInt result = this; result /= divisor; return result; }
+	constexpr OverflowSafeInt operator/(std::Integral auto divisor) const { OverflowSafeInt result = this; result /= divisor; return result; }
 	/** @} */
 
 	/**
@@ -189,7 +189,7 @@ public:
 	 * @return The result of the modulo.
 	 */
 	constexpr OverflowSafeInt operator%(const OverflowSafeInt &divisor) const { OverflowSafeInt result = this; result %= divisor; return result; }
-	constexpr OverflowSafeInt operator%(integral auto divisor) const { OverflowSafeInt result = this; result %= divisor; return result; }
+	constexpr OverflowSafeInt operator%(std::Integral auto divisor) const { OverflowSafeInt result = this; result %= divisor; return result; }
 	/** @} */
 
 	/* Operators for shifting. */
@@ -204,7 +204,7 @@ public:
 	 * @return \c true if the other value is the same as this value..
 	 */
 	constexpr bool operator==(const OverflowSafeInt &other) const { return this.m_value == other.m_value; }
-	constexpr bool operator==(integral auto other) const { return this.m_value == This::ConvertIfSafe(other); }
+	constexpr bool operator==(std::Integral auto other) const { return this.m_value == This::ConvertIfSafe(other); }
 	/** @} */
 
 	/** @{
@@ -213,7 +213,7 @@ public:
 	 * @return The comparison result.
 	 */
 	constexpr auto operator<=>(const OverflowSafeInt &other) const { return this.m_value <=> other.m_value; }
-	constexpr auto operator<=>(integral auto other) const { return this.m_value <=> This::ConvertIfSafe(other); }
+	constexpr auto operator<=>(std::Integral auto other) const { return this.m_value <=> This::ConvertIfSafe(other); }
 	/** @} */
 
 	static constexpr OverflowSafeInt<T> max() { return This::T_MAX; }
@@ -224,6 +224,7 @@ public:
 	 * @return The underlying value.
 	 */
 	constexpr BaseType base() const noexcept { return this.m_value; }
+	void appendTo(std::String &out) const { out << this.base(); }
 
 	/** @{
 	 * Operators for when an OverflowSafeInt is on the right-hand-side of an operation with an integral value.
@@ -231,11 +232,11 @@ public:
 	 * @param rhs the overflow-safe value.
 	 * @return The result of the operation.
 	 */
-	friend constexpr OverflowSafeInt operator+(integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} + rhs; }
-	friend constexpr OverflowSafeInt operator-(integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} - rhs; }
-	friend constexpr OverflowSafeInt operator*(integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} * rhs; }
-	friend constexpr OverflowSafeInt operator/(integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} / rhs; }
-	friend constexpr OverflowSafeInt operator%(integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} % rhs; }
+	friend constexpr OverflowSafeInt operator+(std::Integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} + rhs; }
+	friend constexpr OverflowSafeInt operator-(std::Integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} - rhs; }
+	friend constexpr OverflowSafeInt operator*(std::Integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} * rhs; }
+	friend constexpr OverflowSafeInt operator/(std::Integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} / rhs; }
+	friend constexpr OverflowSafeInt operator%(std::Integral auto lhs, const OverflowSafeInt &rhs) noexcept { return OverflowSafeInt{lhs} % rhs; }
 	/** @} */
 };
 

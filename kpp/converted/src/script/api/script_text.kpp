@@ -202,7 +202,7 @@ private:
 	using ScriptTextList = std::Vector<const ScriptText *>;
 	union enum Param
 	{
-	  { {Monostate, monostate}, {SQInteger, ::SQInteger}, {String, std::String}, {ScriptTextRef, ::ScriptText::ScriptTextRef} }
+	  { {Monostate, std::Monostate}, {SQInteger, ::SQInteger}, {String, std::String}, {ScriptTextRef, ::ScriptText::ScriptTextRef} }
 	  template<typename Other> requires (std::isSame<Other, Param>)
 	  bool operator==(const Other& other) const
 	  {
@@ -243,7 +243,7 @@ private:
 			struct visitor {
 				StringBuilder &builder;
 
-				void operator()(const monostate &) { }
+				void operator()(const std::Monostate &) { }
 
 				void operator()(std::String value)
 				{
@@ -289,7 +289,7 @@ private:
 	 */
 	void _FillParamList(ParamList &params, ScriptTextList &seen_texts) const
 	{
-		if (std::find(seen_texts, &this) != seen_texts.end()) throw Script_FatalError(fmt::format("{}: Circular reference detected", GetGameStringName(this.string)));
+		if (std::find(seen_texts, &this) != seen_texts.end()) throw Script_FatalError(std::toString(GetGameStringName(this.string), ": Circular reference detected"));
 		seen_texts.push_back(&this);
 
 		for (i32 idx = 0; const Param &p : this.param) {
@@ -331,9 +331,9 @@ private:
 
 		usize idx = 0;
 		auto get_next_arg = [&]() {
-			if (idx >= args.size()) throw Script_FatalError(fmt::format("{}({}): Not enough parameters", name, param_count + 1));
+			if (idx >= args.size()) throw Script_FatalError(std::toString(name, "(", param_count + 1, "): Not enough parameters"));
 			ParamCheck &pc = args[idx++];
-			if (pc.owner != this.string) ScriptLog::Warning(fmt::format("{}({}): Consumes {}({})", name, param_count + 1, GetGameStringName(pc.owner), pc.idx + 1));
+			if (pc.owner != this.string) ScriptLog::Warning(std::toString(name, "(", param_count + 1, "): Consumes ", GetGameStringName(pc.owner), "(", pc.idx + 1, ")"));
 			return &pc;
 		};
 		auto skip_args = [&](usize nb) { idx += nb; };
@@ -349,7 +349,7 @@ private:
 						ParamCheck &p = *get_next_arg();
 						p.Encode(builder, cur_param.cmd);
 						if (p.cmd != cur_param.cmd) throw 1;
-						if (!std::holdsAlternative<std::String>(*p.param)) ScriptLog::Error(fmt::format("{}({}): {{{}}} expects a raw string", name, param_count + 1, cur_param.cmd));
+						if (!std::holdsAlternative<std::String>(*p.param)) ScriptLog::Error(std::toString(name, "(", param_count + 1, "): {", cur_param.cmd, "} expects a raw string"));
 					}
 
 					case StringParam::STRING:
@@ -358,7 +358,7 @@ private:
 						p.Encode(builder, cur_param.cmd);
 						if (p.cmd != cur_param.cmd) throw 1;
 						if (!((*p.param) == ::ScriptText::Param::ScriptTextRef)) {
-							ScriptLog::Error(fmt::format("{}({}): {{{}}} expects a GSText", name, param_count + 1, cur_param.cmd));
+							ScriptLog::Error(std::toString(name, "(", param_count + 1, "): {", cur_param.cmd, "} expects a GSText"));
 							param_count++;
 							continue;
 						}
@@ -366,7 +366,7 @@ private:
 						const ScriptTextRef &ref = (*p.param)[::ScriptText::Param::ScriptTextRef];
 						ref->_GetEncodedText(builder, count, args.subspan(idx), false);
 						if (++count != cur_param.consumes) {
-							ScriptLog::Warning(fmt::format("{}({}): {{{}}} expects {} to be consumed, but {} consumes {}", name, param_count + 1, cur_param.cmd, cur_param.consumes - 1, GetGameStringName(ref->string), count - 1));
+							ScriptLog::Warning(std::toString(name, "(", param_count + 1, "): {", cur_param.cmd, "} expects ", cur_param.consumes - 1, " to be consumed, but ", GetGameStringName(ref->string), " consumes ", count - 1));
 							/* Fill missing params if needed. */
 							for (i32 i = count; i < cur_param.consumes; i++) {
 								builder.PutUtf8(SCC_RECORD_SEPARATOR);
@@ -380,14 +380,14 @@ private:
 							ParamCheck &p = *get_next_arg();
 							p.Encode(builder, i == 0 ? cur_param.cmd : "");
 							if (i == 0 && p.cmd != cur_param.cmd) throw 1;
-							if (!std::holdsAlternative<SQInteger>(*p.param)) ScriptLog::Error(fmt::format("{}({}): {{{}}} expects an integer", name, param_count + i + 1, cur_param.cmd));
+							if (!std::holdsAlternative<SQInteger>(*p.param)) ScriptLog::Error(std::toString(name, "(", param_count + i + 1, "): {", cur_param.cmd, "} expects an integer"));
 						}
 				}
 
 				param_count += cur_param.consumes;
 			} catch (i32 nb) {
 				param_count += nb;
-				ScriptLog::Warning(fmt::format("{}({}): Invalid parameter", name, param_count));
+				ScriptLog::Warning(std::toString(name, "(", param_count, "): Invalid parameter"));
 			}
 		}
 	}

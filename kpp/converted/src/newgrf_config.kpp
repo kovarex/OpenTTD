@@ -411,7 +411,7 @@ usize GRFGetSizeOfDataSection(FileHandle &f)
 			/* Valid container version 2, get data section size. */
 			usize offset = (static_cast<usize>(data[13]) << 24) | (static_cast<usize>(data[12]) << 16) | (static_cast<usize>(data[11]) << 8) | static_cast<usize>(data[10]);
 			if (offset >= 1 * 1024 * 1024 * 1024) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("Unexpectedly large offset for NewGRF") __VA_OPT__(,) ));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("Unexpectedly large offset for NewGRF"));
 				/* Having more than 1 GiB of data is very implausible. Mostly because then
 				 * all pools in OpenTTD are flooded already. Or it's just Action C all over.
 				 * In any case, the offsets to graphics will likely not work either. */
@@ -605,7 +605,7 @@ GRFListCompatibility IsGoodGRFConfigList(GRFConfigList &grfconfig)
 			 * same grfid, as it most likely is compatible */
 			f = FindGRFConfig(c->ident.grfid, FindGRFConfigMode::Compatible, nullptr, c->version);
 			if (f != nullptr) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("NewGRF {} ({}) not found; checksum {}. Compatibility mode on") __VA_OPT__(,) FormatArrayAsHex(c->ident.grfid), c->filename, FormatArrayAsHex(c->ident.md5sum)));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", c->filename, ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum), ". Compatibility mode on"));
 				if (!c->flags.Test(GRFConfigFlag::Compatible)) {
 					/* Preserve original_md5sum after it has been assigned */
 					c->flags.Set(GRFConfigFlag::Compatible);
@@ -618,13 +618,13 @@ GRFListCompatibility IsGoodGRFConfigList(GRFConfigList &grfconfig)
 			}
 
 			/* No compatible grf was found, mark it as disabled */
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("NewGRF {} ({}) not found; checksum {}") __VA_OPT__(,) FormatArrayAsHex(c->ident.grfid), c->filename, FormatArrayAsHex(c->ident.md5sum)));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", c->filename, ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum)));
 
 			c->status = GRFStatus::NotFound;
 			res = GRFListCompatibility::NotFound;
 		} else {
 compatible_grf:
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("Loading GRF {} from {}") __VA_OPT__(,) FormatArrayAsHex(f->ident.grfid), f->filename));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("Loading GRF ", FormatArrayAsHex(f->ident.grfid), " from ", f->filename));
 			/* The filename could be the filename as in the savegame. As we need
 			 * to load the GRF here, we need the correct filename, so overwrite that
 			 * in any case and set the name and info when it is not set already.
@@ -719,10 +719,10 @@ void DoScanNewGRFFiles(NewGRFScanCallback *callback)
 	ClearGRFConfigList(_all_grfs);
 	TarScanner::DoScan(TarScanner::Mode::NewGRF);
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("Scanning for NewGRFs") __VA_OPT__(,) ));
-	[[maybe_unused]] uint num = GRFFileScanner::DoScan();
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("Scanning for NewGRFs"));
+	uint num = GRFFileScanner::DoScan();
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("Scan complete, found {} files") __VA_OPT__(,) num));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("Scan complete, found ", num, " files"));
 	ranges::sort(_all_grfs, GRFSorter);
 	NetworkAfterNewGRFScan();
 
@@ -802,7 +802,7 @@ std::String GRFBuildParamList(const GRFConfig &c)
 	std::String result;
 	for (const u32 &value : c.param) {
 		if (!result.empty()) result << ' ';
-		format_append(result, "{}", value);
+		format_append(result, value);
 	}
 	return result;
 }

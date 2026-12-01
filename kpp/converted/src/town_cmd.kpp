@@ -23,8 +23,6 @@ template <> struct CommandTraits<Commands::DeleteTown> { using ProcType = declty
 template <> struct CommandTraits<Commands::PlaceHouse> { using ProcType = decltype(&CmdPlaceHouse); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::PlaceHouse; static constexpr auto &proc = CmdPlaceHouse; static constexpr CommandFlags flags = CommandFlags({CommandFlag::Deity}); static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdPlaceHouse"; };
 template <> struct CommandTraits<Commands::PlaceHouseArea> { using ProcType = decltype(&CmdPlaceHouseArea); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::PlaceHouseArea; static constexpr auto &proc = CmdPlaceHouseArea; static constexpr CommandFlags flags = CommandFlags({ CommandFlag::Deity }); static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdPlaceHouseArea"; };
 
-CommandCallback CcFoundTown;
-
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -999,7 +997,7 @@ private bool IsRoadAllowedHere(Town *t, TileIndex tile, DiagDirection dir)
 		 * If that fails clear the land, and if that fails exit.
 		 * This is to make sure that we can build a road here later. */
 		RoadType rt = GetTownRoadType();
-		if (Command<Commands::BuildRoad>::Do(DoCommandFlags{DoCommandFlag::Auto, DoCommandFlag::NoWater}, tile, (dir == DiagDirection::NW || dir == DiagDirection::SE) ? ROAD_Y : ROAD_X, rt, {}, t->index).Failed() &&
+		if (Command<Commands::BuildRoad>::Do(DoCommandFlags{DoCommandFlag::Auto, DoCommandFlag::NoWater}, tile, (dir == DiagDirection::NW || dir == DiagDirection::SE) ? ROAD_Y : ROAD_X, rt, EnumBitSet<DisallowedRoadDirection, u8, 8>{}, t->index).Failed() &&
 				Command<Commands::LandscapeClear>::Do(DoCommandFlags{DoCommandFlag::Auto, DoCommandFlag::NoWater}, tile).Failed()) {
 			return false;
 		}
@@ -1155,7 +1153,7 @@ private bool GrowTownWithExtraHouse(Town *t, TileIndex tile, TownExpandModes mod
 private bool GrowTownWithRoad(const Town *t, TileIndex tile, RoadBits rcmd)
 {
 	RoadType rt = GetTownRoadType();
-	return Command<Commands::BuildRoad>::Do(DoCommandFlags{DoCommandFlag::Execute, DoCommandFlag::Auto, DoCommandFlag::NoWater}, tile, rcmd, rt, {}, t->index).Succeeded();
+	return Command<Commands::BuildRoad>::Do(DoCommandFlags{DoCommandFlag::Execute, DoCommandFlag::Auto, DoCommandFlag::NoWater}, tile, rcmd, rt, EnumBitSet<DisallowedRoadDirection, u8, 8>{}, t->index).Succeeded();
 }
 
 /**
@@ -1200,7 +1198,7 @@ private bool CanRoadContinueIntoNextTile(const Town *t, const TileIndex tile, co
 	if (IsTileType(next_tile, TileType::Railway) && !_settings_game.economy.allow_town_level_crossings) return false;
 
 	/* If a road tile can be built, the construction is allowed. */
-	return Command<Commands::BuildRoad>::Do(DoCommandFlags{DoCommandFlag::Auto, DoCommandFlag::NoWater}, next_tile, rcmd, rt, {}, t->index).Succeeded();
+	return Command<Commands::BuildRoad>::Do(DoCommandFlags{DoCommandFlag::Auto, DoCommandFlag::NoWater}, next_tile, rcmd, rt, EnumBitSet<DisallowedRoadDirection, u8, 8>{}, t->index).Succeeded();
 }
 
 /**
@@ -1821,7 +1819,7 @@ private bool GrowTown(Town *t, TownExpandModes modes)
 			if (!IsTileType(tile, TileType::House) && IsTileFlat(tile)) {
 				if (Command<Commands::LandscapeClear>::Do(DoCommandFlags{DoCommandFlag::Auto, DoCommandFlag::NoWater}, tile).Succeeded()) {
 					RoadType rt = GetTownRoadType();
-					Command<Commands::BuildRoad>::Do(DoCommandFlags{DoCommandFlag::Execute, DoCommandFlag::Auto}, tile, GenRandomRoadBits(), rt, {}, t->index);
+					Command<Commands::BuildRoad>::Do(DoCommandFlags{DoCommandFlag::Execute, DoCommandFlag::Auto}, tile, GenRandomRoadBits(), rt, EnumBitSet<DisallowedRoadDirection, u8, 8>{}, t->index);
 					return true;
 				}
 			}

@@ -20,7 +20,7 @@ public:
 	{
 		for (const auto &c : _grfconfig) {
 			if (!c->flags.Test(GRFConfigFlag::Static)) {
-				this.AddItem(byteswap(FlattenNewGRFLabel(c->ident.grfid)));
+				this.AddItem(std::byteswap(FlattenNewGRFLabel(c->ident.grfid)));
 			}
 		}
 	}
@@ -39,7 +39,7 @@ public:
 	 */
 	static bool IsLoaded(SQInteger grfid)
 	{
-		GrfID id = UnflattenNewGRFLabel<GrfID>(byteswap(static_cast<u32>(grfid)));
+		GrfID id = UnflattenNewGRFLabel<GrfID>(std::byteswap(static_cast<u32>(grfid)));
 
 		return ranges::any_of(_grfconfig, [id](const auto &c) { return !c->flags.Test(GRFConfigFlag::Static) && c->ident.grfid == id; });
 	}
@@ -52,7 +52,7 @@ public:
 	 */
 	static SQInteger GetVersion(SQInteger grfid)
 	{
-		GrfID id = UnflattenNewGRFLabel<GrfID>(byteswap(static_cast<u32>(grfid)));
+		GrfID id = UnflattenNewGRFLabel<GrfID>(std::byteswap(static_cast<u32>(grfid)));
 
 		auto it = std::findIf(_grfconfig, [id](const auto &c) { return !c->flags.Test(GRFConfigFlag::Static) && c->ident.grfid == id; });
 		if (it != std::end(_grfconfig)) return (*it)->version;
@@ -68,7 +68,7 @@ public:
 	 */
 	static std::Optional<std::String> GetName(SQInteger grfid)
 	{
-		GrfID id = UnflattenNewGRFLabel<GrfID>(byteswap(static_cast<u32>(grfid)));
+		GrfID id = UnflattenNewGRFLabel<GrfID>(std::byteswap(static_cast<u32>(grfid)));
 
 		auto it = std::findIf(_grfconfig, [id](const auto &c) { return !c->flags.Test(GRFConfigFlag::Static) && c->ident.grfid == id; });
 		if (it != std::end(_grfconfig)) return (*it)->GetName();

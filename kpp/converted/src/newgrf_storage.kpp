@@ -67,7 +67,7 @@ public:
 
 		/* Discard all temporary changes */
 		for (auto &it : *_changed_storage_arrays) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, fmt::format(FMT_STRING("warning: discarding persistent storage changes: Feature {}, GrfID {}, Tile {}") __VA_OPT__(,) it->feature, FormatArrayAsHex(it->grfid), it->tile));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: discarding persistent storage changes: Feature ", it->feature, ", GrfID ", FormatArrayAsHex(it->grfid), ", Tile ", it->tile));
 			it->ClearChanges();
 		}
 		_changed_storage_arrays->clear();
@@ -263,7 +263,7 @@ template void PersistentStoragePool::FreeItem(usize size, usize index);
 template void PersistentStoragePool::CleanPool();
 
 /** The changed storage arrays */
-static std::Set<BasePersistentStorageArray*> *_changed_storage_arrays = new std::Set<BasePersistentStorageArray*>;
+private std::Set<BasePersistentStorageArray*> *_changed_storage_arrays = new std::Set<BasePersistentStorageArray*>;
 
 bool BasePersistentStorageArray::gameloop;
 bool BasePersistentStorageArray::command;

@@ -109,6 +109,7 @@ enum class Subdirectory : u8 {
 enum class Searchpath : u8 {
 	Begin, ///< The lowest valid value.
 	WorkingDir = Searchpath::Begin, ///< Search in the working directory.
+	PersonalDirXdg, ///< Search in the personal directory from the XDG specification.
 	PersonalDir, ///< Search in the personal directory.
 	SharedDir, ///< Search in the shared directory, like 'Shared Files' under Windows.
 	BinaryDir, ///< Search in the directory where the binary resides.

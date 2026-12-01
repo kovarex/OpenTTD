@@ -39,12 +39,12 @@ private void SpriteReplace(ByteReader &buf)
 		u8 num_sprites = buf.ReadByte();
 		u16 first_sprite = buf.ReadWord();
 
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("SpriteReplace: [Set {}] Changing {} sprites, beginning with {}") __VA_OPT__(,) i, num_sprites, first_sprite));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("SpriteReplace: [Set ", i, "] Changing ", num_sprites, " sprites, beginning with ", first_sprite));
 
 		if (first_sprite + num_sprites >= SPR_OPENTTD_BASE) {
 			/* Outside allowed range, check for GRM sprite reservations. */
 			if (!IsGRMReservedSprite(first_sprite, num_sprites)) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("SpriteReplace: [Set {}] Changing {} sprites, beginning with {}, above limit of {} and not within reserved range, ignoring.") __VA_OPT__(,) i, num_sprites, first_sprite, SPR_OPENTTD_BASE));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("SpriteReplace: [Set ", i, "] Changing ", num_sprites, " sprites, beginning with ", first_sprite, ", above limit of ", SPR_OPENTTD_BASE, " and not within reserved range, ignoring."));
 
 				/* Load the sprites at the current location so they will do nothing instead of appearing to work. */
 				first_sprite = _cur_gps.spriteid;
@@ -78,7 +78,7 @@ private void SkipActA(ByteReader &buf)
 		buf.ReadWord();
 	}
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, fmt::format(FMT_STRING("SkipActA: Skipping {} sprites") __VA_OPT__(,) _cur_gps.skip_sprites));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("SkipActA: Skipping ", _cur_gps.skip_sprites, " sprites"));
 }
 
 /** @copydoc GrfActionHandler::FileScan */

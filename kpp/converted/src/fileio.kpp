@@ -142,7 +142,7 @@ std::String FioGetDirectory(Searchpath sp, Subdirectory subdir)
 	/* For official TTD directory, don't include the subdirectory. */
 	if (sp == Searchpath::TransportTycoonDeluxeDir && subdir == Subdirectory::Baseset) return _searchpaths[sp];
 
-	return fmt::format("{}{}", _searchpaths[sp], _subdirs[subdir]);
+	return std::toString(_searchpaths[sp], _subdirs[subdir]);
 }
 
 std::String FioFindDirectory(Subdirectory subdir)
@@ -164,7 +164,7 @@ private std::Optional<FileHandle> FioFOpenFileSp(std::StringView filename, std::
 	if (subdir == Subdirectory::None) {
 		buf = filename;
 	} else {
-		buf = fmt::format("{}{}", FioGetDirectory(sp, subdir), filename);
+		buf = std::toString(FioGetDirectory(sp, subdir), filename);
 	}
 
 	auto f = FileHandle::Open(buf, mode);
@@ -225,7 +225,7 @@ std::Optional<FileHandle> FioFOpenFile(std::StringView filename, std::StringView
 		strtolower(resolved_name);
 
 		/* Resolve ".." */
-		istringstream ss(resolved_name);
+		std::StringStream ss(resolved_name);
 		std::Vector<std::String> tokens;
 		for (std::String token; std::getline(ss, token, PATHSEPCHAR); /* nothing */) {
 			if (token == "..") {
@@ -297,9 +297,9 @@ bool FioRemove(const std::String &filename)
 	std::ErrorCode error_code;
 	if (!std::filesystem::remove(path, error_code)) {
 		if (error_code) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Removing {} failed: {}") __VA_OPT__(,) filename, error_code.message()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Removing ", filename, " failed: ", error_code.message()));
 		} else {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Removing {} failed: file does not exist") __VA_OPT__(,) filename));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Removing ", filename, " failed: file does not exist"));
 		}
 		return false;
 	}
@@ -352,7 +352,7 @@ uint TarScanner::DoScan(Subdirectory sd)
  */
 /* static */ uint TarScanner::DoScan(TarScanner::Modes modes)
 {
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, fmt::format(FMT_STRING("Scanning for tars") __VA_OPT__(,) ));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, std::toString("Scanning for tars"));
 	TarScanner fs;
 	uint num = 0;
 	if (modes.Test(TarScanner::Mode::Baseset)) {
@@ -373,7 +373,7 @@ uint TarScanner::DoScan(Subdirectory sd)
 		num += fs.DoScan(Subdirectory::Scenario);
 		num += fs.DoScan(Subdirectory::Heightmap);
 	}
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, fmt::format(FMT_STRING("Scan complete, found {} files") __VA_OPT__(,) num));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, std::toString("Scan complete, found ", num, " files"));
 	return num;
 }
 
@@ -443,11 +443,11 @@ bool TarScanner::AddFile(const std::String &filename, usize, [[maybe_unused]] co
 
 	_tar_list[this.subdir][filename] = std::String{};
 
-	std::String filename_base = FS2OTTD(std::filesystem::path(OTTD2FS(filename)).filename().native());
+	std::String filename_base = FS2OTTD(std::filesystem::path(OTTD2FS(filename)).filename().string());
 	SimplifyFileName(filename_base);
 
 	TarHeader th;
-	[[maybe_unused]] usize num = 0, pos = 0;
+	usize num = 0, pos = 0;
 
 	for (;;) { // Note: feof() always returns 'false' after 'fseek()'. Cool, isn't it?
 		usize num_bytes_read = fread(&th, 1, sizeof(TarHeader), f);
@@ -460,7 +460,7 @@ bool TarScanner::AddFile(const std::String &filename, usize, [[maybe_unused]] co
 			/* If we have only zeros in the block, it can be an end-of-file indicator */
 			if (std::allOf(th.name, last_of_th, [](auto c) { return c == 0; })) continue;
 
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("The file '{}' isn't a valid tar-file") __VA_OPT__(,) filename));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("The file '", filename, "' isn't a valid tar-file"));
 			return false;
 		}
 
@@ -481,7 +481,7 @@ bool TarScanner::AddFile(const std::String &filename, usize, [[maybe_unused]] co
 		if (!size.empty()) {
 			auto value = ParseInteger<usize>(size, 8);
 			if (!value.has_value()) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("The file '{}' has an invalid size for '{}'") __VA_OPT__(,) filename, name));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("The file '", filename, "' has an invalid size for '", name, "'"));
 				return false;
 			}
 			skip = *value;
@@ -500,7 +500,7 @@ bool TarScanner::AddFile(const std::String &filename, usize, [[maybe_unused]] co
 				/* Convert to lowercase and our PATHSEPCHAR */
 				SimplifyFileName(name);
 
-				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, fmt::format(FMT_STRING("Found file in tar: {} ({} bytes, {} offset)") __VA_OPT__(,) name, skip, pos));
+				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Found file in tar: ", name, " (", skip, " bytes, ", pos, " offset)"));
 				if (_tar_filelist[this.subdir].insert(TarFileList::value_type(filename_base + PATHSEPCHAR + name, entry)).second) num++;
 			}
 
@@ -508,7 +508,7 @@ bool TarScanner::AddFile(const std::String &filename, usize, [[maybe_unused]] co
 			case '1', '2': { // symbolic links
 				std::String link = ExtractString(th.linkname);
 
-				if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, fmt::format(FMT_STRING("Ignoring link in tar: {} -> {}") __VA_OPT__(,) name, link));
+				if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, std::toString("Ignoring link in tar: ", name, " -> ", link));
 			}
 
 			case '5': // directory
@@ -516,7 +516,7 @@ bool TarScanner::AddFile(const std::String &filename, usize, [[maybe_unused]] co
 				SimplifyFileName(name);
 
 				/* Store the first directory name we detect */
-				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, fmt::format(FMT_STRING("Found dir in tar: {}") __VA_OPT__(,) name));
+				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Found dir in tar: ", name));
 				if (_tar_list[this.subdir][filename].empty()) _tar_list[this.subdir][filename] = std::move(name);
 
 			default:
@@ -526,13 +526,13 @@ bool TarScanner::AddFile(const std::String &filename, usize, [[maybe_unused]] co
 		/* Skip to the next block.. */
 		skip = Align(skip, 512);
 		if (fseek(f, skip, SEEK_CUR) < 0) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("The file '{}' can't be read as a valid tar-file") __VA_OPT__(,) filename));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("The file '", filename, "' can't be read as a valid tar-file"));
 			return false;
 		}
 		pos += skip;
 	}
 
-	if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, fmt::format(FMT_STRING("Found tar '{}' with {} new files") __VA_OPT__(,) filename, num));
+	if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("Found tar '", filename, "' with ", num, " new files"));
 
 	return true;
 }
@@ -552,7 +552,7 @@ bool ExtractTar(const std::String &tar_filename, Subdirectory subdir)
 
 	/* The file doesn't have a sub directory! */
 	if (it->second.empty()) {
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("Extracting {} failed; archive rejected, the contents must be in a sub directory") __VA_OPT__(,) tar_filename));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString("Extracting ", tar_filename, " failed; archive rejected, the contents must be in a sub directory"));
 		return false;
 	}
 
@@ -561,7 +561,7 @@ bool ExtractTar(const std::String &tar_filename, Subdirectory subdir)
 	if (p == std::String::npos) return false;
 
 	const std::String dirname = tar_filename.substr(0, p);
-	if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace2))) DebugPrint(Facility::Misc, Severity::Trace2, fmt::format(FMT_STRING("Extracting {} to directory {}") __VA_OPT__(,) tar_filename, dirname));
+	if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace2))) DebugPrint(Facility::Misc, Severity::Trace2, std::toString("Extracting ", tar_filename, " to directory ", dirname));
 	FioCreateDirectory(dirname);
 
 	for (auto &it2 : _tar_filelist[subdir]) {
@@ -570,22 +570,22 @@ bool ExtractTar(const std::String &tar_filename, Subdirectory subdir)
 		/* it2.first is tarball + PATHSEPCHAR + name. */
 		std::StringView name = it2.first;
 		name.remove_prefix(name.find_last_of(PATHSEPCHAR) + 1);
-		std::String filename = fmt::format("{}{}{}", dirname, "/", name);
+		std::String filename = std::toString(dirname, "/", name);
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, fmt::format(FMT_STRING("  extracting {}") __VA_OPT__(,) filename));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("  extracting ", filename));
 
 		/* First open the file in the .tar. */
 		usize to_copy = 0;
 		auto in = FioFOpenFileTar(it2.second, &to_copy);
 		if (!in.has_value()) {
-			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, fmt::format(FMT_STRING("Extracting {} failed; could not open {}") __VA_OPT__(,) filename, tar_filename));
+			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Extracting ", filename, " failed; could not open ", tar_filename));
 			return false;
 		}
 
 		/* Now open the 'output' file. */
 		auto out = FileHandle::Open(filename, "wb");
 		if (!out.has_value()) {
-			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, fmt::format(FMT_STRING("Extracting {} failed; could not open {}") __VA_OPT__(,) filename, filename));
+			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Extracting ", filename, " failed; could not open ", filename));
 			return false;
 		}
 
@@ -599,12 +599,12 @@ bool ExtractTar(const std::String &tar_filename, Subdirectory subdir)
 		}
 
 		if (to_copy != 0) {
-			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, fmt::format(FMT_STRING("Extracting {} failed; still {} bytes to copy") __VA_OPT__(,) filename, to_copy));
+			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Extracting ", filename, " failed; still ", to_copy, " bytes to copy"));
 			return false;
 		}
 	}
 
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, fmt::format(FMT_STRING("  extraction successful") __VA_OPT__(,) ));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("  extraction successful"));
 	return true;
 }
 
@@ -626,7 +626,7 @@ private bool ChangeWorkingDirectoryToExecutable(std::StringView exe)
 	path.erase(pos);
 
 	if (chdir(path.c_str()) != 0) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Directory with the binary does not exist?") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Directory with the binary does not exist?"));
 		return false;
 	}
 
@@ -654,7 +654,7 @@ bool DoScanWorkingDirectory()
 	/* No personal/home directory, so the working directory won't be that. */
 	if (_searchpaths[Searchpath::PersonalDir].empty()) return true;
 
-	std::String tmp = _searchpaths[Searchpath::WorkingDir] + PERSONAL_DIR;
+	std::String tmp = _searchpaths[Searchpath::WorkingDir] + ".openttd";
 	AppendPathSeparator(tmp);
 
 	return _searchpaths[Searchpath::PersonalDir] != tmp;
@@ -686,7 +686,7 @@ void DetermineBasePaths(std::StringView exe)
 	if (auto xdg_data_home = GetEnv("XDG_DATA_HOME"); xdg_data_home.has_value()) {
 		tmp = *xdg_data_home;
 		tmp << "/";
-		tmp << (PERSONAL_DIR[0] == '.' ? &PERSONAL_DIR[1] : PERSONAL_DIR);
+		tmp << (".openttd"[0] == '.' ? &".openttd"[1] : ".openttd");
 		AppendPathSeparator(tmp);
 		_searchpaths[Searchpath::PersonalDirXdg] = tmp;
 
@@ -696,7 +696,7 @@ void DetermineBasePaths(std::StringView exe)
 	} else if (!homedir.empty()) {
 		tmp = homedir;
 		tmp << "/" ".local" "/" "share" "/";
-		tmp << (PERSONAL_DIR[0] == '.' ? &PERSONAL_DIR[1] : PERSONAL_DIR);
+		tmp << (".openttd"[0] == '.' ? &".openttd"[1] : ".openttd");
 		AppendPathSeparator(tmp);
 		_searchpaths[Searchpath::PersonalDirXdg] = tmp;
 
@@ -711,7 +711,7 @@ void DetermineBasePaths(std::StringView exe)
 	if (!homedir.empty()) {
 		tmp = std::move(homedir);
 		tmp << "/";
-		tmp << PERSONAL_DIR;
+		tmp << ".openttd";
 		AppendPathSeparator(tmp);
 		_searchpaths[Searchpath::PersonalDir] = tmp;
 
@@ -742,7 +742,7 @@ void DetermineBasePaths(std::StringView exe)
 			/* _config_file is not in a folder, so use current directory. */
 			tmp = cwd;
 		} else {
-			tmp = FS2OTTD(std::filesystem::weakly_canonical(std::filesystem::path(OTTD2FS(_config_file))).parent_path().native());
+			tmp = FS2OTTD(std::filesystem::weakly_canonical(std::filesystem::path(OTTD2FS(_config_file))).parent_path().string());
 		}
 		AppendPathSeparator(tmp);
 		_searchpaths[Searchpath::WorkingDir] = tmp;
@@ -765,11 +765,11 @@ void DetermineBasePaths(std::StringView exe)
 	if (cwd[0] != '\0') {
 		/* Go back to the current working directory. */
 		if (chdir(cwd) != 0) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Failed to return to working directory!") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Failed to return to working directory!"));
 		}
 	}
 
-	tmp = GLOBAL_DATA_DIR;
+	tmp = "/usr/local/share/games/openttd";
 	AppendPathSeparator(tmp);
 	_searchpaths[Searchpath::InstallationDir] = std::move(tmp);
 	_searchpaths[Searchpath::ApplicationBundleDir].clear();
@@ -823,18 +823,18 @@ void DeterminePaths(std::StringView exe, bool only_local_path)
 	if (auto xdg_config_home = GetEnv("XDG_CONFIG_HOME"); xdg_config_home.has_value()) {
 		config_home = *xdg_config_home;
 		config_home << "/";
-		config_home << (PERSONAL_DIR[0] == '.' ? &PERSONAL_DIR[1] : PERSONAL_DIR);
+		config_home << (".openttd"[0] == '.' ? &".openttd"[1] : ".openttd");
 	} else if (!homedir.empty()) {
 		/* Defaults to ~/.config */
 		config_home = std::move(homedir);
 		config_home << "/" ".config" "/";
-		config_home << (PERSONAL_DIR[0] == '.' ? &PERSONAL_DIR[1] : PERSONAL_DIR);
+		config_home << (".openttd"[0] == '.' ? &".openttd"[1] : ".openttd");
 	}
 	AppendPathSeparator(config_home);
 
 	for (Searchpath sp : _valid_searchpaths) {
 		if (sp == Searchpath::WorkingDir && !_do_scan_working_directory) continue;
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("{} added as search path") __VA_OPT__(,) _searchpaths[sp]));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString(_searchpaths[sp], " added as search path"));
 	}
 
 	std::String config_dir;
@@ -853,7 +853,7 @@ void DeterminePaths(std::StringView exe, bool only_local_path)
 		_config_file = config_dir + "openttd.cfg";
 	}
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("{} found as config directory") __VA_OPT__(,) config_dir));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString(config_dir, " found as config directory"));
 
 	_highscore_file = config_dir + "hs.dat";
 	extern std::String _hotkeys_file;
@@ -887,19 +887,19 @@ void DeterminePaths(std::StringView exe, bool only_local_path)
 	FioCreateDirectory(config_dir);
 	FioCreateDirectory(_personal_dir);
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("{} found as personal directory") __VA_OPT__(,) _personal_dir));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString(_personal_dir, " found as personal directory"));
 
 	static const Subdirectory default_subdirs[] = {
 		Subdirectory::Save, Subdirectory::Autosave, Subdirectory::Scenario, Subdirectory::Heightmap, Subdirectory::Baseset, Subdirectory::NewGrf, Subdirectory::Ai, Subdirectory::AiLibrary, Subdirectory::Gs, Subdirectory::GsLibrary, Subdirectory::Screenshot, Subdirectory::SocialIntegration
 	};
 
 	for (const auto &default_subdir : default_subdirs) {
-		FioCreateDirectory(fmt::format("{}{}", _personal_dir, _subdirs[default_subdir]));
+		FioCreateDirectory(std::toString(_personal_dir, _subdirs[default_subdir]));
 	}
 
 	/* If we have network we make a directory for the autodownloading of content */
 	_searchpaths[Searchpath::AutodownloadDir] = _personal_dir + "content_download" "/";
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("{} added as search path") __VA_OPT__(,) _searchpaths[Searchpath::AutodownloadDir]));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString(_searchpaths[Searchpath::AutodownloadDir], " added as search path"));
 	FioCreateDirectory(_searchpaths[Searchpath::AutodownloadDir]);
 	FillValidSearchPaths(only_local_path);
 
@@ -991,13 +991,13 @@ private uint ScanPath(FileScanner *fs, std::StringView extension, const std::fil
 			if (!recursive) continue;
 			num += ScanPath(fs, extension, dir_entry.path(), basepath_length, recursive);
 		} else if (dir_entry.is_regular_file()) {
-			std::String file = FS2OTTD(dir_entry.path().native());
+			std::String file = FS2OTTD(dir_entry.path().string());
 			if (!MatchesExtension(extension, file)) continue;
 			if (fs->AddFile(file, basepath_length, std::String{})) num++;
 		}
 	}
 	if (error_code) {
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, fmt::format(FMT_STRING("Unable to read directory {}: {}") __VA_OPT__(,) path.string(), error_code.message()));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("Unable to read directory ", path.string(), ": ", error_code.message()));
 	}
 
 	return num;

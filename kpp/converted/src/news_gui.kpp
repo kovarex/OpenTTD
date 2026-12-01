@@ -57,7 +57,7 @@ const NewsContainer &GetNews() { return _news; }
 private TileIndex GetReferenceTile(const NewsReference &reference)
 {
 	struct visitor {
-		TileIndex operator()(const monostate &) { return INVALID_TILE; }
+		TileIndex operator()(const std::Monostate &) { return INVALID_TILE; }
 		TileIndex operator()(const TileIndex &t) { return t; }
 		TileIndex operator()(const VehicleID) { return INVALID_TILE; }
 		TileIndex operator()(const StationID s) { return Station::Get(s)->xy; }
@@ -66,7 +66,7 @@ private TileIndex GetReferenceTile(const NewsReference &reference)
 		TileIndex operator()(const EngineID) { return INVALID_TILE; }
 	};
 
-	return [&]() { auto visitor = visitor{}; auto&& value = reference; switch (value) { case ::NewsReference::Monostate: return visitor(value[::NewsReference::Monostate]); case ::NewsReference::TileIndex: return visitor(value[::NewsReference::TileIndex]); case ::NewsReference::VehicleID: return visitor(value[::NewsReference::VehicleID]); case ::NewsReference::StationID: return visitor(value[::NewsReference::StationID]); case ::NewsReference::IndustryID: return visitor(value[::NewsReference::IndustryID]); case ::NewsReference::TownID: return visitor(value[::NewsReference::TownID]); case ::NewsReference::EngineID: return visitor(value[::NewsReference::EngineID]); } }();
+	return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::NewsReference::Monostate: return visitor(value[::NewsReference::Monostate]); case ::NewsReference::TileIndex: return visitor(value[::NewsReference::TileIndex]); case ::NewsReference::VehicleID: return visitor(value[::NewsReference::VehicleID]); case ::NewsReference::StationID: return visitor(value[::NewsReference::StationID]); case ::NewsReference::IndustryID: return visitor(value[::NewsReference::IndustryID]); case ::NewsReference::TownID: return visitor(value[::NewsReference::TownID]); case ::NewsReference::EngineID: return visitor(value[::NewsReference::EngineID]); } }(visitor{}, reference);
 }
 
 /** Normal news items. */
@@ -882,7 +882,7 @@ void AddNewsItem(EncodedString &&headline, NewsType type, NewsStyle style, NewsF
 u32 SerialiseNewsReference(const NewsReference &reference)
 {
 	struct visitor {
-		u32 operator()(const monostate &) { return 0; }
+		u32 operator()(const std::Monostate &) { return 0; }
 		u32 operator()(const TileIndex &t) { return t.base(); }
 		u32 operator()(const VehicleID v) { return v.base(); }
 		u32 operator()(const StationID s) { return s.base(); }
@@ -891,7 +891,7 @@ u32 SerialiseNewsReference(const NewsReference &reference)
 		u32 operator()(const EngineID e) { return e.base(); }
 	};
 
-	return [&]() { auto visitor = visitor{}; auto&& value = reference; switch (value) { case ::NewsReference::Monostate: return visitor(value[::NewsReference::Monostate]); case ::NewsReference::TileIndex: return visitor(value[::NewsReference::TileIndex]); case ::NewsReference::VehicleID: return visitor(value[::NewsReference::VehicleID]); case ::NewsReference::StationID: return visitor(value[::NewsReference::StationID]); case ::NewsReference::IndustryID: return visitor(value[::NewsReference::IndustryID]); case ::NewsReference::TownID: return visitor(value[::NewsReference::TownID]); case ::NewsReference::EngineID: return visitor(value[::NewsReference::EngineID]); } }();
+	return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::NewsReference::Monostate: return visitor(value[::NewsReference::Monostate]); case ::NewsReference::TileIndex: return visitor(value[::NewsReference::TileIndex]); case ::NewsReference::VehicleID: return visitor(value[::NewsReference::VehicleID]); case ::NewsReference::StationID: return visitor(value[::NewsReference::StationID]); case ::NewsReference::IndustryID: return visitor(value[::NewsReference::IndustryID]); case ::NewsReference::TownID: return visitor(value[::NewsReference::TownID]); case ::NewsReference::EngineID: return visitor(value[::NewsReference::EngineID]); } }(visitor{}, reference);
 }
 
 /**
@@ -912,7 +912,7 @@ CommandCost CmdCustomNewsItem(DoCommandFlags flags, NewsType type, CompanyID com
 	if (text.empty()) return CMD_ERROR;
 
 	struct visitor {
-		bool operator()(const monostate &) { return true; }
+		bool operator()(const std::Monostate &) { return true; }
 		bool operator()(const TileIndex t) { return IsValidTile(t); }
 		bool operator()(const VehicleID v) { return Vehicle::IsValidID(v); }
 		bool operator()(const StationID s) { return Station::IsValidID(s); }
@@ -921,7 +921,7 @@ CommandCost CmdCustomNewsItem(DoCommandFlags flags, NewsType type, CompanyID com
 		bool operator()(const EngineID e) { return Engine::IsValidID(e); }
 	};
 
-	if (![&]() { auto visitor = visitor{}; auto&& value = reference; switch (value) { case ::NewsReference::Monostate: return visitor(value[::NewsReference::Monostate]); case ::NewsReference::TileIndex: return visitor(value[::NewsReference::TileIndex]); case ::NewsReference::VehicleID: return visitor(value[::NewsReference::VehicleID]); case ::NewsReference::StationID: return visitor(value[::NewsReference::StationID]); case ::NewsReference::IndustryID: return visitor(value[::NewsReference::IndustryID]); case ::NewsReference::TownID: return visitor(value[::NewsReference::TownID]); case ::NewsReference::EngineID: return visitor(value[::NewsReference::EngineID]); } }()) return CMD_ERROR;
+	if (![](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::NewsReference::Monostate: return visitor(value[::NewsReference::Monostate]); case ::NewsReference::TileIndex: return visitor(value[::NewsReference::TileIndex]); case ::NewsReference::VehicleID: return visitor(value[::NewsReference::VehicleID]); case ::NewsReference::StationID: return visitor(value[::NewsReference::StationID]); case ::NewsReference::IndustryID: return visitor(value[::NewsReference::IndustryID]); case ::NewsReference::TownID: return visitor(value[::NewsReference::TownID]); case ::NewsReference::EngineID: return visitor(value[::NewsReference::EngineID]); } }(visitor{}, reference)) return CMD_ERROR;
 
 	if (company != INVALID_OWNER && company != _local_company) return CommandCost();
 

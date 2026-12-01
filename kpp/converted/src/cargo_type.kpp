@@ -25,7 +25,7 @@ template <> struct is_enum_incrementable<CargoType> { static const bool value = 
  */
 
 /* Temperate */
-static constexpr CargoLabel CT_PASSENGERS{"PASS"}; ///< Cargo label for passengers.
+constexpr CargoLabel CT_PASSENGERS{"PASS"}; ///< Cargo label for passengers.
 constexpr CargoLabel CT_COAL{"COAL"}; ///< Cargo label for coal.
 constexpr CargoLabel CT_MAIL{"MAIL"}; ///< Cargo label for mail.
 constexpr CargoLabel CT_OIL{"OIL_"}; ///< Cargo label for oil.
@@ -121,7 +121,7 @@ struct CargoArray : std::Array<uint, NUM_CARGO> {
 	template <typename T>
 	inline const T GetSum() const
 	{
-		return reduce(this.begin(), this.end(), T{});
+		return std::reduce(this.begin(), this.end(), T{});
 	}
 
 	/**

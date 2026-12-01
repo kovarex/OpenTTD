@@ -29,7 +29,7 @@ private ChangeInfoResult AircraftVehicleChangeInfo(uint first, uint last, i32 pr
 		switch (prop) {
 			case 0x08: { // Sprite ID
 				u8 spriteid = buf.ReadByte();
-				[[maybe_unused]] u8 orig_spriteid = spriteid;
+				u8 orig_spriteid = spriteid;
 
 				/* aircraft have different custom id in the GRF file */
 				if (spriteid == 0xFF) spriteid = CUSTOM_VEHICLE_SPRITENUM;
@@ -39,7 +39,7 @@ private ChangeInfoResult AircraftVehicleChangeInfo(uint first, uint last, i32 pr
 				if (IsValidNewGRFImageIndex<VehicleType::Aircraft>(spriteid)) {
 					avi->image_index = spriteid;
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("AircraftVehicleChangeInfo: Invalid Sprite {} specified, ignoring") __VA_OPT__(,) orig_spriteid));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("AircraftVehicleChangeInfo: Invalid Sprite ", orig_spriteid, " specified, ignoring"));
 					avi->image_index = 0;
 				}
 			}

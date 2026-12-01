@@ -220,7 +220,7 @@ private std::Vector<TimingMeasurement> _sound_perf_measurements;
  */
 private TimingMeasurement GetPerformanceTimer()
 {
-	return (TimingMeasurement)time_point_cast<microseconds>(high_resolution_clock::now()).time_since_epoch().count();
+	return (TimingMeasurement)std::timePointCast<std::Microseconds>(std::HighResolutionClock::now()).time_since_epoch().count();
 }
 
 /**
@@ -558,7 +558,7 @@ public:
 		i32 skip = sb->GetPosition();
 		i32 drawable = this.num_displayed;
 		i32 y = r.top;
-		DrawString(r.left, r.right, y, heading_str, TextColour::FromString, {AlignmentH::Centre, AlignmentV::Middle}, true);
+		DrawString(r.left, r.right, y, heading_str, TextColour::FromString, Alignment{AlignmentH::Centre, AlignmentV::Middle}, true);
 		y += GetCharacterHeight(FontSize::Normal) + WidgetDimensions::scaled.vsep_normal;
 		for (PerformanceElement e : DISPLAY_ORDER_PFE) {
 			if (_pf_data[e].num_valid == 0) continue;
@@ -579,7 +579,7 @@ public:
 		i32 skip = sb->GetPosition();
 		i32 drawable = this.num_displayed;
 		i32 y = r.top;
-		DrawString(r.left, r.right, y, STR_FRAMERATE_MEMORYUSE, TextColour::FromString, {AlignmentH::Centre, AlignmentV::Middle}, true);
+		DrawString(r.left, r.right, y, STR_FRAMERATE_MEMORYUSE, TextColour::FromString, Alignment{AlignmentH::Centre, AlignmentV::Middle}, true);
 		y += GetCharacterHeight(FontSize::Normal) + WidgetDimensions::scaled.vsep_normal;
 		for (PerformanceElement e : DISPLAY_ORDER_PFE) {
 			if (_pf_data[e].num_valid == 0) continue;
@@ -992,7 +992,7 @@ void ConPrintFramerate()
 	const i32 count2 = NUM_FRAMERATE_POINTS / 4;
 	const i32 count3 = NUM_FRAMERATE_POINTS / 1;
 
-	IConsolePrint(TextColour::Silver, "Based on num. data points: {} {} {}", count1, count2, count3);
+	IConsolePrint(TextColour::Silver, "Based on num. data points: ", count1, " ", count2, " ", count3);
 
 	static const EnumIndexArray<std::StringView, PerformanceElement, PerformanceElement::End> MEASUREMENT_NAMES = {
 		"Game loop",
@@ -1017,10 +1017,7 @@ void ConPrintFramerate()
 	for (const auto &e : { PerformanceElement::GameLoop, PerformanceElement::Drawing, PerformanceElement::Video }) {
 		auto &pf = _pf_data[e];
 		if (pf.num_valid == 0) continue;
-		IConsolePrint(TextColour::Green, "{} rate: {:.2f}fps  (expected: {:.2f}fps)",
-			MEASUREMENT_NAMES[e],
-			pf.GetRate(),
-			pf.expected_rate);
+		IConsolePrint(TextColour::Green, MEASUREMENT_NAMES[e], " rate: ", std::fixed(pf.GetRate(), 2), "fps  (expected: ", std::fixed(pf.expected_rate, 2), "fps)");
 		printed_anything = true;
 	}
 
@@ -1031,14 +1028,10 @@ void ConPrintFramerate()
 		if (e < PerformanceElement::AI0) {
 			name = MEASUREMENT_NAMES[e];
 		} else {
-			ai_name_buf = fmt::format("AI {} {}", GetAIIndex(e) + 1, GetAIName(e));
+			ai_name_buf = std::toString("AI ", GetAIIndex(e) + 1, " ", GetAIName(e));
 			name = ai_name_buf;
 		}
-		IConsolePrint(TextColour::LightBlue, "{} times: {:.2f}ms  {:.2f}ms  {:.2f}ms",
-			name,
-			pf.GetAverageDurationMilliseconds(count1),
-			pf.GetAverageDurationMilliseconds(count2),
-			pf.GetAverageDurationMilliseconds(count3));
+		IConsolePrint(TextColour::LightBlue, name, " times: ", std::fixed(pf.GetAverageDurationMilliseconds(count1), 2), "ms  ", std::fixed(pf.GetAverageDurationMilliseconds(count2), 2), "ms  ", std::fixed(pf.GetAverageDurationMilliseconds(count3), 2), "ms");
 		printed_anything = true;
 	}
 

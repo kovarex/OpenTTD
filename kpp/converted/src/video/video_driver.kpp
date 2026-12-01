@@ -195,7 +195,7 @@ public:
 		return static_cast<VideoDriver *>(DriverFactoryBase::GetActiveDriver(Driver::Type::Video).get());
 	}
 
-	static std::String GetCaption() { return fmt::format("OpenTTD {}", _openttd_revision); }
+	static std::String GetCaption() { return std::toString("OpenTTD ", _openttd_revision); }
 
 	/**
 	 * Helper struct to ensure the video buffer is locked and ready for drawing. The destructor
@@ -281,7 +281,7 @@ protected:
 			this.is_game_threaded = StartNewThread(&this.game_thread, "ottd:game", &VideoDriver::GameThreadThunk, &this);
 		}
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("using {}thread for game-loop") __VA_OPT__(,) this.is_game_threaded ? "" : "no "));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("using ", this.is_game_threaded ? "" : "no ", "thread for game-loop"));
 	}
 
 	/**

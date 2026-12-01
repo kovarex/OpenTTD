@@ -45,13 +45,13 @@ public:
 			if (tag == WavTag{"fmt "}) {
 				u16 format = file.ReadWord();
 				if (format != 1) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("SoundLoader_Wav: Unsupported format {}, expected 1 (uncompressed PCM).") __VA_OPT__(,) format));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("SoundLoader_Wav: Unsupported format ", format, ", expected 1 (uncompressed PCM)."));
 					return false;
 				}
 
 				sound.channels = file.ReadWord();
 				if (sound.channels != 1) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("SoundLoader_Wav: Unsupported channels {}, expected 1.") __VA_OPT__(,) sound.channels));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("SoundLoader_Wav: Unsupported channels ", sound.channels, ", expected 1."));
 					return false;
 				}
 
@@ -63,7 +63,7 @@ public:
 
 				sound.bits_per_sample = file.ReadWord();
 				if (sound.bits_per_sample != 8 && sound.bits_per_sample != 16) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("SoundLoader_Wav: Unsupported bits_per_sample {}, expected 8 or 16.") __VA_OPT__(,) sound.bits_per_sample));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("SoundLoader_Wav: Unsupported bits_per_sample ", sound.bits_per_sample, ", expected 8 or 16."));
 					return false;
 				}
 
@@ -73,7 +73,7 @@ public:
 				uint align = sound.channels * sound.bits_per_sample / 8;
 				if (Align(size, align) != size) {
 					/* Ensure length is aligned correctly for channels and BPS. */
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("SoundLoader_Wav: Unexpected end of stream.") __VA_OPT__(,) ));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("SoundLoader_Wav: Unexpected end of stream."));
 					return false;
 				}
 

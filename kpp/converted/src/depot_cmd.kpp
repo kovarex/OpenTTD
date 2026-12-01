@@ -9,6 +9,8 @@
 
 // macro written out at its uses: DEPOT_CMD_H
 
+template <> struct CommandTraits<Commands::RenameDepot> { using ProcType = decltype(&CmdRenameDepot); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::RenameDepot; static constexpr auto &proc = CmdRenameDepot; static constexpr CommandFlags flags = {}; static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdRenameDepot"; };
+
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.

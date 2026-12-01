@@ -131,7 +131,7 @@ public:
 		if (!(This::IsValidGroup(group_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 		if (!(This::IsValidGroup(parent_group_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 
-		return ScriptObject::Command<Commands::AlterGroup>::Do(AlterGroupMode::SetParent, group_id, parent_group_id, {});
+		return ScriptObject::Command<Commands::AlterGroup>::Do(AlterGroupMode::SetParent, group_id, parent_group_id, std::String{});
 	}
 
 	/**
@@ -194,7 +194,7 @@ public:
 		if (!ScriptEngine::IsValidEngine(engine_id)) return -1;
 		bool valid_group = This::IsValidGroup(group_id);
 		if (!valid_group && group_id != This::GROUP_DEFAULT && group_id != This::GROUP_ALL) return -1;
-		if (valid_group && ScriptEngine::GetVehicleType(engine_id) != GetVehicleType(group_id)) return -1;
+		if (valid_group && ScriptEngine::GetVehicleType(engine_id) != This::GetVehicleType(group_id)) return -1;
 
 		return GetGroupNumEngines(ScriptObject::GetCompany(), group_id, engine_id);
 	}

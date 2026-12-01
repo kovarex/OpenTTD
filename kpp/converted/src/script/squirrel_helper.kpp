@@ -14,6 +14,7 @@
  * @param vm The virtual machine to push to.
  * @return The number of stack places used.
  */
+template <class CL, ScriptType ST> SQInteger PushClassName(HSQUIRRELVM vm);
 
 /**
  * The Squirrel convert routines

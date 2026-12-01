@@ -57,7 +57,7 @@ private:
 		/* Cut string after first \n */
 		line.text = message.substr(0, message.find_first_of('\n'));
 
-		[[maybe_unused]] char logc;
+		char logc;
 
 		switch (level) {
 			case ScriptLogTypes::LOG_SQ_ERROR: logc = 'S';
@@ -69,7 +69,7 @@ private:
 		}
 
 		/* Also still print to debug window */
-		if ((static_cast<Severity>(level)) == Severity::Critical || IsVisibleSeverity((Facility::Script), (static_cast<Severity>(level)))) DebugPrint(Facility::Script, static_cast<Severity>(level), fmt::format(FMT_STRING("[{}] [{}] {}") __VA_OPT__(,) ScriptObject::GetRootCompany(), logc, line.text));
+		if ((static_cast<Severity>(level)) == Severity::Critical || IsVisibleSeverity((Facility::Script), (static_cast<Severity>(level)))) DebugPrint(Facility::Script, static_cast<Severity>(level), std::toString("[", ScriptObject::GetRootCompany(), "] [", logc, "] ", line.text));
 		InvalidateWindowClassesData(WindowClass::ScriptDebug, ScriptObject::GetRootCompany());
 	}
 };

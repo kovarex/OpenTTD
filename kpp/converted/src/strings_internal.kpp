@@ -83,13 +83,13 @@ public:
 	u64 GetNextParameter()
 	{
 		struct visitor {
-			u64 operator()(const monostate &) { throw std::OutOfRange("Attempt to read uninitialised parameter as integer"); }
+			u64 operator()(const std::Monostate &) { throw std::OutOfRange("Attempt to read uninitialised parameter as integer"); }
 			u64 operator()(const u64 &arg) { return arg; }
 			u64 operator()(const std::String &) { throw std::OutOfRange("Attempt to read string parameter as integer"); }
 		};
 
 		const auto &param = this.GetNextParameterReference();
-		return [&]() { auto visitor = visitor{}; auto&& value = param.data; switch (value) { case ::StringParameterData::Monostate: return visitor(value[::StringParameterData::Monostate]); case ::StringParameterData::Uint64_t: return visitor(value[::StringParameterData::Uint64_t]); case ::StringParameterData::String: return visitor(value[::StringParameterData::String]); } }();
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::StringParameterData::Monostate: return visitor(value[::StringParameterData::Monostate]); case ::StringParameterData::Uint64_t: return visitor(value[::StringParameterData::Uint64_t]); case ::StringParameterData::String: return visitor(value[::StringParameterData::String]); } }(visitor{}, param.data);
 	}
 
 	/**
@@ -111,13 +111,13 @@ public:
 	std::StringView GetNextParameterString()
 	{
 		struct visitor {
-			std::StringView operator()(const monostate &) { throw std::OutOfRange("Attempt to read uninitialised parameter as string"); }
+			std::StringView operator()(const std::Monostate &) { throw std::OutOfRange("Attempt to read uninitialised parameter as string"); }
 			std::StringView operator()(const u64 &) { throw std::OutOfRange("Attempt to read integer parameter as string"); }
 			std::StringView operator()(const std::String &arg) { return arg; }
 		};
 
 		const auto &param = this.GetNextParameterReference();
-		return [&]() { auto visitor = visitor{}; auto&& value = param.data; switch (value) { case ::StringParameterData::Monostate: return visitor(value[::StringParameterData::Monostate]); case ::StringParameterData::Uint64_t: return visitor(value[::StringParameterData::Uint64_t]); case ::StringParameterData::String: return visitor(value[::StringParameterData::String]); } }();
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::StringParameterData::Monostate: return visitor(value[::StringParameterData::Monostate]); case ::StringParameterData::Uint64_t: return visitor(value[::StringParameterData::Uint64_t]); case ::StringParameterData::String: return visitor(value[::StringParameterData::String]); } }(visitor{}, param.data);
 	}
 
 	/**

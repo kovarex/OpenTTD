@@ -40,7 +40,7 @@ private void IConsoleWriteToLogFile(const std::String &string)
 	if (_iconsole_output_file.has_value()) {
 		/* if there is an console output file ... also print it there */
 		try {
-			fmt::print(*_iconsole_output_file, "{}{}\n", GetLogPrefix(), string);
+			std::print(*_iconsole_output_file, GetLogPrefix(), string, "\n");
 		} catch (const std::SystemError &) {
 			_iconsole_output_file.reset();
 			IConsolePrint(CC_ERROR, "Cannot write to console log file; closing the log file.");
@@ -95,7 +95,7 @@ void IConsolePrint(ExtendedTextColour colour_code, const std::String &string)
 
 	if (_network_dedicated) {
 		NetworkAdminConsole("console", str);
-		fmt::print("{}{}\n", GetLogPrefix(), str);
+		std::print(GetLogPrefix(), str, "\n");
 		fflush(stdout);
 		IConsoleWriteToLogFile(str);
 		return;
@@ -147,7 +147,7 @@ private std::String RemoveUnderscores(std::String name)
 /* static */ void IConsole::AliasRegister(const std::String &name, std::StringView cmd)
 {
 	auto result = IConsole::Aliases().try_emplace(RemoveUnderscores(name), name, cmd);
-	if (!result.second) IConsolePrint(CC_ERROR, "An alias with the name '{}' already exists.", name);
+	if (!result.second) IConsolePrint(CC_ERROR, "An alias with the name '", name, "' already exists.");
 }
 
 /**
@@ -171,7 +171,7 @@ private std::String RemoveUnderscores(std::String name)
  */
 private void IConsoleAliasExec(const IConsoleAlias *alias, std::Span<std::String> tokens, uint recurse_count)
 {
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Console), (Severity::Debug2))) DebugPrint(Facility::Console, Severity::Debug2, fmt::format(FMT_STRING("Requested command is an alias; parsing...") __VA_OPT__(,) ));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Console), (Severity::Debug2))) DebugPrint(Facility::Console, Severity::Debug2, std::toString("Requested command is an alias; parsing..."));
 
 	if (recurse_count > ICON_MAX_RECURSE) {
 		IConsolePrint(CC_ERROR, "Too many alias expansions, recursion limit reached.");
@@ -185,7 +185,7 @@ private void IConsoleAliasExec(const IConsoleAlias *alias, std::Span<std::String
 	while (consumer.AnyBytesLeft()) {
 		auto c = consumer.TryReadUtf8();
 		if (!c.has_value()) {
-			IConsolePrint(CC_ERROR, "Alias '{}' ('{}') contains malformed characters.", alias->name, alias->cmdline);
+			IConsolePrint(CC_ERROR, "Alias '", alias->name, "' ('", alias->cmdline, "') contains malformed characters.");
 			return;
 		}
 
@@ -224,7 +224,7 @@ private void IConsoleAliasExec(const IConsoleAlias *alias, std::Span<std::String
 
 						if (param >= tokens.size()) {
 							IConsolePrint(CC_ERROR, "Too many or wrong amount of parameters passed to alias.");
-							IConsolePrint(CC_HELP, "Usage of alias '{}': '{}'.", alias->name, alias->cmdline);
+							IConsolePrint(CC_HELP, "Usage of alias '", alias->name, "': '", alias->cmdline, "'.");
 							return;
 						}
 
@@ -252,7 +252,7 @@ void IConsoleCmdExec(std::StringView command_string, const uint recurse_count = 
 {
 	if (command_string[0] == '#') return; // comments
 
-	if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Console), (Severity::Info))) DebugPrint(Facility::Console, Severity::Info, fmt::format(FMT_STRING("Executing cmdline: '{}'") __VA_OPT__(,) command_string));
+	if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Console), (Severity::Info))) DebugPrint(Facility::Console, Severity::Info, std::toString("Executing cmdline: '", command_string, "'"));
 
 	std::String buffer;
 	StringBuilder builder{buffer};
@@ -268,7 +268,7 @@ void IConsoleCmdExec(std::StringView command_string, const uint recurse_count = 
 	while (consumer.AnyBytesLeft()) {
 		auto c = consumer.TryReadUtf8();
 		if (!c.has_value()) {
-			IConsolePrint(CC_ERROR, "Command '{}' contains malformed characters.", command_string);
+			IConsolePrint(CC_ERROR, "Command '", command_string, "' contains malformed characters.");
 			return;
 		}
 
@@ -308,7 +308,7 @@ void IConsoleCmdExec(std::StringView command_string, const uint recurse_count = 
 	}
 
 	for (usize i = 0; i < tokens.size(); i++) {
-		if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity((Facility::Console), (Severity::Trace2))) DebugPrint(Facility::Console, Severity::Trace2, fmt::format(FMT_STRING("Token {} is: '{}'") __VA_OPT__(,) i, tokens[i]));
+		if ((Severity::Trace2) == Severity::Critical || IsVisibleSeverity((Facility::Console), (Severity::Trace2))) DebugPrint(Facility::Console, Severity::Trace2, std::toString("Token ", i, " is: '", tokens[i], "'"));
 	}
 
 	if (tokens.empty() || tokens[0].empty()) return; // don't execute empty commands
@@ -340,5 +340,5 @@ void IConsoleCmdExec(std::StringView command_string, const uint recurse_count = 
 		return;
 	}
 
-	IConsolePrint(CC_ERROR, "Command '{}' not found.", tokens[0]);
+	IConsolePrint(CC_ERROR, "Command '", tokens[0], "' not found.");
 }

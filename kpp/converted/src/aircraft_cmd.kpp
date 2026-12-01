@@ -1244,7 +1244,7 @@ void HandleMissingAircraftOrders(Aircraft *v)
 	const Station *st = GetTargetAirportIfValid(v);
 	if (st == nullptr) {
 		AutoRestoreBackup cur_company(_current_company, v->owner);
-		CommandCost ret = Command<Commands::SendVehicleToDepot>::Do(DoCommandFlag::Execute, v->index, DepotCommandFlag{}, {});
+		CommandCost ret = Command<Commands::SendVehicleToDepot>::Do(DoCommandFlag::Execute, v->index, DepotCommandFlag{}, VehicleListIdentifier{});
 
 		if (ret.Failed()) CrashAirplane(v);
 	} else if (!v->current_order.IsType(OT_GOTO_DEPOT)) {
@@ -1607,7 +1607,7 @@ private void AircraftEventHandler_HeliTakeOff(Aircraft *v, [[maybe_unused]] cons
 	/* Send the helicopter to a hangar if needed for replacement */
 	if (v->NeedsAutomaticServicing()) {
 		AutoRestoreBackup cur_company(_current_company, v->owner);
-		Command<Commands::SendVehicleToDepot>::Do(DoCommandFlag::Execute, v->index, DepotCommandFlag::Service, {});
+		Command<Commands::SendVehicleToDepot>::Do(DoCommandFlag::Execute, v->index, DepotCommandFlag::Service, VehicleListIdentifier{});
 	}
 }
 
@@ -1659,7 +1659,7 @@ private void AircraftEventHandler_Landing(Aircraft *v, [[maybe_unused]] const Ai
 	/* check if the aircraft needs to be replaced or renewed and send it to a hangar if needed */
 	if (v->NeedsAutomaticServicing()) {
 		AutoRestoreBackup cur_company(_current_company, v->owner);
-		Command<Commands::SendVehicleToDepot>::Do(DoCommandFlag::Execute, v->index, DepotCommandFlag::Service, {});
+		Command<Commands::SendVehicleToDepot>::Do(DoCommandFlag::Execute, v->index, DepotCommandFlag::Service, VehicleListIdentifier{});
 	}
 }
 
@@ -1769,7 +1769,7 @@ private bool AirportMove(Aircraft *v, const AirportFTAClass *apc)
 {
 	/* error handling */
 	if (v->pos >= apc->nofelements) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[Ap] position {} is not valid for current airport. Max position is {}") __VA_OPT__(,) v->pos, apc->nofelements - 1));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Ap] position ", v->pos, " is not valid for current airport. Max position is ", apc->nofelements - 1));
 		assert(v->pos < apc->nofelements);
 	}
 
@@ -1808,7 +1808,7 @@ private bool AirportMove(Aircraft *v, const AirportFTAClass *apc)
 		current = current->next.get();
 	} while (current != nullptr);
 
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[Ap] cannot move further on Airport! (pos {} state {}) for vehicle {}") __VA_OPT__(,) v->pos, v->state, v->index));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Ap] cannot move further on Airport! (pos ", v->pos, " state ", v->state, ") for vehicle ", v->index));
 	NOT_REACHED();
 }
 

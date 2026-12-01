@@ -2494,7 +2494,7 @@ public:
 	}
 
 	static inline HotkeyList hotkeys{"scenedit_maintoolbar", {
-		Hotkey({WKC_F1, WKC_PAUSE}, "pause", MainToolbarEditorHotkeys::Pause),
+		Hotkey(std::Vector<u16>{WKC_F1, WKC_PAUSE}, "pause", MainToolbarEditorHotkeys::Pause),
 		Hotkey(0, "fastforward", MainToolbarEditorHotkeys::FastForward),
 		Hotkey(WKC_F2, "settings", MainToolbarEditorHotkeys::Settings),
 		Hotkey(WKC_F3, "saveload", MainToolbarEditorHotkeys::SaveGame),
@@ -2512,8 +2512,8 @@ public:
 		Hotkey(WKC_CTRL | 'P', "zoomedin_screenshot", MainToolbarEditorHotkeys::ZoomedInScreenshot),
 		Hotkey(WKC_CTRL | 'D', "defaultzoom_screenshot", MainToolbarEditorHotkeys::DefaultZoomScreenshot),
 		Hotkey(0, "giant_screenshot", MainToolbarEditorHotkeys::GiantScreenshot),
-		Hotkey({WKC_NUM_PLUS, WKC_EQUALS, WKC_SHIFT | WKC_EQUALS, WKC_SHIFT | WKC_F5}, "zoomin", MainToolbarEditorHotkeys::ZoomIn),
-		Hotkey({WKC_NUM_MINUS, WKC_MINUS, WKC_SHIFT | WKC_MINUS, WKC_SHIFT | WKC_F6}, "zoomout", MainToolbarEditorHotkeys::ZoomOut),
+		Hotkey(std::Vector<u16>{WKC_NUM_PLUS, WKC_EQUALS, WKC_SHIFT | WKC_EQUALS, WKC_SHIFT | WKC_F5}, "zoomin", MainToolbarEditorHotkeys::ZoomIn),
+		Hotkey(std::Vector<u16>{WKC_NUM_MINUS, WKC_MINUS, WKC_SHIFT | WKC_MINUS, WKC_SHIFT | WKC_F6}, "zoomout", MainToolbarEditorHotkeys::ZoomOut),
 		Hotkey('L', "terraform", MainToolbarEditorHotkeys::Terraform),
 		Hotkey('M', "smallmap", MainToolbarEditorHotkeys::SmallMap),
 		Hotkey('V', "extra_viewport", MainToolbarEditorHotkeys::ExtraViewport),

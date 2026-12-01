@@ -18,7 +18,7 @@ private void ScanInfo(ByteReader &buf)
 
 	if (grf_version < 2 || grf_version > 8) {
 		_cur_gps.grfconfig->flags.Set(GRFConfigFlag::Invalid);
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("{}: NewGRF \"{}\" (GRFID {}) uses GRF version {}, which is incompatible with this version of OpenTTD.") __VA_OPT__(,) _cur_gps.grfconfig->filename, StrMakeValid(name), FormatArrayAsHex(grfid), grf_version));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString(_cur_gps.grfconfig->filename, ": NewGRF \"", StrMakeValid(name), "\" (GRFID ", FormatArrayAsHex(grfid), ") uses GRF version ", grf_version, ", which is incompatible with this version of OpenTTD."));
 	}
 
 	/* GRF IDs starting with 0xFF are reserved for internal TTDPatch use */
@@ -55,7 +55,7 @@ private void GRFInfo(ByteReader &buf)
 	}
 
 	if (_cur_gps.grffile->grfid != grfid) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("GRFInfo: GRFID {} in FILESCAN stage does not match GRFID {} in INIT/RESERVE/ACTIVATION stage") __VA_OPT__(,) FormatArrayAsHex(_cur_gps.grffile->grfid), FormatArrayAsHex(grfid)));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("GRFInfo: GRFID ", FormatArrayAsHex(_cur_gps.grffile->grfid), " in FILESCAN stage does not match GRFID ", FormatArrayAsHex(grfid), " in INIT/RESERVE/ACTIVATION stage"));
 		_cur_gps.grffile->grfid = grfid;
 	}
 
@@ -63,7 +63,7 @@ private void GRFInfo(ByteReader &buf)
 	_cur_gps.grfconfig->status = _cur_gps.stage < GrfLoadingStage::Reserve ? GRFStatus::Initialised : GRFStatus::Activated;
 
 	/* Do swap the GRFID for displaying purposes since people expect that */
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("GRFInfo: Loaded GRFv{} set {} - {} (palette: {}, version: {})") __VA_OPT__(,) version, FormatArrayAsHex(grfid), StrMakeValid(name), (_cur_gps.grfconfig->palette & GRFP_USE_MASK) ? "Windows" : "DOS", _cur_gps.grfconfig->version));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("GRFInfo: Loaded GRFv", version, " set ", FormatArrayAsHex(grfid), " - ", StrMakeValid(name), " (palette: ", (_cur_gps.grfconfig->palette & GRFP_USE_MASK) ? "Windows" : "DOS", ", version: ", _cur_gps.grfconfig->version, ")"));
 }
 
 /** @copydoc GrfActionHandler::FileScan */

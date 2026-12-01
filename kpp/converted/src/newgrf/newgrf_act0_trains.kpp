@@ -41,7 +41,7 @@ ChangeInfoResult RailVehicleChangeInfo(uint first, uint last, i32 prop, ByteRead
 					case 1: _gted[e->index].railtypelabels.push_back(RAILTYPE_LABEL_MONO);
 					case 2: _gted[e->index].railtypelabels.push_back(RAILTYPE_LABEL_MAGLEV);
 					default:
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RailVehicleChangeInfo: Invalid track type {} specified, ignoring") __VA_OPT__(,) tracktype));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RailVehicleChangeInfo: Invalid track type ", tracktype, " specified, ignoring"));
 				}
 			}
 
@@ -77,7 +77,7 @@ ChangeInfoResult RailVehicleChangeInfo(uint first, uint last, i32 prop, ByteRead
 
 			case 0x12: { // Sprite ID
 				u8 spriteid = buf.ReadByte();
-				[[maybe_unused]] u8 orig_spriteid = spriteid;
+				u8 orig_spriteid = spriteid;
 
 				/* TTD sprite IDs point to a location in a 16bit array, but we use it
 				 * as an array index, so we need it to be half the original value. */
@@ -86,7 +86,7 @@ ChangeInfoResult RailVehicleChangeInfo(uint first, uint last, i32 prop, ByteRead
 				if (IsValidNewGRFImageIndex<VehicleType::Train>(spriteid)) {
 					rvi->image_index = spriteid;
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RailVehicleChangeInfo: Invalid Sprite {} specified, ignoring") __VA_OPT__(,) orig_spriteid));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RailVehicleChangeInfo: Invalid Sprite ", orig_spriteid, " specified, ignoring"));
 					rvi->image_index = 0;
 				}
 			}
@@ -115,7 +115,7 @@ ChangeInfoResult RailVehicleChangeInfo(uint first, uint last, i32 prop, ByteRead
 				} else {
 					/* Use translated cargo. Might result in INVALID_CARGO (first refittable), if cargo is not defined. */
 					ei->cargo_type = GetCargoTranslation(ctype, _cur_gps.grffile);
-					if (ei->cargo_type == INVALID_CARGO) if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("RailVehicleChangeInfo: Invalid cargo type {}, using first refittable") __VA_OPT__(,) ctype));
+					if (ei->cargo_type == INVALID_CARGO) if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("RailVehicleChangeInfo: Invalid cargo type ", ctype, ", using first refittable"));
 				}
 				ei->cargo_label = CT_INVALID;
 			}
@@ -127,7 +127,7 @@ ChangeInfoResult RailVehicleChangeInfo(uint first, uint last, i32 prop, ByteRead
 				rvi->cost_factor = buf.ReadByte();
 
 			case 0x18: // AI rank
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("RailVehicleChangeInfo: Property 0x18 'AI rank' not used by NoAI, ignored.") __VA_OPT__(,) ));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("RailVehicleChangeInfo: Property 0x18 'AI rank' not used by NoAI, ignored."));
 				buf.ReadByte();
 
 			case 0x19: { // Engine traction type
@@ -212,7 +212,7 @@ ChangeInfoResult RailVehicleChangeInfo(uint first, uint last, i32 prop, ByteRead
 				u8 weight = buf.ReadByte();
 
 				if (weight > 4) {
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("RailVehicleChangeInfo: Nonsensical weight of {} tons, ignoring") __VA_OPT__(,) weight << 8));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("RailVehicleChangeInfo: Nonsensical weight of ", weight << 8, " tons, ignoring"));
 				} else {
 					SB(rvi->weight, 8, 8, weight);
 				}
@@ -287,7 +287,7 @@ ChangeInfoResult RailVehicleChangeInfo(uint first, uint last, i32 prop, ByteRead
 					if (tracktype < _cur_gps.grffile->railtype_list.size()) {
 						_gted[e->index].railtypelabels.push_back(_cur_gps.grffile->railtype_list[tracktype]);
 					} else {
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("RailVehicleChangeInfo: Invalid track type {} specified, ignoring") __VA_OPT__(,) tracktype));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RailVehicleChangeInfo: Invalid track type ", tracktype, " specified, ignoring"));
 					}
 				}
 			}

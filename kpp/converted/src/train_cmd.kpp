@@ -9,6 +9,10 @@
 
 // macro written out at its uses: TRAIN_CMD_H
 
+template <> struct CommandTraits<Commands::MoveRailVehicle> { using ProcType = decltype(&CmdMoveRailVehicle); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::MoveRailVehicle; static constexpr auto &proc = CmdMoveRailVehicle; static constexpr CommandFlags flags = CommandFlag::Location; static constexpr CommandType type = CommandType::VehicleConstruction; static constexpr std::StringView name = "CmdMoveRailVehicle"; };
+template <> struct CommandTraits<Commands::ForceTrainProceed> { using ProcType = decltype(&CmdForceTrainProceed); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::ForceTrainProceed; static constexpr auto &proc = CmdForceTrainProceed; static constexpr CommandFlags flags = CommandFlag::Location; static constexpr CommandType type = CommandType::VehicleManagement; static constexpr std::StringView name = "CmdForceTrainProceed"; };
+template <> struct CommandTraits<Commands::ReverseTrainDirection> { using ProcType = decltype(&CmdReverseTrainDirection); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::ReverseTrainDirection; static constexpr auto &proc = CmdReverseTrainDirection; static constexpr CommandFlags flags = CommandFlag::Location; static constexpr CommandType type = CommandType::VehicleManagement; static constexpr std::StringView name = "CmdReverseTrainDirection"; };
+
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -3605,7 +3609,7 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse = true = true)
 
 invalid_rail:
 	/* We've reached end of line?? */
-	if (prev != nullptr) FatalErrorI(fmt::format(FMT_STRING("Disconnecting train") __VA_OPT__(,) ));
+	if (prev != nullptr) FatalErrorI(std::toString("Disconnecting train"));
 
 reverse_train_direction:
 	if (reverse) {

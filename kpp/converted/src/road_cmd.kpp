@@ -15,9 +15,6 @@ template <> struct CommandTraits<Commands::BuildRoad> { using ProcType = decltyp
 template <> struct CommandTraits<Commands::BuildRoadDepot> { using ProcType = decltype(&CmdBuildRoadDepot); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuildRoadDepot; static constexpr auto &proc = CmdBuildRoadDepot; static constexpr CommandFlags flags = CommandFlags({CommandFlag::Auto, CommandFlag::NoWater}); static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdBuildRoadDepot"; };
 template <> struct CommandTraits<Commands::ConvertRoad> { using ProcType = decltype(&CmdConvertRoad); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::ConvertRoad; static constexpr auto &proc = CmdConvertRoad; static constexpr CommandFlags flags = {}; static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdConvertRoad"; };
 
-CommandCallback CcPlaySound_CONSTRUCTION_OTHER;
-CommandCallback CcBuildRoadTunnel;
-
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.

@@ -67,6 +67,9 @@ enum class GenWorldProgress : u8 {
 	GameStart, ///< Really prepare to start the game.
 	End, ///< End marker.
 };
+template <> struct is_enum_sequential<GenWorldProgress> { static const bool value = true; };
+
+/* genworld.cpp */
 
 /* genworld_gui.cpp */
 
@@ -124,7 +127,7 @@ private void _GenerateWorld()
 
 	try {
 		_generating_world = true;
-		if (_network_dedicated) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Generating map, please wait...") __VA_OPT__(,) ));
+		if (_network_dedicated) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Generating map, please wait..."));
 		/* Set the Random() seed to generation_seed so we produce the same map with the same seed */
 		_random.SetSeed(_settings_game.game_creation.generation_seed);
 		SetGeneratingWorldProgress(GenWorldProgress::Init, 2);
@@ -234,11 +237,11 @@ private void _GenerateWorld()
 
 		ShowNewGRFError();
 
-		if (_network_dedicated) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Map generated, starting game") __VA_OPT__(,) ));
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("new_map: {:08x}") __VA_OPT__(,) _settings_game.game_creation.generation_seed));
+		if (_network_dedicated) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Map generated, starting game"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("new_map: ", std::hex(_settings_game.game_creation.generation_seed, 8)));
 
 		if (IsVisibleSeverity(Facility::Desync, Severity::Error)) {
-			std::String name = fmt::format("dmp_cmds_{:08x}_{:08x}.sav", _settings_game.game_creation.generation_seed, TimerGameEconomy::date);
+			std::String name = std::toString("dmp_cmds_", std::hex(_settings_game.game_creation.generation_seed, 8), "_", std::hex(TimerGameEconomy::date, 8), ".sav");
 			SaveOrLoad(name, SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Autosave, false);
 		}
 	} catch (AbortGenerateWorldSignal&) {
@@ -249,7 +252,7 @@ private void _GenerateWorld()
 
 		if (_network_dedicated) {
 			/* Exit the game to prevent a return to main menu.  */
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Generating map failed; closing server") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Generating map failed; closing server"));
 			_exit_game = true;
 		} else {
 			SwitchToMode(_switch_mode);

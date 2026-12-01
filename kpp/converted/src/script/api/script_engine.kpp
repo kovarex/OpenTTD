@@ -73,10 +73,10 @@ public:
 
 		CargoArray cap = ::GetCapacityOfArticulatedParts(engine_id);
 
-		auto it = std::maxElement(cbegin(cap), cend(cap));
+		auto it = std::maxElement(std::cbegin(cap), std::cend(cap));
 		if (*it == 0) return INVALID_CARGO;
 
-		return CargoType(std::distance(cbegin(cap), it));
+		return CargoType(std::distance(std::cbegin(cap), it));
 	}
 
 	/**
@@ -113,7 +113,7 @@ public:
 	static bool CanPullCargo(EngineID engine_id, CargoType cargo_type)
 	{
 		if (!This::IsValidEngine(engine_id)) return false;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
 		if (!ScriptCargo::IsValidCargo(cargo_type)) return false;
 
 		return (::RailVehInfo(engine_id)->ai_passenger_only != 1) || ScriptCargo::HasCargoClass(cargo_type, ScriptCargo::CC_PASSENGERS);
@@ -159,7 +159,7 @@ public:
 	static SQInteger GetReliability(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return -1;
-		if (GetVehicleType(engine_id) == ScriptVehicle::VT_RAIL && This::IsWagon(engine_id)) return -1;
+		if (This::GetVehicleType(engine_id) == ScriptVehicle::VT_RAIL && This::IsWagon(engine_id)) return -1;
 
 		return ::ToPercent16(::Engine::Get(engine_id)->reliability);
 	}
@@ -206,7 +206,7 @@ public:
 	static SQInteger GetMaxAge(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return -1;
-		if (GetVehicleType(engine_id) == ScriptVehicle::VT_RAIL && This::IsWagon(engine_id)) return -1;
+		if (This::GetVehicleType(engine_id) == ScriptVehicle::VT_RAIL && This::IsWagon(engine_id)) return -1;
 
 		return ::Engine::Get(engine_id)->GetLifeLengthInDays().base();
 	}
@@ -235,7 +235,7 @@ public:
 	static SQInteger GetPower(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return -1;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL && GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return -1;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL && This::GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return -1;
 		if (This::IsWagon(engine_id)) return -1;
 
 		return ::Engine::Get(engine_id)->GetPower();
@@ -251,7 +251,7 @@ public:
 	static SQInteger GetWeight(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return -1;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL && GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return -1;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL && This::GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return -1;
 
 		return ::Engine::Get(engine_id)->GetDisplayWeight();
 	}
@@ -266,7 +266,7 @@ public:
 	static SQInteger GetMaxTractiveEffort(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return -1;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL && GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return -1;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL && This::GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return -1;
 		if (This::IsWagon(engine_id)) return -1;
 
 		return ::Engine::Get(engine_id)->GetDisplayMaxTractiveEffort() / 1000;
@@ -315,7 +315,7 @@ public:
 	static bool IsWagon(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return false;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
 
 		return ::RailVehInfo(engine_id)->power == 0;
 	}
@@ -334,7 +334,7 @@ public:
 	static bool CanRunOnRail(EngineID engine_id, ScriptRail::RailType track_rail_type)
 	{
 		if (!This::IsValidEngine(engine_id)) return false;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
 		if (!ScriptRail::IsRailTypeAvailable(track_rail_type)) return false;
 
 		return ::IsCompatibleRail(::RailVehInfo(engine_id)->railtypes, (::RailType)track_rail_type);
@@ -352,7 +352,7 @@ public:
 	static bool HasPowerOnRail(EngineID engine_id, ScriptRail::RailType track_rail_type)
 	{
 		if (!This::IsValidEngine(engine_id)) return false;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
 		if (!ScriptRail::IsRailTypeAvailable(track_rail_type)) return false;
 
 		return ::HasPowerOnRail(::RailVehInfo(engine_id)->railtypes, (::RailType)track_rail_type);
@@ -367,7 +367,7 @@ public:
 	 * @pre ScriptRoad::IsRoadTypeAvailable(road_type).
 	 * @return Whether an engine of type 'engine_id' can run on 'road_type'.
 	 */
-	static bool CanRunOnRoad(EngineID engine_id, ScriptRoad::RoadType road_type) { return HasPowerOnRoad(engine_id, road_type); }
+	static bool CanRunOnRoad(EngineID engine_id, ScriptRoad::RoadType road_type) { return This::HasPowerOnRoad(engine_id, road_type); }
 
 	/**
 	 * Check if a road vehicle has power on a RoadType.
@@ -381,7 +381,7 @@ public:
 	static bool HasPowerOnRoad(EngineID engine_id, ScriptRoad::RoadType road_type)
 	{
 		if (!This::IsValidEngine(engine_id)) return false;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return false;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return false;
 		if (!ScriptRoad::IsRoadTypeAvailable(road_type)) return false;
 
 		return ::HasPowerOnRoad((::RoadType)::RoadVehInfo(engine_id)->roadtype, (::RoadType)road_type);
@@ -397,7 +397,7 @@ public:
 	static ScriptRoad::RoadType GetRoadType(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return ScriptRoad::ROADTYPE_INVALID;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return ScriptRoad::ROADTYPE_INVALID;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD) return ScriptRoad::ROADTYPE_INVALID;
 
 		return (ScriptRoad::RoadType)(uint)::RoadVehInfo(engine_id)->roadtype;
 	}
@@ -413,7 +413,7 @@ public:
 	static ScriptRail::RailType GetRailType(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return ScriptRail::RAILTYPE_INVALID;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return ScriptRail::RAILTYPE_INVALID;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return ScriptRail::RAILTYPE_INVALID;
 
 		auto railtype = ::RailVehInfo(engine_id)->railtypes.GetNthSetBit(0);
 		if (!railtype.has_value()) return ScriptRail::RAILTYPE_INVALID;
@@ -431,7 +431,7 @@ public:
 	static ScriptList *GetAllRailTypes(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return nullptr;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return nullptr;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return nullptr;
 
 		ScriptList *list = new ScriptList();
 		for (::RailType railtype : ::RailVehInfo(engine_id)->railtypes) {
@@ -451,7 +451,7 @@ public:
 	static bool IsArticulated(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return false;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD && GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_ROAD && This::GetVehicleType(engine_id) != ScriptVehicle::VT_RAIL) return false;
 
 		return IsArticulatedEngine(engine_id);
 	}
@@ -466,7 +466,7 @@ public:
 	static ScriptAirport::PlaneType GetPlaneType(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return ScriptAirport::PT_INVALID;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_AIR) return ScriptAirport::PT_INVALID;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_AIR) return ScriptAirport::PT_INVALID;
 
 		return (ScriptAirport::PlaneType)::AircraftVehInfo(engine_id)->subtype;
 	}
@@ -487,7 +487,7 @@ public:
 	static SQInteger GetMaximumOrderDistance(EngineID engine_id)
 	{
 		if (!This::IsValidEngine(engine_id)) return 0;
-		if (GetVehicleType(engine_id) != ScriptVehicle::VT_AIR) return 0;
+		if (This::GetVehicleType(engine_id) != ScriptVehicle::VT_AIR) return 0;
 
 		return (SQInteger)::Engine::Get(engine_id)->GetRange() * ::Engine::Get(engine_id)->GetRange();
 	}

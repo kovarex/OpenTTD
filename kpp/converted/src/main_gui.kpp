@@ -226,7 +226,7 @@ public:
 			}
 
 			i32 text_y = this.height - GetCharacterHeight(FontSize::Normal) * 2;
-			DrawString(0, this.width - 1, text_y, STR_INTRO_VERSION, TextColour::White, {AlignmentH::Centre, AlignmentV::Middle});
+			DrawString(0, this.width - 1, text_y, STR_INTRO_VERSION, TextColour::White, Alignment{AlignmentH::Centre, AlignmentV::Middle});
 		}
 	}
 

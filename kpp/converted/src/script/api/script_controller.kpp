@@ -160,7 +160,7 @@ public:
 
 		ScriptObject::GetActiveInstance().Pause();
 
-		ScriptLog::Log(ScriptLogTypes::LOG_SQ_ERROR, fmt::format("Break: {}", message));
+		ScriptLog::Log(ScriptLogTypes::LOG_SQ_ERROR, std::toString("Break: ", message));
 
 		/* Inform script developer that their script has been paused and
 		 * needs manual action to continue. */
@@ -202,11 +202,11 @@ public:
 
 		ScriptInfo *lib = ScriptObject::GetActiveInstance().FindLibrary(library, version);
 		if (lib == nullptr) {
-			throw sq_throwerror(vm, fmt::format("couldn't find library '{}' with version {}", library, version));
+			throw sq_throwerror(vm, std::toString("couldn't find library '", library, "' with version ", version));
 		}
 
 		/* Internally we store libraries as 'library.version' */
-		std::String library_name = fmt::format("{}.{}", library, version);
+		std::String library_name = std::toString(library, ".", version);
 
 		/* Get the current table/class we belong to */
 		HSQOBJECT parent;
@@ -221,7 +221,7 @@ public:
 			i32 next_number = ++controller.loaded_library_count;
 
 			/* Create a new fake internal name */
-			fake_class = fmt::format("_internalNA{}", next_number);
+			fake_class = std::toString("_internalNA", next_number);
 
 			/* Load the library in a 'fake' namespace, so we can link it to the name the user requested */
 			sq_pushroottable(vm);
@@ -229,7 +229,7 @@ public:
 			sq_newclass(vm, SQFalse);
 			/* Load the library */
 			if (!engine.LoadScript(vm, lib->GetMainScript(), false)) {
-				throw sq_throwerror(vm, fmt::format("there was a compile error when importing '{}' version {}", library, version));
+				throw sq_throwerror(vm, std::toString("there was a compile error when importing '", library, "' version ", version));
 			}
 			/* Create the fake class */
 			sq_newslot(vm, -3, SQFalse);
@@ -246,7 +246,7 @@ public:
 		}
 		sq_pushstring(vm, lib->GetInstanceName());
 		if ((sq_get(vm, -2)<0)) {
-			throw sq_throwerror(vm, fmt::format("unable to find class '{}' in the library '{}' version {}", lib->GetInstanceName(), library, version));
+			throw sq_throwerror(vm, std::toString("unable to find class '", lib->GetInstanceName(), "' in the library '", library, "' version ", version));
 		}
 		HSQOBJECT obj;
 		sq_getstackobj(vm, -1, &obj);

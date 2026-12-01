@@ -60,7 +60,7 @@ struct TicToc {
 		~State()
 		{
 			/* Container might be already destroyed. */
-			if (!This::GetStates().empty()) erase(This::GetStates(), &this);
+			if (!This::GetStates().empty()) std::erase(This::GetStates(), &this);
 		}
 
 		static States &GetStates()
@@ -69,9 +69,9 @@ struct TicToc {
 			return s_states;
 		}
 
-		void OutputAndReset([[maybe_unused]] const std::StringView prefix = "")
+		void OutputAndReset(const std::StringView prefix = "")
 		{
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[{}] [{}] {} calls in {} us [avg: {:.1f} us]") __VA_OPT__(,) prefix, this.name, this.count, this.chrono_sum, this.chrono_sum / static_cast<f64>(this.count)));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[", prefix, "] [", this.name, "] ", this.count, " calls in ", this.chrono_sum, " us [avg: ", std::fixed(this.chrono_sum / static_cast<f64>(this.count), 1), " us]"));
 			this.count = 0;
 			this.chrono_sum = 0;
 		}
@@ -146,20 +146,20 @@ private EnumIndexArray<std::StringView, Facility, Facility::End> _debug_faciliti
  * Dump the available debug facility names in the help text.
  * @param output_iterator The iterator to write the string to.
  */
-void DumpDebugFacilityNames(back_insert_iterator<std::String> &output_iterator)
+void DumpDebugFacilityNames(std::BackInsertIterator<std::String> &output_iterator)
 {
 	bool written = false;
 	for (Facility facility : EnumRange(Facility::End)) {
 		if (!written) {
-			fmt::format_to(output_iterator, "List of debug facility names:\n");
+			std::formatTo(output_iterator, "List of debug facility names:\n");
 		} else {
-			fmt::format_to(output_iterator, ", ");
+			std::formatTo(output_iterator, ", ");
 		}
-		fmt::format_to(output_iterator, "{}", _debug_facilities[facility]);
+		std::formatTo(output_iterator, _debug_facilities[facility]);
 		written = true;
 	}
 	if (written) {
-		fmt::format_to(output_iterator, "\n\n");
+		std::formatTo(output_iterator, "\n\n");
 	}
 }
 
@@ -175,10 +175,10 @@ void DebugPrint(Facility facility, Severity severity, std::String &&message)
 		static auto f = FioFOpenFile("commands-out.log", "wb", Subdirectory::Autosave);
 		if (!f.has_value()) return;
 
-		fmt::print(*f, "{}{}\n", GetLogPrefix(true), message);
+		std::print(*f, GetLogPrefix(true), message, "\n");
 		fflush(*f);
 	} else {
-		fmt::print(stderr, "{}dbg: [{}:{}] {}\n", GetLogPrefix(true), _debug_facilities[facility], severity, message);
+		std::print(stderr, GetLogPrefix(true), "dbg: [", _debug_facilities[facility], ":", u8(severity), "] ", message, "\n");
 
 		if (_debug_remote_console.load()) {
 			/* Only add to the queue when there is at least one consumer of the data. */
@@ -220,7 +220,7 @@ void SetDebugString(std::StringView s, SetDebugStringErrorFunc error_func)
 		std::StringView key = consumer.ReadUntilCharNotIn(lowercase_letters);
 		auto it = std::find(_debug_facilities, key);
 		if (it == std::end(_debug_facilities)) {
-			error_func(fmt::format("Unknown debug level '{}'", key));
+			error_func(std::toString("Unknown debug level '", key, "'"));
 			return;
 		}
 
@@ -229,7 +229,7 @@ void SetDebugString(std::StringView s, SetDebugStringErrorFunc error_func)
 		consumer.SkipUntilCharIn(lowercase_letters_and_digits);
 		level = consumer.TryReadIntegerBase<i32>(10);
 		if (!level.has_value()) {
-			error_func(fmt::format("Level for '{}' must be a valid integer.", key));
+			error_func(std::toString("Level for '", key, "' must be a valid integer."));
 			return;
 		}
 
@@ -250,7 +250,7 @@ std::String GetDebugString()
 	std::String result;
 	for (Facility facility : EnumRange(Facility::End)) {
 		if (!result.empty()) result << ", ";
-		format_append(result, "{}={}", _debug_facilities[facility], _debug_level[facility]);
+		format_append(result, _debug_facilities[facility], "=", _debug_level[facility]);
 	}
 	return result;
 }
@@ -291,7 +291,7 @@ void DebugSendRemoteMessages()
 
 	for (auto &item : _debug_remote_console_queue_spare) {
 		NetworkAdminConsole(_debug_facilities[item.facility], item.message);
-		if (_settings_client.gui.developer >= 2) IConsolePrint(CC_DEBUG, "dbg: [{}] {}", _debug_facilities[item.facility], item.message);
+		if (_settings_client.gui.developer >= 2) IConsolePrint(CC_DEBUG, "dbg: [", _debug_facilities[item.facility], "] ", item.message);
 	}
 
 	_debug_remote_console_queue_spare.clear();

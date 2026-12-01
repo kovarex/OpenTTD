@@ -57,7 +57,7 @@ private ChangeInfoResult TownHouseChangeInfo(uint first, uint last, i32 prop, By
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_HOUSES_PER_GRF) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("TownHouseChangeInfo: Too many houses loaded ({}), max ({}). Ignoring.") __VA_OPT__(,) last, NUM_HOUSES_PER_GRF));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("TownHouseChangeInfo: Too many houses loaded (", last, "), max (", NUM_HOUSES_PER_GRF, "). Ignoring."));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -84,7 +84,7 @@ private ChangeInfoResult TownHouseChangeInfo(uint first, uint last, i32 prop, By
 					continue;
 				} else if (subs_id >= NEW_HOUSE_OFFSET) {
 					/* The substitute id must be one of the original houses. */
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("TownHouseChangeInfo: Attempt to use new house {} as substitute house for {}. Ignoring.") __VA_OPT__(,) subs_id, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("TownHouseChangeInfo: Attempt to use new house ", subs_id, " as substitute house for ", id, ". Ignoring."));
 					continue;
 				}
 
@@ -176,7 +176,7 @@ private ChangeInfoResult TownHouseChangeInfo(uint first, uint last, i32 prop, By
 
 				/* The house being overridden must be an original house. */
 				if (override_id >= NEW_HOUSE_OFFSET) {
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("TownHouseChangeInfo: Attempt to override new house {} with house id {}. Ignoring.") __VA_OPT__(,) override_id, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("TownHouseChangeInfo: Attempt to override new house ", override_id, " with house id ", id, ". Ignoring."));
 					continue;
 				}
 

@@ -65,19 +65,19 @@ SettingTable _world_settings{ _world_settings_table };
 /* Begin - Callback Functions for the various settings. */
 
 /** Switch setting title depending on wallclock setting. @copydoc IntSettingDesc::GetTitleCallback */
-private StringID SettingTitleWallclock(const IntSettingDesc &sd)
+StringID SettingTitleWallclock(const IntSettingDesc &sd)
 {
 	return TimerGameEconomy::UsingWallclockUnits(_game_mode == GameMode::Menu) ? sd.str + 1 : sd.str;
 }
 
 /** Switch setting help depending on wallclock setting. @copydoc IntSettingDesc::GetHelpCallback */
-private StringID SettingHelpWallclock(const IntSettingDesc &sd)
+StringID SettingHelpWallclock(const IntSettingDesc &sd)
 {
 	return TimerGameEconomy::UsingWallclockUnits(_game_mode == GameMode::Menu) ? sd.str_help + 1 : sd.str_help;
 }
 
 /** Setting values for velocity unit localisation. @copydoc IntSettingDesc::GetValueParamsCallback */
-private std::Pair<StringParameter, StringParameter> SettingsValueVelocityUnit([[maybe_unused]] const IntSettingDesc &sd, i32 value)
+std::Pair<StringParameter, StringParameter> SettingsValueVelocityUnit([[maybe_unused]] const IntSettingDesc &sd, i32 value)
 {
 	StringID val;
 	switch (value) {
@@ -92,13 +92,13 @@ private std::Pair<StringParameter, StringParameter> SettingsValueVelocityUnit([[
 }
 
 /** A negative value has another string (the one after "strval"). @copydoc IntSettingDesc::GetValueParamsCallback */
-private std::Pair<StringParameter, StringParameter> SettingsValueAbsolute(const IntSettingDesc &sd, i32 value)
+std::Pair<StringParameter, StringParameter> SettingsValueAbsolute(const IntSettingDesc &sd, i32 value)
 {
 	return {sd.str_val + ((value >= 0) ? 1 : 0), std::abs(value)};
 }
 
 /** Service Interval Settings Default Value displays the correct units or as a percentage. @copydoc IntSettingDesc::GetValueParamsCallback */
-private std::Pair<StringParameter, StringParameter> ServiceIntervalSettingsValueText(const IntSettingDesc &sd, i32 value)
+std::Pair<StringParameter, StringParameter> ServiceIntervalSettingsValueText(const IntSettingDesc &sd, i32 value)
 {
 	VehicleDefaultSettings *vds;
 	if (_game_mode == GameMode::Menu || !Company::IsValidID(_current_company)) {
@@ -121,13 +121,13 @@ private std::Pair<StringParameter, StringParameter> ServiceIntervalSettingsValue
 }
 
 /** Reposition the main toolbar as the setting changed. */
-private void v_PositionMainToolbar(i32)
+void v_PositionMainToolbar(i32)
 {
 	if (_game_mode != GameMode::Menu) PositionMainToolbar(nullptr);
 }
 
 /** Reposition the statusbar as the setting changed. */
-private void v_PositionStatusbar(i32)
+void v_PositionStatusbar(i32)
 {
 	if (_game_mode != GameMode::Menu) {
 		PositionStatusbar(nullptr);
@@ -139,7 +139,7 @@ private void v_PositionStatusbar(i32)
 /**
  * Redraw the smallmap after a colour scheme change.
  */
-private void RedrawSmallmap(i32)
+void RedrawSmallmap(i32)
 {
 	BuildLandLegend();
 	BuildOwnerLegend();
@@ -147,19 +147,19 @@ private void RedrawSmallmap(i32)
 }
 
 /** Redraw linkgraph links after a colour scheme change. */
-private void UpdateLinkgraphColours(i32)
+void UpdateLinkgraphColours(i32)
 {
 	BuildLinkStatsLegend();
 	MarkWholeScreenDirty();
 }
 
-private void StationSpreadChanged(i32)
+void StationSpreadChanged(i32)
 {
 	InvalidateWindowData(WindowClass::JoinStation, 0);
 	InvalidateWindowData(WindowClass::BuildStation, 0);
 }
 
-private void UpdateConsists(i32)
+void UpdateConsists(i32)
 {
 	for (Train *t : Train::Iterate()) {
 		/* Update the consist of all trains so the maximum speed is set correctly. */
@@ -172,7 +172,7 @@ private void UpdateConsists(i32)
  * Check and update if needed all vehicle service intervals.
  * @param new_value Contains 0 if service intervals are in time (days or real-world minutes), otherwise intervals use percents.
  */
-private void UpdateAllServiceInterval(i32 new_value)
+void UpdateAllServiceInterval(i32 new_value)
 {
 	bool update_vehicles;
 	VehicleDefaultSettings *vds;
@@ -217,7 +217,7 @@ private void UpdateAllServiceInterval(i32 new_value)
 	SetWindowClassesDirty(WindowClass::VehicleDetails);
 }
 
-private bool CanUpdateServiceInterval(VehicleType, i32 &new_value)
+bool CanUpdateServiceInterval(VehicleType, i32 &new_value)
 {
 	VehicleDefaultSettings *vds;
 	if (_game_mode == GameMode::Menu || !Company::IsValidID(_current_company)) {
@@ -231,7 +231,7 @@ private bool CanUpdateServiceInterval(VehicleType, i32 &new_value)
 	return new_value == 0 || interval == new_value;
 }
 
-private void UpdateServiceInterval(VehicleType type, i32 new_value)
+void UpdateServiceInterval(VehicleType type, i32 new_value)
 {
 	if (_game_mode != GameMode::Menu && Company::IsValidID(_current_company)) {
 		for (Vehicle *v : Vehicle::Iterate()) {
@@ -250,7 +250,7 @@ private void UpdateServiceInterval(VehicleType type, i32 new_value)
  * @param type The vehicle's type.
  * @return The appropriate service interval.
  */
-private i32 GetDefaultServiceInterval(const IntSettingDesc &sd, VehicleType type)
+i32 GetDefaultServiceInterval(const IntSettingDesc &sd, VehicleType type)
 {
 	VehicleDefaultSettings *vds;
 	if (_game_mode == GameMode::Menu || !Company::IsValidID(_current_company)) {
@@ -274,7 +274,7 @@ private i32 GetDefaultServiceInterval(const IntSettingDesc &sd, VehicleType type
 	return sd.def;
 }
 
-private std::Tuple<i32, u32> GetServiceIntervalRange(const IntSettingDesc &)
+std::Tuple<i32, u32> GetServiceIntervalRange(const IntSettingDesc &)
 {
 	VehicleDefaultSettings *vds;
 	if (_game_mode == GameMode::Menu || !Company::IsValidID(_current_company)) {
@@ -292,7 +292,7 @@ private std::Tuple<i32, u32> GetServiceIntervalRange(const IntSettingDesc &)
 	return { MIN_SERVINT_DAYS, MAX_SERVINT_DAYS };
 }
 
-private void TrainAccelerationModelChanged(i32)
+void TrainAccelerationModelChanged(i32)
 {
 	for (Train *t : Train::Iterate()) {
 		if (t->IsFrontEngine()) {
@@ -310,7 +310,7 @@ private void TrainAccelerationModelChanged(i32)
 /**
  * This function updates the train acceleration cache after a steepness change.
  */
-private void TrainSlopeSteepnessChanged(i32)
+void TrainSlopeSteepnessChanged(i32)
 {
 	for (Train *t : Train::Iterate()) {
 		if (t->IsFrontEngine()) t->CargoChanged();
@@ -320,7 +320,7 @@ private void TrainSlopeSteepnessChanged(i32)
 /**
  * This function updates realistic acceleration caches when the setting "Road vehicle acceleration model" is set.
  */
-private void RoadVehAccelerationModelChanged(i32)
+void RoadVehAccelerationModelChanged(i32)
 {
 	if (_settings_game.vehicle.roadveh_acceleration_model != AccelerationModel::Original) {
 		for (RoadVehicle *rv : RoadVehicle::Iterate()) {
@@ -339,7 +339,7 @@ private void RoadVehAccelerationModelChanged(i32)
 /**
  * This function updates the road vehicle acceleration cache after a steepness change.
  */
-private void RoadVehSlopeSteepnessChanged(i32)
+void RoadVehSlopeSteepnessChanged(i32)
 {
 	for (RoadVehicle *rv : RoadVehicle::Iterate()) {
 		if (rv->IsFrontEngine()) rv->CargoChanged();
@@ -349,7 +349,7 @@ private void RoadVehSlopeSteepnessChanged(i32)
 /**
  * This function updates the aircraft cache when the aircraft range setting is changed.
  */
-private void AircraftRangeChanged(i32)
+void AircraftRangeChanged(i32)
 {
 	for (Aircraft *v : Aircraft::Iterate()) {
 		v->acache.cached_max_range = Engine::Get(v->engine_type)->GetRange();
@@ -364,7 +364,7 @@ private void AircraftRangeChanged(i32)
 	}
 }
 
-private void TownFoundingChanged(i32)
+void TownFoundingChanged(i32)
 {
 	if (_game_mode != GameMode::Editor && _settings_game.economy.found_town == TownFounding::Forbidden) {
 		CloseWindowById(WindowClass::FoundTown, 0);
@@ -373,7 +373,7 @@ private void TownFoundingChanged(i32)
 	}
 }
 
-private void ZoomMinMaxChanged(i32)
+void ZoomMinMaxChanged(i32)
 {
 	ConstrainAllViewportsZoom();
 	GfxClearSpriteCache();
@@ -383,7 +383,7 @@ private void ZoomMinMaxChanged(i32)
 	}
 }
 
-private void SpriteZoomMinChanged(i32)
+void SpriteZoomMinChanged(i32)
 {
 	GfxClearSpriteCache();
 	/* Force all sprites to redraw at the new chosen zoom level */
@@ -395,20 +395,20 @@ private void SpriteZoomMinChanged(i32)
  * its widget parts might change. Reinit all windows as it allows access to the
  * newgrf debug button.
  */
-private void InvalidateNewGRFChangeWindows(i32)
+void InvalidateNewGRFChangeWindows(i32)
 {
 	InvalidateWindowClassesData(WindowClass::SaveLoad);
 	CloseWindowByClass(WindowClass::GameOptions);
 	ReInitAllWindows(false);
 }
 
-private void InvalidateCompanyLiveryWindow(i32)
+void InvalidateCompanyLiveryWindow(i32)
 {
 	InvalidateWindowClassesData(WindowClass::CompanyLivery, -1);
 	ResetVehicleColourMap();
 }
 
-private void DifficultyNoiseChange(i32)
+void DifficultyNoiseChange(i32)
 {
 	if (_game_mode == GameMode::Normal) {
 		UpdateAirportsNoise();
@@ -418,7 +418,7 @@ private void DifficultyNoiseChange(i32)
 	}
 }
 
-private void MaxNoAIsChange(i32)
+void MaxNoAIsChange(i32)
 {
 	if (GetGameSettings().difficulty.max_no_competitors != 0 &&
 			AI::GetInfoList()->empty() &&
@@ -433,7 +433,7 @@ private void MaxNoAIsChange(i32)
  * Check whether the road side may be changed.
  * @return true if the road side may be changed.
  */
-private bool CheckRoadSide(i32 &) { return _game_mode == GameMode::Menu || !RoadVehiclesAreBuilt(); }
+bool CheckRoadSide(i32 &) { return _game_mode == GameMode::Menu || !RoadVehiclesAreBuilt(); }
 
 /**
  * Conversion callback for _gameopt_settings_game.landscape
@@ -442,14 +442,14 @@ private bool CheckRoadSide(i32 &) { return _game_mode == GameMode::Menu || !Road
  * @param value that was read from config file
  * @return the "hopefully" converted value
  */
-private std::Optional<u32> ConvertLandscape(std::StringView value)
+std::Optional<u32> ConvertLandscape(std::StringView value)
 {
 	/* try with the old values */
 	static constexpr std::InitializerList<std::StringView> _old_landscape_values{"normal"sv, "hilly"sv, "desert"sv, "candy"sv};
 	return OneOfManySettingDesc::ParseSingleValue(value, _old_landscape_values);
 }
 
-private bool CheckFreeformEdges(i32 &new_value)
+bool CheckFreeformEdges(i32 &new_value)
 {
 	if (_game_mode == GameMode::Menu) return true;
 	if (new_value != 0) {
@@ -496,7 +496,7 @@ private bool CheckFreeformEdges(i32 &new_value)
 	return true;
 }
 
-private void UpdateFreeformEdges(i32 new_value)
+void UpdateFreeformEdges(i32 new_value)
 {
 	if (_game_mode == GameMode::Menu) return;
 
@@ -522,7 +522,7 @@ private void UpdateFreeformEdges(i32 new_value)
  * if there are vehicles.
  * @copydoc IntSettingDesc::PreChangeCheck
  */
-private bool CheckDynamicEngines([[maybe_unused]] i32 &value)
+bool CheckDynamicEngines([[maybe_unused]] i32 &value)
 {
 	if (_game_mode == GameMode::Menu) return true;
 
@@ -534,7 +534,7 @@ private bool CheckDynamicEngines([[maybe_unused]] i32 &value)
 	return true;
 }
 
-private bool CheckMaxHeightLevel(i32 &new_value)
+bool CheckMaxHeightLevel(i32 &new_value)
 {
 	if (_game_mode == GameMode::Normal) return false;
 	if (_game_mode != GameMode::Editor) return true;
@@ -552,13 +552,13 @@ private bool CheckMaxHeightLevel(i32 &new_value)
 	return true;
 }
 
-private void StationCatchmentChanged(i32)
+void StationCatchmentChanged(i32)
 {
 	Station::RecomputeCatchmentForAll();
 	MarkWholeScreenDirty();
 }
 
-private void MaxVehiclesChanged(i32)
+void MaxVehiclesChanged(i32)
 {
 	InvalidateWindowClassesData(WindowClass::BuildToolbar);
 	MarkWholeScreenDirty();
@@ -569,14 +569,14 @@ private void MaxVehiclesChanged(i32)
  * @param newval The new string value for this password field.
  * @return Always true.
  */
-private bool ReplaceAsteriskWithEmptyPassword(std::String &newval)
+bool ReplaceAsteriskWithEmptyPassword(std::String &newval)
 {
 	if (newval == "*") newval.clear();
 	return true;
 }
 
 /** Update the game info, and send it to the clients when we are running as a server. */
-private void UpdateClientConfigValues()
+void UpdateClientConfigValues()
 {
 	NetworkServerUpdateGameInfo();
 
@@ -590,7 +590,7 @@ private void UpdateClientConfigValues()
 /**
  * Callback for when the player changes the timekeeping units.
  */
-private void ChangeTimekeepingUnits()
+void ChangeTimekeepingUnits()
 {
 	/* If service intervals are in time units (calendar days or real-world minutes), reset them to the correct defaults. */
 	if (!_settings_client.company.vehicle.servint_ispercent) {
@@ -632,7 +632,7 @@ private void ChangeTimekeepingUnits()
  * Callback after the player changes the minutes per year.
  * @param new_value The intended new value of the setting, used for clamping.
  */
-private void ChangeMinutesPerYear(i32 new_value)
+void ChangeMinutesPerYear(i32 new_value)
 {
 	/* We don't allow setting Minutes Per Year below default, unless it's to 0 for frozen calendar time. */
 	if (new_value < CalendarTime::DEF_MINUTES_PER_YEAR) {
@@ -665,7 +665,7 @@ private void ChangeMinutesPerYear(i32 new_value)
 }
 
 /* Get the valid range of the "minutes per calendar year" setting. */
-private std::Tuple<i32, u32> GetMinutesPerYearRange(const IntSettingDesc &)
+std::Tuple<i32, u32> GetMinutesPerYearRange(const IntSettingDesc &)
 {
 	/* Allow a non-default value only if using Wallclock timekeeping units. */
 	if (TimerGameEconomy::UsingWallclockUnits(_game_mode == GameMode::Menu)) return { CalendarTime::FROZEN_MINUTES_PER_YEAR, CalendarTime::MAX_MINUTES_PER_YEAR };
@@ -677,6 +677,6 @@ private std::Tuple<i32, u32> GetMinutesPerYearRange(const IntSettingDesc &)
  * Pre-callback check when trying to change the timetable mode. This is locked to Seconds when using wallclock units.
  * @return True if we allow changing the timetable mode.
  */
-private bool CanChangeTimetableMode(i32 &) { return !TimerGameEconomy::UsingWallclockUnits(); }
+bool CanChangeTimetableMode(i32 &) { return !TimerGameEconomy::UsingWallclockUnits(); }
 
 /* End - Callback Functions */

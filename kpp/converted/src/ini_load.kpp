@@ -194,7 +194,7 @@ void IniLoadFile::LoadFromDisk(std::StringView filename, Subdirectory subdir)
 		if (consumer.ReadCharIf('[')) {
 			std::StringView group_name = consumer.ReadUntilChar(']', StringConsumer::KEEP_SEPARATOR);
 			if (!consumer.ReadCharIf(']') || consumer.AnyBytesLeft()) {
-				this.ReportFileError(fmt::format("ini [{}]: invalid group name '{}'", line, consumer.GetOrigData()));
+				this.ReportFileError(std::toString("ini [", line, "]: invalid group name '", consumer.GetOrigData(), "'"));
 			}
 			group = &this.CreateGroup(group_name);
 			group->comment = std::move(comment);
@@ -238,7 +238,7 @@ void IniLoadFile::LoadFromDisk(std::StringView filename, Subdirectory subdir)
 			}
 		} else {
 			/* it's an orphan item */
-			this.ReportFileError(fmt::format("ini [{}]: '{}' is outside of group", line, consumer.GetOrigData()));
+			this.ReportFileError(std::toString("ini [", line, "]: '", consumer.GetOrigData(), "' is outside of group"));
 		}
 	}
 

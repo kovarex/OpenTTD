@@ -42,7 +42,7 @@ public:
 	}
 public:
 	static SQClass* Create(SQSharedState *ss,SQClass *base) {
-		SQClass *newclass = (SQClass *)SQ_MALLOC(sizeof(SQClass));
+		SQClass *newclass = (SQClass *)sq_vm_malloc((sizeof(SQClass)));;
 		new (newclass, sizeof(SQClass)) SQClass(ss, base);
 		return newclass;
 	}
@@ -91,12 +91,12 @@ public:
 	}
 	bool Get(const SQObjectPtr &key,SQObjectPtr &val) {
 		if(this._members->Get(key,val)) {
-			if((_integer(val)&MEMBER_TYPE_FIELD)) {
-				SQObjectPtr &o = this._defaultvalues[(_integer(val)&0x00FFFFFF)].val;
-				val = _realval(o);
+			if((((val)._unVal.nInteger)&MEMBER_TYPE_FIELD)) {
+				SQObjectPtr &o = this._defaultvalues[(((val)._unVal.nInteger)&0x00FFFFFF)].val;
+				val = ((((o))._type) != OT_WEAKREF?(SQObject)o:((o)._unVal.pWeakRef)->_obj);
 			}
 			else {
-				val = this._methods[(_integer(val)&0x00FFFFFF)].val;
+				val = this._methods[(((val)._unVal.nInteger)&0x00FFFFFF)].val;
 			}
 			return true;
 		}
@@ -126,7 +126,7 @@ public:
 	void Lock() { this._locked = true; if(this._base) this._base->Lock(); }
 	void Release() override {
 		if (this._hook) { this._hook(this._typetag,0);}
-		sq_delete(&this, SQClass);
+		{this.~SQClass();sq_vm_free(&this,sizeof(SQClass));};
 	}
 	void Finalize() override {
 		this._attributes = _null_;
@@ -213,7 +213,7 @@ public:
 public:
 	static SQInstance* Create(SQSharedState *ss,SQClass *theclass) {
 		SQInteger size = (theclass->_udsize + sizeof(SQInstance) + (sizeof(SQObjectPtr)*(theclass->_defaultvalues.size()>0?theclass->_defaultvalues.size()-1:0)));
-		SQInstance *newinst = (SQInstance *)SQ_MALLOC(size);
+		SQInstance *newinst = (SQInstance *)sq_vm_malloc((size));;
 		new (newinst, size) SQInstance(ss, theclass,size);
 		if(theclass->_udsize) {
 			newinst->_userpointer = ((u8 *)newinst) + (size - theclass->_udsize);
@@ -223,7 +223,7 @@ public:
 	SQInstance *Clone(SQSharedState *ss)
 	{
 		SQInteger size = (this._class->_udsize + sizeof(SQInstance) + (sizeof(SQObjectPtr)*(this._class->_defaultvalues.size()>0?this._class->_defaultvalues.size()-1:0)));
-		SQInstance *newinst = (SQInstance *)SQ_MALLOC(size);
+		SQInstance *newinst = (SQInstance *)sq_vm_malloc((size));;
 		new (newinst, size) SQInstance(ss, &this,size);
 		if(this._class->_udsize) {
 			newinst->_userpointer = ((u8 *)newinst) + (size - this._class->_udsize);
@@ -237,12 +237,12 @@ public:
 	}
 	bool Get(const SQObjectPtr &key,SQObjectPtr &val)  {
 		if(this._class->_members->Get(key,val)) {
-			if((_integer(val)&MEMBER_TYPE_FIELD)) {
-				SQObjectPtr &o = this._values[(_integer(val)&0x00FFFFFF)];
-				val = _realval(o);
+			if((((val)._unVal.nInteger)&MEMBER_TYPE_FIELD)) {
+				SQObjectPtr &o = this._values[(((val)._unVal.nInteger)&0x00FFFFFF)];
+				val = ((((o))._type) != OT_WEAKREF?(SQObject)o:((o)._unVal.pWeakRef)->_obj);
 			}
 			else {
-				val = this._class->_methods[(_integer(val)&0x00FFFFFF)].val;
+				val = this._class->_methods[(((val)._unVal.nInteger)&0x00FFFFFF)].val;
 			}
 			return true;
 		}
@@ -250,8 +250,8 @@ public:
 	}
 	bool Set(const SQObjectPtr &key,const SQObjectPtr &val) {
 		SQObjectPtr idx;
-		if(this._class->_members->Get(key,idx) && (_integer(idx)&MEMBER_TYPE_FIELD)) {
-            this._values[(_integer(idx)&0x00FFFFFF)] = val;
+		if(this._class->_members->Get(key,idx) && (((idx)._unVal.nInteger)&MEMBER_TYPE_FIELD)) {
+            this._values[(((idx)._unVal.nInteger)&0x00FFFFFF)] = val;
 			return true;
 		}
 		return false;
@@ -275,7 +275,7 @@ public:
 	{
 		SQInteger size = this._memsize;
 		this.~SQInstance();
-		SQ_FREE(&this, size);
+		sq_vm_free((&this),(size));;
 	}
 	void Finalize() override
 	{

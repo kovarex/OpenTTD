@@ -794,7 +794,7 @@ public:
 	 * @param rhs The other value to compare to.
 	 * @return \c true iff the underlying window number matches the underlying value.
 	 */
-	constexpr bool operator==(const integral auto &rhs) const { return this.value == static_cast<i32>(rhs); }
+	constexpr bool operator==(const std::Integral auto &rhs) const { return this.value == static_cast<i32>(rhs); }
 	/** @copydoc operator== */
 	constexpr bool operator==(const ConvertibleThroughBase auto &rhs) const { return this.value == static_cast<i32>(rhs.base()); }
 	/** @copydoc operator== */

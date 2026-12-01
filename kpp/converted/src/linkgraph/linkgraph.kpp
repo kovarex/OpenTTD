@@ -127,7 +127,14 @@ public:
 
 		std::Vector<BaseEdge> edges; ///< Sorted list of outgoing edges from this node.
 
-		implicit BaseNode(TileIndex xy = INVALID_TILE, StationID st = StationID::Invalid(), uint demand = 0);
+		implicit BaseNode(TileIndex xy = INVALID_TILE, StationID st = StationID::Invalid(), uint demand = 0)
+		{
+			this.xy = xy;
+			this.supply = 0;
+			this.demand = demand;
+			this.station = st;
+			this.last_update = EconomyTime::INVALID_DATE;
+		}
 
 		/**
 		 * Update the node's supply and set last_update to the current date.
@@ -411,14 +418,6 @@ template void LinkGraphPool::CleanPool();
  * @param st ID of the associated station.
  * @param demand Demand for cargo at the station.
  */
-LinkGraph::BaseNode::BaseNode(TileIndex xy, StationID st, uint demand)
-{
-	this.xy = xy;
-	this.supply = 0;
-	this.demand = demand;
-	this.station = st;
-	this.last_update = EconomyTime::INVALID_DATE;
-}
 
 /**
  * Create an edge.

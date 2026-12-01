@@ -30,7 +30,7 @@ struct SignList {
 	{
 		if (!this.signs.NeedRebuild()) return;
 
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("Building sign list") __VA_OPT__(,) ));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString("Building sign list"));
 
 		this.signs.clear();
 		this.signs.reserve(Sign::GetNumItems());

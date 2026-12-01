@@ -137,9 +137,9 @@ private:
 	bool is_pending_deletion = false; ///< Whether this socket is pending deletion
 
 protected:
-	NetworkRecvStatus ReceiveInvalidPacket([[maybe_unused]] PacketGameType type)
+	NetworkRecvStatus ReceiveInvalidPacket(PacketGameType type)
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/game] Received illegal packet type {} from client {}") __VA_OPT__(,) type, this.client_id));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/game] Received illegal packet type ", u8(type), " from client ", u32(this.client_id)));
 		return NetworkRecvStatus::MalformedPacket;
 	}
 
@@ -568,7 +568,7 @@ protected:
 			case PacketGameType::ServerConfigurationUpdate: return this.ReceiveServerConfigurationUpdate(p);
 
 			default:
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/game] Received invalid packet type {} from client {}") __VA_OPT__(,) type, this.client_id));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/game] Received invalid packet type ", u8(type), " from client ", u32(this.client_id)));
 				this.CloseConnection();
 				return NetworkRecvStatus::MalformedPacket;
 		}

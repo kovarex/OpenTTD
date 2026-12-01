@@ -75,7 +75,7 @@ public:
 
 			if (plugin->plugin_api.run_callbacks != nullptr) {
 				if (!plugin->plugin_api.run_callbacks()) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("[Social Plugin: {}] Requested to be unloaded") __VA_OPT__(,) plugin->external.basepath));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[Social Plugin: ", plugin->external.basepath, "] Requested to be unloaded"));
 
 					_loaded_social_platform.erase(plugin->plugin_info.social_platform);
 					plugin->external.state = SocialIntegrationPlugin::UNLOADED;
@@ -160,7 +160,7 @@ public:
 	{
 		this.openttd_info.openttd_version = _openttd_revision.c_str();
 
-		if (!ValidateSignatureFile(fmt::format("{}.sig", filename))) {
+		if (!ValidateSignatureFile(std::toString(filename, ".sig"))) {
 			this.external.state = SocialIntegrationPlugin::INVALID_SIGNATURE;
 			return;
 		}
@@ -193,7 +193,7 @@ public:
 	bool AddFile(const std::String &filename, usize basepath_length, const std::String &) override
 	{
 		std::String basepath = filename.substr(basepath_length);
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("[Social Integration: {}] Loading ...") __VA_OPT__(,) basepath));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[Social Integration: ", basepath, "] Loading ..."));
 
 		auto &plugin = _plugins.emplace_back(std::makeUnique<InternalSocialIntegrationPlugin>(filename, basepath));
 
@@ -205,7 +205,7 @@ public:
 		if (plugin->library->HasError()) {
 			plugin->external.state = SocialIntegrationPlugin::FAILED;
 
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[Social Integration: {}] Failed to load library: {}") __VA_OPT__(,) basepath, plugin->library->GetLastError()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Failed to load library: ", plugin->library->GetLastError()));
 			return false;
 		}
 
@@ -213,7 +213,7 @@ public:
 		if (plugin->library->HasError()) {
 			plugin->external.state = SocialIntegrationPlugin::UNSUPPORTED_API;
 
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[Social Integration: {}] Failed to find symbol SocialPlugin_v1_GetInfo: {}") __VA_OPT__(,) basepath, plugin->library->GetLastError()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Failed to find symbol SocialPlugin_v1_GetInfo: ", plugin->library->GetLastError()));
 			return false;
 		}
 
@@ -221,7 +221,7 @@ public:
 		if (plugin->library->HasError()) {
 			plugin->external.state = SocialIntegrationPlugin::UNSUPPORTED_API;
 
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[Social Integration: {}] Failed to find symbol SocialPlugin_v1_Init: {}") __VA_OPT__(,) basepath, plugin->library->GetLastError()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Failed to find symbol SocialPlugin_v1_Init: ", plugin->library->GetLastError()));
 			return false;
 		}
 
@@ -239,7 +239,7 @@ public:
 		if (_loaded_social_platform.find(lc_social_platform) != _loaded_social_platform.end()) {
 			plugin->external.state = SocialIntegrationPlugin::DUPLICATE;
 
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[Social Integration: {}] Another plugin for {} is already loaded") __VA_OPT__(,) basepath, plugin->plugin_info.social_platform));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Another plugin for ", plugin->plugin_info.social_platform, " is already loaded"));
 			return false;
 		}
 		_loaded_social_platform.insert(std::move(lc_social_platform));
@@ -249,19 +249,19 @@ public:
 			case OTTD_SOCIAL_INTEGRATION_V1_INIT_SUCCESS:
 				plugin->external.state = SocialIntegrationPlugin::RUNNING;
 
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("[Social Integration: {}] Loaded for {}: {} ({})") __VA_OPT__(,) basepath, plugin->plugin_info.social_platform, plugin->plugin_info.name, plugin->plugin_info.version));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[Social Integration: ", basepath, "] Loaded for ", plugin->plugin_info.social_platform, ": ", plugin->plugin_info.name, " (", plugin->plugin_info.version, ")"));
 				return true;
 
 			case OTTD_SOCIAL_INTEGRATION_V1_INIT_FAILED:
 				plugin->external.state = SocialIntegrationPlugin::FAILED;
 
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[Social Integration: {}] Failed to initialize") __VA_OPT__(,) basepath));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Failed to initialize"));
 				return false;
 
 			case OTTD_SOCIAL_INTEGRATION_V1_INIT_PLATFORM_NOT_RUNNING:
 				plugin->external.state = SocialIntegrationPlugin::PLATFORM_NOT_RUNNING;
 
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("[Social Integration: {}] Failed to initialize: {} is not running") __VA_OPT__(,) basepath, plugin->plugin_info.social_platform));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[Social Integration: ", basepath, "] Failed to initialize: ", plugin->plugin_info.social_platform, " is not running"));
 				return false;
 
 			default:

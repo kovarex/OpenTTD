@@ -237,7 +237,7 @@ void NetworkTextMessage(NetworkAction action, ExtendedTextColour colour, bool se
 		default: builder += GetString(STR_NETWORK_CHAT_ALL, name, str);
 	}
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("msg: {:08x}; {:02x}; {}") __VA_OPT__(,) TimerGameEconomy::date, TimerGameEconomy::date_fract, message));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("msg: ", std::hex(TimerGameEconomy::date, 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", message));
 	IConsolePrint(colour, message);
 	NetworkAddChatMessage(colour, _settings_client.gui.network_chat_timeout, message);
 }
@@ -440,7 +440,7 @@ std::StringView ParseCompanyFromConnectionString(std::StringView connection_stri
 		ip = ip.substr(0, offset);
 
 		u8 company_value;
-		auto [_, err] = from_chars(company_string.data(), company_string.data() + company_string.size(), company_value);
+		auto [_, err] = std::fromChars(company_string.data(), company_string.data() + company_string.size(), company_value);
 		if (err == std::Errc()) {
 			if (company_value != COMPANY_NEW_COMPANY && company_value != COMPANY_SPECTATOR) {
 				if (company_value > MAX_COMPANIES || company_value == 0) {
@@ -482,7 +482,7 @@ std::StringView ParseFullConnectionString(std::StringView connection_string, u16
 	if (port_offset != std::String::npos && (ipv6_close == std::String::npos || ipv6_close < port_offset)) {
 		std::StringView port_string = ip.substr(port_offset + 1);
 		ip = ip.substr(0, port_offset);
-		from_chars(port_string.data(), port_string.data() + port_string.size(), port);
+		std::fromChars(port_string.data(), port_string.data() + port_string.size(), port);
 	}
 	return ip;
 }
@@ -497,7 +497,7 @@ std::String NormalizeConnectionString(std::StringView connection_string, u16 def
 {
 	u16 port = default_port;
 	std::StringView ip = ParseFullConnectionString(connection_string, port);
-	return fmt::format("{}:{}", ip, port);
+	return std::toString(ip, ":", port);
 }
 
 /**
@@ -610,7 +610,7 @@ public:
 
 	void OnFailure() override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::OnFailure(): connection_string={}") __VA_OPT__(,) this.connection_string));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::OnFailure(): connection_string=", this.connection_string));
 
 		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
 		item->status = NetworkGameStatus::Offline;
@@ -621,7 +621,7 @@ public:
 
 	void OnConnect(i32 s) override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::OnConnect(): connection_string={}") __VA_OPT__(,) this.connection_string));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::OnConnect(): connection_string=", this.connection_string));
 
 		QueryNetworkGameSocketHandler::QueryServer(s, this.connection_string);
 	}
@@ -635,7 +635,7 @@ void NetworkQueryServer(std::StringView connection_string)
 {
 	if (!_network_available) return;
 
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("NetworkQueryServer(): connection_string={}") __VA_OPT__(,) connection_string));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("NetworkQueryServer(): connection_string=", connection_string));
 
 	/* Mark the entry as refreshing, so the GUI can show the refresh is pending. */
 	NetworkGame *item = NetworkGameListAddItem(connection_string);
@@ -718,14 +718,14 @@ public:
 
 	void OnFailure() override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::OnFailure(): connection_string={}") __VA_OPT__(,) this.connection_string));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Client::OnFailure(): connection_string=", this.connection_string));
 
 		ShowNetworkError(STR_NETWORK_ERROR_NOCONNECTION);
 	}
 
 	void OnConnect(i32 s) override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Client::OnConnect(): connection_string={}") __VA_OPT__(,) this.connection_string));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Client::OnConnect(): connection_string=", this.connection_string));
 
 		_networking = true;
 		_network_own_client_id = ClientID{};
@@ -753,7 +753,7 @@ public:
  */
 bool NetworkClientConnectGame(std::StringView connection_string, CompanyID default_company, const std::String &join_server_password = "")
 {
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("NetworkClientConnectGame(): connection_string={}") __VA_OPT__(,) connection_string));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("NetworkClientConnectGame(): connection_string=", connection_string));
 
 	CompanyID join_as = default_company;
 	std::String resolved_connection_string = ServerAddress::Parse(connection_string, NETWORK_DEFAULT_PORT, &join_as).connection_string;
@@ -790,7 +790,7 @@ void NetworkClientJoinGame()
 	NetworkInitialize();
 
 	_settings_client.network.last_joined = _network_join.connection_string;
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("status = Connecting") __VA_OPT__(,) ));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("status = Connecting"));
 	_network_join_status = NetworkJoinStatus::Connecting;
 	ShowJoinStatusWindow();
 
@@ -849,14 +849,14 @@ private void CheckClientAndServerName()
 	static const std::String fallback_client_name = "Unnamed Client";
 	StrTrimInPlace(_settings_client.network.client_name);
 	if (_settings_client.network.client_name.empty() || _settings_client.network.client_name == fallback_client_name) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("No \"client_name\" has been set, using \"{}\" instead. Please set this now using the \"name <new name>\" command") __VA_OPT__(,) fallback_client_name));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("No \"client_name\" has been set, using \"", fallback_client_name, "\" instead. Please set this now using the \"name <new name>\" command"));
 		_settings_client.network.client_name = fallback_client_name;
 	}
 
 	static const std::String fallback_server_name = "Unnamed Server";
 	StrTrimInPlace(_settings_client.network.server_name);
 	if (_settings_client.network.server_name.empty() || _settings_client.network.server_name == fallback_server_name) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("No \"server_name\" has been set, using \"{}\" instead. Please set this now using the \"server_name <new name>\" command") __VA_OPT__(,) fallback_server_name));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("No \"server_name\" has been set, using \"", fallback_server_name, "\" instead. Please set this now using the \"server_name <new name>\" command"));
 		_settings_client.network.server_name = fallback_server_name;
 	}
 }
@@ -879,17 +879,17 @@ bool NetworkServerStart()
 	NetworkDisconnect(false);
 	NetworkInitialize(false);
 	NetworkUDPInitialize();
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("Starting listeners for clients") __VA_OPT__(,) ));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("Starting listeners for clients"));
 	if (!ServerNetworkGameSocketHandler::Listen(_settings_client.network.server_port)) return false;
 
 	/* Only listen for admins when the authentication is configured. */
 	if (_settings_client.network.AdminAuthenticationConfigured()) {
-		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("Starting listeners for admins") __VA_OPT__(,) ));
+		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("Starting listeners for admins"));
 		if (!ServerNetworkAdminSocketHandler::Listen(_settings_client.network.server_admin_port)) return false;
 	}
 
 	/* Try to start UDP-server */
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("Starting listeners for incoming server queries") __VA_OPT__(,) ));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("Starting listeners for incoming server queries"));
 	NetworkUDPServerListen();
 
 	_network_server = true;
@@ -1083,7 +1083,7 @@ void NetworkGameLoop()
 			/* We don't want to log multiple times if paused. */
 			static TimerGameEconomy::Date last_log;
 			if (last_log != TimerGameEconomy::date) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("sync: {:08x}; {:02x}; {:08x}; {:08x}") __VA_OPT__(,) TimerGameEconomy::date, TimerGameEconomy::date_fract, _random.state[0], _random.state[1]));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("sync: ", std::hex(TimerGameEconomy::date, 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(_random.state[0], 8), "; ", std::hex(_random.state[1], 8)));
 				last_log = TimerGameEconomy::date;
 			}
 		}
@@ -1139,7 +1139,7 @@ void NetworkGameLoop()
 /** This tries to launch the network for a given OS */
 void NetworkStartUp()
 {
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Starting network") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Starting network"));
 
 	/* Network is available */
 	_network_available = NetworkCoreInitialize();
@@ -1149,7 +1149,7 @@ void NetworkStartUp()
 
 	NetworkInitialize();
 	NetworkUDPInitialize();
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Network online, multiplayer available") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Network online, multiplayer available"));
 	NetworkFindBroadcastIPs(&_broadcast_list);
 	NetworkHTTPInitialize();
 }
@@ -1161,7 +1161,7 @@ void NetworkShutDown()
 	NetworkHTTPUninitialize();
 	NetworkUDPClose();
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Shutting down network") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Shutting down network"));
 
 	_network_available = false;
 

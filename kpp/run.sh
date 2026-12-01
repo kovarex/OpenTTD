@@ -36,9 +36,19 @@ python3 -I "$HERE/tools/compile-commands.py" "$B/compile_commands.json" "$O" "$W
 while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done < "$W/sources.txt"
 G=$B/generated
 cp "$G/table/strings.h" "$G/table/settings.h" "$T/src/table/"
-cp "$G/rev.cpp" "$T/src/rev.cpp"
+# (rev.cpp's build date, which C++ takes from __DATE__ and __TIME__, the compiler's macros, which kpp has none of: the
+# date of OpenTTD's last commit, so that the converted tree is the same from run to run)
+D=$(git -C "$O" log -1 --format=%cd --date=format:'%b %e %Y %H:%M:%S' -- src)
+sed "s/__DATE__ \" \" __TIME__/\"$D\"/" "$G/rev.cpp" > "$T/src/rev.cpp"
+if grep -q '__DATE__\|__TIME__' "$T/src/rev.cpp"; then echo "rev.cpp: __DATE__ or __TIME__ left"; exit 1; fi
 cp "$G/script/api/script_window.hpp" "$T/src/script/api/"
 for d in ai game template; do mkdir -p "$T/src/script/api/$d"; cp "$G/script/api/$d/"* "$T/src/script/api/$d/"; done
+for d in md5 monocypher; do mkdir -p "$T/src/3rdparty/$d"; cp "$O/src/3rdparty/$d/"*.cpp "$O/src/3rdparty/$d/"*.h "$T/src/3rdparty/$d/"; done
+# (nlohmann json is not converted, but survey.cpp and network_survey.cpp use its NLOHMANN_JSON_SERIALIZE_ENUM at
+# namespace scope, where a call left as written is no declaration: the macro, alone, at the header's path)
+mkdir -p "$T/src/3rdparty/nlohmann"
+awk '/^#define NLOHMANN_JSON_SERIALIZE_ENUM/ { p = 1 } p { print; if ($0 !~ /\\$/) exit }' "$O/src/3rdparty/nlohmann/json.hpp" \
+  > "$T/src/3rdparty/nlohmann/json.hpp"
 Q=$O/src/3rdparty/squirrel
 mkdir -p "$T/src/3rdparty/squirrel"
 cp -r "$Q/include" "$Q/squirrel" "$Q/sqstdlib" "$T/src/3rdparty/squirrel/"
@@ -52,6 +62,9 @@ done
 clang++ -std=c++20 -march=x86-64 -msse2 -dM -E -x c++ /dev/null > "$W/predefines.txt"
 cat "$W/predefines-own.txt" >> "$W/predefines.txt"
 python3 -I "$HERE/tools/prefix-defines.py" "$O" "$W/predefines-own.txt" >> "$W/predefines.txt"
+# (and <netinet/in.h>'s INADDR_NONE, which os_abstraction.h defines where the system does not: the converter reads no
+# system header, and its own INADDR_NONE would be a second one beside the C header's, which kpp imports)
+printf '#include <netinet/in.h>\n' | clang++ -x c++ -dM -E - | grep '^#define INADDR_NONE ' >> "$W/predefines.txt"
 
 set +e
 cd "$W"
@@ -64,13 +77,19 @@ seconds=$(( ($(date +%s%N) - start) / 1000000 ))
 echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000))) s; $(grep -E 'parse errors|[Ff]iles written' "$L/convert.log" | tr '\n' ' ')"
 [ $status -eq 0 ] || exit 1
 "$K" --this-pointer --tests --check --errors 0 "$W/out/src" > "$L/check-raw.log" 2>&1
-raw=$(grep -c 'error:' "$L/check-raw.log")
+raw=$(grep -c ': error: ' "$L/check-raw.log")
 echo "check before the fix passes: $raw errors"
 
-# 4. The fix passes, then the check.
+# 4. The fix passes, then the check, then code generation: `kpp --check` generates no code once the front end has
+#    found an error (no kept session to follow it), so a build of the IR, which generates code beside the front end's
+#    errors (a parse error or a name declared twice still stops it), gives code generation's errors too. Its log has
+#    all of them, and the count is its.
 bash "$HERE/tools/fixpasses.sh" "$K" "$KROOT" "$W/out/src" "$L"
-python3 -I "$HERE/tools/classify.py" "$L/check-final.log" | tee "$W/summary.txt"
-echo "OpenTTD $(git -C "$O" rev-parse --short=8 HEAD), $("$K" --version 2>&1 | head -1): $raw errors before the fix passes, $(grep -c 'error:' "$L/check-final.log") after"
+"$K" --tests --errors 0 --emit-llvm "$W/openttd.ll" "$W/out/src" > "$L/codegen.log" 2>&1
+rm -f "$W/openttd.ll"
+python3 -I "$HERE/tools/classify.py" "$L/codegen.log" | tee "$W/summary.txt"
+echo "OpenTTD $(git -C "$O" rev-parse --short=8 HEAD), $("$K" --version 2>&1 | head -1): $raw errors before the fix passes," \
+  "$(grep -c ': error: ' "$L/check-final.log") after them, $(grep -c ': error: ' "$L/codegen.log") with code generation's"
 
 # 5. --keep: the converted tree and the converter's report replace kpp/converted/.
 if [ "$KEEP" = "--keep" ]; then

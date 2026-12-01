@@ -38,13 +38,13 @@ private void NewSpriteSet(ByteReader &buf)
 
 	if (feature >= GrfSpecFeature::End) {
 		_cur_gps.skip_sprites = num_sets * num_ents;
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("NewSpriteSet: Unsupported feature 0x{:02X}, skipping {} sprites") __VA_OPT__(,) feature, _cur_gps.skip_sprites));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("NewSpriteSet: Unsupported feature 0x", std::hexUpper(u8(feature), 2), ", skipping ", _cur_gps.skip_sprites, " sprites"));
 		return;
 	}
 
 	_cur_gps.AddSpriteSets(feature, _cur_gps.spriteid, first_set, num_sets, num_ents);
 
-	if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("New sprite set at {} of feature 0x{:02X}, consisting of {} sets with {} views each (total {})") __VA_OPT__(,) _cur_gps.spriteid, feature, num_sets, num_ents, num_sets * num_ents));
+	if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("New sprite set at ", _cur_gps.spriteid, " of feature 0x", std::hexUpper(u8(feature), 2), ", consisting of ", num_sets, " sets with ", num_ents, " views each (total ", num_sets * num_ents, ")"));
 
 	for (i32 i = 0; i < num_sets * num_ents; i++) {
 		_cur_gps.nfo_line++;
@@ -68,7 +68,7 @@ private void SkipAct1(ByteReader &buf)
 
 	_cur_gps.skip_sprites = num_sets * num_ents;
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, fmt::format(FMT_STRING("SkipAct1: Skipping {} sprites") __VA_OPT__(,) _cur_gps.skip_sprites));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("SkipAct1: Skipping ", _cur_gps.skip_sprites, " sprites"));
 }
 
 /** @copydoc GrfActionHandler::FileScan */

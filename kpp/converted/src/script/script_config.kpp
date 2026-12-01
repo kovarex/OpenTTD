@@ -240,7 +240,7 @@ public:
 			to_process.remove_prefix(pos + 1);
 			pos = to_process.find_first_of(',');
 			i32 item_value = 0;
-			from_chars(to_process.data(), to_process.data() + std::min(pos, to_process.size()), item_value);
+			std::fromChars(to_process.data(), to_process.data() + std::min(pos, to_process.size()), item_value);
 
 			this.SetSetting(item_name, item_value);
 
@@ -305,7 +305,7 @@ std::String ScriptConfig::SettingsToString() const
 
 	std::String result;
 	for (const auto &item : this.settings) {
-		format_append(result, "{}={},", item.first, item.second);
+		format_append(result, item.first, "=", item.second, ",");
 	}
 
 	/* Remove the last ','. */

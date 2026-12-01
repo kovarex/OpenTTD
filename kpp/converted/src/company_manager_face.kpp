@@ -156,7 +156,7 @@ struct FaceSpec {
 			FaceVars operator()(FaceVars vars) const { return vars; }
 			FaceVars operator()(const std::Vector<FaceVar> &vars) const { return vars; }
 		};
-		return [&]() { auto visitor = visitor{}; auto&& value = this.face_vars; switch (value) { case ::FaceSpec::Face_varsVariant::FaceVars: return visitor(value[::FaceSpec::Face_varsVariant::FaceVars]); case ::FaceSpec::Face_varsVariant::VectorFaceVar: return visitor(value[::FaceSpec::Face_varsVariant::VectorFaceVar]); } }();
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::FaceSpec::Face_varsVariant::FaceVars: return visitor(value[::FaceSpec::Face_varsVariant::FaceVars]); case ::FaceSpec::Face_varsVariant::VectorFaceVar: return visitor(value[::FaceSpec::Face_varsVariant::VectorFaceVar]); } }(visitor{}, this.face_vars);
 	}
 };
 

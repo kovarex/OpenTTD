@@ -9,8 +9,8 @@
 
 // macro written out at its uses: LINKGRAPH_BASE_H
 
-typedef LinkGraph::BaseNode Node;
-typedef LinkGraph::BaseEdge Edge;
+typedef LinkGraph::BaseNode NodeOflinkgraph_base;
+typedef LinkGraph::BaseEdge EdgeOflinkgraph_base;
 
 typedef const LinkGraph::BaseNode ConstNode;
 typedef const LinkGraph::BaseEdge ConstEdge;

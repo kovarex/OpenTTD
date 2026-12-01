@@ -30,9 +30,9 @@ template <> struct IsEnumPacketType<PacketContentType> {
 /** Base socket handler for all Content TCP sockets */
 class NetworkContentSocketHandler : public NetworkTCPSocketHandler {
 protected:
-	bool ReceiveInvalidPacket([[maybe_unused]] PacketContentType type)
+	bool ReceiveInvalidPacket(PacketContentType type)
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/content] Received illegal packet type {}") __VA_OPT__(,) type));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/content] Received illegal packet type ", u8(type)));
 		return false;
 	}
 
@@ -140,7 +140,7 @@ protected:
 			case PacketContentType::ServerContent: return this.ReceiveServerContent(p);
 
 			default:
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/content] Received invalid packet type {}") __VA_OPT__(,) type));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/content] Received invalid packet type ", u8(type)));
 				return false;
 		}
 	}
@@ -248,7 +248,7 @@ std::Optional<std::String> ContentInfo::GetTextfile(TextfileType type) const
 		case ContentType::GsLibrary:
 			tmp = Game::GetScannerLibrary()->FindMainScript(this, true);
 		case ContentType::NewGRF: {
-			const GRFConfig *gc = FindGRFConfig(UnflattenNewGRFLabel<GrfID>(byteswap(this.unique_id)), FindGRFConfigMode::Exact, &this.md5sum);
+			const GRFConfig *gc = FindGRFConfig(UnflattenNewGRFLabel<GrfID>(std::byteswap(this.unique_id)), FindGRFConfigMode::Exact, &this.md5sum);
 			if (gc != nullptr) tmp = gc->filename;
 		}
 		case ContentType::BaseGraphics:

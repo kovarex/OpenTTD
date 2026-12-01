@@ -9,5 +9,5 @@
 
 // macro written out at its uses: LINKGRAPHJOB_BASE_H
 
-typedef LinkGraphJob::NodeAnnotation Node;
-typedef LinkGraphJob::EdgeAnnotation Edge;
+typedef LinkGraphJob::NodeAnnotation NodeOflinkgraphjob_base;
+typedef LinkGraphJob::EdgeAnnotation EdgeOflinkgraphjob_base;

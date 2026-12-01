@@ -23,7 +23,7 @@ enum class RailTileType : u8 {
  * @pre IsTileType(t, TileType::Railway)
  * @return the RailTileType
  */
-[[debug_inline]] inline RailTileType GetRailTileType(Tile t)
+[[gnu::always_inline]] inline RailTileType GetRailTileType(Tile t)
 {
 	assert(IsTileType(t, TileType::Railway));
 	return static_cast<RailTileType>(GB(t.m5(), 6, 2));
@@ -36,7 +36,7 @@ enum class RailTileType : u8 {
  * @pre IsTileType(t, TileType::Railway)
  * @return true if and only if the tile is normal rail (with or without signals)
  */
-[[debug_inline]] inline bool IsPlainRail(Tile t)
+[[gnu::always_inline]] inline bool IsPlainRail(Tile t)
 {
 	RailTileType rtt = GetRailTileType(t);
 	return rtt == RailTileType::Normal || rtt == RailTileType::Signals;
@@ -47,7 +47,7 @@ enum class RailTileType : u8 {
  * @param t the tile to get the information from
  * @return true if and only if the tile is normal rail (with or without signals)
  */
-[[debug_inline]] inline bool IsPlainRailTile(Tile t) { return IsTileType(t, TileType::Railway) && IsPlainRail(t); }
+[[gnu::always_inline]] inline bool IsPlainRailTile(Tile t) { return IsTileType(t, TileType::Railway) && IsPlainRail(t); }
 
 /**
  * Checks if a rail tile has signals.
@@ -75,14 +75,14 @@ inline void SetHasSignals(Tile tile, bool signals)
  * @pre IsTileType(t, TileType::Railway)
  * @return true if and only if the tile is a rail depot
  */
-[[debug_inline]] inline bool IsRailDepot(Tile t) { return GetRailTileType(t) == RailTileType::Depot; }
+[[gnu::always_inline]] inline bool IsRailDepot(Tile t) { return GetRailTileType(t) == RailTileType::Depot; }
 
 /**
  * Is this tile rail tile and a rail depot?
  * @param t the tile to get the information from
  * @return true if and only if the tile is a rail depot
  */
-[[debug_inline]] inline bool IsRailDepotTile(Tile t) { return IsTileType(t, TileType::Railway) && IsRailDepot(t); }
+[[gnu::always_inline]] inline bool IsRailDepotTile(Tile t) { return IsTileType(t, TileType::Railway) && IsRailDepot(t); }
 
 /**
  * Gets the rail type of the given tile

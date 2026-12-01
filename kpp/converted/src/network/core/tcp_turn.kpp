@@ -26,9 +26,9 @@ template <> struct IsEnumPacketType<PacketTurnType> {
 /** Base socket handler for all TURN TCP sockets. */
 class NetworkTurnSocketHandler : public NetworkTCPSocketHandler {
 protected:
-	bool ReceiveInvalidPacket([[maybe_unused]] PacketTurnType type)
+	bool ReceiveInvalidPacket(PacketTurnType type)
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/turn] Received illegal packet type {}") __VA_OPT__(,) type));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/turn] Received illegal packet type ", u8(type)));
 		return false;
 	}
 
@@ -76,7 +76,7 @@ protected:
 			case PacketTurnType::ServerConnected: return this.ReceiveServerConnected(p);
 
 			default:
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/turn] Received invalid packet type {}") __VA_OPT__(,) type));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/turn] Received invalid packet type ", u8(type)));
 				return false;
 		}
 	}

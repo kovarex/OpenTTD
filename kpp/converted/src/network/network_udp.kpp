@@ -61,7 +61,7 @@ protected:
 		Packet packet(&this, PacketUDPType::ServerResponse);
 		this.SendPacket(packet, client_addr);
 
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace1))) DebugPrint(Facility::Net, Severity::Trace1, fmt::format(FMT_STRING("Queried from {}") __VA_OPT__(,) client_addr.GetHostname()));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace1))) DebugPrint(Facility::Net, Severity::Trace1, std::toString("Queried from ", client_addr.GetHostname()));
 	}
 public:
 	/**
@@ -79,7 +79,7 @@ class ClientNetworkUDPSocketHandler : public NetworkUDPSocketHandler {
 protected:
 	void ReceiveServerResponse(Packet &, NetworkAddress &client_addr) override
 	{
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Server response from {}") __VA_OPT__(,) client_addr.GetAddressAsString()));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Server response from ", client_addr.GetAddressAsString()));
 
 		NetworkAddServer(client_addr.GetAddressAsString(false), false, true);
 	}
@@ -94,7 +94,7 @@ public:
 private void NetworkUDPBroadCast(NetworkUDPSocketHandler &socket)
 {
 	for (NetworkAddress &addr : _broadcast_list) {
-		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("Broadcasting to {}") __VA_OPT__(,) addr.GetHostname()));
+		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("Broadcasting to ", addr.GetHostname()));
 
 		Packet p(&socket, PacketUDPType::ClientFindServer);
 		socket.SendPacket(p, addr, true, true);
@@ -107,7 +107,7 @@ void NetworkUDPSearchGame()
 	/* We are still searching.. */
 	if (_network_udp_broadcast > 0) return;
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Searching server") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Searching server"));
 
 	NetworkUDPBroadCast(*_udp_client.socket);
 	_network_udp_broadcast = 300; // Stay searching for 300 ticks
@@ -119,7 +119,7 @@ void NetworkUDPInitialize()
 	/* If not closed, then do it. */
 	if (_udp_server.socket != nullptr) NetworkUDPClose();
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Initializing UDP listeners") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Initializing UDP listeners"));
 	assert(_udp_client.socket == nullptr && _udp_server.socket == nullptr);
 
 	_udp_client.socket = std::makeUnique<ClientNetworkUDPSocketHandler>();
@@ -143,7 +143,7 @@ void NetworkUDPClose()
 
 	_network_udp_server = false;
 	_network_udp_broadcast = 0;
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, fmt::format(FMT_STRING("Closed UDP listeners") __VA_OPT__(,) ));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("Closed UDP listeners"));
 }
 
 /** Receive the UDP packets. */

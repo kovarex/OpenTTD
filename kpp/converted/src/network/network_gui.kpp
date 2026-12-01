@@ -1873,13 +1873,13 @@ public:
 
 					case DropDownAction::CompanyAllowAny: {
 						AutoRestoreBackup cur_company(_current_company, this.dd_company_id);
-						Command<Commands::CompanyAllowListControl>::Post(CompanyAllowListCtrlAction::AllowAny, {});
+						Command<Commands::CompanyAllowListControl>::Post(CompanyAllowListCtrlAction::AllowAny, std::String{});
 						return;
 					}
 
 					case DropDownAction::CompanyAllowListed: {
 						AutoRestoreBackup cur_company(_current_company, this.dd_company_id);
-						Command<Commands::CompanyAllowListControl>::Post(CompanyAllowListCtrlAction::AllowListed, {});
+						Command<Commands::CompanyAllowListControl>::Post(CompanyAllowListCtrlAction::AllowListed, std::String{});
 						return;
 					}
 
@@ -2253,7 +2253,7 @@ public:
 	void DrawWidget(const Rect &r, WidgetID widget) const override
 	{
 		if (widget == WID_NAS_TEXT) {
-			DrawStringMultiLine(r, STR_NETWORK_ASK_SURVEY_TEXT, TextColour::Black, {AlignmentH::Centre, AlignmentV::Middle});
+			DrawStringMultiLine(r, STR_NETWORK_ASK_SURVEY_TEXT, TextColour::Black, Alignment{AlignmentH::Centre, AlignmentV::Middle});
 		}
 	}
 

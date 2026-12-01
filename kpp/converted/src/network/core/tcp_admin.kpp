@@ -114,9 +114,9 @@ protected:
 	std::String admin_version{}; ///< Version string of the admin.
 	AdminStatus status = AdminStatus::Inactive; ///< Status of this admin.
 
-	NetworkRecvStatus ReceiveInvalidPacket([[maybe_unused]] PacketAdminType type)
+	NetworkRecvStatus ReceiveInvalidPacket(PacketAdminType type)
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/admin] Received illegal packet type {} from admin {} ({})") __VA_OPT__(,) type, this.admin_name, this.admin_version));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/admin] Received illegal packet type ", u8(type), " from admin ", this.admin_name, " (", this.admin_version, ")"));
 		return NetworkRecvStatus::MalformedPacket;
 	}
 
@@ -585,7 +585,7 @@ protected:
 			case PacketAdminType::ServerEnableEncryption: return this.ReceiveServerEnableEncryption(p);
 
 			default:
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[tcp/admin] Received invalid packet type {} from '{}' ({})") __VA_OPT__(,) type, this.admin_name, this.admin_version));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/admin] Received invalid packet type ", u8(type), " from '", this.admin_name, "' (", this.admin_version, ")"));
 				this.CloseConnection();
 				return NetworkRecvStatus::MalformedPacket;
 		}

@@ -17,10 +17,10 @@
  * @return ChangeInfoResult.
  */
 private template <typename T, typename TGetTableFunc>
-ChangeInfoResult LoadTranslationTable(uint first, uint last, ByteReader &buf, TGetTableFunc gettable, [[maybe_unused]] std::StringView name)
+ChangeInfoResult LoadTranslationTable(uint first, uint last, ByteReader &buf, TGetTableFunc gettable, std::StringView name)
 {
 	if (first != 0) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("LoadTranslationTable: {} translation table must start at zero") __VA_OPT__(,) name));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("LoadTranslationTable: ", name, " translation table must start at zero"));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -34,7 +34,7 @@ ChangeInfoResult LoadTranslationTable(uint first, uint last, ByteReader &buf, TG
 	GRFFile *grf_override = GetCurrentGRFOverride();
 	if (grf_override != nullptr) {
 		/* GRF override is present, copy the translation table to the overridden GRF as well. */
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("LoadTranslationTable: Copying {} translation table to override GRFID {}") __VA_OPT__(,) name, FormatArrayAsHex(grf_override->grfid)));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("LoadTranslationTable: Copying ", name, " translation table to override GRFID ", FormatArrayAsHex(grf_override->grfid)));
 		std::Vector<T> &override_table = gettable(*grf_override);
 		override_table = translation_table;
 	}
@@ -42,10 +42,10 @@ ChangeInfoResult LoadTranslationTable(uint first, uint last, ByteReader &buf, TG
 	return ChangeInfoResult::Success;
 }
 
-private ChangeInfoResult LoadBadgeTranslationTable(uint first, uint last, ByteReader &buf, std::Vector<BadgeID> &translation_table, [[maybe_unused]] std::StringView name)
+private ChangeInfoResult LoadBadgeTranslationTable(uint first, uint last, ByteReader &buf, std::Vector<BadgeID> &translation_table, std::StringView name)
 {
 	if (first != 0 && first != std::size(translation_table)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("LoadBadgeTranslationTable: {} translation table must start at zero or {}") __VA_OPT__(,) name, std::size(translation_table)));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("LoadBadgeTranslationTable: ", name, " translation table must start at zero or ", std::size(translation_table)));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -114,7 +114,7 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 				if (id < to_underlying(Price::End)) {
 					_cur_gps.grffile->price_base_multipliers[static_cast<Price>(id)] = std::min<i32>(factor - 8, MAX_PRICE_MODIFIER);
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Price {} out of range, ignoring") __VA_OPT__(,) id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Price ", id, " out of range, ignoring"));
 				}
 			}
 
@@ -140,7 +140,7 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 					 * to be compatible */
 					_currency_specs[curidx].rate = rate / 1000;
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Currency multipliers {} out of range, ignoring") __VA_OPT__(,) id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Currency multipliers ", id, " out of range, ignoring"));
 				}
 			}
 
@@ -156,7 +156,7 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 					 * since newgrf specs said that only 0 and 1 can be set for symbol_pos */
 					_currency_specs[curidx].symbol_pos = HasBit(options, 8) ? CurrencySymbolPosition::Suffix : CurrencySymbolPosition::Prefix;
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Currency option {} out of range, ignoring") __VA_OPT__(,) id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Currency option ", id, " out of range, ignoring"));
 				}
 			}
 
@@ -167,7 +167,7 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 				if (curidx < Currency::End) {
 					_currency_specs[curidx].prefix = std::move(prefix);
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Currency symbol {} out of range, ignoring") __VA_OPT__(,) id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Currency symbol ", id, " out of range, ignoring"));
 				}
 			}
 
@@ -178,7 +178,7 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 				if (curidx < Currency::End) {
 					_currency_specs[curidx].suffix = std::move(suffix);
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Currency symbol {} out of range, ignoring") __VA_OPT__(,) id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Currency symbol ", id, " out of range, ignoring"));
 				}
 			}
 
@@ -189,15 +189,15 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 				if (curidx < Currency::End) {
 					_currency_specs[curidx].to_euro = year_euro;
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Euro intro date {} out of range, ignoring") __VA_OPT__(,) id));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Euro intro date ", id, " out of range, ignoring"));
 				}
 			}
 
 			case 0x10: // Snow line height table
 				if (last > 1 || IsSnowLineSet()) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: The snowline can only be set once ({})") __VA_OPT__(,) last));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: The snowline can only be set once (", last, ")"));
 				} else if (buf.Remaining() < SNOW_LINE_MONTHS * SNOW_LINE_DAYS) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Not enough entries set in the snowline table ({})") __VA_OPT__(,) buf.Remaining()));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Not enough entries set in the snowline table (", buf.Remaining(), ")"));
 				} else {
 					auto snow_line = std::makeUnique<SnowLine>();
 
@@ -234,7 +234,7 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 				GRFLanguage langid = static_cast<GRFLanguage>(id); // The current index, i.e. language.
 				const LanguageMetadata *lang = langid < GRFLanguage::End ? GetLanguage(langid) : nullptr;
 				if (lang == nullptr) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Language {} is not known, ignoring") __VA_OPT__(,) langid));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Language ", u8(langid), " is not known, ignoring"));
 					/* Skip over the data. */
 					if (prop == 0x15) {
 						buf.ReadByte();
@@ -249,7 +249,7 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 				if (prop == 0x15) {
 					uint plural_form = buf.ReadByte();
 					if (plural_form >= LANGUAGE_MAX_PLURAL) {
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChanceInfo: Plural form {} is out of range, ignoring") __VA_OPT__(,) plural_form));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChanceInfo: Plural form ", plural_form, " is out of range, ignoring"));
 					} else {
 						_cur_gps.grffile->language_map[langid].plural_form = plural_form;
 					}
@@ -272,14 +272,14 @@ private ChangeInfoResult GlobalVarChangeInfo(uint first, uint last, i32 prop, By
 					if (prop == 0x13) {
 						map.openttd_id = lang->GetGenderIndex(name);
 						if (map.openttd_id >= MAX_NUM_GENDERS) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Gender name {} is not known, ignoring") __VA_OPT__(,) StrMakeValid(name)));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Gender name ", StrMakeValid(name), " is not known, ignoring"));
 						} else {
 							_cur_gps.grffile->language_map[langid].gender_map.push_back(map);
 						}
 					} else {
 						map.openttd_id = lang->GetCaseIndex(name);
 						if (map.openttd_id >= MAX_NUM_CASES) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GlobalVarChangeInfo: Case name {} is not known, ignoring") __VA_OPT__(,) StrMakeValid(name)));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GlobalVarChangeInfo: Case name ", StrMakeValid(name), " is not known, ignoring"));
 						} else {
 							_cur_gps.grffile->language_map[langid].case_map.push_back(map);
 						}

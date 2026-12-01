@@ -39,7 +39,7 @@ Tindex NewGRFClass<Tspec, Tindex>::Allocate(GlobalID global_id)
 		return it->Index();
 	}
 
-	GrfMsg(Severity::Warning, "ClassAllocate: already allocated {} classes, using default", Tindex::End().base());
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ClassAllocate: already allocated ", Tindex::End().base(), " classes, using default"));
 	return static_cast<Tindex>(0);
 }
 

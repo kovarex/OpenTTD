@@ -562,7 +562,7 @@ private CommandCost ClearTile_Object(TileIndex tile, DoCommandFlags flags)
 			if (flags.Test(DoCommandFlag::Execute)) {
 				c->location_of_HQ = INVALID_TILE; // reset HQ position
 				SetWindowDirty(WindowClass::Company, c->index);
-				CargoPacket::InvalidateAllFrom({c->index, SourceType::Headquarters});
+				CargoPacket::InvalidateAllFrom(Source{c->index, SourceType::Headquarters});
 			}
 
 			/* cost of relocating company is 1% of company value */

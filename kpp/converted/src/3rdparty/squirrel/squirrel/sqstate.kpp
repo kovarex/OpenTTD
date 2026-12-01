@@ -497,16 +497,16 @@ private:
 
 // macro written out at its uses: _spval
 
-const auto _table_ddel = ((_sharedstate->_table_default_delegate)._unVal.pTable);
-const auto _array_ddel = ((_sharedstate->_array_default_delegate)._unVal.pTable);
-const auto _string_ddel = ((_sharedstate->_string_default_delegate)._unVal.pTable);
-const auto _number_ddel = ((_sharedstate->_number_default_delegate)._unVal.pTable);
-const auto _generator_ddel = ((_sharedstate->_generator_default_delegate)._unVal.pTable);
-const auto _closure_ddel = ((_sharedstate->_closure_default_delegate)._unVal.pTable);
-const auto _thread_ddel = ((_sharedstate->_thread_default_delegate)._unVal.pTable);
-const auto _class_ddel = ((_sharedstate->_class_default_delegate)._unVal.pTable);
-const auto _instance_ddel = ((_sharedstate->_instance_default_delegate)._unVal.pTable);
-const auto _weakref_ddel = ((_sharedstate->_weakref_default_delegate)._unVal.pTable);
+// macro written out at its uses: _table_ddel
+// macro written out at its uses: _array_ddel
+// macro written out at its uses: _string_ddel
+// macro written out at its uses: _number_ddel
+// macro written out at its uses: _generator_ddel
+// macro written out at its uses: _closure_ddel
+// macro written out at its uses: _thread_ddel
+// macro written out at its uses: _class_ddel
+// macro written out at its uses: _instance_ddel
+// macro written out at its uses: _weakref_ddel
 
 extern SQObjectPtr _null_;
 extern SQObjectPtr _true_;

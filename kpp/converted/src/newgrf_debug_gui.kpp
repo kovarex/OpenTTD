@@ -24,13 +24,13 @@ private inline uint GetFeatureIndex(uint window_number) { return GB(window_numbe
  * @param index   The index/identifier of the feature to inspect.
  * @return the InspectWindow (Window)Number
  */
-private inline uint GetInspectWindowNumber(GrfSpecFeature feature, uint index)
+inline uint GetInspectWindowNumber(GrfSpecFeature feature, uint index)
 {
 	assert((index >> 24) == 0);
 	return (to_underlying(feature) << 24) | index;
 }
 
-private inline uint GetInspectWindowNumber(GrfSpecFeature feature, ConvertibleThroughBase auto index) { return GetInspectWindowNumber(feature, index.base()); }
+inline uint GetInspectWindowNumber(GrfSpecFeature feature, ConvertibleThroughBase auto index) { return GetInspectWindowNumber(feature, index.base()); }
 
 /**
  * The type of a property to show. This is used to
@@ -60,7 +60,7 @@ struct NICallback {
 	NIReadProc *read_proc; ///< Callback proc to get the actual variable from memory
 	union enum Cb_bitVariant
 	{
-	  { {Monostate, monostate}, {VehicleCallbackMask, ::VehicleCallbackMask}, {StationCallbackMask, ::StationCallbackMask}, {RoadStopCallbackMask, ::RoadStopCallbackMask}, {HouseCallbackMask, ::HouseCallbackMask}, {CanalCallbackMask, ::CanalCallbackMask}, {CargoCallbackMask, ::CargoCallbackMask}, {IndustryCallbackMask, ::IndustryCallbackMask}, {IndustryTileCallbackMask, ::IndustryTileCallbackMask}, {ObjectCallbackMask, ::ObjectCallbackMask}, {AirportTileCallbackMask, ::AirportTileCallbackMask} }
+	  { {Monostate, std::Monostate}, {VehicleCallbackMask, ::VehicleCallbackMask}, {StationCallbackMask, ::StationCallbackMask}, {RoadStopCallbackMask, ::RoadStopCallbackMask}, {HouseCallbackMask, ::HouseCallbackMask}, {CanalCallbackMask, ::CanalCallbackMask}, {CargoCallbackMask, ::CargoCallbackMask}, {IndustryCallbackMask, ::IndustryCallbackMask}, {IndustryTileCallbackMask, ::IndustryTileCallbackMask}, {ObjectCallbackMask, ::ObjectCallbackMask}, {AirportTileCallbackMask, ::AirportTileCallbackMask} }
 	  template<typename Other> requires (std::isSame<Other, Cb_bitVariant>)
 	  bool operator==(const Other& other) const
 	  {
@@ -421,9 +421,9 @@ public:
 				if (!avail) continue;
 
 				if (This::HasVariableParameter(niv.var)) {
-					this.DrawString(r, i++, fmt::format("  {:02x}[{:02x}]: {:08x} ({})", niv.var, param, value, niv.name));
+					this.DrawString(r, i++, std::toString("  ", std::hex(niv.var, 2), "[", std::hex(param, 2), "]: ", std::hex(value, 8), " (", niv.name, ")"));
 				} else {
-					this.DrawString(r, i++, fmt::format("  {:02x}: {:08x} ({})", niv.var, value, niv.name));
+					this.DrawString(r, i++, std::toString("  ", std::hex(niv.var, 2), ": ", std::hex(value, 8), " (", niv.name, ")"));
 				}
 			}
 		}
@@ -431,13 +431,13 @@ public:
 		auto psa = nih.GetPSA(index, this.caller_grfid);
 		if (!psa.empty()) {
 			if (nih.PSAWithParameter()) {
-				this.DrawString(r, i++, fmt::format("Persistent storage [{}]:", FormatArrayAsHex(this.caller_grfid)));
+				this.DrawString(r, i++, std::toString("Persistent storage [", FormatArrayAsHex(this.caller_grfid), "]:"));
 			} else {
 				this.DrawString(r, i++, "Persistent storage:");
 			}
 			assert(psa.size() % 4 == 0);
 			for (usize j = 0; j < psa.size(); j += 4) {
-				this.DrawString(r, i++, fmt::format("  {}: {} {} {} {}", j, psa[j], psa[j + 1], psa[j + 2], psa[j + 3]));
+				this.DrawString(r, i++, std::toString("  ", j, ": ", psa[j], " ", psa[j + 1], " ", psa[j + 2], " ", psa[j + 3]));
 			}
 		}
 
@@ -446,7 +446,7 @@ public:
 			this.DrawString(r, i++, "Badges:");
 			for (const BadgeID &badge_index : badges) {
 				const Badge *badge = GetBadge(badge_index);
-				this.DrawString(r, i++, fmt::format("  {}: {}", StrMakeValid(badge->label), GetString(badge->name)));
+				this.DrawString(r, i++, std::toString("  ", StrMakeValid(badge->label), ": ", GetString(badge->name)));
 			}
 		}
 
@@ -454,7 +454,7 @@ public:
 			this.DrawString(r, i++, "Properties:");
 			for (const NIProperty &nip : nif->properties) {
 				u32 value = nip.read_proc(base);
-				this.DrawString(r, i++, fmt::format("  {:02x}: {} ({})", nip.prop, this.GetPropertyString(nip, value), nip.name));
+				this.DrawString(r, i++, std::toString("  ", std::hex(nip.prop, 2), ": ", this.GetPropertyString(nip, value), " (", nip.name, ")"));
 			}
 		}
 
@@ -467,7 +467,7 @@ public:
 					struct visitor {
 						u32 value;
 
-						bool operator()(const monostate &) { return false; }
+						bool operator()(const std::Monostate &) { return false; }
 						bool operator()(const VehicleCallbackMask &bit) { return static_cast<VehicleCallbackMasks>(this.value).Test(bit); }
 						bool operator()(const StationCallbackMask &bit) { return static_cast<StationCallbackMasks>(this.value).Test(bit); }
 						bool operator()(const RoadStopCallbackMask &bit) { return static_cast<RoadStopCallbackMasks>(this.value).Test(bit); }
@@ -480,10 +480,10 @@ public:
 						bool operator()(const AirportTileCallbackMask &bit) { return static_cast<AirportTileCallbackMasks>(this.value).Test(bit); }
 					};
 
-					if (![&]() { auto visitor = visitor{value}; auto&& value = nic.cb_bit; switch (value) { case ::NICallback::Cb_bitVariant::Monostate: return visitor(value[::NICallback::Cb_bitVariant::Monostate]); case ::NICallback::Cb_bitVariant::VehicleCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::VehicleCallbackMask]); case ::NICallback::Cb_bitVariant::StationCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::StationCallbackMask]); case ::NICallback::Cb_bitVariant::RoadStopCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::RoadStopCallbackMask]); case ::NICallback::Cb_bitVariant::HouseCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::HouseCallbackMask]); case ::NICallback::Cb_bitVariant::CanalCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::CanalCallbackMask]); case ::NICallback::Cb_bitVariant::CargoCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::CargoCallbackMask]); case ::NICallback::Cb_bitVariant::IndustryCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::IndustryCallbackMask]); case ::NICallback::Cb_bitVariant::IndustryTileCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::IndustryTileCallbackMask]); case ::NICallback::Cb_bitVariant::ObjectCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::ObjectCallbackMask]); case ::NICallback::Cb_bitVariant::AirportTileCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::AirportTileCallbackMask]); } }()) continue;
-					this.DrawString(r, i++, fmt::format("  {:03x}: {}", nic.cb_id, nic.name));
+					if (![](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::NICallback::Cb_bitVariant::Monostate: return visitor(value[::NICallback::Cb_bitVariant::Monostate]); case ::NICallback::Cb_bitVariant::VehicleCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::VehicleCallbackMask]); case ::NICallback::Cb_bitVariant::StationCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::StationCallbackMask]); case ::NICallback::Cb_bitVariant::RoadStopCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::RoadStopCallbackMask]); case ::NICallback::Cb_bitVariant::HouseCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::HouseCallbackMask]); case ::NICallback::Cb_bitVariant::CanalCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::CanalCallbackMask]); case ::NICallback::Cb_bitVariant::CargoCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::CargoCallbackMask]); case ::NICallback::Cb_bitVariant::IndustryCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::IndustryCallbackMask]); case ::NICallback::Cb_bitVariant::IndustryTileCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::IndustryTileCallbackMask]); case ::NICallback::Cb_bitVariant::ObjectCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::ObjectCallbackMask]); case ::NICallback::Cb_bitVariant::AirportTileCallbackMask: return visitor(value[::NICallback::Cb_bitVariant::AirportTileCallbackMask]); } }(visitor{value}, nic.cb_bit)) continue;
+					this.DrawString(r, i++, std::toString("  ", std::hex(nic.cb_id, 3), ": ", nic.name));
 				} else {
-					this.DrawString(r, i++, fmt::format("  {:03x}: {} (unmasked)", nic.cb_id, nic.name));
+					this.DrawString(r, i++, std::toString("  ", std::hex(nic.cb_id, 3), ": ", nic.name, " (unmasked)"));
 				}
 			}
 		}

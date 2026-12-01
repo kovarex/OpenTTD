@@ -115,7 +115,7 @@ private:
 						if (!filename.empty()) {
 							FioRemove(filename);
 
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Probing {} driver '{}' skipped due to earlier crash") __VA_OPT__(,) GetDriverTypeName(type), d->name));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Probing ", This::GetDriverTypeName(type), " driver '", d->name, "' skipped due to earlier crash"));
 
 							_video_hw_accel = false;
 							ErrorMessageData msg(GetEncodedString(STR_VIDEO_DRIVER_ERROR), GetEncodedString(STR_VIDEO_DRIVER_ERROR_HARDWARE_ACCELERATION_CRASH), true);
@@ -133,13 +133,13 @@ private:
 
 					auto err = newd->Start(StringList{});
 					if (!err) {
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Successfully probed {} driver '{}'") __VA_OPT__(,) GetDriverTypeName(type), d->name));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Successfully probed ", This::GetDriverTypeName(type), " driver '", d->name, "'"));
 						This::GetActiveDriver(type) = std::move(newd);
 						return true;
 					}
 
 					This::GetActiveDriver(type) = std::move(oldd);
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Probing {} driver '{}' failed with error: {}") __VA_OPT__(,) GetDriverTypeName(type), d->name, *err));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Probing ", This::GetDriverTypeName(type), " driver '", d->name, "' failed with error: ", *err));
 
 					if (type == Driver::Type::Video && _video_hw_accel && d->UsesHardwareAcceleration()) {
 						_video_hw_accel = false;
@@ -148,10 +148,10 @@ private:
 					}
 				}
 			}
-			UserErrorI(fmt::format(FMT_STRING("Couldn't find any suitable {} driver") __VA_OPT__(,) GetDriverTypeName(type)));
+			UserErrorI(std::toString("Couldn't find any suitable ", This::GetDriverTypeName(type), " driver"));
 		} else {
 			/* Extract the driver name and put parameter list in parm */
-			istringstream buffer(name);
+			std::StringStream buffer(name);
 			std::String dname;
 			std::getline(buffer, dname, ':');
 
@@ -175,14 +175,14 @@ private:
 				auto newd = d->CreateInstance();
 				auto err = newd->Start(parms);
 				if (err) {
-					UserErrorI(fmt::format(FMT_STRING("Unable to load driver '{}'. The error was: {}") __VA_OPT__(,) d->name, *err));
+					UserErrorI(std::toString("Unable to load driver '", d->name, "'. The error was: ", *err));
 				}
 
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Successfully loaded {} driver '{}'") __VA_OPT__(,) GetDriverTypeName(type), d->name));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Successfully loaded ", This::GetDriverTypeName(type), " driver '", d->name, "'"));
 				This::GetActiveDriver(type) = std::move(newd);
 				return true;
 			}
-			UserErrorI(fmt::format(FMT_STRING("No such {} driver: {}\n") __VA_OPT__(,) GetDriverTypeName(type), dname));
+			UserErrorI(std::toString("No such ", This::GetDriverTypeName(type), " driver: ", dname, "\n"));
 		}
 	}
 
@@ -200,7 +200,7 @@ protected:
 		type(type), priority(priority), name(name), description(description)
 	{
 		/* Prefix the name with driver type to make it unique */
-		std::String typed_name = fmt::format("{}{}", This::GetDriverTypeName(type), name);
+		std::String typed_name = std::toString(This::GetDriverTypeName(type), name);
 
 		Drivers &drivers = This::GetDrivers();
 		assert(drivers.find(typed_name) == drivers.end());
@@ -211,7 +211,7 @@ protected:
 	virtual ~DriverFactoryBase()
 	{
 		/* Prefix the name with driver type to make it unique */
-		std::String typed_name = fmt::format("{}{}", This::GetDriverTypeName(this.type), this.name);
+		std::String typed_name = std::toString(This::GetDriverTypeName(this.type), this.name);
 
 		Drivers::iterator it = This::GetDrivers().find(typed_name);
 		assert(it != This::GetDrivers().end());
@@ -242,25 +242,25 @@ public:
 	{
 		if (!DriverFactoryBase::SelectDriverImpl(name, type)) {
 			name.empty() ?
-				UserErrorI(fmt::format(FMT_STRING("Failed to autoprobe {} driver") __VA_OPT__(,) GetDriverTypeName(type))) :
-				UserErrorI(fmt::format(FMT_STRING("Failed to select requested {} driver '{}'") __VA_OPT__(,) GetDriverTypeName(type), name));
+				UserErrorI(std::toString("Failed to autoprobe ", This::GetDriverTypeName(type), " driver")) :
+				UserErrorI(std::toString("Failed to select requested ", This::GetDriverTypeName(type), " driver '", name, "'"));
 		}
 	}
-	static void GetDriversInfo(back_insert_iterator<std::String> &output_iterator)
+	static void GetDriversInfo(std::BackInsertIterator<std::String> &output_iterator)
 	{
 		for (Driver::Type type : EnumRange(Driver::Type::End)) {
-			fmt::format_to(output_iterator, "List of {} drivers:\n", This::GetDriverTypeName(type));
+			std::formatTo(output_iterator, "List of ", This::GetDriverTypeName(type), " drivers:\n");
 
 			for (i32 priority = 10; priority >= 0; priority--) {
 				for (auto &it : This::GetDrivers()) {
 					DriverFactoryBase *d = it.second;
 					if (d->type != type) continue;
 					if (d->priority != priority) continue;
-					fmt::format_to(output_iterator, "{:>18}: {}\n", d->name, d->GetDescription());
+					std::formatTo(output_iterator, std::alignRight(d->name, 18), ": ", d->GetDescription(), "\n");
 				}
 			}
 
-			fmt::format_to(output_iterator, "\n");
+			std::formatTo(output_iterator, "\n");
 		}
 	}
 
@@ -341,7 +341,7 @@ i32 GetDriverParamInt(const StringList &parm, std::StringView name, i32 def)
 	if (!p.has_value()) return def;
 	auto value = ParseInteger<i32>(*p);
 	if (value.has_value()) return *value;
-	UserErrorI(fmt::format(FMT_STRING("Invalid value for driver parameter {}: {}") __VA_OPT__(,) name, *p));
+	UserErrorI(std::toString("Invalid value for driver parameter ", name, ": ", *p));
 }
 
 /**

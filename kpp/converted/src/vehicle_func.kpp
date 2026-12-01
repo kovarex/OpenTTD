@@ -28,6 +28,8 @@ const Money VEHICLE_PROFIT_THRESHOLD = 10000;        ///< Threshold for a vehicl
  * @param image_index The image index to check.
  * @return True iff the image index is valid.
  */
+template <VehicleType T>
+bool IsValidImageIndex(u8 image_index);
 
 /**
  * Iterate over all vehicles on a tile.
@@ -49,7 +51,7 @@ public:
 		Iterator(TileIndex tile);
 
 		bool operator==(const Iterator &rhs) const { return this.current == rhs.current; }
-		bool operator==(const default_sentinel_t &) const { return this.current == nullptr; }
+		bool operator==(const std::DefaultSentinel &) const { return this.current == nullptr; }
 		Vehicle *operator*() const { return this.current; }
 
 		Iterator &operator++()
@@ -75,7 +77,7 @@ public:
 
 	VehiclesOnTile(TileIndex tile) : start(tile) {}
 	Iterator begin() const { return this.start; }
-	default_sentinel_t end() const { return default_sentinel_t(); }
+	std::DefaultSentinel end() const { return std::DefaultSentinel(); }
 private:
 	Iterator start;
 };
@@ -117,7 +119,7 @@ public:
 		Iterator(i32 x, i32 y, uint max_dist);
 
 		bool operator==(const Iterator &rhs) const { return this.current_veh == rhs.current_veh; }
-		bool operator==(const default_sentinel_t &) const { return this.current_veh == nullptr; }
+		bool operator==(const std::DefaultSentinel &) const { return this.current_veh == nullptr; }
 		Vehicle *operator*() const { return this.current_veh; }
 
 		Iterator &operator++()
@@ -146,7 +148,7 @@ public:
 
 	VehiclesNearTileXY(i32 x, i32 y, uint max_dist) : start(x, y, max_dist) {}
 	Iterator begin() const { return this.start; }
-	default_sentinel_t end() const { return default_sentinel_t(); }
+	std::DefaultSentinel end() const { return std::DefaultSentinel(); }
 private:
 	Iterator start;
 };

@@ -61,7 +61,7 @@ enum class AdviceType : u8 {
  */
 union enum NewsReference
 {
-  { {Monostate, monostate}, {TileIndex, ::TileIndex}, {VehicleID, ::VehicleID}, {StationID, ::StationID}, {IndustryID, ::IndustryID}, {TownID, ::TownID}, {EngineID, ::EngineID} }
+  { {Monostate, std::Monostate}, {TileIndex, ::TileIndex}, {VehicleID, ::VehicleID}, {StationID, ::StationID}, {IndustryID, ::IndustryID}, {TownID, ::TownID}, {EngineID, ::EngineID} }
   template<typename Other> requires (std::isSame<Other, NewsReference>)
   bool operator==(const Other& other) const
   {

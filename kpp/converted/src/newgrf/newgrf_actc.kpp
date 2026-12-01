@@ -17,7 +17,7 @@ private void GRFComment(ByteReader &buf)
 	if (!buf.HasData()) return;
 
 	std::StringView text = buf.ReadString();
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("GRFComment: {}") __VA_OPT__(,) StrMakeValid(text)));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("GRFComment: ", StrMakeValid(text)));
 }
 
 /** @copybrief GrfActionHandler::FileScan */

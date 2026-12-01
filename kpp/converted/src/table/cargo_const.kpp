@@ -86,9 +86,35 @@ const CargoSpec _default_cargo[] = {
 };
 
 /** Table of cargo types available in each climate, by default */
-const std::Variant<CargoLabel, i32> _default_climate_cargo[NUM_LANDSCAPE][NUM_ORIGINAL_CARGO] = {
+const CargoLabelOrInt _default_climate_cargo[NUM_LANDSCAPE][NUM_ORIGINAL_CARGO] = {
 	{ CT_PASSENGERS, CT_COAL,   CT_MAIL, CT_OIL,  CT_LIVESTOCK, CT_GOODS, CT_GRAIN,  CT_WOOD, CT_IRON_ORE,     CT_STEEL,   CT_VALUABLES, 33, },
 	{ CT_PASSENGERS, CT_COAL,   CT_MAIL, CT_OIL,  CT_LIVESTOCK, CT_GOODS, CT_WHEAT,  CT_WOOD, 34,              CT_PAPER,   CT_GOLD,      CT_FOOD, },
 	{ CT_PASSENGERS, CT_RUBBER, CT_MAIL, 4,       CT_FRUIT,     CT_GOODS, CT_MAIZE,  11,      CT_COPPER_ORE,   CT_WATER,   CT_DIAMONDS,  CT_FOOD, },
 	{ CT_PASSENGERS, CT_SUGAR,  CT_MAIL, CT_TOYS, CT_BATTERIES, CT_CANDY, CT_TOFFEE, CT_COLA, CT_COTTON_CANDY, CT_BUBBLES, CT_PLASTIC,   CT_FIZZY_DRINKS, },
+};
+
+union enum CargoLabelOrInt
+{
+  { {CargoLabel, ::CargoLabel}, {Int, i32} }
+  template<typename Other> requires (std::isSame<Other, CargoLabelOrInt>)
+  bool operator==(const Other& other) const
+  {
+    for constexpr (auto a : alternatives(CargoLabelOrInt))
+      if (this == a.tag)
+        return other == a.tag && (this)[a] == other[a];
+    return false;
+  }
+  template<typename T>
+  T& get() { for constexpr (auto a : alternatives(CargoLabelOrInt)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  const T& get() const { for constexpr (auto a : alternatives(CargoLabelOrInt)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  bool holds() const { for constexpr (auto a : alternatives(CargoLabelOrInt)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+  template<typename T>
+  T* getIf() { for constexpr (auto a : alternatives(CargoLabelOrInt)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T>
+  const T* getIf() const { for constexpr (auto a : alternatives(CargoLabelOrInt)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T, typename... Args>
+  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(CargoLabelOrInt)) if constexpr (std::isSame<a.type, T>) { this.~CargoLabelOrInt(); new (&this) CargoLabelOrInt(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+  usize index() const { return usize(this.tag()); }
 };

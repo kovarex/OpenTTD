@@ -269,7 +269,7 @@ public:
 		sockaddr_storage addr = {};
 		socklen_t addr_len = sizeof(addr);
 		if (getpeername(sock, (sockaddr *)&addr, &addr_len) != 0) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Failed to get address of the peer: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Failed to get address of the peer: ", NetworkError::GetLast().AsString()));
 			return NetworkAddress();
 		}
 		return NetworkAddress(addr, addr_len);
@@ -279,7 +279,7 @@ public:
 		sockaddr_storage addr = {};
 		socklen_t addr_len = sizeof(addr);
 		if (getsockname(sock, (sockaddr *)&addr, &addr_len) != 0) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Failed to get address of the socket: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Failed to get address of the socket: ", NetworkError::GetLast().AsString()));
 			return NetworkAddress();
 		}
 		return NetworkAddress(addr, addr_len);
@@ -327,7 +327,7 @@ public:
 
 		u16 port = default_port;
 		std::StringView ip = ParseFullConnectionString(connection_string, port, company_id);
-		return ServerAddress(ServerAddressType::Direct, fmt::format("{}:{}", ip, port));
+		return ServerAddress(ServerAddressType::Direct, std::toString(ip, ":", port));
 	}
 };
 
@@ -427,7 +427,7 @@ i32 NetworkAddress::Resolve(i32 family, i32 socktype, i32 flags, SocketList *soc
 	hints.ai_socktype = socktype;
 
 	/* The port needs to be a string. Six is enough to contain all characters + '\0'. */
-	std::String port_name = fmt::format("{}", this.GetPort());
+	std::String port_name = std::toString(this.GetPort());
 
 	bool reset_hostname = false;
 	/* Setting both hostname to nullptr and port to 0 is not allowed.
@@ -446,8 +446,8 @@ i32 NetworkAddress::Resolve(i32 family, i32 socktype, i32 flags, SocketList *soc
 	auto end = std::SteadyClock::now();
 	std::Seconds duration = std::durationCast<std::Seconds>(end - start);
 	if (!_resolve_timeout_error_message_shown && duration >= std::Seconds(5)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("getaddrinfo for hostname \"{}\", port {}, address family {} and socket type {} took {} seconds") __VA_OPT__(,) this.hostname, port_name, AddressFamilyAsString(family), SocketTypeAsString(socktype), duration.count()));
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("  this is likely an issue in the DNS name resolver's configuration causing it to time out") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo for hostname \"", this.hostname, "\", port ", port_name, ", address family ", This::AddressFamilyAsString(family), " and socket type ", This::SocketTypeAsString(socktype), " took ", duration.count(), " seconds"));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("  this is likely an issue in the DNS name resolver's configuration causing it to time out"));
 		_resolve_timeout_error_message_shown = true;
 	}
 
@@ -455,7 +455,7 @@ i32 NetworkAddress::Resolve(i32 family, i32 socktype, i32 flags, SocketList *soc
 
 	if (e != 0) {
 		if (func != ResolveLoopProc) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("getaddrinfo for hostname \"{}\", port {}, address family {} and socket type {} failed: {}") __VA_OPT__(,) this.hostname, port_name, AddressFamilyAsString(family), SocketTypeAsString(socktype), FS2OTTD(gai_strerror(e))));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo for hostname \"", this.hostname, "\", port ", port_name, ", address family ", This::AddressFamilyAsString(family), " and socket type ", This::SocketTypeAsString(socktype), " failed: ", FS2OTTD(gai_strerror(e))));
 		}
 		return INVALID_SOCKET;
 	}
@@ -501,32 +501,32 @@ private i32 ListenLoopProc(addrinfo *runp)
 	if (sock == INVALID_SOCKET) {
 		std::StringView type = NetworkAddress::SocketTypeAsString(runp->ai_socktype);
 		std::StringView family = NetworkAddress::AddressFamilyAsString(runp->ai_family);
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Could not create {} {} socket: {}") __VA_OPT__(,) type, family, NetworkError::GetLast().AsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Could not create ", type, " ", family, " socket: ", NetworkError::GetLast().AsString()));
 		return INVALID_SOCKET;
 	}
 
 	if (runp->ai_socktype == SOCK_STREAM && !SetNoDelay(sock)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("Setting no-delay mode failed: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Setting no-delay mode failed: ", NetworkError::GetLast().AsString()));
 	}
 
 	if (!SetReusePort(sock)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Setting reuse-address mode failed: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Setting reuse-address mode failed: ", NetworkError::GetLast().AsString()));
 	}
 
 	i32 on = 1;
 	if (runp->ai_family == AF_INET6 &&
 			setsockopt(sock, IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const char *>(&on), sizeof(on)) == -1) {
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Could not disable IPv4 over IPv6: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Could not disable IPv4 over IPv6: ", NetworkError::GetLast().AsString()));
 	}
 
 	if (bind(sock, runp->ai_addr, (i32)runp->ai_addrlen) != 0) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Could not bind socket on {}: {}") __VA_OPT__(,) address, NetworkError::GetLast().AsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Could not bind socket on ", address, ": ", NetworkError::GetLast().AsString()));
 		close(sock);
 		return INVALID_SOCKET;
 	}
 
 	if (runp->ai_socktype != SOCK_DGRAM && listen(sock, 1) != 0) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Could not listen on socket: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Could not listen on socket: ", NetworkError::GetLast().AsString()));
 		close(sock);
 		return INVALID_SOCKET;
 	}
@@ -534,10 +534,10 @@ private i32 ListenLoopProc(addrinfo *runp)
 	/* Connection succeeded */
 
 	if (!SetNonBlocking(sock)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Setting non-blocking mode failed: {}") __VA_OPT__(,) NetworkError::GetLast().AsString()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Setting non-blocking mode failed: ", NetworkError::GetLast().AsString()));
 	}
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Listening on {}") __VA_OPT__(,) address));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Listening on ", address));
 	return sock;
 }
 

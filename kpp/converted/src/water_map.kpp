@@ -63,6 +63,7 @@ enum class LockPart : u8 {
 	Upper = 2, ///< Upper part of a lock.
 	End, ///< End marker.
 };
+template <> struct is_enum_incrementable<LockPart> { static const bool value = true; };
 
 /**
  * Get the water tile type of a tile.

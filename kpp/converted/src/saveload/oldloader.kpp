@@ -72,7 +72,22 @@ enum OldChunkType : u32 {
 	OC_END       = 0, ///< End of the whole chunk, all 32 bits set to zero
 };
 
-DECLARE_ENUM_AS_BIT_SET(OldChunkType)
+constexpr OldChunkType operator | (OldChunkType m1, OldChunkType m2)
+{
+  return static_cast<OldChunkType>(to_underlying(m1) | to_underlying(m2));
+}
+constexpr OldChunkType operator & (OldChunkType m1, OldChunkType m2)
+{
+  return static_cast<OldChunkType>(to_underlying(m1) & to_underlying(m2));
+}
+constexpr OldChunkType operator ^ (OldChunkType m1, OldChunkType m2)
+{
+  return static_cast<OldChunkType>(to_underlying(m1) ^ to_underlying(m2));
+}
+constexpr OldChunkType& operator |= (OldChunkType& m1, OldChunkType m2) { m1 = m1 | m2; return m1; }
+constexpr OldChunkType& operator &= (OldChunkType& m1, OldChunkType m2) { m1 = m1 & m2; return m1; }
+constexpr OldChunkType& operator ^= (OldChunkType& m1, OldChunkType m2) { m1 = m1 ^ m2; return m1; }
+constexpr OldChunkType operator ~(OldChunkType m) { return static_cast<OldChunkType>(~to_underlying(m)); }
 
 typedef bool OldChunkProc(LoadgameState &ls, i32 num);
 typedef void *OffsetProc(void *base);
@@ -162,7 +177,7 @@ private u8 ReadByteFromFile(LoadgameState &ls)
 
 		/* We tried to read, but there is nothing in the file anymore.. */
 		if (count == 0) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, fmt::format(FMT_STRING("Read past end of file, loading failed") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Read past end of file, loading failed"));
 			throw std::Exception();
 		}
 
@@ -238,7 +253,7 @@ bool LoadChunk(LoadgameState &ls, void *base, const OldChunks *chunks)
 						if (!chunk->proc(ls, i)) return false;
 
 					case OC_ASSERT:
-						if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Info))) DebugPrint(Facility::Oldloader, Severity::Info, fmt::format(FMT_STRING("Assert point: 0x{:X} / 0x{:X}") __VA_OPT__(,) ls.total_read, reinterpret_cast<usize>(chunk->ptr) + _bump_assert_value));
+						if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Info))) DebugPrint(Facility::Oldloader, Severity::Info, std::toString("Assert point: 0x", std::hexUpper(ls.total_read), " / 0x", std::hexUpper(reinterpret_cast<usize>(chunk->ptr) + _bump_assert_value)));
 						if (ls.total_read != reinterpret_cast<usize>(chunk->ptr) + _bump_assert_value) throw std::Exception();
 						fallthrough;
 					default:
@@ -296,7 +311,7 @@ private bool VerifyOldNameChecksum(char *title, uint len)
 	u16 sum = 0;
 	for (uint i = 0; i < len - HEADER_CHECKSUM_SIZE; i++) {
 		sum += title[i];
-		sum = rotl(sum, 1);
+		sum = std::rotl(sum, 1);
 	}
 
 	sum ^= 0xAAAA; // computed checksum
@@ -332,7 +347,7 @@ bool LoadOldSaveGame(std::StringView file)
 {
 	LoadgameState ls{};
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, fmt::format(FMT_STRING("Trying to load a TTD(Patch) savegame") __VA_OPT__(,) ));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Trying to load a TTD(Patch) savegame"));
 
 	_bump_assert_value = 0;
 	_settings_game.construction.freeform_edges = false; // disable so we can convert map array (SetTileType is still used)
@@ -341,7 +356,7 @@ bool LoadOldSaveGame(std::StringView file)
 	ls.file = FioFOpenFile(file, "rb", Subdirectory::None);
 
 	if (!ls.file.has_value()) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, fmt::format(FMT_STRING("Cannot open file '{}'") __VA_OPT__(,) file));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Cannot open file '", file, "'"));
 		SetSaveLoadError(STR_GAME_SAVELOAD_ERROR_FILE_NOT_READABLE);
 		return false;
 	}
@@ -355,7 +370,7 @@ bool LoadOldSaveGame(std::StringView file)
 		case SavegameType::TTO: proc = &LoadTTOMain;
 		case SavegameType::TTD: proc = &LoadTTDMain;
 		default:
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, fmt::format(FMT_STRING("Unknown savegame type; cannot be loaded") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Unknown savegame type; cannot be loaded"));
 	}
 
 	_savegame_type = type;

@@ -30,32 +30,31 @@ public:
 	friend class ScriptObject;
 	friend class ScriptController;
 
-	union enum ScriptDataVariantVariant
+	union enum ScriptDataVariant
 	{
 	  { {SQInteger, ::SQInteger}, {String, std::String}, {SQBool, ::SQBool}, {SQSaveLoadType, ::ScriptInstance::SQSaveLoadType} }
-	  template<typename Other> requires (std::isSame<Other, ScriptDataVariantVariant>)
+	  template<typename Other> requires (std::isSame<Other, ScriptDataVariant>)
 	  bool operator==(const Other& other) const
 	  {
-	    for constexpr (auto a : alternatives(ScriptDataVariantVariant))
+	    for constexpr (auto a : alternatives(ScriptDataVariant))
 	      if (this == a.tag)
 	        return other == a.tag && (this)[a] == other[a];
 	    return false;
 	  }
 	  template<typename T>
-	  T& get() { for constexpr (auto a : alternatives(ScriptDataVariantVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  T& get() { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
 	  template<typename T>
-	  const T& get() const { for constexpr (auto a : alternatives(ScriptDataVariantVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  const T& get() const { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
 	  template<typename T>
-	  bool holds() const { for constexpr (auto a : alternatives(ScriptDataVariantVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+	  bool holds() const { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
 	  template<typename T>
-	  T* getIf() { for constexpr (auto a : alternatives(ScriptDataVariantVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  T* getIf() { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
 	  template<typename T>
-	  const T* getIf() const { for constexpr (auto a : alternatives(ScriptDataVariantVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  const T* getIf() const { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
 	  template<typename T, typename... Args>
-	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(ScriptDataVariantVariant)) if constexpr (std::isSame<a.type, T>) { this.~ScriptDataVariantVariant(); new (&this) ScriptDataVariantVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) { this.~ScriptDataVariant(); new (&this) ScriptDataVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
 	  usize index() const { return usize(this.tag()); }
 	};
-	typedef ScriptDataVariantVariant ScriptDataVariant;
 	typedef std::List<ScriptDataVariant> ScriptData;
 
 	/**
@@ -496,11 +495,11 @@ public:
 		data->pop_front();
 		SQInteger top = sq_gettop(vm);
 		try {
-			sq_pushinteger(vm, (version)[::ScriptInstance::ScriptDataVariantVariant::SQInteger]);
+			sq_pushinteger(vm, (version)[::ScriptInstance::ScriptDataVariant::SQInteger]);
 			This::LoadObjects(vm, data);
 			this.is_save_data_on_stack = true;
 		} catch (Script_FatalError &e) {
-			ScriptLog::Warning(fmt::format("Loading failed: {}", e.GetErrorMessage()));
+			ScriptLog::Warning(std::toString("Loading failed: ", e.GetErrorMessage()));
 			/* Discard partially loaded savegame data and version. */
 			sq_settop(vm, top);
 		}
@@ -565,7 +564,7 @@ public:
 		ScriptObject::ActiveInstance active(this);
 
 		if (!ScriptObject::CheckLastCommand(data, cmd)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, fmt::format(FMT_STRING("DoCommandCallback terminating a script, last command does not match expected command") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("DoCommandCallback terminating a script, last command does not match expected command"));
 			return false;
 		}
 
@@ -644,7 +643,7 @@ protected:
 		/* Don't try to load compatibility scripts for the current version. */
 		if (this.api_version == api_versions.back()) return true;
 
-		ScriptLog::Info(fmt::format("Downgrading API to be compatible with version {}", this.api_version));
+		ScriptLog::Info(std::toString("Downgrading API to be compatible with version ", this.api_version));
 
 		HSQUIRRELVM vm = this.engine->GetVM();
 		sq_pushroottable(vm);
@@ -674,7 +673,7 @@ protected:
 	 */
 	virtual void Died()
 	{
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The script died unexpectedly.") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The script died unexpectedly."));
 		this.is_dead = true;
 		this.in_shutdown = true;
 
@@ -760,7 +759,7 @@ private:
 	 */
 	bool LoadCompatibilityScript(std::StringView api_version, Subdirectory dir)
 	{
-		std::String script_name = fmt::format("compat_{}.nut", api_version);
+		std::String script_name = std::toString("compat_", api_version, ".nut");
 
 		for (Searchpath sp : _valid_searchpaths) {
 			std::String buf = FioGetDirectory(sp, dir);
@@ -769,12 +768,12 @@ private:
 
 			if (this.engine->LoadScript(buf)) return true;
 
-			ScriptLog::Error(fmt::format("Failed to load API compatibility script for {}", api_version));
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("Error compiling / running API compatibility script: {}") __VA_OPT__(,) buf));
+			ScriptLog::Error(std::toString("Failed to load API compatibility script for ", api_version));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("Error compiling / running API compatibility script: ", buf));
 			return false;
 		}
 
-		ScriptLog::Warning(fmt::format("API compatibility script for {} not found", api_version));
+		ScriptLog::Warning(std::toString("API compatibility script for ", api_version, " not found"));
 		return true;
 	}
 
@@ -1022,12 +1021,12 @@ private:
 						std::StringView view;
 						sq_getstring(this.vm, -1, view);
 						Squirrel *engine = static_cast<Squirrel *>(sq_getforeignptr(this.vm));
-						std::String class_name = fmt::format("{}{}", engine->GetAPIName(), view);
+						std::String class_name = std::toString(engine->GetAPIName(), view);
 						sq_pushroottable(this.vm);
 						sq_pushstring(this.vm, class_name);
-						if ((sq_get(this.vm, -2)<0)) throw Script_FatalError(fmt::format("'{}' doesn't exist", class_name));
+						if ((sq_get(this.vm, -2)<0)) throw Script_FatalError(std::toString("'", class_name, "' doesn't exist"));
 						sq_pushroottable(this.vm);
-						if ((sq_call(this.vm, 1, SQTrue, SQFalse)<0)) throw Script_FatalError(fmt::format("Failed to instantiate '{}'", class_name));
+						if ((sq_call(this.vm, 1, SQTrue, SQFalse)<0)) throw Script_FatalError(std::toString("Failed to instantiate '", class_name, "'"));
 						HSQOBJECT res;
 						sq_getstackobj(this.vm, -1, &res);
 						sq_addref(this.vm, &res);
@@ -1036,7 +1035,7 @@ private:
 						sq_release(this.vm, &res);
 						ScriptObject *obj = static_cast<ScriptObject *>(Squirrel::GetRealInstance(this.vm, -1, "Object"));
 						ScriptInstance::LoadObjects(this.vm, this.data);
-						if (!obj->LoadObject(this.vm)) throw Script_FatalError(fmt::format("Failed to load '{}'", class_name));
+						if (!obj->LoadObject(this.vm)) throw Script_FatalError(std::toString("Failed to load '", class_name, "'"));
 						sq_pop(this.vm, 1);
 						return true;
 					}
@@ -1049,7 +1048,7 @@ private:
 			}
 		};
 
-		return [&]() { auto visitor = visitor{vm, data}; auto&& value = value; switch (value) { case ::ScriptInstance::ScriptDataVariantVariant::SQInteger: return visitor(value[::ScriptInstance::ScriptDataVariantVariant::SQInteger]); case ::ScriptInstance::ScriptDataVariantVariant::String: return visitor(value[::ScriptInstance::ScriptDataVariantVariant::String]); case ::ScriptInstance::ScriptDataVariantVariant::SQBool: return visitor(value[::ScriptInstance::ScriptDataVariantVariant::SQBool]); case ::ScriptInstance::ScriptDataVariantVariant::SQSaveLoadType: return visitor(value[::ScriptInstance::ScriptDataVariantVariant::SQSaveLoadType]); } }();
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::ScriptInstance::ScriptDataVariant::SQInteger: return visitor(value[::ScriptInstance::ScriptDataVariant::SQInteger]); case ::ScriptInstance::ScriptDataVariant::String: return visitor(value[::ScriptInstance::ScriptDataVariant::String]); case ::ScriptInstance::ScriptDataVariant::SQBool: return visitor(value[::ScriptInstance::ScriptDataVariant::SQBool]); case ::ScriptInstance::ScriptDataVariant::SQSaveLoadType: return visitor(value[::ScriptInstance::ScriptDataVariant::SQSaveLoadType]); } }(visitor{vm, data}, value);
 	}
 };
 

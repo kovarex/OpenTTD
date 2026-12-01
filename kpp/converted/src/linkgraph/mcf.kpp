@@ -26,7 +26,7 @@ protected:
 	template <class Tannotation, class Tedge_iterator>
 	void Dijkstra(NodeID from, PathVector &paths);
 
-	uint PushFlow(Node &node, NodeID to, Path *path, uint accuracy, uint max_saturation)
+	uint PushFlow(NodeOflinkgraphjob_base &node, NodeID to, Path *path, uint accuracy, uint max_saturation)
 	{
 		assert(node.UnsatisfiedDemandTo(to) > 0);
 		uint flow = Clamp(node.DemandTo(to) / accuracy, 1, node.UnsatisfiedDemandTo(to));
@@ -175,7 +175,7 @@ private:
 				}
 			}
 			cycle_begin = path[prev];
-			Edge &edge = this.job[prev][cycle_begin->GetNode()];
+			EdgeOflinkgraphjob_base &edge = this.job[prev][cycle_begin->GetNode()];
 			edge.RemoveFlow(flow);
 		} while (cycle_begin != cycle_end);
 	}
@@ -206,7 +206,7 @@ public:
 				/* First saturate the shortest paths. */
 				this.Dijkstra<DistanceAnnotation, GraphEdgeIterator>(source, paths);
 
-				Node &src_node = job[source];
+				NodeOflinkgraphjob_base &src_node = job[source];
 				bool source_demand_left = false;
 				for (NodeID dest = 0; dest < size; ++dest) {
 					if (src_node.UnsatisfiedDemandTo(dest) > 0) {
@@ -258,7 +258,7 @@ public:
 
 				this.Dijkstra<CapacityAnnotation, FlowEdgeIterator>(source, paths);
 
-				Node &src_node = job[source];
+				NodeOflinkgraphjob_base &src_node = job[source];
 				bool source_demand_left = false;
 				for (NodeID dest = 0; dest < size; ++dest) {
 					Path *path = paths[dest];
@@ -568,7 +568,7 @@ void MultiCommodityFlow::Dijkstra(NodeID source_node, PathVector &paths)
 		iter.SetNode(source_node, from);
 		for (NodeID to = iter.Next(); to != INVALID_NODE; to = iter.Next()) {
 			if (to == from) continue; // Not a real edge but a consumption sign.
-			const Edge &edge = this.job[from][to];
+			const EdgeOflinkgraphjob_base &edge = this.job[from][to];
 			uint capacity = edge.base.capacity;
 			if (this.max_saturation != UINT_MAX) {
 				capacity *= this.max_saturation;

@@ -171,7 +171,7 @@ private Point MapXYZToViewport(const Viewport &vp, i32 x, i32 y, i32 z)
  * @param zoom Zoomlevel to display
  */
 void InitializeWindowViewport(Window *w, i32 x, i32 y,
-	i32 width, i32 height, std::Variant<TileIndex, VehicleID> focus, ZoomLevel zoom)
+	i32 width, i32 height, TileIndexOrVehicleID focus, ZoomLevel zoom)
 {
 	assert(w->viewport == nullptr);
 
@@ -189,14 +189,14 @@ void InitializeWindowViewport(Window *w, i32 x, i32 y,
 
 	Point pt;
 
-	if (((focus) == ::NewsReference::VehicleID)) {
+	if (((focus) == ::TileIndexOrVehicleID::VehicleID)) {
 		const Vehicle *veh;
 
-		vp->follow_vehicle = (focus)[::NewsReference::VehicleID];
+		vp->follow_vehicle = (focus)[::TileIndexOrVehicleID::VehicleID];
 		veh = Vehicle::Get(vp->follow_vehicle)->GetMovingFront();
 		pt = MapXYZToViewport(*vp, veh->x_pos, veh->y_pos, veh->z_pos);
 	} else {
-		TileIndex tile = (focus)[::NewsReference::TileIndex];
+		TileIndex tile = (focus)[::TileIndexOrVehicleID::TileIndex];
 		if (tile == INVALID_TILE) {
 			/* No tile? Use center of main viewport. */
 			const Window *mw = GetMainWindow();
@@ -2443,7 +2443,7 @@ bool HandleViewportClicked(const Viewport &vp, i32 x, i32 y)
 	bool result = CheckClickOnLandscape(vp, x, y);
 
 	if (v != nullptr) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, fmt::format(FMT_STRING("Vehicle {} (index {}) at {}") __VA_OPT__(,) v->unitnumber, v->index, fmt::ptr(v)));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, std::toString("Vehicle ", v->unitnumber, " (index ", v->index, ") at ", fmt::ptr(v)));
 		if (IsCompanyBuildableVehicleType(v)) {
 			v = v->First();
 			if (IsCtrlPressed() && v->owner == _local_company) {
@@ -3745,3 +3745,29 @@ void ViewportData::CancelFollow(const Window &viewport_window)
 	this.dest_scrollpos_y = this.scrollpos_y;
 	this.follow_vehicle = VehicleID::Invalid();
 }
+
+union enum TileIndexOrVehicleID
+{
+  { {TileIndex, ::TileIndex}, {VehicleID, ::VehicleID} }
+  template<typename Other> requires (std::isSame<Other, TileIndexOrVehicleID>)
+  bool operator==(const Other& other) const
+  {
+    for constexpr (auto a : alternatives(TileIndexOrVehicleID))
+      if (this == a.tag)
+        return other == a.tag && (this)[a] == other[a];
+    return false;
+  }
+  template<typename T>
+  T& get() { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  const T& get() const { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  bool holds() const { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+  template<typename T>
+  T* getIf() { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T>
+  const T* getIf() const { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T, typename... Args>
+  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (std::isSame<a.type, T>) { this.~TileIndexOrVehicleID(); new (&this) TileIndexOrVehicleID(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+  usize index() const { return usize(this.tag()); }
+};

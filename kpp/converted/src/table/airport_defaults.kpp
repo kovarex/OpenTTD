@@ -366,6 +366,6 @@ extern const AirportSpec _origin_airport_specs[] = {
 	{{APC_HELIPORT, 0}, &_airportfta_oilrig, {}, {}, 1, 1, 0, 4, TimerGameCalendar::Year{0}, TimerGameCalendar::Year{0}, STR_NULL, ATP_TTDP_OILRIG, 0, 0, false, SubstituteGRFFileProps(AT_INVALID), {}},
 };
 
-static_assert(NEW_AIRPORT_OFFSET == lengthof(_origin_airport_specs));
+static_assert(NEW_AIRPORT_OFFSET == (sizeof(ArraySizeHelper(_origin_airport_specs))));
 
 const AirportSpec AirportSpec::dummy = {{{}, 0}, &_airportfta_dummy, {}, {}, 0, 0, 0, 0, TimerGameCalendar::Year{CalendarTime::MIN_YEAR}, TimerGameCalendar::Year{CalendarTime::MIN_YEAR}, STR_NULL, ATP_TTDP_LARGE, 0, 0, false, SubstituteGRFFileProps(AT_INVALID), {}};

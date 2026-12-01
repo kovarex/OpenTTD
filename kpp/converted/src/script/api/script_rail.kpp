@@ -278,7 +278,7 @@ public:
 	 */
 	static TileIndex GetRailDepotFrontTile(TileIndex depot)
 	{
-		if (!IsRailDepotTile(depot)) return INVALID_TILE;
+		if (!This::IsRailDepotTile(depot)) return INVALID_TILE;
 
 		return depot + ::TileOffsByDiagDir(::GetRailDepotDirection(depot));
 	}
@@ -291,7 +291,7 @@ public:
 	 */
 	static RailTrack GetRailStationDirection(TileIndex tile)
 	{
-		if (!IsRailStationTile(tile)) return RAILTRACK_INVALID;
+		if (!This::IsRailStationTile(tile)) return RAILTRACK_INVALID;
 
 		return static_cast<RailTrack>(::TrackBits{::GetRailStationTrack(tile)}.base());
 	}
@@ -449,7 +449,7 @@ public:
 		if (res.second != CALLBACK_FAILED) {
 			const StationSpec *spec = StationClass::GetByGrf(res.first->grfid, res.second);
 			if (spec == nullptr) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("{} returned an invalid station ID for 'AI construction/purchase selection (18)' callback") __VA_OPT__(,) res.first->filename));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString(res.first->filename, " returned an invalid station ID for 'AI construction/purchase selection (18)' callback"));
 			} else {
 				/* We might have gotten an usable station spec. Try to build it, but if it fails we'll fall back to the original station. */
 				if (ScriptObject::Command<Commands::BuildRailStation>::Do(tile, (::RailType)This::GetCurrentRailType(), axis, num_platforms, platform_length, spec->class_index, spec->index, to_join, adjacent)) return true;
@@ -534,9 +534,9 @@ public:
 	{
 		if (!This::IsRailTile(tile)) return RAILTRACK_INVALID;
 
-		if (IsRailStationTile(tile) || IsRailWaypointTile(tile)) return ::TrackBits{::GetRailStationTrack(tile)}.base();
-		if (IsLevelCrossingTile(tile)) return ::TrackBits{::GetCrossingRailTrack(tile)}.base();
-		if (IsRailDepotTile(tile)) return {};
+		if (This::IsRailStationTile(tile) || This::IsRailWaypointTile(tile)) return ::TrackBits{::GetRailStationTrack(tile)}.base();
+		if (This::IsLevelCrossingTile(tile)) return ::TrackBits{::GetCrossingRailTrack(tile)}.base();
+		if (This::IsRailDepotTile(tile)) return {};
 		return ::GetTrackBits(tile).base();
 	}
 
@@ -777,7 +777,7 @@ public:
 	{
 		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
 		if (!(ScriptMap::DistanceManhattan(tile, front) == 1)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }
-		if (!(GetSignalType(tile, front) != SIGNALTYPE_NONE)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::GetSignalType(tile, front) != SIGNALTYPE_NONE)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 
 		Track track = Track::Invalid;
 		i32 data_index = 2 + (::TileX(front) - ::TileX(tile)) + 2 * (::TileY(front) - ::TileY(tile));

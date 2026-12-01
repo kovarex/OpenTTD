@@ -69,7 +69,7 @@ private:
 	/** Vehicle-type specific information. */
 	union enum Vehicle_infoVariant
 	{
-	  { {Monostate, monostate}, {RailVehicleInfo, ::RailVehicleInfo}, {RoadVehicleInfo, ::RoadVehicleInfo}, {ShipVehicleInfo, ::ShipVehicleInfo}, {AircraftVehicleInfo, ::AircraftVehicleInfo} }
+	  { {Monostate, std::Monostate}, {RailVehicleInfo, ::RailVehicleInfo}, {RoadVehicleInfo, ::RoadVehicleInfo}, {ShipVehicleInfo, ::ShipVehicleInfo}, {AircraftVehicleInfo, ::AircraftVehicleInfo} }
 	  template<typename Other> requires (std::isSame<Other, Vehicle_infoVariant>)
 	  bool operator==(const Other& other) const
 	  {

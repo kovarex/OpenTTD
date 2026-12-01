@@ -52,13 +52,13 @@ private void GRFLoadError(ByteReader &buf)
 	/* Skip the error until the activation stage unless bit 7 of the severity
 	 * is set. */
 	if (!HasBit(severity, 7) && _cur_gps.stage == GrfLoadingStage::Init) {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("GRFLoadError: Skipping non-fatal GRFLoadError in stage {}") __VA_OPT__(,) _cur_gps.stage));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("GRFLoadError: Skipping non-fatal GRFLoadError in stage ", u8(_cur_gps.stage)));
 		return;
 	}
 	ClrBit(severity, 7);
 
 	if (severity >= (sizeof(ArraySizeHelper(sevstr)))) {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("GRFLoadError: Invalid severity id {}. Setting to 2 (non-fatal error).") __VA_OPT__(,) severity));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("GRFLoadError: Invalid severity id ", severity, ". Setting to 2 (non-fatal error)."));
 		severity = 2;
 	} else if (severity == 3) {
 		/* This is a fatal error, so make sure the GRF is deactivated and no
@@ -67,12 +67,12 @@ private void GRFLoadError(ByteReader &buf)
 	}
 
 	if (message_id >= (sizeof(ArraySizeHelper(msgstr))) && message_id != 0xFF) {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("GRFLoadError: Invalid message id.") __VA_OPT__(,) ));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("GRFLoadError: Invalid message id."));
 		return;
 	}
 
 	if (buf.Remaining() <= 1) {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("GRFLoadError: No message data supplied.") __VA_OPT__(,) ));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("GRFLoadError: No message data supplied."));
 		return;
 	}
 
@@ -91,7 +91,7 @@ private void GRFLoadError(ByteReader &buf)
 
 			error.custom_message = TranslateTTDPatchCodes(_cur_gps.grffile->grfid, _current_language->newgrflangid, true, message, SCC_RAW_STRING_POINTER);
 		} else {
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("GRFLoadError: No custom message supplied.") __VA_OPT__(,) ));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("GRFLoadError: No custom message supplied."));
 			error.custom_message.clear();
 		}
 	} else {
@@ -103,7 +103,7 @@ private void GRFLoadError(ByteReader &buf)
 
 		error.data = TranslateTTDPatchCodes(_cur_gps.grffile->grfid, _current_language->newgrflangid, true, data);
 	} else {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("GRFLoadError: No message data supplied.") __VA_OPT__(,) ));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("GRFLoadError: No message data supplied."));
 		error.data.clear();
 	}
 

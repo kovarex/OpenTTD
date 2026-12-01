@@ -18,7 +18,7 @@ template <typename enum_type>
 constexpr std::UnderlyingType<enum_type> to_underlying(enum_type e) { return static_cast<std::UnderlyingType<enum_type>>(e); }
 
 /** Implementation of std::is_scoped_enum_v (from C++23) */
-template <class T> constexpr bool is_scoped_enum_v = std::conjunction<is_enum<T>, negation<is_convertible<T, i32>>>;
+template <class T> constexpr bool is_scoped_enum_v = std::conjunction<std::IsEnum<T>, std::Negation<std::IsConvertible<T, i32>>>;
 
 /** Trait to enable prefix/postfix incrementing operators. */
 template <typename enum_type>
@@ -144,7 +144,7 @@ constexpr auto operator-(enum_type a, enum_type b) { return to_underlying(a) - t
  * @return True iff the flag is set.
  */
 template <typename T, class = std::EnableIf<std::isEnum<T>>>
-[[debug_inline]] constexpr bool HasFlag(const T x, const T y) { return (x & y) == y; }
+[[gnu::always_inline]] constexpr bool HasFlag(const T x, const T y) { return (x & y) == y; }
 
 /**
  * Toggle a value in a bitset enum.
@@ -152,7 +152,7 @@ template <typename T, class = std::EnableIf<std::isEnum<T>>>
  * @param y The flag to toggle.
  */
 template <typename T, class = std::EnableIf<std::isEnum<T>>>
-[[debug_inline]] constexpr void ToggleFlag(T &x, const T y)
+[[gnu::always_inline]] constexpr void ToggleFlag(T &x, const T y)
 {
 	if (HasFlag(x, y)) {
 		x &= ~y;

@@ -238,6 +238,18 @@ public:
  * @param delta_z Height of the airport above the land.
  */
 
+static const AirportFTAClass _airportfta_country{_airport_moving_data_country, _airport_terminal_country, 0, _airport_entries_country, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (true ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_country, 0};
+static const AirportFTAClass _airportfta_city{_airport_moving_data_city, _airport_terminal_city, 0, _airport_entries_city, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (false ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_city, 0};
+static const AirportFTAClass _airportfta_heliport{_airport_moving_data_heliport, nullptr, 1, _airport_entries_heliport, AirportFTAClass::Flag::Helicopters, _airport_fta_heliport, 60};
+static const AirportFTAClass _airportfta_metropolitan{_airport_moving_data_metropolitan, _airport_terminal_metropolitan, 0, _airport_entries_metropolitan, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (false ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_metropolitan, 0};
+static const AirportFTAClass _airportfta_international{_airport_moving_data_international, _airport_terminal_international, 2, _airport_entries_international, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (false ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_international, 0};
+static const AirportFTAClass _airportfta_commuter{_airport_moving_data_commuter, _airport_terminal_commuter, 2, _airport_entries_commuter, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (true ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_commuter, 0};
+static const AirportFTAClass _airportfta_helidepot{_airport_moving_data_helidepot, nullptr, 1, _airport_entries_helidepot, AirportFTAClass::Flag::Helicopters, _airport_fta_helidepot, 0};
+static const AirportFTAClass _airportfta_intercontinental{_airport_moving_data_intercontinental, _airport_terminal_intercontinental, 2, _airport_entries_intercontinental, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (false ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_intercontinental, 0};
+static const AirportFTAClass _airportfta_helistation{_airport_moving_data_helistation, nullptr, 3, _airport_entries_helistation, AirportFTAClass::Flag::Helicopters, _airport_fta_helistation, 0};
+static const AirportFTAClass _airportfta_oilrig{_airport_moving_data_oilrig, nullptr, 1, _airport_entries_heliport, AirportFTAClass::Flag::Helicopters, _airport_fta_heliport, 54};
+static const AirportFTAClass _airportfta_dummy{_airport_moving_data_dummy, nullptr, 0, _airport_entries_dummy, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}), _airport_fta_dummy, 0};
+
 /**
  * Rotate the airport moving data to another rotation.
  * @param orig Pointer to the moving data to rotate.

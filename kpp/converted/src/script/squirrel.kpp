@@ -116,14 +116,14 @@ protected:
 	 */
 	static void CompileError(HSQUIRRELVM vm, std::StringView desc, std::StringView source, SQInteger line, SQInteger column)
 	{
-		std::String msg = fmt::format("Error {}:{}/{}: {}", source, line, column, desc);
+		std::String msg = std::toString("Error ", source, ":", line, "/", column, ": ", desc);
 
 		/* Check if we have a custom print function */
 		Squirrel *engine = (Squirrel *)sq_getforeignptr(vm);
 		engine->crashed = true;
 		SQPrintFunc *func = engine->print_func;
 		if (func == nullptr) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[Squirrel] Compile error: {}") __VA_OPT__(,) msg));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Squirrel] Compile error: ", msg));
 		} else {
 			(*func)(true, msg);
 		}
@@ -141,11 +141,11 @@ protected:
 		sq_setprintfunc(vm, &Squirrel::ErrorPrintFunc);
 
 		/* Check if we have a custom print function */
-		std::String msg = fmt::format("Your script made an error: {}\n", error);
+		std::String msg = std::toString("Your script made an error: ", error, "\n");
 		Squirrel *engine = (Squirrel *)sq_getforeignptr(vm);
 		SQPrintFunc *func = engine->print_func;
 		if (func == nullptr) {
-			fmt::print(stderr, "{}", msg);
+			std::print(stderr, msg);
 		} else {
 			(*func)(true, msg);
 		}
@@ -166,7 +166,7 @@ protected:
 		/* Check if we have a custom print function */
 		SQPrintFunc *func = ((Squirrel *)sq_getforeignptr(vm))->print_func;
 		if (func == nullptr) {
-			fmt::print("{}", s);
+			std::print(s);
 		} else {
 			(*func)(false, s);
 		}
@@ -182,7 +182,7 @@ protected:
 		/* Check if we have a custom print function */
 		SQPrintFunc *func = ((Squirrel *)sq_getforeignptr(vm))->print_func;
 		if (func == nullptr) {
-			fmt::print(stderr, "{}", s);
+			std::print(stderr, s);
 		} else {
 			(*func)(true, s);
 		}
@@ -225,7 +225,7 @@ public:
 		}
 
 		vm->_ops_till_suspend = ops_left;
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[squirrel] Failed to compile '{}'") __VA_OPT__(,) script));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[squirrel] Failed to compile '", script, "'"));
 		return false;
 	}
 
@@ -428,8 +428,8 @@ public:
 		sq_pushstring(this.vm, class_name);
 		sq_pushstring(this.vm, parent_class);
 		if ((sq_get(this.vm, -3)<0)) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[squirrel] Failed to initialize class '{}' based on parent class '{}'") __VA_OPT__(,) class_name, parent_class));
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[squirrel] Make sure that '{}' exists before trying to define '{}'") __VA_OPT__(,) parent_class, class_name));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[squirrel] Failed to initialize class '", class_name, "' based on parent class '", parent_class, "'"));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[squirrel] Make sure that '", parent_class, "' exists before trying to define '", class_name, "'"));
 			return;
 		}
 		sq_newclass(this.vm, SQTrue);
@@ -563,7 +563,7 @@ public:
 		/* Find the function-name inside the script */
 		sq_pushstring(this.vm, method_name);
 		if ((sq_get(this.vm, -2)<0)) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[squirrel] Could not find '{}' in the class") __VA_OPT__(,) method_name));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[squirrel] Could not find '", method_name, "' in the class"));
 			sq_settop(this.vm, top);
 			return false;
 		}
@@ -687,21 +687,21 @@ public:
 		sq_pushroottable(vm);
 
 		if (prepend_API_name) {
-			std::String prepended_class_name = fmt::format("{}{}", engine->GetAPIName(), class_name);
+			std::String prepended_class_name = std::toString(engine->GetAPIName(), class_name);
 			sq_pushstring(vm, prepended_class_name);
 		} else {
 			sq_pushstring(vm, class_name);
 		}
 
 		if ((sq_get(vm, -2)<0)) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[squirrel] Failed to find class by the name '{}{}'") __VA_OPT__(,) prepend_API_name ? engine->GetAPIName() : "", class_name));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[squirrel] Failed to find class by the name '", prepend_API_name ? engine->GetAPIName() : "", class_name, "'"));
 			sq_settop(vm, oldtop);
 			return false;
 		}
 
 		/* Create the instance */
 		if ((sq_createinstance(vm, -1)<0)) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("[squirrel] Failed to create instance for class '{}{}'") __VA_OPT__(,) prepend_API_name ? engine->GetAPIName() : "", class_name));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[squirrel] Failed to create instance for class '", prepend_API_name ? engine->GetAPIName() : "", class_name, "'"));
 			sq_settop(vm, oldtop);
 			return false;
 		}
@@ -750,7 +750,7 @@ public:
 	{
 		if (index < 0) index += sq_gettop(vm) + 1;
 		Squirrel *engine = static_cast<Squirrel *>(sq_getforeignptr(vm));
-		std::String class_name = fmt::format("{}{}", engine->GetAPIName(), tag);
+		std::String class_name = std::toString(engine->GetAPIName(), tag);
 		sq_pushroottable(vm);
 		sq_pushstring(vm, class_name);
 		sq_get(vm, -2);
@@ -760,7 +760,7 @@ public:
 			SQUserPointer ptr = nullptr;
 			if ((sq_getinstanceup(vm, index, &ptr, nullptr)>=0)) return ptr;
 		}
-		throw sq_throwerror(vm, fmt::format("parameter {} has an invalid type ; expected: '{}'", index - 1, class_name));
+		throw sq_throwerror(vm, std::toString("parameter ", index - 1, " has an invalid type ; expected: '", class_name, "'"));
 	}
 
 	/**
@@ -939,7 +939,7 @@ public:
 	friend class Squirrel;
 
 private:
-	::allocator<u8> allocator;
+	std::Allocator<u8> allocator;
 	usize allocated_size = 0; ///< Sum of allocated data size
 	usize allocation_limit; ///< Maximum this allocator may use before allocations fail
 	/**
@@ -966,8 +966,7 @@ private:
 
 		/* Do not allow allocating more than the allocation limit. */
 		this.error_thrown = true;
-		std::String msg = fmt::format("Maximum memory allocation exceeded by {} bytes when allocating {} bytes",
-			this.allocated_size + requested_size - this.allocation_limit, requested_size);
+		std::String msg = std::toString("Maximum memory allocation exceeded by ", this.allocated_size + requested_size - this.allocation_limit, " bytes when allocating ", requested_size, " bytes");
 		throw Script_FatalError(msg);
 	}
 
@@ -992,11 +991,11 @@ private:
 				/* The allocation is called in the error handling of a memory allocation
 				 * failure, then not being able to allocate that small amount of memory
 				 * means there is no other choice than to bug out completely. */
-				FatalErrorI(fmt::format(FMT_STRING("Out of memory. Cannot allocate {} bytes") __VA_OPT__(,) requested_size));
+				FatalErrorI(std::toString("Out of memory. Cannot allocate ", requested_size, " bytes"));
 			}
 
 			this.error_thrown = true;
-			std::String msg = fmt::format("Out of memory. Cannot allocate {} bytes", requested_size);
+			std::String msg = std::toString("Out of memory. Cannot allocate ", requested_size, " bytes");
 			throw Script_FatalError(msg);
 		}
 	}

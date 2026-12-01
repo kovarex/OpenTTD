@@ -28,10 +28,10 @@ private void LoadFontGlyph(ByteReader &buf)
 		u16 base_char = buf.ReadWord();
 
 		if (size >= FontSize::End) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("LoadFontGlyph: Size {} is not supported, ignoring") __VA_OPT__(,) size));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("LoadFontGlyph: Size ", u8(size), " is not supported, ignoring"));
 		}
 
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("LoadFontGlyph: Loading {} glyph(s) at 0x{:04X} for size {}") __VA_OPT__(,) num_char, base_char, size));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("LoadFontGlyph: Loading ", num_char, " glyph(s) at 0x", std::hexUpper(base_char, 4), " for size ", u8(size)));
 
 		for (uint c = 0; c < num_char; c++) {
 			if (size < FontSize::End) SetUnicodeGlyph(size, base_char + c, _cur_gps.spriteid);
@@ -67,7 +67,7 @@ private void SkipAct12(ByteReader &buf)
 		buf.ReadWord();
 	}
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, fmt::format(FMT_STRING("SkipAct12: Skipping {} sprites") __VA_OPT__(,) _cur_gps.skip_sprites));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("SkipAct12: Skipping ", _cur_gps.skip_sprites, " sprites"));
 }
 
 /** @copydoc GrfActionHandler::FileScan */

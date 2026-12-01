@@ -33,7 +33,7 @@ public:
 	class AIInfo *SelectRandomAI() const
 	{
 		if (_game_mode == GameMode::Menu) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The intro game should not use AI, loading 'dummy' AI.") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The intro game should not use AI, loading 'dummy' AI."));
 			return this.info_dummy.get();
 		}
 
@@ -42,7 +42,7 @@ public:
 
 		uint num_random_ais = ranges::distance(random_ais);
 		if (num_random_ais == 0) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("No suitable AI found, loading 'dummy' AI.") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("No suitable AI found, loading 'dummy' AI."));
 			return this.info_dummy.get();
 		}
 
@@ -75,7 +75,7 @@ public:
 
 		if (force_exact_match) {
 			/* Try to find a direct 'name.version' match */
-			std::String name_with_version = fmt::format("{}.{}", name, version);
+			std::String name_with_version = std::toString(name, ".", version);
 			auto it = this.info_list.find(name_with_version);
 			if (it != this.info_list.end()) return static_cast<AIInfo *>(it->second);
 			return nullptr;
@@ -105,7 +105,7 @@ public:
 
 protected:
 	std::String GetScriptName(ScriptInfo &info) override;
-	std::StringView GetFileName() const override { return PATHSEP "info.nut"; }
+	std::StringView GetFileName() const override { return "/" "info.nut"; }
 	Subdirectory GetDirectory() const override { return Subdirectory::Ai; }
 	std::StringView GetScannerName() const override { return "AIs"; }
 	void RegisterAPI(class Squirrel &engine) override { AIInfo::RegisterAPI(engine); }
@@ -128,7 +128,7 @@ public:
 	class AILibrary *FindLibrary(const std::String &library, i32 version)
 	{
 		/* Internally we store libraries as 'library.version' */
-		std::String library_name = fmt::format("{}.{}", library, version);
+		std::String library_name = std::toString(library, ".", version);
 
 		/* Check if the library + version exists */
 		ScriptInfoList::iterator it = this.info_list.find(library_name);
@@ -139,7 +139,7 @@ public:
 
 protected:
 	std::String GetScriptName(ScriptInfo &info) override;
-	std::StringView GetFileName() const override { return PATHSEP "library.nut"; }
+	std::StringView GetFileName() const override { return "/" "library.nut"; }
 	Subdirectory GetDirectory() const override { return Subdirectory::AiLibrary; }
 	std::StringView GetScannerName() const override { return "AI Libraries"; }
 	void RegisterAPI(class Squirrel &engine) override { AILibrary::RegisterAPI(engine); }
@@ -162,5 +162,5 @@ std::String AIScannerInfo::GetScriptName(ScriptInfo &info) { return info.GetName
 std::String AIScannerLibrary::GetScriptName(ScriptInfo &info)
 {
 	AILibrary &library = static_cast<AILibrary &>(info);
-	return fmt::format("{}.{}", library.GetCategory(), library.GetInstanceName());
+	return std::toString(library.GetCategory(), ".", library.GetInstanceName());
 }

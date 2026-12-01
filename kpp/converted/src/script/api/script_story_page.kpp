@@ -514,7 +514,7 @@ public:
 	{
 		if (!(This::IsValidStoryPageButtonColour(colour))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
 		if (!(This::IsValidStoryPageButtonFlags(flags))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
-		if (!(IsValidStoryPageButtonCursor(cursor))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
+		if (!(This::IsValidStoryPageButtonCursor(cursor))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
 
 		StoryPageButtonData data;
 		data.SetColour((::Colours)colour);
@@ -542,7 +542,7 @@ public:
 	{
 		if (!(This::IsValidStoryPageButtonColour(colour))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
 		if (!(This::IsValidStoryPageButtonFlags(flags))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
-		if (!(IsValidStoryPageButtonCursor(cursor))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
+		if (!(This::IsValidStoryPageButtonCursor(cursor))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
 		if (!(vehtype == ScriptVehicle::VT_INVALID || vehtype == ScriptVehicle::VT_RAIL || vehtype == ScriptVehicle::VT_ROAD || vehtype == ScriptVehicle::VT_WATER || vehtype == ScriptVehicle::VT_AIR)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return UINT32_MAX; };
 
 		StoryPageButtonData data;

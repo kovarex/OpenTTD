@@ -63,7 +63,7 @@ EncodedString GetEncodedStringWithArgs(StringID str, std::Span<const StringParam
 	struct visitor {
 		StringBuilder &builder;
 
-		void operator()(const monostate &) {}
+		void operator()(const std::Monostate &) {}
 
 		void operator()(const u64 &arg)
 		{
@@ -121,7 +121,7 @@ EncodedString EncodedString::ReplaceParam(usize param, StringParameter &&data) c
 
 		if (!record.AnyBytesLeft()) {
 			/* This is an empty parameter. */
-			params.emplace_back(monostate{});
+			params.emplace_back(std::Monostate{});
 			continue;
 		}
 
@@ -140,7 +140,7 @@ EncodedString EncodedString::ReplaceParam(usize param, StringParameter &&data) c
 
 			default:
 				/* Unknown parameter, make it blank. */
-				params.emplace_back(monostate{});
+				params.emplace_back(std::Monostate{});
 		}
 	}
 
@@ -285,7 +285,7 @@ void GetStringWithArgs(StringBuilder &builder, StringID string, StringParameters
 				try {
 					GenerateTownNameString(builder, (string - SPECSTR_TOWNNAME_START).base(), args.GetNextParameter<u32>());
 				} catch (const std::RuntimeError &e) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("GetStringWithArgs: {}") __VA_OPT__(,) e.what()));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetStringWithArgs: ", e.what()));
 					builder += "(invalid string parameter)";
 				}
 				return;
@@ -296,7 +296,7 @@ void GetStringWithArgs(StringBuilder &builder, StringID string, StringParameters
 				try {
 					if (GetSpecialNameString(builder, string, args)) return;
 				} catch (const std::RuntimeError &e) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("GetStringWithArgs: {}") __VA_OPT__(,) e.what()));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetStringWithArgs: ", e.what()));
 					builder += "(invalid string parameter)";
 					return;
 				}
@@ -305,7 +305,7 @@ void GetStringWithArgs(StringBuilder &builder, StringID string, StringParameters
 		case TEXT_TAB_OLD_CUSTOM:
 			/* Old table for custom names. This is no longer used */
 			if (!game_script) {
-				FatalErrorI(fmt::format(FMT_STRING("Incorrect conversion of custom name string.") __VA_OPT__(,) ));
+				FatalErrorI(std::toString("Incorrect conversion of custom name string."));
 			}
 
 		case TEXT_TAB_GAMESCRIPT_START: {
@@ -329,7 +329,7 @@ void GetStringWithArgs(StringBuilder &builder, StringID string, StringParameters
 		if (game_script) {
 			return GetStringWithArgs(builder, STR_UNDEFINED, args);
 		}
-		FatalErrorI(fmt::format(FMT_STRING("String 0x{:X} is invalid. You are probably using an old version of the .lng file.\n") __VA_OPT__(,) string));
+		FatalErrorI(std::toString("String 0x", std::hexUpper(string), " is invalid. You are probably using an old version of the .lng file.\n"));
 	}
 
 	FormatString(builder, GetStringPtr(string), args, case_index);
@@ -447,14 +447,17 @@ private void FormatCommaNumber(StringBuilder &builder, i64 number)
 	FormatNumber(builder, number, separator);
 }
 
-private void FormatNoCommaNumber(StringBuilder &builder, i64 number) { fmt::format_to(builder.back_inserter(), "{}", number); }
+private void FormatNoCommaNumber(StringBuilder &builder, i64 number) { std::formatTo(builder.back_inserter(), number); }
 
 private void FormatZerofillNumber(StringBuilder &builder, i64 number, i32 count)
 {
-	fmt::format_to(builder.back_inserter(), "{:0{}d}", number, count);
+	std::formatTo(builder.back_inserter(), std::zeroPadded(number, count));
 }
 
-private void FormatHexNumber(StringBuilder &builder, u64 number) { fmt::format_to(builder.back_inserter(), "0x{:X}", number); }
+private void FormatHexNumber(StringBuilder &builder, u64 number)
+{
+	std::formatTo(builder.back_inserter(), "0x", std::hexUpper(number));
+}
 
 /**
  * Format a given number as a number of bytes with the SI prefix.
@@ -475,14 +478,14 @@ private void FormatBytes(StringBuilder &builder, i64 number)
 
 	if (number < 1024) {
 		id = 0;
-		fmt::format_to(builder.back_inserter(), "{}", number);
+		std::formatTo(builder.back_inserter(), number);
 	} else if (number < 1024 * 10) {
-		fmt::format_to(builder.back_inserter(), "{}{}{:02}", number / 1024, GetDecimalSeparator(), (number % 1024) * 100 / 1024);
+		std::formatTo(builder.back_inserter(), number / 1024, GetDecimalSeparator(), std::zeroPadded((number % 1024) * 100 / 1024, 2));
 	} else if (number < 1024 * 100) {
-		fmt::format_to(builder.back_inserter(), "{}{}{:01}", number / 1024, GetDecimalSeparator(), (number % 1024) * 10 / 1024);
+		std::formatTo(builder.back_inserter(), number / 1024, GetDecimalSeparator(), std::zeroPadded((number % 1024) * 10 / 1024, 1));
 	} else {
 		assert(number < 1024 * 1024);
-		fmt::format_to(builder.back_inserter(), "{}", number / 1024);
+		std::formatTo(builder.back_inserter(), number / 1024);
 	}
 
 	assert(id < (sizeof(ArraySizeHelper(iec_prefixes))));
@@ -957,7 +960,7 @@ private void DecodeEncodedString(StringConsumer &consumer, bool game_script, Str
 
 		if (!record.AnyBytesLeft()) {
 			/* This is an empty parameter. */
-			sub_args.emplace_back(monostate{});
+			sub_args.emplace_back(std::Monostate{});
 			continue;
 		}
 
@@ -987,7 +990,7 @@ private void DecodeEncodedString(StringConsumer &consumer, bool game_script, Str
 
 			default:
 				/* Unknown parameter, make it blank. */
-				sub_args.emplace_back(monostate{});
+				sub_args.emplace_back(std::Monostate{});
 		}
 	}
 
@@ -1244,7 +1247,7 @@ private void FormatString(StringBuilder &builder, std::StringView str_arg, Strin
 					i64 fractional = number % divisor;
 					number /= divisor;
 					FormatCommaNumber(builder, number);
-					fmt::format_to(builder.back_inserter(), "{}{:0{}d}", GetDecimalSeparator(), fractional, digits);
+					std::formatTo(builder.back_inserter(), GetDecimalSeparator(), std::zeroPadded(fractional, digits));
 				}
 
 				case SCC_NUM: // {NUM}
@@ -1714,7 +1717,7 @@ private void FormatString(StringBuilder &builder, std::StringView str_arg, Strin
 					builder.PutUtf8(b);
 			}
 		} catch (std::OutOfRange &e) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("FormatString: {}") __VA_OPT__(,) e.what()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("FormatString: ", e.what()));
 			builder += "(invalid parameter)";
 		}
 	}
@@ -1903,7 +1906,7 @@ bool ReadLanguagePack(const LanguageMetadata *lang)
 {
 	/* Current language pack */
 	usize total_len = 0;
-	std::UniquePtr<LanguagePack, LanguagePackDeleter> lang_pack(reinterpret_cast<LanguagePack *>(ReadFileToMem(FS2OTTD(lang->file.native()), total_len, 1U << 20).release()));
+	std::UniquePtr<LanguagePack, LanguagePackDeleter> lang_pack(reinterpret_cast<LanguagePack *>(ReadFileToMem(FS2OTTD(lang->file.string()), total_len, 1U << 20).release()));
 	if (!lang_pack) return false;
 
 	/* End of read data (+ terminating zero added in ReadFileToMem()) */
@@ -1951,7 +1954,7 @@ bool ReadLanguagePack(const LanguageMetadata *lang)
 
 	_current_language = lang;
 	_current_text_dir = (TextDirection)_current_language->text_dir;
-	_config_language_file = FS2OTTD(_current_language->file.filename().native());
+	_config_language_file = FS2OTTD(_current_language->file.filename().string());
 	_langpack.list_separator = GetString(STR_LIST_SEPARATOR);
 	_langpack.ellipsis = GetString(STR_TRUNCATION_ELLIPSIS);
 
@@ -2055,17 +2058,17 @@ private void FillLanguageList(const std::String &path)
 		lmd.file = dir_entry.path();
 
 		/* Check whether the file is of the correct version */
-		std::String file = FS2OTTD(lmd.file.native());
+		std::String file = FS2OTTD(lmd.file.string());
 		if (!GetLanguageFileHeader(file, &lmd)) {
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("{} is not a valid language file") __VA_OPT__(,) file));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString(file, " is not a valid language file"));
 		} else if (GetLanguage(lmd.newgrflangid) != nullptr) {
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("{}'s language ID is already known") __VA_OPT__(,) file));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString(file, "'s language ID is already known"));
 		} else {
 			_languages.push_back(std::move(lmd));
 		}
 	}
 	if (error_code) {
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, fmt::format(FMT_STRING("Unable to open directory {}: {}") __VA_OPT__(,) path, error_code.message()));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("Unable to open directory ", path, ": ", error_code.message()));
 	}
 }
 
@@ -2078,7 +2081,7 @@ void InitializeLanguagePacks()
 	for (Searchpath sp : _valid_searchpaths) {
 		FillLanguageList(FioGetDirectory(sp, Subdirectory::Lang));
 	}
-	if (_languages.empty()) UserErrorI(fmt::format(FMT_STRING("No available language packs (invalid versions?)") __VA_OPT__(,) ));
+	if (_languages.empty()) UserErrorI(std::toString("No available language packs (invalid versions?)"));
 
 	/* Acquire the locale of the current system */
 	auto str_lang = GetCurrentLocale("LC_MESSAGES");
@@ -2093,7 +2096,7 @@ void InitializeLanguagePacks()
 		/* We are trying to find a default language. The priority is by
 		 * configuration file, local environment and last, if nothing found,
 		 * English. */
-		if (_config_language_file == FS2OTTD(lng.file.filename().native())) {
+		if (_config_language_file == FS2OTTD(lng.file.filename().string())) {
 			chosen_language = &lng;
 			break;
 		}
@@ -2114,7 +2117,7 @@ void InitializeLanguagePacks()
 		chosen_language = (language_fallback != nullptr) ? language_fallback : en_GB_fallback;
 	}
 
-	if (!ReadLanguagePack(chosen_language)) UserErrorI(fmt::format(FMT_STRING("Can't read language pack '{}'") __VA_OPT__(,) FS2OTTD(chosen_language->file.native())));
+	if (!ReadLanguagePack(chosen_language)) UserErrorI(std::toString("Can't read language pack '", FS2OTTD(chosen_language->file.string()), "'"));
 }
 
 /**
@@ -2209,10 +2212,10 @@ void CheckForMissingGlyphs(FontSizes fontsizes = FONTSIZES_REQUIRED, MissingGlyp
 	bool bad_font = searcher->missing_fontsizes.Any();
 
 	if (bad_font) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Error))) DebugPrint(Facility::Fontcache, Severity::Error, fmt::format(FMT_STRING("Missing {} glyph(s) in requested fonts") __VA_OPT__(,) searcher->missing_glyphs.size()));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Error))) DebugPrint(Facility::Fontcache, Severity::Error, std::toString("Missing ", searcher->missing_glyphs.size(), " glyph(s) in requested fonts"));
 		if (IsVisibleSeverity(Facility::Fontcache, Severity::Notice)) {
 			for (char32_t c : searcher->missing_glyphs) {
-				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Notice))) DebugPrint(Facility::Fontcache, Severity::Notice, fmt::format(FMT_STRING("  U+{:04X}") __VA_OPT__(,) static_cast<u32>(c)));
+				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Notice))) DebugPrint(Facility::Fontcache, Severity::Notice, std::toString("  U+", std::hexUpper(static_cast<u32>(c), 4)));
 			}
 		}
 	}

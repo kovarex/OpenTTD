@@ -46,7 +46,7 @@ public:
 		sq_addref(vm, &item); // Keep object alive.
 
 		this.queue.emplace_back(priority, item);
-		push_heap(this.queue.begin(), this.queue.end(), this.comp);
+		std::pushHeap(this.queue.begin(), this.queue.end(), this.comp);
 
 		return SQConvert::Return<bool>::Set(vm, true);
 	}
@@ -59,7 +59,7 @@ public:
 		}
 
 		HSQOBJECT item = this.queue.front().second;
-		pop_heap(this.queue.begin(), this.queue.end(), this.comp);
+		std::popHeap(this.queue.begin(), this.queue.end(), this.comp);
 		this.queue.pop_back();
 
 		/* Store the object on the Squirrel stack before releasing it to make sure the ref count can't drop to zero. */

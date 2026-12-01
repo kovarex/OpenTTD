@@ -58,11 +58,11 @@ public:
 	void RegisterScript(std::UniquePtr<class ScriptInfo> &&info)
 	{
 		std::String script_original_name = this.GetScriptName(*info);
-		std::String script_name = fmt::format("{}.{}", script_original_name, info->GetVersion());
+		std::String script_name = std::toString(script_original_name, ".", info->GetVersion());
 
 		/* Check if GetShortName follows the rules */
 		if (info->GetShortName().size() != 4) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The script '{}' returned a string from GetShortName() which is not four characters. Unable to load the script.") __VA_OPT__(,) info->GetName()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The script '", info->GetName(), "' returned a string from GetShortName() which is not four characters. Unable to load the script."));
 			return;
 		}
 
@@ -72,10 +72,10 @@ public:
 				return;
 			}
 
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, fmt::format(FMT_STRING("Registering two scripts with the same name and version") __VA_OPT__(,) ));
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, fmt::format(FMT_STRING("  1: {}") __VA_OPT__(,) it->second->GetMainScript()));
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, fmt::format(FMT_STRING("  2: {}") __VA_OPT__(,) info->GetMainScript()));
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, fmt::format(FMT_STRING("The first is taking precedence.") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("Registering two scripts with the same name and version"));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("  1: ", it->second->GetMainScript()));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("  2: ", info->GetMainScript()));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("The first is taking precedence."));
 
 			return;
 		}
@@ -100,15 +100,15 @@ public:
 	 * @param output_iterator The iterator to write the output to.
 	 * @param newest_only Whether to only show the newest scripts.
 	 */
-	void GetConsoleList(back_insert_iterator<std::String> &output_iterator, bool newest_only) const
+	void GetConsoleList(std::BackInsertIterator<std::String> &output_iterator, bool newest_only) const
 	{
-		fmt::format_to(output_iterator, "List of {}:\n", this.GetScannerName());
+		std::formatTo(output_iterator, "List of ", this.GetScannerName(), ":\n");
 		const ScriptInfoList &list = newest_only ? this.info_single_list : this.info_list;
 		for (const auto &item : list) {
 			ScriptInfo *i = item.second;
-			fmt::format_to(output_iterator, "{:>10} (v{:d}): {}\n", i->GetName(), i->GetVersion(), i->GetDescription());
+			std::formatTo(output_iterator, std::alignRight(i->GetName(), 10), " (v", i->GetVersion(), "): ", i->GetDescription(), "\n");
 		}
-		fmt::format_to(output_iterator, "\n");
+		std::formatTo(output_iterator, "\n");
 	}
 
 	/**
@@ -148,7 +148,7 @@ public:
 		try {
 			this.engine->LoadScript(filename);
 		} catch (Script_FatalError &e) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("Fatal error '{}' when trying to load the script '{}'.") __VA_OPT__(,) e.GetErrorMessage(), filename));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("Fatal error '", e.GetErrorMessage(), "' when trying to load the script '", filename, "'."));
 			return false;
 		}
 		return true;

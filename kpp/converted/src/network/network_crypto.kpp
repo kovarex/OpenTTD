@@ -482,7 +482,7 @@ implicit X25519AuthenticationHandler::X25519AuthenticationHandler(const X25519Se
 bool X25519AuthenticationHandler::ReceiveRequest(Packet &p)
 {
 	if (p.RemainingBytesToTransfer() != X25519_KEY_SIZE + X25519_NONCE_SIZE) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[crypto] Received auth response of illegal size; authentication aborted.") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("[crypto] Received auth response of illegal size; authentication aborted."));
 		return false;
 	}
 
@@ -501,7 +501,7 @@ bool X25519AuthenticationHandler::SendResponse(Packet &p, std::StringView derive
 {
 	if (!this.derived_keys.Exchange(this.peer_public_key, X25519KeyExchangeSide::CLIENT,
 			this.our_secret_key, this.our_public_key, derived_key_extra_payload)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[crypto] Peer sent an illegal public key; authentication aborted.") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[crypto] Peer sent an illegal public key; authentication aborted."));
 		return false;
 	}
 
@@ -562,7 +562,7 @@ std::UniquePtr<NetworkEncryptionHandler> X25519AuthenticationHandler::CreateServ
 NetworkAuthenticationServerHandler::ResponseResult X25519AuthenticationHandler::ReceiveResponse(Packet &p, std::StringView derived_key_extra_payload)
 {
 	if (p.RemainingBytesToTransfer() != X25519_KEY_SIZE + X25519_MAC_SIZE + X25519_KEY_EXCHANGE_MESSAGE_SIZE) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[crypto] Received auth response of illegal size; authentication aborted.") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("[crypto] Received auth response of illegal size; authentication aborted."));
 		return NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated;
 	}
 
@@ -575,7 +575,7 @@ NetworkAuthenticationServerHandler::ResponseResult X25519AuthenticationHandler::
 
 	if (!this.derived_keys.Exchange(this.peer_public_key, X25519KeyExchangeSide::SERVER,
 			this.our_secret_key, this.our_public_key, derived_key_extra_payload)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[crypto] Peer sent an illegal public key; authentication aborted.") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[crypto] Peer sent an illegal public key; authentication aborted."));
 		return NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated;
 	}
 
@@ -612,9 +612,9 @@ NetworkAuthenticationServerHandler::ResponseResult X25519AuthenticationHandler::
 	X25519SecretKey key{};
 	if (!ConvertHexToBytes(secret_key, key)) {
 		if (secret_key.empty()) {
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[crypto] Creating a new random key") __VA_OPT__(,) ));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("[crypto] Creating a new random key"));
 		} else {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("[crypto] Found invalid secret key, creating a new random key") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[crypto] Found invalid secret key, creating a new random key"));
 		}
 		key = X25519SecretKey::CreateRandom();
 		secret_key = FormatArrayAsHex(key);
@@ -643,13 +643,13 @@ NetworkAuthenticationServerHandler::ResponseResult X25519AuthenticationHandler::
 
 	this.current_handler = it->get();
 
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Received {} authentication request") __VA_OPT__(,) this.GetName()));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Received ", this.GetName(), " authentication request"));
 	return this.current_handler->ReceiveRequest(p);
 }
 
 /* virtual */ bool CombinedAuthenticationClientHandler::SendResponse(struct Packet &p)
 {
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Sending {} authentication response") __VA_OPT__(,) this.GetName()));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Sending ", this.GetName(), " authentication response"));
 
 	return this.current_handler->SendResponse(p);
 }
@@ -678,7 +678,7 @@ void CombinedAuthenticationServerHandler::Add(CombinedAuthenticationServerHandle
 
 /* virtual */ void CombinedAuthenticationServerHandler::SendRequest(struct Packet &p)
 {
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Sending {} authentication request") __VA_OPT__(,) this.GetName()));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Sending ", this.GetName(), " authentication request"));
 
 	p.Send_uint8(to_underlying(this.handlers.back()->GetAuthenticationMethod()));
 	this.handlers.back()->SendRequest(p);
@@ -686,7 +686,7 @@ void CombinedAuthenticationServerHandler::Add(CombinedAuthenticationServerHandle
 
 /* virtual */ NetworkAuthenticationServerHandler::ResponseResult CombinedAuthenticationServerHandler::ReceiveResponse(struct Packet &p)
 {
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Receiving {} authentication response") __VA_OPT__(,) this.GetName()));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Receiving ", this.GetName(), " authentication response"));
 
 	ResponseResult result = this.handlers.back()->ReceiveResponse(p);
 	if (result != ResponseResult::NotAuthenticated) return result;

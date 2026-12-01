@@ -122,7 +122,7 @@ public:
 		 * Compare with end sentinel.
 		 * @return \c true iff this iterator is at the end.
 		 */
-		bool operator==(const default_sentinel_t &) const { return *this == INVALID_TILE; }
+		bool operator==(const std::DefaultSentinel &) const { return *this == INVALID_TILE; }
 
 		/**
 		 * Get the current tile.
@@ -194,7 +194,7 @@ public:
 	 * Returns an iterator to the end of the tile area.
 	 * @return The iterator.
 	 */
-	inline default_sentinel_t end() const { return default_sentinel_t(); }
+	inline std::DefaultSentinel end() const { return std::DefaultSentinel(); }
 };
 
 /*

@@ -61,6 +61,6 @@ const u8 _wagon_full_adder[] = {
 	32, 32
 };
 
-static_assert(lengthof(_engine_sprite_base) == lengthof(_engine_sprite_and));
-static_assert(lengthof(_engine_sprite_base) == lengthof(_engine_sprite_add));
-static_assert(lengthof(_engine_sprite_base) == lengthof(_wagon_full_adder));
+static_assert((sizeof(ArraySizeHelper(_engine_sprite_base))) == (sizeof(ArraySizeHelper(_engine_sprite_and))));
+static_assert((sizeof(ArraySizeHelper(_engine_sprite_base))) == (sizeof(ArraySizeHelper(_engine_sprite_add))));
+static_assert((sizeof(ArraySizeHelper(_engine_sprite_base))) == (sizeof(ArraySizeHelper(_wagon_full_adder))));

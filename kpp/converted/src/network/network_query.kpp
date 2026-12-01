@@ -18,7 +18,7 @@ private:
 protected:
 	NetworkRecvStatus ReceiveServerFull(Packet &) override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::ReceiveServerFull()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::ReceiveServerFull()"));
 
 		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
 		item->status = NetworkGameStatus::Full;
@@ -30,7 +30,7 @@ protected:
 	}
 	NetworkRecvStatus ReceiveServerBanned(Packet &) override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::ReceiveServerBanned()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::ReceiveServerBanned()"));
 
 		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
 		item->status = NetworkGameStatus::Banned;
@@ -44,7 +44,7 @@ protected:
 	{
 		NetworkErrorCode error = static_cast<NetworkErrorCode>(p.Recv_uint8());
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::ReceiveServerError(): error={}") __VA_OPT__(,) error));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::ReceiveServerError(): error=", u8(error)));
 
 		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
 
@@ -65,7 +65,7 @@ protected:
 	}
 	NetworkRecvStatus ReceiveServerGameInfo(Packet &p) override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::ReceiveServerGameInfo()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::ReceiveServerGameInfo()"));
 
 		NetworkGame *item = NetworkGameListAddItem(this.connection_string);
 
@@ -86,7 +86,7 @@ protected:
 
 	NetworkRecvStatus SendGameInfo()
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Query::SendGameInfo()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::SendGameInfo()"));
 
 		this.SendPacket(std::makeUnique<Packet>(&this, PacketGameType::ClientGameInfo));
 		return NetworkRecvStatus::Okay;
@@ -98,7 +98,7 @@ protected:
 
 		/* If there was no response in 5 seconds, terminate the query. */
 		if (lag > std::Seconds(5)) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Timeout while waiting for response from {}") __VA_OPT__(,) this.connection_string));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Timeout while waiting for response from ", this.connection_string));
 			this.CloseConnection(NetworkRecvStatus::ConnectionLost);
 			return false;
 		}

@@ -9,6 +9,10 @@
 
 // macro written out at its uses: SIGNS_CMD_H
 
+template <> struct CommandTraits<Commands::PlaceSign> { using ProcType = decltype(&CmdPlaceSign); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::PlaceSign; static constexpr auto &proc = CmdPlaceSign; static constexpr CommandFlags flags = CommandFlag::Deity; static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdPlaceSign"; };
+template <> struct CommandTraits<Commands::RenameSign> { using ProcType = decltype(&CmdRenameSign); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::RenameSign; static constexpr auto &proc = CmdRenameSign; static constexpr CommandFlags flags = CommandFlag::Deity; static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdRenameSign"; };
+template <> struct CommandTraits<Commands::MoveSign> { using ProcType = decltype(&CmdMoveSign); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::MoveSign; static constexpr auto &proc = CmdMoveSign; static constexpr CommandFlags flags = CommandFlag::Deity; static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdMoveSign"; };
+
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -143,5 +147,5 @@ void CcPlaceSign(Commands, const CommandCost &result, SignID new_sign)
  */
 void PlaceProc_Sign(TileIndex tile)
 {
-	Command<Commands::PlaceSign>::Post(STR_ERROR_CAN_T_PLACE_SIGN_HERE, CcPlaceSign, tile, {});
+	Command<Commands::PlaceSign>::Post(STR_ERROR_CAN_T_PLACE_SIGN_HERE, CcPlaceSign, tile, std::String{});
 }

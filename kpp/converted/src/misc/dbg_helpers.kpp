@@ -140,13 +140,13 @@ struct DumpTarget {
 	void WriteValue(std::StringView name, const auto &value)
 	{
 		this.WriteIndent();
-		format_append(this.output_buffer, "{} = {}\n", name, value);
+		format_append(this.output_buffer, name, " = ", value, "\n");
 	}
 
 	void WriteTile(std::StringView name, TileIndex tile)
 	{
 		this.WriteIndent();
-		format_append(this.output_buffer, "{} = {}\n", name, TileStr(tile));
+		format_append(this.output_buffer, name, " = ", TileStr(tile), "\n");
 	}
 
 	/**
@@ -208,7 +208,7 @@ struct DumpTarget {
 			this.WriteValue("num_items", num_items);
 			for (usize i = 0; i < num_items; i++) {
 				const auto &item = (*s)[i];
-				this.WriteStructT(fmt::format("item[{}]", i), &item);
+				this.WriteStructT(std::toString("item[", i, "]"), &item);
 			}
 			this.EndStruct();
 		}
@@ -237,7 +237,7 @@ private const std::StringView trackdir_names[] = {
  */
 std::String ValueStr(Trackdir td)
 {
-	return fmt::format("{} ({})", to_underlying(td), ItemAt(td, trackdir_names, "UNK", Trackdir::Invalid, "INV"));
+	return std::toString(to_underlying(td), " (", ItemAt(td, trackdir_names, "UNK", Trackdir::Invalid, "INV"), ")");
 }
 
 /**
@@ -247,7 +247,7 @@ std::String ValueStr(Trackdir td)
  */
 std::String ValueStr(TrackdirBits td_bits)
 {
-	return fmt::format("{} ({})", td_bits.base(), ComposeName(td_bits, trackdir_names, "UNK", INVALID_TRACKDIR_BIT, "INV"));
+	return std::toString(td_bits.base(), " (", ComposeName(td_bits, trackdir_names, "UNK", INVALID_TRACKDIR_BIT, "INV"), ")");
 }
 
 /** DiagDirection short names. */
@@ -262,7 +262,7 @@ private const std::StringView diagdir_names[] = {
  */
 std::String ValueStr(DiagDirection dd)
 {
-	return fmt::format("{} ({})", to_underlying(dd), ItemAt(dd, diagdir_names, "UNK", DiagDirection::Invalid, "INV"));
+	return std::toString(to_underlying(dd), " (", ItemAt(dd, diagdir_names, "UNK", DiagDirection::Invalid, "INV"), ")");
 }
 
 /** SignalType short names. */
@@ -275,14 +275,17 @@ private const std::StringView signal_type_names[] = {
  * @param t The signal type.
  * @return The string representation.
  */
-std::String ValueStr(SignalType t) { return fmt::format("{} ({})", to_underlying(t), ItemAt(t, signal_type_names, "UNK")); }
+std::String ValueStr(SignalType t) { return std::toString(to_underlying(t), " (", ItemAt(t, signal_type_names, "UNK"), ")"); }
 
 /**
  * Translate TileIndex into string.
  * @param tile The tile to convert.
  * @return The string representation.
  */
-std::String TileStr(TileIndex tile) { return fmt::format("0x{:04X} ({}, {})", tile.base(), TileX(tile), TileY(tile)); }
+std::String TileStr(TileIndex tile)
+{
+	return std::toString("0x", std::hexUpper(tile.base(), 4), " (", TileX(tile), ", ", TileY(tile), ")");
+}
 
 /**
  * Create a new type_id. Used for anti-recursion.
@@ -312,7 +315,7 @@ std::Optional<std::String> DumpTarget::FindKnownAsName(usize type_id, const void
 	KnownNamesMap::const_iterator it = this.known_names.find(KnownStructKey(type_id, ptr));
 	if (it == this.known_names.end()) return std::nullopt;
 
-	return fmt::format("known_as.{}", it->second);
+	return std::toString("known_as.", it->second);
 }
 
 /** Write some leading spaces into the output. */
@@ -346,7 +349,7 @@ void DumpTarget::BeginStruct(usize type_id, std::StringView name, const void *pt
 	this.known_names.insert(KnownNamesMap::value_type(KnownStructKey(type_id, ptr), cur_name));
 
 	this.WriteIndent();
-	format_append(this.output_buffer, "{} = {{\n", name);
+	format_append(this.output_buffer, name, " = {\n");
 	this.indent++;
 }
 

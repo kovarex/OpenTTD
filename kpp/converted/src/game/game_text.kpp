@@ -91,21 +91,21 @@ struct GameStrings {
 
 /** @file game_text.cpp Implementation of handling translated strings. */
 
-void  StrgenWarningI([[maybe_unused]] const std::String &msg)
+void  StrgenWarningI(const std::String &msg)
 {
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("{}:{}: warning: {}") __VA_OPT__(,) _strgen.file, _strgen.cur_line, msg));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString(_strgen.file, ":", _strgen.cur_line, ": warning: ", msg));
 	_strgen.warnings++;
 }
 
-void  StrgenErrorI([[maybe_unused]] const std::String &msg)
+void  StrgenErrorI(const std::String &msg)
 {
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("{}:{}: error: {}") __VA_OPT__(,) _strgen.file, _strgen.cur_line, msg));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString(_strgen.file, ":", _strgen.cur_line, ": error: ", msg));
 	_strgen.errors++;
 }
 
-[[noreturn]] void  StrgenFatalI([[maybe_unused]] const std::String &msg)
+[[noreturn]] void  StrgenFatalI(const std::String &msg)
 {
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("{}:{}: FATAL: {}") __VA_OPT__(,) _strgen.file, _strgen.cur_line, msg));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString(_strgen.file, ":", _strgen.cur_line, ": FATAL: ", msg));
 	throw std::Exception();
 }
 
@@ -426,7 +426,7 @@ void ReconsiderGameScriptLanguage()
 {
 	if (_current_gamestrings_data == nullptr) return;
 
-	std::String language = FS2OTTD(_current_language->file.stem().native());
+	std::String language = FS2OTTD(_current_language->file.stem().string());
 	for (auto &p : _current_gamestrings_data->compiled_strings) {
 		if (p.language == language) {
 			_current_gamestrings_data->cur_language = &p;

@@ -12,14 +12,14 @@ private ChangeInfoResult BadgeChangeInfo(uint first, uint last, i32 prop, ByteRe
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last >= UINT16_MAX) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("BadgeChangeInfo: Tag {} is invalid, max {}, ignoring") __VA_OPT__(,) last, UINT16_MAX - 1));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("BadgeChangeInfo: Tag ", last, " is invalid, max ", UINT16_MAX - 1, ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 
 	for (uint id = first; id < last; ++id) {
 		auto it = _cur_gps.grffile->badge_map.find(id);
 		if (prop != 0x08 && it == std::end(_cur_gps.grffile->badge_map)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("BadgeChangeInfo: Attempt to modify undefined tag {}, ignoring") __VA_OPT__(,) id));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("BadgeChangeInfo: Attempt to modify undefined tag ", id, ", ignoring"));
 			return ChangeInfoResult::InvalidId;
 		}
 

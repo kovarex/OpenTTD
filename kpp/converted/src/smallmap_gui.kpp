@@ -340,32 +340,32 @@ private inline u32 ApplyMask(u32 colour, const AndOr &mask) { return (colour & m
 
 /** Colour masks for "Contour" and "Routes" modes. */
 private const EnumIndexArray<AndOr, TileType, TileType::MaxSize> _smallmap_contours_andor = {
-	AndOr(MKCOLOUR_XXXX(PixelColour{0x00}), MKCOLOUR_XXXX(PixelColour{0xFF})), // TileType::Clear
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_GREY.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::Railway
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_BLACK.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::Road
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_DARK_RED.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::House
-	AndOr(MKCOLOUR_XXXX(PixelColour{0x00}), MKCOLOUR_XXXX(PixelColour{0xFF})), // TileType::Trees
-	AndOr((TO_LE32(0x01010101) * (uint)(PC_LIGHT_BLUE.p)), MKCOLOUR_XXXX(PixelColour{0x00})), // TileType::Station
-	AndOr((TO_LE32(0x01010101) * (uint)(PC_WATER.p)), MKCOLOUR_XXXX(PixelColour{0x00})), // TileType::Water
-	AndOr(MKCOLOUR_XXXX(PixelColour{0x00}), MKCOLOUR_XXXX(PixelColour{0xFF})), // TileType::Void
-	AndOr((TO_LE32(0x01010101) * (uint)(PC_DARK_RED.p)), MKCOLOUR_XXXX(PixelColour{0x00})), // TileType::Industry
-	AndOr(MKCOLOUR_XXXX(PixelColour{0x00}), MKCOLOUR_XXXX(PixelColour{0xFF})), // TileType::TunnelBridge
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_DARK_RED.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::Object
+	AndOr((TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p))), // TileType::Clear
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_GREY.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::Railway
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_BLACK.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::Road
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_DARK_RED.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::House
+	AndOr((TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p))), // TileType::Trees
+	AndOr((TO_LE32(0x01010101) * (uint)(PC_LIGHT_BLUE.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p))), // TileType::Station
+	AndOr((TO_LE32(0x01010101) * (uint)(PC_WATER.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p))), // TileType::Water
+	AndOr((TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p))), // TileType::Void
+	AndOr((TO_LE32(0x01010101) * (uint)(PC_DARK_RED.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p))), // TileType::Industry
+	AndOr((TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p))), // TileType::TunnelBridge
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_DARK_RED.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::Object
 };
 
 /** Colour masks for "Vehicles", "Industry", and "Vegetation" modes. */
 private const EnumIndexArray<AndOr, TileType, TileType::MaxSize> _smallmap_vehicles_andor = {
-	AndOr(MKCOLOUR_XXXX(PixelColour{0x00}), MKCOLOUR_XXXX(PixelColour{0xFF})), // TileType::Clear
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_BLACK.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::Railway
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_BLACK.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::Road
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_DARK_RED.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::House
-	AndOr(MKCOLOUR_XXXX(PixelColour{0x00}), MKCOLOUR_XXXX(PixelColour{0xFF})), // TileType::Trees
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_BLACK.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::Station
-	AndOr((TO_LE32(0x01010101) * (uint)(PC_WATER.p)), MKCOLOUR_XXXX(PixelColour{0x00})), // TileType::Water
-	AndOr(MKCOLOUR_XXXX(PixelColour{0x00}), MKCOLOUR_XXXX(PixelColour{0xFF})), // TileType::Void
-	AndOr((TO_LE32(0x01010101) * (uint)(PC_DARK_RED.p)), MKCOLOUR_XXXX(PixelColour{0x00})), // TileType::Industry
-	AndOr(MKCOLOUR_XXXX(PixelColour{0x00}), MKCOLOUR_XXXX(PixelColour{0xFF})), // TileType::TunnelBridge
-	AndOr((TO_LE32(0x00010100) * (uint)(PC_DARK_RED.p)), MKCOLOUR_X00X(PixelColour{0xFF})), // TileType::Object
+	AndOr((TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p))), // TileType::Clear
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_BLACK.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::Railway
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_BLACK.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::Road
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_DARK_RED.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::House
+	AndOr((TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p))), // TileType::Trees
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_BLACK.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::Station
+	AndOr((TO_LE32(0x01010101) * (uint)(PC_WATER.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p))), // TileType::Water
+	AndOr((TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p))), // TileType::Void
+	AndOr((TO_LE32(0x01010101) * (uint)(PC_DARK_RED.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p))), // TileType::Industry
+	AndOr((TO_LE32(0x01010101) * (uint)(PixelColour{0x00}.p)), (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p))), // TileType::TunnelBridge
+	AndOr((TO_LE32(0x00010100) * (uint)(PC_DARK_RED.p)), (TO_LE32(0x01000001) * (uint)(PixelColour{0xFF}.p))), // TileType::Object
 };
 
 /** Mapping of tile type to importance of the tile (higher number means more interesting to show). */
@@ -457,7 +457,7 @@ private inline u32 GetSmallMapRoutesPixels(TileIndex tile, TileType t)
 				case StationType::Truck:   return (TO_LE32(0x01010101) * (uint)(PC_ORANGE.p));
 				case StationType::Bus:     return (TO_LE32(0x01010101) * (uint)(PC_YELLOW.p));
 				case StationType::Dock:    return (TO_LE32(0x01010101) * (uint)(PC_LIGHT_BLUE.p));
-				default:              return MKCOLOUR_XXXX(PixelColour{0xFF});
+				default:              return (TO_LE32(0x01010101) * (uint)(PixelColour{0xFF}.p));
 			}
 
 			fallthrough;

@@ -422,7 +422,7 @@ public:
 		HouseID house_id = this.AddEntityID(hs.grf_prop.local_id, hs.grf_prop.grfid, hs.grf_prop.subst_id);
 
 		if (house_id == this.invalid_id) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("House.SetEntitySpec: Too many houses allocated. Ignoring.") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("House.SetEntitySpec: Too many houses allocated. Ignoring."));
 			return;
 		}
 
@@ -506,7 +506,7 @@ public:
 		}
 
 		if (ind_id == this.invalid_id) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("Industry.SetEntitySpec: Too many industries allocated. Ignoring.") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("Industry.SetEntitySpec: Too many industries allocated. Ignoring."));
 			return;
 		}
 
@@ -527,7 +527,7 @@ public:
 		IndustryGfx indt_id = this.AddEntityID(its.grf_prop.local_id, its.grf_prop.grfid, its.grf_prop.subst_id);
 
 		if (indt_id == this.invalid_id) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("IndustryTile.SetEntitySpec: Too many industry tiles allocated. Ignoring.") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("IndustryTile.SetEntitySpec: Too many industry tiles allocated. Ignoring."));
 			return;
 		}
 
@@ -581,7 +581,7 @@ public:
 		}
 
 		if (type == this.invalid_id) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("Object.SetEntitySpec: Too many objects allocated. Ignoring.") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("Object.SetEntitySpec: Too many objects allocated. Ignoring."));
 			return;
 		}
 
@@ -1050,14 +1050,14 @@ void ErrorUnknownCallbackResult(GrfID grfid, u16 cbid, u16 cb_res)
 	if (grfconfig->grf_bugs.Test(GRFBug::UnknownCbResult)) {
 		grfconfig->grf_bugs.Set(GRFBug::UnknownCbResult);
 		ShowErrorMessage(GetEncodedString(STR_NEWGRF_BUGGY, grfconfig->GetName()),
-			GetEncodedString(STR_NEWGRF_BUGGY_UNKNOWN_CALLBACK_RESULT, monostate{}, cbid, cb_res),
+			GetEncodedString(STR_NEWGRF_BUGGY_UNKNOWN_CALLBACK_RESULT, std::Monostate{}, cbid, cb_res),
 			WarningLevel::Critical);
 	}
 
 	/* debug output */
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("{}") __VA_OPT__(,) StrMakeValid(GetString(STR_NEWGRF_BUGGY, grfconfig->GetName()))));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString(StrMakeValid(GetString(STR_NEWGRF_BUGGY, grfconfig->GetName()))));
 
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, fmt::format(FMT_STRING("{}") __VA_OPT__(,) StrMakeValid(GetString(STR_NEWGRF_BUGGY_UNKNOWN_CALLBACK_RESULT, monostate{}, cbid, cb_res))));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString(StrMakeValid(GetString(STR_NEWGRF_BUGGY_UNKNOWN_CALLBACK_RESULT, std::Monostate{}, cbid, cb_res))));
 }
 
 /**

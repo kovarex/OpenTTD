@@ -1606,7 +1606,7 @@ private void SlNullPointers()
 	_sl_version = SAVEGAME_VERSION;
 
 	for (const ChunkHandler &ch : ChunkHandlers()) {
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Notice))) DebugPrint(Facility::Sl, Severity::Notice, fmt::format(FMT_STRING("Nulling pointers for {}") __VA_OPT__(,) ch.GetName()));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Notice))) DebugPrint(Facility::Sl, Severity::Notice, std::toString("Nulling pointers for ", ch.GetName()));
 		ch.FixPointers();
 	}
 
@@ -1998,7 +1998,7 @@ i32 SlIterateArray()
 	/* After reading in the whole array inside the loop
 	 * we must have read in all the data, so we must be at end of current block. */
 	if (_next_offs != 0 && _sl.reader->GetSize() != _next_offs) {
-		SlErrorCorruptFmt("Invalid chunk size iterating array - expected to be at position {}, actually at {}", _next_offs, _sl.reader->GetSize());
+		SlErrorCorruptFmt("Invalid chunk size iterating array - expected to be at position ", _next_offs, ", actually at ", _sl.reader->GetSize());
 	}
 
 	for (;;) {
@@ -2022,7 +2022,7 @@ i32 SlIterateArray()
 			case ChunkType::SparseTable, ChunkType::SparseArray: index = static_cast<i32>(SlReadSparseIndex());
 			case ChunkType::Table, ChunkType::Array: index = _sl.array_index++;
 			default:
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("SlIterateArray error") __VA_OPT__(,) ));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString("SlIterateArray error"));
 				return -1; // error
 		}
 
@@ -2446,7 +2446,7 @@ private void SlCopyInternal(void *object, usize length, VarType conv)
 		/* used for conversion of Money 32bit->64bit */
 		if (conv.file == VarFileType::I32 && conv.mem == VarMemType::I64) {
 			for (uint i = 0; i < length; i++) {
-				static_cast<i64 *>(object)[i] = byteswap(SlReadUint32());
+				static_cast<i64 *>(object)[i] = std::byteswap(SlReadUint32());
 			}
 			return;
 		}
@@ -2674,7 +2674,7 @@ void SlSaveLoadRef(void *ptr, VarType conv)
 /**
  * Template class to help with list-like types.
  */
-template <template <typename, typename> typename Tstorage, typename Tvar, typename Tallocator = allocator<Tvar>>
+template <template <typename, typename> typename Tstorage, typename Tvar, typename Tallocator = std::Allocator<Tvar>>
 class SlStorageHelper {
 	typedef Tstorage<Tvar, Tallocator> SlStorageT;
 public:
@@ -3165,7 +3165,7 @@ std::Vector<SaveLoad> SlTableHeader(const SaveLoadTable &slt)
 				auto sld_it = key_lookup.find(key);
 				if (sld_it == key_lookup.end()) {
 					/* SLA_LOADCHECK triggers this debug statement a lot and is perfectly normal. */
-					if ((_sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (_sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2))) DebugPrint(Facility::Sl, _sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2, fmt::format(FMT_STRING("Field '{}' of type 0x{:02x} not found, skipping") __VA_OPT__(,) key, type.storage));
+					if ((_sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (_sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2))) DebugPrint(Facility::Sl, _sl.action == SaveLoadAction::Load ? Severity::Warning : Severity::Debug2, std::toString("Field '", key, "' of type 0x", std::hex(type.storage, 2), " not found, skipping"));
 
 					std::SharedPtr<SaveLoadHandler> handler = nullptr;
 					SaveLoadType saveload_type;
@@ -3193,7 +3193,7 @@ std::Vector<SaveLoad> SlTableHeader(const SaveLoadTable &slt)
 				 * the savegame version and add conversion code. */
 				SavegameFileType correct_type = GetSavegameFileType(*sld_it->second);
 				if (correct_type.storage != type.storage) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, fmt::format(FMT_STRING("Field type for '{}' was expected to be 0x{:02x} but 0x{:02x} was found") __VA_OPT__(,) key, correct_type.storage, type.storage));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, std::toString("Field type for '", key, "' was expected to be 0x", std::hex(correct_type.storage, 2), " but 0x", std::hex(type.storage, 2), " was found"));
 					SlErrorCorrupt("Field type is different than expected");
 				}
 				saveloads.emplace_back(*sld_it->second);
@@ -3296,7 +3296,7 @@ std::Vector<SaveLoad> SlCompatTableHeader(const SaveLoadTable &slt, const SaveLo
 			if (sld_it == key_lookup.end()) {
 				/* This isn't an assert, as that leaves no information what
 				 * field was to blame. This way at least we have breadcrumbs. */
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("internal error: saveload compatibility field '{}' not found") __VA_OPT__(,) slc.name));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString("internal error: saveload compatibility field '", slc.name, "' not found"));
 				SlErrorCorrupt("Internal error with savegame compatibility");
 			}
 			for (auto &sld : sld_it->second) {
@@ -3346,7 +3346,7 @@ void SlAutolength(AutolengthProc *proc, i32 arg)
 	proc(arg);
 
 	if (expected_offs != _sl.dumper->GetSize()) {
-		SlErrorCorruptFmt("Invalid chunk size when writing autolength block, expected {}, got {}", _sl.obj_len, _sl.dumper->GetSize() - start_pos);
+		SlErrorCorruptFmt("Invalid chunk size when writing autolength block, expected ", _sl.obj_len, ", got ", _sl.dumper->GetSize() - start_pos);
 	}
 }
 
@@ -3386,7 +3386,7 @@ private void SlLoadChunk(const ChunkHandler &ch)
 			ch.Load();
 
 			if (_sl.reader->GetSize() != endoffs) {
-				SlErrorCorruptFmt("Invalid chunk size in RIFF in {} - expected {}, got {}", ch.GetName(), len, _sl.reader->GetSize() - start_pos);
+				SlErrorCorruptFmt("Invalid chunk size in RIFF in ", ch.GetName(), " - expected ", len, ", got ", _sl.reader->GetSize() - start_pos);
 			}
 		}
 		default:
@@ -3431,7 +3431,7 @@ private void SlLoadCheckChunk(const ChunkHandler &ch)
 			ch.LoadCheck(len);
 
 			if (_sl.reader->GetSize() != endoffs) {
-				SlErrorCorruptFmt("Invalid chunk size in RIFF in {} - expected {}, got {}", ch.GetName(), len, _sl.reader->GetSize() - start_pos);
+				SlErrorCorruptFmt("Invalid chunk size in RIFF in ", ch.GetName(), " - expected ", len, ", got ", _sl.reader->GetSize() - start_pos);
 			}
 		}
 		default:
@@ -3451,7 +3451,7 @@ private void SlSaveChunk(const ChunkHandler &ch)
 	if (ch.type == ChunkType::ReadOnly) return;
 
 	for (u8 b : ch.id) SlWriteByte(b);
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, fmt::format(FMT_STRING("Saving chunk {}") __VA_OPT__(,) ch.GetName()));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, std::toString("Saving chunk ", ch.GetName()));
 
 	_sl.chunk_type = ch.type;
 	_sl.expect_table_header = (_sl.chunk_type == ChunkType::Table || _sl.chunk_type == ChunkType::SparseTable);
@@ -3503,7 +3503,7 @@ private const ChunkHandler *SlFindChunkHandler(ChunkId id)
 private void SlLoadChunks()
 {
 	for (ChunkId id = SlReadChunkId(); !id.Empty(); id = SlReadChunkId()) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, fmt::format(FMT_STRING("Loading chunk {}") __VA_OPT__(,) id.AsString()));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, std::toString("Loading chunk ", id.AsString()));
 
 		const ChunkHandler *ch = SlFindChunkHandler(id);
 		if (ch == nullptr) SlErrorCorrupt("Unknown chunk type");
@@ -3515,7 +3515,7 @@ private void SlLoadChunks()
 private void SlLoadCheckChunks()
 {
 	for (ChunkId id = SlReadChunkId(); !id.Empty(); id = SlReadChunkId()) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, fmt::format(FMT_STRING("Loading chunk {}") __VA_OPT__(,) id.AsString()));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, std::toString("Loading chunk ", id.AsString()));
 
 		const ChunkHandler *ch = SlFindChunkHandler(id);
 		if (ch == nullptr) SlErrorCorrupt("Unknown chunk type");
@@ -3529,7 +3529,7 @@ private void SlFixPointers()
 	_sl.action = SaveLoadAction::Ptrs;
 
 	for (const ChunkHandler &ch : ChunkHandlers()) {
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Notice))) DebugPrint(Facility::Sl, Severity::Notice, fmt::format(FMT_STRING("Fixing pointers for {}") __VA_OPT__(,) ch.GetName()));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Notice))) DebugPrint(Facility::Sl, Severity::Notice, std::toString("Fixing pointers for ", ch.GetName()));
 		ch.FixPointers();
 	}
 
@@ -3570,7 +3570,7 @@ public:
 	{
 		clearerr(*this.file);
 		if (fseek(*this.file, this.begin, SEEK_SET)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, fmt::format(FMT_STRING("Could not reset the file reading") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, std::toString("Could not reset the file reading"));
 		}
 	}
 };
@@ -4070,7 +4070,7 @@ private SaveLoadResult SaveFileToDisk(bool threaded)
 		/* We don't want to shout when saving is just
 		 * cancelled due to a client disconnecting. */
 		if (_sl.error_str != STR_NETWORK_ERROR_LOSTCONNECTION) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("{} {}") __VA_OPT__(,) GetSaveLoadErrorType().GetDecodedString(), GetSaveLoadErrorMessage().GetDecodedString()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString(GetSaveLoadErrorType().GetDecodedString(), " ", GetSaveLoadErrorMessage().GetDecodedString()));
 			asfp = SaveFileError;
 		}
 
@@ -4116,7 +4116,7 @@ private SaveLoadResult DoSave(std::SharedPtr<SaveFilter> writer, bool threaded)
 	SaveFileStart();
 
 	if (!threaded || !StartNewThread(&_save_thread, "ottd:savegame", &SaveFileToDisk, true)) {
-		if (threaded) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, fmt::format(FMT_STRING("Cannot create savegame thread, reverting to single-threaded mode...") __VA_OPT__(,) ));
+		if (threaded) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, std::toString("Cannot create savegame thread, reverting to single-threaded mode..."));
 
 		SaveLoadResult result = SaveFileToDisk(false);
 		SaveFileDone();
@@ -4163,7 +4163,7 @@ private const SaveLoadFormat *DetermineSaveLoadFormat(SaveLoadFormatTag tag, u32
 		 * Therefore it is loaded, but never saved (or, it saves a 0 in any scenario). */
 		_sl_minor_version = (TO_BE32(raw_version) >> 8) & 0xFF;
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, fmt::format(FMT_STRING("Loading savegame version {}") __VA_OPT__(,) _sl_version));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, std::toString("Loading savegame version ", u16(_sl_version)));
 
 		/* Is the version higher than the current? */
 		if (_sl_version > SAVEGAME_VERSION) SlError(STR_GAME_SAVELOAD_ERROR_TOO_NEW_SAVEGAME);
@@ -4171,7 +4171,7 @@ private const SaveLoadFormat *DetermineSaveLoadFormat(SaveLoadFormatTag tag, u32
 		return fmt;
 	}
 
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("Unknown savegame type, trying to load it as the buggy format") __VA_OPT__(,) ));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString("Unknown savegame type, trying to load it as the buggy format"));
 	_sl.lf->Reset();
 	_sl_version = SaveLoadVersion::MinVersion;
 	_sl_minor_version = 0;
@@ -4215,7 +4215,7 @@ private SaveLoadResult DoLoad(std::SharedPtr<LoadFilter> reader, bool load_check
 
 	/* loader for this savegame type is not implemented? */
 	if (fmt->init_load == nullptr) {
-		SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, fmt::format("Loader for '{}' is not available.", fmt->name));
+		SlError(STR_GAME_SAVELOAD_ERROR_BROKEN_INTERNAL_ERROR, std::toString("Loader for '", fmt->name, "' is not available."));
 	}
 
 	_sl.lf = fmt->init_load(_sl.lf);
@@ -4378,7 +4378,7 @@ SaveLoadResult SaveOrLoad(std::StringView filename, SaveLoadOperation fop, Detai
 		}
 
 		if (fop == SaveLoadOperation::Save) { // SAVE game
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("save: {:08x}; {:02x}; {}") __VA_OPT__(,) TimerGameEconomy::date, TimerGameEconomy::date_fract, filename));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("save: ", std::hex(TimerGameEconomy::date, 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", filename));
 			if (!_settings_client.gui.threaded_saves) threaded = false;
 
 			return DoSave(std::makeShared<FileWriter>(std::move(*fh)), threaded);
@@ -4386,13 +4386,13 @@ SaveLoadResult SaveOrLoad(std::StringView filename, SaveLoadOperation fop, Detai
 
 		/* LOAD game */
 		assert(fop == SaveLoadOperation::Load || fop == SaveLoadOperation::Check);
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, fmt::format(FMT_STRING("load: {}") __VA_OPT__(,) filename));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("load: ", filename));
 		return DoLoad(std::makeShared<FileReader>(std::move(*fh)), fop == SaveLoadOperation::Check);
 	} catch (...) {
 		/* This code may be executed both for old and new save games. */
 		ClearSaveLoadState();
 
-		if (fop != SaveLoadOperation::Check) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, fmt::format(FMT_STRING("{} {}") __VA_OPT__(,) GetSaveLoadErrorType().GetDecodedString(), GetSaveLoadErrorMessage().GetDecodedString()));
+		if (fop != SaveLoadOperation::Check) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString(GetSaveLoadErrorType().GetDecodedString(), " ", GetSaveLoadErrorMessage().GetDecodedString()));
 
 		/* A saver/loader exception!! reinitialize all variables to prevent crash! */
 		return (fop == SaveLoadOperation::Load) ? SaveLoadResult::ReInit : SaveLoadResult::Error;
@@ -4413,7 +4413,7 @@ void DoAutoOrNetsave(FiosNumberedSaveName &counter)
 		filename = counter.Filename();
 	}
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, fmt::format(FMT_STRING("Autosaving to '{}'") __VA_OPT__(,) filename));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Warning))) DebugPrint(Facility::Sl, Severity::Warning, std::toString("Autosaving to '", filename, "'"));
 	if (SaveOrLoad(filename, SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Autosave) != SaveLoadResult::Ok) {
 		ShowErrorMessage(GetEncodedString(STR_ERROR_AUTOSAVE_FAILED), EncodedString{}, WarningLevel::Error);
 	}

@@ -8,5 +8,3 @@
 /** @file airport_cmd.h Command definitions related to airports. */
 
 // macro written out at its uses: AIRPORT_CMD_H
-
-CommandCallback CcBuildAirport;

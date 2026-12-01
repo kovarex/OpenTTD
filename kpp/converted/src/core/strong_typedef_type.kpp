@@ -120,19 +120,21 @@ namespace StrongType {
 	 * @tparam TProperties A list of mixins to add to the class.
 	 */
 	template <typename TBaseType, typename TTag, typename... TProperties>
-	struct EMPTY_BASES Typedef : public TProperties::mixin<Typedef<TBaseType, TTag, TProperties...>, TBaseType>... {
+	class  Typedef : public TProperties::mixin<Typedef<TBaseType, TTag, TProperties...>, TBaseType>... {
+	public:
 		using BaseType = TBaseType;
 
 		constexpr Typedef() = default;
 		constexpr Typedef(const Typedef &) = default;
 		constexpr Typedef(Typedef &&) = default;
 
-		explicit constexpr Typedef(const TBaseType &value) : value(value) {}
+		constexpr Typedef(const TBaseType &value) : value(value) {}
 		constexpr Typedef &operator =(const Typedef &rhs) { this.value = rhs.value; return this; }
 		constexpr Typedef &operator =(Typedef &&rhs) { this.value = std::move(rhs.value); return this; }
 
 		/* Only allow conversion to BaseType via method. */
 		constexpr TBaseType base() const noexcept { return this.value; }
+		void appendTo(std::String &out) const { out << this.base(); }
 
 		/* Only allow TProperties classes access to the internal value. Everyone else needs to call .base(). */
 		friend struct Compare;

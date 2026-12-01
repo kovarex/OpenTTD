@@ -123,18 +123,18 @@ struct SQFuncState
 	}
 	void SetIntructionParams(SQInteger pos,SQInteger arg0,SQInteger arg1,SQInteger arg2=0,SQInteger arg3=0)
 	{
-		this._instructions[pos]._arg0 = (u8)bit_cast<SQUnsignedInteger>(arg0);
-		this._instructions[pos]._arg1 = (SQInt32)bit_cast<SQUnsignedInteger>(arg1);
-		this._instructions[pos]._arg2 = (u8)bit_cast<SQUnsignedInteger>(arg2);
-		this._instructions[pos]._arg3 = (u8)bit_cast<SQUnsignedInteger>(arg3);
+		this._instructions[pos]._arg0 = (u8)std::bitCast<SQUnsignedInteger>(arg0);
+		this._instructions[pos]._arg1 = (SQInt32)std::bitCast<SQUnsignedInteger>(arg1);
+		this._instructions[pos]._arg2 = (u8)std::bitCast<SQUnsignedInteger>(arg2);
+		this._instructions[pos]._arg3 = (u8)std::bitCast<SQUnsignedInteger>(arg3);
 	}
 	void SetIntructionParam(SQInteger pos,SQInteger arg,SQInteger val)
 	{
 		switch(arg){
-			case 0: this._instructions[pos]._arg0 = (u8)bit_cast<SQUnsignedInteger>(val);
-			case 1, 4: this._instructions[pos]._arg1 = (SQInt32)bit_cast<SQUnsignedInteger>(val);
-			case 2: this._instructions[pos]._arg2 = (u8)bit_cast<SQUnsignedInteger>(val);
-			case 3: this._instructions[pos]._arg3 = (u8)bit_cast<SQUnsignedInteger>(val);
+			case 0: this._instructions[pos]._arg0 = (u8)std::bitCast<SQUnsignedInteger>(val);
+			case 1, 4: this._instructions[pos]._arg1 = (SQInt32)std::bitCast<SQUnsignedInteger>(val);
+			case 2: this._instructions[pos]._arg2 = (u8)std::bitCast<SQUnsignedInteger>(val);
+			case 3: this._instructions[pos]._arg3 = (u8)std::bitCast<SQUnsignedInteger>(val);
 		};
 	}
 	SQInstruction &GetInstruction(SQInteger pos){return this._instructions[pos];}

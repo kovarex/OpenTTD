@@ -128,8 +128,8 @@ private void ShowHelp()
 	std::String str;
 	str.reserve(8192);
 
-	back_insert_iterator<std::String> output_iterator = std::backInserter(str);
-	fmt::format_to(output_iterator, "OpenTTD {}\n", _openttd_revision);
+	std::BackInsertIterator<std::String> output_iterator = std::backInserter(str);
+	std::formatTo(output_iterator, "OpenTTD ", _openttd_revision, "\n");
 	str <<
 		"\n"
 		"\n"
@@ -190,7 +190,7 @@ private void ShowHelp()
 
 	/* ShowInfo put output to stderr, but version information should go
 	 * to stdout; this is the only exception */
-	fmt::print("{}\n", str);
+	std::print(str, "\n");
 }
 
 private void WriteSavegameInfo(const std::String &name)
@@ -204,10 +204,10 @@ private void WriteSavegameInfo(const std::String &name)
 
 	std::String message;
 	message.reserve(1024);
-	format_append(message, "Name:         {}\n", name);
-	format_append(message, "Savegame ver: {}\n", _sl_version);
-	format_append(message, "NewGRF ver:   0x{:08X}\n", last_ottd_rev);
-	format_append(message, "Modified:     {}\n", ever_modified);
+	format_append(message, "Name:         ", name, "\n");
+	format_append(message, "Savegame ver: ", u16(_sl_version), "\n");
+	format_append(message, "NewGRF ver:   0x", std::hexUpper(last_ottd_rev, 8), "\n");
+	format_append(message, "Modified:     ", ever_modified, "\n");
 
 	if (removed_newgrfs) {
 		format_append(message, "NewGRFs have been removed\n");
@@ -216,14 +216,13 @@ private void WriteSavegameInfo(const std::String &name)
 	message << "NewGRFs:\n";
 	if (_load_check_data.HasNewGrfs()) {
 		for (const auto &c : _load_check_data.grfconfig) {
-			format_append(message, "{} {} {}\n", FormatArrayAsHex(c->ident.grfid),
-				FormatArrayAsHex(c->flags.Test(GRFConfigFlag::Compatible) ? c->original_md5sum : c->ident.md5sum), c->filename);
+			format_append(message, FormatArrayAsHex(c->ident.grfid), " ", FormatArrayAsHex(c->flags.Test(GRFConfigFlag::Compatible) ? c->original_md5sum : c->ident.md5sum), " ", c->filename, "\n");
 		}
 	}
 
 	/* ShowInfo put output to stderr, but version information should go
 	 * to stdout; this is the only exception */
-	fmt::print("{}\n", message);
+	std::print(message, "\n");
 }
 
 /**
@@ -239,7 +238,7 @@ private void ParseResolution(Dimension &res, std::StringView s)
 	auto valid = consumer.ReadIf("x");
 	auto height = consumer.TryReadIntegerBase<uint>(10);
 	if (!width.has_value() || !valid || !height.has_value() || consumer.AnyBytesLeft()) {
-		ShowInfoI(fmt::format(FMT_STRING("Invalid resolution '{}'") __VA_OPT__(,) s));
+		ShowInfoI(std::toString("Invalid resolution '", s, "'"));
 		return;
 	}
 
@@ -505,7 +504,7 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 			if (auto value = ParseInteger(mgo.opt); value.has_value()) {
 				scanner->startyear = TimerGameCalendar::Year(*value);
 			} else {
-				fmt::print(stderr, "Invalid start year: {}\n", mgo.opt);
+				std::print(stderr, "Invalid start year: ", mgo.opt, "\n");
 			}
 		case 'd': {
 				if (!mgo.opt.empty()) SetDebugString(mgo.opt, ShowInfoI);
@@ -522,7 +521,7 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 			if (!mgo.opt.empty()) {
 				_file_to_saveload.name = mgo.opt;
 
-				std::String extension = FS2OTTD(std::filesystem::path(OTTD2FS(_file_to_saveload.name)).extension().native());
+				std::String extension = FS2OTTD(std::filesystem::path(OTTD2FS(_file_to_saveload.name)).extension().string());
 				auto [ft, _] = FiosGetSavegameListCallback(SaveLoadOperation::Load, _file_to_saveload.name, extension);
 				if (ft == FIOS_TYPE_INVALID) {
 					std::tie(ft, _) = FiosGetScenarioListCallback(SaveLoadOperation::Load, _file_to_saveload.name, extension);
@@ -554,16 +553,16 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 				return 1;
 			}
 
-			std::String extension = FS2OTTD(std::filesystem::path(OTTD2FS(mgo.opt)).extension().native());
+			std::String extension = FS2OTTD(std::filesystem::path(OTTD2FS(mgo.opt)).extension().string());
 			auto [_, title] = FiosGetSavegameListCallback(SaveLoadOperation::Load, mgo.opt, extension);
 
 			_load_check_data.Clear();
 			SaveLoadResult res = SaveOrLoad(mgo.opt, SaveLoadOperation::Check, DetailedFileType::GameFile, Subdirectory::Save, false);
 			if (res != SaveLoadResult::Ok || _load_check_data.HasErrors()) {
-				fmt::print(stderr, "Failed to open savegame\n");
+				std::print(stderr, "Failed to open savegame\n");
 				if (_load_check_data.HasErrors()) {
 					InitializeLanguagePacks(); // A language pack is needed for GetString()
-					fmt::print(stderr, "{}\n", GetString(_load_check_data.error, _load_check_data.error_msg));
+					std::print(stderr, GetString(_load_check_data.error, _load_check_data.error_msg), "\n");
 				}
 				return 1;
 			}
@@ -579,7 +578,7 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 			if (auto value = ParseInteger(mgo.opt); value.has_value()) {
 				scanner->generation_seed = *value;
 			} else {
-				fmt::print(stderr, "Invalid generation seed: {}\n", mgo.opt);
+				std::print(stderr, "Invalid generation seed: ", mgo.opt, "\n");
 			}
 		case 'c': _config_file = mgo.opt;
 		case 'x': scanner->save_config = false;
@@ -610,7 +609,7 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 	DeterminePaths(arguments[0], only_local_path);
 	TarScanner::DoScan(TarScanner::Mode::Baseset);
 
-	if (dedicated) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("Starting dedicated server, version {}") __VA_OPT__(,) _openttd_revision));
+	if (dedicated) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Starting dedicated server, version ", _openttd_revision));
 	if (_dedicated_forks && !dedicated) _dedicated_forks = false;
 
 	/* We must fork here, or we'll end up without some resources we need (like sockets) */
@@ -672,7 +671,7 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 	/* Initialize game palette */
 	GfxInitPalettes();
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("Loading blitter...") __VA_OPT__(,) ));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Loading blitter..."));
 	if (blitter.empty() && !_ini_blitter.empty()) blitter = _ini_blitter;
 	_blitter_autodetected = blitter.empty();
 	/* Activate the initial blitter.
@@ -686,8 +685,8 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 			BlitterFactory::SelectBlitter("32bpp-anim") == nullptr) {
 		if (BlitterFactory::SelectBlitter(blitter) == nullptr) {
 			blitter.empty() ?
-				UserErrorI(fmt::format(FMT_STRING("Failed to autoprobe blitter") __VA_OPT__(,) )) :
-				UserErrorI(fmt::format(FMT_STRING("Failed to select requested blitter '{}'; does it exist?") __VA_OPT__(,) blitter));
+				UserErrorI(std::toString("Failed to autoprobe blitter")) :
+				UserErrorI(std::toString("Failed to select requested blitter '", blitter, "'; does it exist?"));
 		}
 	}
 
@@ -716,7 +715,7 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 	if (sounds_set.empty() && !BaseSounds::ini_set.empty()) sounds_set = BaseSounds::ini_set;
 	if (!BaseSounds::SetSetByName(sounds_set)) {
 		if (sounds_set.empty() || !BaseSounds::SetSet(nullptr)) {
-			UserErrorI(fmt::format(FMT_STRING("Failed to find a sounds set. Please acquire a sounds set for OpenTTD. See section 1.4 of README.md.") __VA_OPT__(,) ));
+			UserErrorI(std::toString("Failed to find a sounds set. Please acquire a sounds set for OpenTTD. See section 1.4 of README.md."));
 		} else {
 			ErrorMessageData msg(GetEncodedString(STR_CONFIG_ERROR), GetEncodedString(STR_CONFIG_ERROR_INVALID_BASE_SOUNDS_NOT_FOUND, sounds_set));
 			ScheduleErrorMessage(msg);
@@ -727,7 +726,7 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 	if (music_set.empty() && !BaseMusic::ini_set.empty()) music_set = BaseMusic::ini_set;
 	if (!BaseMusic::SetSetByName(music_set)) {
 		if (music_set.empty() || !BaseMusic::SetSet(nullptr)) {
-			UserErrorI(fmt::format(FMT_STRING("Failed to find a music set. Please acquire a music set for OpenTTD. See section 1.4 of README.md.") __VA_OPT__(,) ));
+			UserErrorI(std::toString("Failed to find a music set. Please acquire a music set for OpenTTD. See section 1.4 of README.md."));
 		} else {
 			ErrorMessageData msg(GetEncodedString(STR_CONFIG_ERROR), GetEncodedString(STR_CONFIG_ERROR_INVALID_BASE_MUSIC_NOT_FOUND, music_set));
 			ScheduleErrorMessage(msg);
@@ -892,7 +891,7 @@ bool SafeLoad(const std::String &filename, SaveLoadOperation fop, DetailedFileTy
 		 * server is a better reaction than starting the server with a newly
 		 * generated map as it is quite likely to be started from a script.
 		 */
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Loading requested map failed; closing server.") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Loading requested map failed; closing server."));
 		_exit_game = true;
 		return false;
 	}
@@ -911,7 +910,7 @@ bool SafeLoad(const std::String &filename, SaveLoadOperation fop, DetailedFileTy
 		 * nothing else to do than start a new game, as it might have failed
 		 * trying to reload the originally loaded savegame/scenario.
 		 */
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, fmt::format(FMT_STRING("Loading game failed, so a new (random) game will be started") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Loading game failed, so a new (random) game will be started"));
 		MakeNewGame(false, true);
 		return false;
 	}
@@ -1163,7 +1162,7 @@ void StateGameLoop()
 	} else {
 		if (IsVisibleSeverity(Facility::Desync, Severity::Error) && TimerGameEconomy::date_fract == 0 && (TimerGameEconomy::date.base() & 0x1F) == 0) {
 			/* Save the desync savegame if needed. */
-			std::String name = fmt::format("dmp_cmds_{:08x}_{:08x}.sav", _settings_game.game_creation.generation_seed, TimerGameEconomy::date);
+			std::String name = std::toString("dmp_cmds_", std::hex(_settings_game.game_creation.generation_seed, 8), "_", std::hex(TimerGameEconomy::date, 8), ".sav");
 			SaveOrLoad(name, SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Autosave, false);
 		}
 
@@ -1175,10 +1174,10 @@ void StateGameLoop()
 
 		BasePersistentStorageArray::SwitchMode(PSM_ENTER_GAMELOOP);
 		AnimateAnimatedTiles();
-		if (TimerManager<TimerGameCalendar>::Elapsed({})) {
+		if (TimerManager<TimerGameCalendar>::Elapsed(TimerGameCalendar::super::Trigger{})) {
 			RunVehicleCalendarDayProc();
 		}
-		TimerManager<TimerGameEconomy>::Elapsed({});
+		TimerManager<TimerGameEconomy>::Elapsed(TimerGameEconomy::super::Trigger{});
 		TimerManager<TimerGameTick>::Elapsed(1);
 		RunTileLoop();
 		CallVehicleTicks();

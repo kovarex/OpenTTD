@@ -96,12 +96,12 @@ public:
 					config->Change(_ai_saveload_name, -1, false);
 					if (!config->HasScript()) {
 						if (_ai_saveload_name != "%_dummy") {
-							if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame has an AI by the name '{}', version {} which is no longer available.") __VA_OPT__(,) _ai_saveload_name, _ai_saveload_version));
-							if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("Configuration switched to Random AI.") __VA_OPT__(,) ));
+							if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an AI by the name '", _ai_saveload_name, "', version ", _ai_saveload_version, " which is no longer available."));
+							if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("Configuration switched to Random AI."));
 						}
 					} else {
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame has an AI by the name '{}', version {} which is no longer available.") __VA_OPT__(,) _ai_saveload_name, _ai_saveload_version));
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The latest version of that AI has been configured instead") __VA_OPT__(,) ));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an AI by the name '", _ai_saveload_name, "', version ", _ai_saveload_version, " which is no longer available."));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The latest version of that AI has been configured instead"));
 					}
 				}
 			}
@@ -121,15 +121,15 @@ public:
 				config->Change(_ai_saveload_name, -1, false);
 				if (!config->HasScript()) {
 					if (_ai_saveload_name != "%_dummy") {
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame has an AI by the name '{}', version {} which is no longer available.") __VA_OPT__(,) _ai_saveload_name, _ai_saveload_version));
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("A random other AI will be loaded in its place.") __VA_OPT__(,) ));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an AI by the name '", _ai_saveload_name, "', version ", _ai_saveload_version, " which is no longer available."));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("A random other AI will be loaded in its place."));
 					} else {
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame had no AIs available at the time of saving.") __VA_OPT__(,) ));
-						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("A random available AI will be loaded now.") __VA_OPT__(,) ));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame had no AIs available at the time of saving."));
+						if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("A random available AI will be loaded now."));
 					}
 				} else {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The savegame has an AI by the name '{}', version {} which is no longer available.") __VA_OPT__(,) _ai_saveload_name, _ai_saveload_version));
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, fmt::format(FMT_STRING("The latest version of that AI has been loaded instead, but it'll not get the savegame data as it's incompatible.") __VA_OPT__(,) ));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an AI by the name '", _ai_saveload_name, "', version ", _ai_saveload_version, " which is no longer available."));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The latest version of that AI has been loaded instead, but it'll not get the savegame data as it's incompatible."));
 				}
 				/* Make sure the AI doesn't get the saveload data, as it was not the
 				 *  writer of the saveload data in the first place */

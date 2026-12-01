@@ -15,7 +15,7 @@
  * as this allows providing custom operator overloads for more complex types
  * like e.g. structs without needing to modify this class.
  */
-template <typename Tcont = std::Vector<u8>, typename Titer = back_insert_iterator<Tcont>>
+template <typename Tcont = std::Vector<u8>, typename Titer = std::BackInsertIterator<Tcont>>
 class EndianBufferWriter {
 	/** Output iterator for the destination buffer. */
 	Titer buffer;
@@ -35,7 +35,7 @@ public:
 		return this;
 	}
 
-	EndianBufferWriter &operator <<(const monostate &) { return this; }
+	EndianBufferWriter &operator <<(const std::Monostate &) { return this; }
 
 	EndianBufferWriter &operator <<(const ConvertibleThroughBase auto data)
 	{
@@ -152,7 +152,7 @@ public:
 		return this;
 	}
 
-	EndianBufferReader &operator >>(const monostate &) { return this; }
+	EndianBufferReader &operator >>(const std::Monostate &) { return this; }
 
 	template <ConvertibleThroughBase T>
 	EndianBufferReader &operator >>(T &data)

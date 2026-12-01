@@ -21,12 +21,12 @@ private ChangeInfoResult SoundEffectChangeInfo(uint first, uint last, i32 prop, 
 	if (first == last) return ret;
 
 	if (_cur_gps.grffile->sound_offset == 0) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("SoundEffectChangeInfo: No effects defined, skipping") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("SoundEffectChangeInfo: No effects defined, skipping"));
 		return ChangeInfoResult::InvalidId;
 	}
 
 	if (last - ORIGINAL_SAMPLE_COUNT > _cur_gps.grffile->num_sounds) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("SoundEffectChangeInfo: Attempting to change undefined sound effect ({}), max ({}). Ignoring.") __VA_OPT__(,) last, ORIGINAL_SAMPLE_COUNT + _cur_gps.grffile->num_sounds));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("SoundEffectChangeInfo: Attempting to change undefined sound effect (", last, "), max (", ORIGINAL_SAMPLE_COUNT + _cur_gps.grffile->num_sounds, "). Ignoring."));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -44,7 +44,7 @@ private ChangeInfoResult SoundEffectChangeInfo(uint first, uint last, i32 prop, 
 				SoundID orig_sound = buf.ReadByte();
 
 				if (orig_sound >= ORIGINAL_SAMPLE_COUNT) {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("SoundEffectChangeInfo: Original sound {} not defined (max {})") __VA_OPT__(,) orig_sound, ORIGINAL_SAMPLE_COUNT));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("SoundEffectChangeInfo: Original sound ", orig_sound, " not defined (max ", ORIGINAL_SAMPLE_COUNT, ")"));
 				} else {
 					SoundEntry *old_sound = GetSound(orig_sound);
 

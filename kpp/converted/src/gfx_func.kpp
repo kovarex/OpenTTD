@@ -159,7 +159,7 @@ inline bool DrawStringMultiLineWithClipping(const Rect &r, std::StringView str, 
  *         FillRectMode::Checker: Like FillRectMode::Opaque, but only draw every second pixel (used to grey out things)
  *         FillRectMode::Recolour: Apply a recolour sprite to every pixel in the rectangle currently on screen
  */
-inline void GfxFillRect(const Rect &r, const std::Variant<PixelColour, PaletteID> &colour, FillRectMode mode = FillRectMode::Opaque)
+inline void GfxFillRect(const Rect &r, const PixelColourOrPaletteID &colour, FillRectMode mode = FillRectMode::Opaque)
 {
 	GfxFillRect(r.left, r.top, r.right, r.bottom, colour, mode);
 }

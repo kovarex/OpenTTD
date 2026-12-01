@@ -89,25 +89,6 @@ inline WindowClass GetWindowClassForVehicleType(VehicleType vt)
 private EnumIndexArray<VehicleTypeIndexArray<BaseVehicleListWindow::GroupBy>, VehicleListType, VehicleListType::End> _grouping{};
 private std::Array<Sorting, BaseVehicleListWindow::GB_END> _sorting{};
 
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleNumberSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleNameSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleAgeSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleProfitThisYearSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleProfitLastYearSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleCargoSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleReliabilitySorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleMaxSpeedSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleModelSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleValueSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleLengthSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleTimeToLiveSorter;
-private BaseVehicleListWindow::VehicleIndividualSortFunction VehicleTimetableDelaySorter;
-private BaseVehicleListWindow::VehicleGroupSortFunction VehicleGroupLengthSorter;
-private BaseVehicleListWindow::VehicleGroupSortFunction VehicleGroupTotalProfitThisYearSorter;
-private BaseVehicleListWindow::VehicleGroupSortFunction VehicleGroupTotalProfitLastYearSorter;
-private BaseVehicleListWindow::VehicleGroupSortFunction VehicleGroupAverageProfitThisYearSorter;
-private BaseVehicleListWindow::VehicleGroupSortFunction VehicleGroupAverageProfitLastYearSorter;
-
 /** Wrapper to convert a VehicleIndividualSortFunction to a VehicleGroupSortFunction. @copydoc GUIList::Sorter */
 private template <BaseVehicleListWindow::VehicleIndividualSortFunction func>
 bool VehicleIndividualToGroupSorterWrapper(GUIVehicleGroup const &a, GUIVehicleGroup const &b)
@@ -257,7 +238,7 @@ void BaseVehicleListWindow::BuildVehicleList()
 {
 	if (!this.vehgroups.NeedRebuild()) return;
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("Building vehicle list type {} for company {} given index {}") __VA_OPT__(,) this.vli.type, this.vli.company, this.vli.index));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString("Building vehicle list type ", u8(this.vli.type), " for company ", this.vli.company, " given index ", this.vli.index));
 
 	this.vehgroups.clear();
 
@@ -1404,7 +1385,7 @@ uint ShowRefitOptionsList(i32 left, i32 right, i32 y, EngineID engine)
 	std::String str;
 	if (present == _cargo_mask) {
 		/* Engine can be refitted to all types in this climate */
-		str = GetString(STR_PURCHASE_INFO_REFITTABLE_TO, STR_PURCHASE_INFO_ALL_TYPES, monostate{});
+		str = GetString(STR_PURCHASE_INFO_REFITTABLE_TO, STR_PURCHASE_INFO_ALL_TYPES, std::Monostate{});
 	} else {
 		/* Check if we are able to refit to more cargo types and unable to. If
 		 * so, invert the cargo types to list those that we can't refit to. */
@@ -2051,10 +2032,10 @@ public:
 						return GetString(stringid, this.vehicles.size());
 
 					case VehicleListType::Company: // Company Name
-						return GetString(stringid, STR_COMPANY_NAME, this.vli.ToCompanyID(), monostate{}, this.vehicles.size());
+						return GetString(stringid, STR_COMPANY_NAME, this.vli.ToCompanyID(), std::Monostate{}, this.vehicles.size());
 
 					case VehicleListType::Station: // Station/Waypoint Name
-						return GetString(stringid, Station::IsExpected(BaseStation::Get(this.vli.ToStationID())) ? STR_STATION_NAME : STR_WAYPOINT_NAME, this.vli.ToStationID(), monostate{}, this.vehicles.size());
+						return GetString(stringid, Station::IsExpected(BaseStation::Get(this.vli.ToStationID())) ? STR_STATION_NAME : STR_WAYPOINT_NAME, this.vli.ToStationID(), std::Monostate{}, this.vehicles.size());
 
 					case VehicleListType::Depot:
 						return GetString(stringid, STR_DEPOT_CAPTION, this.vli.vtype, this.vli.ToDestinationID(), this.vehicles.size());
@@ -2231,7 +2212,7 @@ public:
 		if (this.vehgroups.NeedResort()) {
 			StationID station = (this.vli.type == VehicleListType::Station) ? this.vli.ToStationID() : StationID::Invalid();
 
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("Periodic resort {} list company {} at station {}") __VA_OPT__(,) this.vli.vtype, this.owner, station));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString("Periodic resort ", u8(this.vli.vtype), " list company ", this.owner, " at station ", station));
 			this.SetDirty();
 		}
 	}
@@ -3263,7 +3244,7 @@ public:
 				}
 
 			case WID_VV_GOTO_DEPOT: // goto hangar
-				Command<Commands::SendVehicleToDepot>::Post(GetCmdSendToDepotMsg(v), v->index, IsCtrlPressed() ? DepotCommandFlag::Service : DepotCommandFlags{}, {});
+				Command<Commands::SendVehicleToDepot>::Post(GetCmdSendToDepotMsg(v), v->index, IsCtrlPressed() ? DepotCommandFlag::Service : DepotCommandFlags{}, VehicleListIdentifier{});
 			case WID_VV_REFIT: // refit
 				ShowVehicleRefitWindow(v, INVALID_VEH_ORDER_ID, &this);
 			case WID_VV_SHOW_ORDERS: // show orders

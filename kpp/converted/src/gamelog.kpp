@@ -104,7 +104,7 @@ public:
 		for (const LoggedAction &la : this.data->action) {
 			assert(la.at < GamelogActionType::End);
 
-			proc(fmt::format("Tick {}: {}", la.tick, la_text[la.at]));
+			proc(std::toString("Tick ", la.tick, ": ", la_text[la.at]));
 
 			for (auto &lc : la.change) {
 				std::String message;
@@ -119,8 +119,8 @@ public:
 	}
 	void PrintDebug(Severity severity)
 	{
-		this.Print([severity]([[maybe_unused]] const std::String &s) {
-			if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Gamelog), (severity))) DebugPrint(Facility::Gamelog, severity, fmt::format(FMT_STRING("{}") __VA_OPT__(,) s));
+		this.Print([severity](const std::String &s) {
+			if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Gamelog), (severity))) DebugPrint(Facility::Gamelog, severity, std::toString(s));
 		});
 	}
 	void PrintConsole()
@@ -417,9 +417,7 @@ private std::String GetGamelogRevisionString()
 
 	/* Prefix character indication revision status */
 	assert(_openttd_revision_modified < 3);
-	return fmt::format("{}{}",
-			"gum"[_openttd_revision_modified], // g = "git", u = "unknown", m = "modified"
-			_openttd_revision_hash);
+	return std::toString("gum"[_openttd_revision_modified], _openttd_revision_hash);
 }
 
 /**
@@ -443,22 +441,22 @@ private std::String GetGamelogRevisionString()
  * @param md5sum array of md5sum to print, if known
  * @param gc GrfConfig, if known
  */
-private void AddGrfInfo(back_insert_iterator<std::String> &output_iterator, GrfID grfid, const MD5Hash *md5sum, const GRFConfig *gc)
+private void AddGrfInfo(std::BackInsertIterator<std::String> &output_iterator, GrfID grfid, const MD5Hash *md5sum, const GRFConfig *gc)
 {
 	if (md5sum != nullptr) {
-		fmt::format_to(output_iterator, "GRF ID {}, checksum {}", FormatArrayAsHex(grfid), FormatArrayAsHex(*md5sum));
+		std::formatTo(output_iterator, "GRF ID ", FormatArrayAsHex(grfid), ", checksum ", FormatArrayAsHex(*md5sum));
 	} else {
-		fmt::format_to(output_iterator, "GRF ID {}", FormatArrayAsHex(grfid));
+		std::formatTo(output_iterator, "GRF ID ", FormatArrayAsHex(grfid));
 	}
 
 	if (gc != nullptr) {
-		fmt::format_to(output_iterator, ", filename: {} (md5sum matches)", gc->filename);
+		std::formatTo(output_iterator, ", filename: ", gc->filename, " (md5sum matches)");
 	} else {
 		gc = FindGRFConfig(grfid, FindGRFConfigMode::Any);
 		if (gc != nullptr) {
-			fmt::format_to(output_iterator, ", filename: {} (matches GRFID only)", gc->filename);
+			std::formatTo(output_iterator, ", filename: ", gc->filename, " (matches GRFID only)");
 		} else {
-			fmt::format_to(output_iterator, ", unknown GRF");
+			std::formatTo(output_iterator, ", unknown GRF");
 		}
 	}
 }
@@ -479,84 +477,79 @@ private constexpr EnumIndexArray<std::StringView, GamelogActionType, GamelogActi
  * @param proc the procedure to draw with
  */
 
-/* virtual */ void LoggedChangeMode::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &, GamelogActionType)
+/* virtual */ void LoggedChangeMode::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &, GamelogActionType)
 {
 	/* Changing landscape, or going from scenario editor to game or back. */
-	fmt::format_to(output_iterator, "New game mode: {} landscape: {}", this.mode, this.landscape);
+	std::formatTo(output_iterator, "New game mode: ", u8(this.mode), " landscape: ", u8(this.landscape));
 }
 
-/* virtual */ void LoggedChangeRevision::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &, GamelogActionType)
+/* virtual */ void LoggedChangeRevision::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &, GamelogActionType)
 {
 	/* The game was loaded in a different version than before. */
-	fmt::format_to(output_iterator, "Revision text changed to {}, savegame version {}, ",
-		this.text, this.slver);
+	std::formatTo(output_iterator, "Revision text changed to ", this.text, ", savegame version ", this.slver, ", ");
 
 	switch (this.modified) {
-		case 0: fmt::format_to(output_iterator, "not ");
-		case 1: fmt::format_to(output_iterator, "maybe ");
+		case 0: std::formatTo(output_iterator, "not ");
+		case 1: std::formatTo(output_iterator, "maybe ");
 		default:
 	}
 
-	fmt::format_to(output_iterator, "modified, _openttd_newgrf_version = 0x{:08x}", this.newgrf);
+	std::formatTo(output_iterator, "modified, _openttd_newgrf_version = 0x", std::hex(this.newgrf, 8));
 }
 
-/* virtual */ void LoggedChangeOldVersion::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &, GamelogActionType)
+/* virtual */ void LoggedChangeOldVersion::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &, GamelogActionType)
 {
 	/* The game was loaded from before 0.7.0-beta1. */
-	fmt::format_to(output_iterator, "Conversion from ");
+	std::formatTo(output_iterator, "Conversion from ");
 	switch (this.type) {
 		default: NOT_REACHED();
 		fallthrough;
 		case SavegameType::OTTD:
-			fmt::format_to(output_iterator, "OTTD savegame without gamelog: version {}, {}",
-				GB(this.version, 8, 16), GB(this.version, 0, 8));
+			std::formatTo(output_iterator, "OTTD savegame without gamelog: version ", GB(this.version, 8, 16), ", ", GB(this.version, 0, 8));
 
 		case SavegameType::TTO:
-			fmt::format_to(output_iterator, "TTO savegame");
+			std::formatTo(output_iterator, "TTO savegame");
 
 		case SavegameType::TTD:
-			fmt::format_to(output_iterator, "TTD savegame");
+			std::formatTo(output_iterator, "TTD savegame");
 
 		case SavegameType::TTDP1, SavegameType::TTDP2:
-			fmt::format_to(output_iterator, "TTDP savegame, {} format",
-				this.type == SavegameType::TTDP1 ? "old" : "new");
+			std::formatTo(output_iterator, "TTDP savegame, ", this.type == SavegameType::TTDP1 ? "old" : "new", " format");
 			if (this.version != 0) {
-				fmt::format_to(output_iterator, ", TTDP version {}.{}.{}.{}",
-					GB(this.version, 24, 8), GB(this.version, 20, 4),
-					GB(this.version, 16, 4), GB(this.version, 0, 16));
+				std::formatTo(output_iterator, ", TTDP version ", GB(this.version, 24, 8), ".", GB(this.version, 20, 4), ".", GB(this.version, 16, 4), ".", GB(this.version, 0, 16));
 			}
 	}
 }
 
-/* virtual */ void LoggedChangeSettingChanged::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &, GamelogActionType)
+/* virtual */ void LoggedChangeSettingChanged::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &, GamelogActionType)
 {
 	/* A setting with the SettingFlag::NoNetwork flag got changed; these settings usually affect NewGRFs, such as road side or wagon speed limits. */
-	fmt::format_to(output_iterator, "Setting changed: {} : {} -> {}", this.name, this.oldval, this.newval);
+	std::formatTo(output_iterator, "Setting changed: ", this.name, " : ", this.oldval, " -> ", this.newval);
 }
 
-/* virtual */ void LoggedChangeGRFAdd::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
+/* virtual */ void LoggedChangeGRFAdd::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
 {
 	/* A NewGRF got added to the game, either at the start of the game (never an issue), or later on when it could be an issue. */
 	const GRFConfig *gc = FindGRFConfig(this.grfid, FindGRFConfigMode::Exact, &this.md5sum);
-	fmt::format_to(output_iterator, "Added NewGRF: ");
+	std::formatTo(output_iterator, "Added NewGRF: ");
 	AddGrfInfo(output_iterator, this.grfid, &this.md5sum, gc);
 	auto gm = grf_names.find(this.grfid);
-	if (gm != grf_names.end() && !gm->second.was_missing) fmt::format_to(output_iterator, ". Gamelog inconsistency: GrfID was already added!");
+	if (gm != grf_names.end() && !gm->second.was_missing) std::formatTo(output_iterator, ". Gamelog inconsistency: GrfID was already added!");
 	grf_names[this.grfid] = gc;
 }
 
-/* virtual */ void LoggedChangeGRFRemoved::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type)
+/* virtual */ void LoggedChangeGRFRemoved::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type)
 {
 	/* A NewGRF got removed from the game, either manually or by it missing when loading the game. */
 	auto gm = grf_names.find(this.grfid);
 	if (action_type == GamelogActionType::Load) {
-		fmt::format_to(output_iterator, "Missing NewGRF: ");
+		std::formatTo(output_iterator, "Missing NewGRF: ");
 	} else {
-		fmt::format_to(output_iterator, "Removed NewGRF: ");
+		std::formatTo(output_iterator, "Removed NewGRF: ");
 	}
 	AddGrfInfo(output_iterator, this.grfid, nullptr, gm != grf_names.end() ? gm->second.gc : nullptr);
 	if (gm == grf_names.end()) {
-		fmt::format_to(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
+		std::formatTo(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
 	} else {
 		if (action_type == GamelogActionType::Load) {
 			/* Missing grfs on load are not removed from the configuration */
@@ -567,47 +560,46 @@ private constexpr EnumIndexArray<std::StringView, GamelogActionType, GamelogActi
 	}
 }
 
-/* virtual */ void LoggedChangeGRFChanged::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
+/* virtual */ void LoggedChangeGRFChanged::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
 {
 	/* Another version of the same NewGRF got loaded. */
 	const GRFConfig *gc = FindGRFConfig(this.grfid, FindGRFConfigMode::Exact, &this.md5sum);
-	fmt::format_to(output_iterator, "Compatible NewGRF loaded: ");
+	std::formatTo(output_iterator, "Compatible NewGRF loaded: ");
 	AddGrfInfo(output_iterator, this.grfid, &this.md5sum, gc);
-	if (grf_names.count(this.grfid) == 0) fmt::format_to(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
+	if (grf_names.count(this.grfid) == 0) std::formatTo(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
 	grf_names[this.grfid] = gc;
 }
 
-/* virtual */ void LoggedChangeGRFParameterChanged::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
+/* virtual */ void LoggedChangeGRFParameterChanged::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
 {
 	/* A parameter of a NewGRF got changed after the game was started. */
 	auto gm = grf_names.find(this.grfid);
-	fmt::format_to(output_iterator, "GRF parameter changed: ");
+	std::formatTo(output_iterator, "GRF parameter changed: ");
 	AddGrfInfo(output_iterator, this.grfid, nullptr, gm != grf_names.end() ? gm->second.gc : nullptr);
-	if (gm == grf_names.end()) fmt::format_to(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
+	if (gm == grf_names.end()) std::formatTo(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
 }
 
-/* virtual */ void LoggedChangeGRFMoved::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
+/* virtual */ void LoggedChangeGRFMoved::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
 {
 	/* The order of NewGRFs got changed, which might cause some other NewGRFs to behave differently. */
 	auto gm = grf_names.find(this.grfid);
-	fmt::format_to(output_iterator, "GRF order changed: {} moved {} places {}",
-		FormatArrayAsHex(this.grfid), std::abs(this.offset), this.offset >= 0 ? "down" : "up" );
+	std::formatTo(output_iterator, "GRF order changed: ", FormatArrayAsHex(this.grfid), " moved ", std::abs(this.offset), " places ", this.offset >= 0 ? "down" : "up" );
 	AddGrfInfo(output_iterator, this.grfid, nullptr, gm != grf_names.end() ? gm->second.gc : nullptr);
-	if (gm == grf_names.end()) fmt::format_to(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
+	if (gm == grf_names.end()) std::formatTo(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
 }
 
-/* virtual */ void LoggedChangeGRFBug::FormatTo(back_insert_iterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
+/* virtual */ void LoggedChangeGRFBug::FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType)
 {
 	/* A specific bug in a NewGRF, that could cause wide spread problems, has been noted during the execution of the game. */
 	auto gm = grf_names.find(this.grfid);
 	assert(this.bug == GRFBug::VehLength);
 
-	fmt::format_to(output_iterator, "Rail vehicle changes length outside a depot: GRF ID {}, internal ID 0x{:X}", FormatArrayAsHex(this.grfid), this.data);
+	std::formatTo(output_iterator, "Rail vehicle changes length outside a depot: GRF ID ", FormatArrayAsHex(this.grfid), ", internal ID 0x", std::hexUpper(this.data));
 	AddGrfInfo(output_iterator, this.grfid, nullptr, gm != grf_names.end() ? gm->second.gc : nullptr);
-	if (gm == grf_names.end()) fmt::format_to(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
+	if (gm == grf_names.end()) std::formatTo(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
 }
 
-/* virtual */ void LoggedChangeEmergencySave::FormatTo(back_insert_iterator<std::String> &, GrfIDMapping &, GamelogActionType)
+/* virtual */ void LoggedChangeEmergencySave::FormatTo(std::BackInsertIterator<std::String> &, GrfIDMapping &, GamelogActionType)
 {
 	/* At one point the savegame was made during the handling of a game crash.
 	 * The generic code already mentioned the emergency savegame, and there is no extra information to log. */

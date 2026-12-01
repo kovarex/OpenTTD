@@ -81,7 +81,7 @@ private:
 
 	void ApplySuggestion(std::StringView prefix, std::StringView suggestion) override
 	{
-		this.textbuf->Assign(fmt::format("{}{} ", prefix, suggestion));
+		this.textbuf->Assign(std::toString(prefix, suggestion, " "));
 	}
 };
 
@@ -243,7 +243,7 @@ public:
 				/* We always want the ] at the left side; we always force these strings to be left
 				 * aligned anyway. So enforce this in all cases by adding a left-to-right marker,
 				 * otherwise it will be drawn at the wrong side with right-to-left texts. */
-				IConsolePrint(CC_COMMAND, "\u200e" "] {}", _iconsole_cmdline.GetText());
+				IConsolePrint(CC_COMMAND, fmt::runtime("\u200e" "] {}"), _iconsole_cmdline.GetText());
 				auto cmd = IConsoleHistoryAdd(_iconsole_cmdline.GetText());
 				IConsoleClearCommand();
 
@@ -339,7 +339,7 @@ void IConsoleGUIInit()
 
 	IConsoleClearBuffer();
 
-	IConsolePrint(TextColour::LightBlue, "OpenTTD Game Console Revision 7 - {}", _openttd_revision);
+	IConsolePrint(TextColour::LightBlue, "OpenTTD Game Console Revision 7 - ", _openttd_revision);
 	IConsolePrint(CC_WHITE, "------------------------------------");
 	IConsolePrint(CC_WHITE, "use \"help\" for more information.");
 	IConsolePrint(CC_WHITE, "");

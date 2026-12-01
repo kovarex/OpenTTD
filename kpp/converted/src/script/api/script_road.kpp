@@ -419,7 +419,7 @@ public:
 	 */
 	static TileIndex GetRoadDepotFrontTile(TileIndex depot)
 	{
-		if (!IsRoadDepotTile(depot)) return INVALID_TILE;
+		if (!This::IsRoadDepotTile(depot)) return INVALID_TILE;
 
 		return depot + ::TileOffsByDiagDir(::GetRoadDepotDirection(depot));
 	}

@@ -106,13 +106,13 @@ bool LoadNewGRFSound(SoundEntry &sound, SoundID sound_id)
 
 	/* Test string termination */
 	if (name[name_len] != '\0') {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Warning))) DebugPrint(Facility::Grf, Severity::Warning, fmt::format(FMT_STRING("LoadNewGRFSound [{}]: Name not properly terminated") __VA_OPT__(,) file.GetSimplifiedFilename()));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Warning))) DebugPrint(Facility::Grf, Severity::Warning, std::toString("LoadNewGRFSound [", file.GetSimplifiedFilename(), "]: Name not properly terminated"));
 		return false;
 	}
 
 	if (LoadSoundData(sound, true, sound_id, StrMakeValid(name))) return true;
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("LoadNewGRFSound [{}]: does not contain any sound data") __VA_OPT__(,) file.GetSimplifiedFilename()));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("LoadNewGRFSound [", file.GetSimplifiedFilename(), "]: does not contain any sound data"));
 
 	/* Clear everything that was read */
 	sound = {};

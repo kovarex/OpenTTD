@@ -94,9 +94,9 @@ void Script_CreateDummy(HSQUIRRELVM vm, StringID string, std::StringView type)
 	/* Just a rough ballpark estimate. */
 	dummy_script.reserve(error_message.size() + 128 + 64 * messages.size());
 
-	format_append(dummy_script, "class Dummy{0} extends {0}Controller {{\n  function Start()\n  {{\n", type);
+	format_append(dummy_script, fmt::runtime("class Dummy{0} extends {0}Controller {{\n  function Start()\n  {{\n"), type);
 	for (std::String &message : messages) {
-		format_append(dummy_script, "    {}Log.Error(\"{}\");\n", type, message);
+		format_append(dummy_script, "    ", type, "Log.Error(\"", message, "\");\n");
 	}
 	dummy_script << "  }\n}\n";
 

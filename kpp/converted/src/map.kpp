@@ -32,10 +32,10 @@
 			!IsInsideMM(size_y, MIN_MAP_SIZE, MAX_MAP_SIZE + 1) ||
 			(size_x & (size_x - 1)) != 0 ||
 			(size_y & (size_y - 1)) != 0) {
-		FatalErrorI(fmt::format(FMT_STRING("Invalid map size") __VA_OPT__(,) ));
+		FatalErrorI(std::toString("Invalid map size"));
 	}
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Error))) DebugPrint(Facility::Map, Severity::Error, fmt::format(FMT_STRING("Allocating map of size {}x{}") __VA_OPT__(,) size_x, size_y));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Error))) DebugPrint(Facility::Map, Severity::Error, std::toString("Allocating map of size ", size_x, "x", size_y));
 
 	Map::log_x = FindFirstBit(size_x);
 	Map::log_y = FindFirstBit(size_y);

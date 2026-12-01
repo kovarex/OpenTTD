@@ -25,6 +25,10 @@ template <> struct CommandTraits<Commands::IndustrySetProduction> { using ProcTy
 /** @file industry_cmd.cpp Handling of industry tiles. */
 
 IndustryPool _industry_pool = IndustryPool("Industry");
+template AllocationResult<IndustryPool::IndexType> IndustryPool::GetNew(usize size);
+template AllocationResult<IndustryPool::IndexType> IndustryPool::GetNew(usize size, usize index);
+template void IndustryPool::FreeItem(usize size, usize index);
+template void IndustryPool::CleanPool();
 
 private u8 _industry_sound_ctr;
 private TileIndex _industry_sound_tile;
@@ -3067,7 +3071,7 @@ private const IntervalTimer<TimerGameEconomy> _economy_industries_monthly{{Timer
 
 void InitializeIndustries()
 {
-	Industry::industries.fill({});
+	Industry::industries.fill(FlatSet<PoolID<u16, IndustryIDTag, 64000, 65535>, std::Less<void>>{});
 	_industry_sound_tile = TileIndex{};
 
 	_industry_builder.Reset();

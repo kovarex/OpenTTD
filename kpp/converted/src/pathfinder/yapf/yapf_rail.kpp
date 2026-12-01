@@ -264,7 +264,7 @@ public:
 			pf2.DisableCache(true);
 			FindDepotData result2 = pf2.FindNearestDepotTwoWay(v, t1, td1, t2, td2, max_penalty, reverse_penalty);
 			if (result1.tile != result2.tile || (result1.reverse != result2.reverse)) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, fmt::format(FMT_STRING("warning: FindNearestDepotTwoWay cache mismatch: {} vs {}") __VA_OPT__(,) result1.tile != INVALID_TILE ? "T" : "F", result2.tile != INVALID_TILE ? "T" : "F"));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: FindNearestDepotTwoWay cache mismatch: ", result1.tile != INVALID_TILE ? "T" : "F", " vs ", result2.tile != INVALID_TILE ? "T" : "F"));
 				DumpState(pf1, pf2);
 			}
 		}
@@ -336,7 +336,7 @@ public:
 			pf2.DisableCache(true);
 			result1 = pf2.FindNearestSafeTile(v, t1, td, override_railtype, false);
 			if (result1 != result2) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, fmt::format(FMT_STRING("warning: FindSafeTile cache mismatch: {} vs {}") __VA_OPT__(,) result2 ? "T" : "F", result1 ? "T" : "F"));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: FindSafeTile cache mismatch: ", result2 ? "T" : "F", " vs ", result1 ? "T" : "F"));
 				DumpState(pf1, pf2);
 			}
 		}
@@ -409,7 +409,7 @@ public:
 			pf2.DisableCache(true);
 			Trackdir result2 = pf2.ChooseRailTrack(v, tile, enterdir, tracks, path_found, reserve_track, target, dest);
 			if (result1 != result2) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, fmt::format(FMT_STRING("warning: ChooseRailTrack cache mismatch: {} vs {}") __VA_OPT__(,) result1, result2));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: ChooseRailTrack cache mismatch: ", u8(result1), " vs ", u8(result2)));
 				DumpState(pf1, pf2);
 			}
 		}
@@ -477,7 +477,7 @@ public:
 			pf2.DisableCache(true);
 			bool result2 = pf2.CheckReverseTrain(v, t1, td1, t2, td2, reverse_penalty);
 			if (result1 != result2) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, fmt::format(FMT_STRING("warning: CheckReverseTrain cache mismatch: {} vs {}") __VA_OPT__(,) result1 ? "T" : "F", result2 ? "T" : "F"));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: CheckReverseTrain cache mismatch: ", result1 ? "T" : "F", " vs ", result2 ? "T" : "F"));
 				DumpState(pf1, pf2);
 			}
 		}

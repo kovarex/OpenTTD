@@ -110,7 +110,7 @@ private u32 GetPatchVariable(u8 param)
 			return _settings_game.game_creation.generation_seed;
 
 		default:
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("ParamSet: Unknown Patch variable 0x{:02X}.") __VA_OPT__(,) param));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ParamSet: Unknown Patch variable 0x", std::hexUpper(param, 2), "."));
 			return 0;
 	}
 }
@@ -124,7 +124,7 @@ private u32 GetPatchVariable(u8 param)
  * @param type Name of type for debug messages.
  * @return Operation/target specific result.
  */
-private u32 PerformGRM(std::Span<GrfID> grm, u16 count, u8 op, u8 target, [[maybe_unused]] std::StringView type)
+private u32 PerformGRM(std::Span<GrfID> grm, u16 count, u8 op, u8 target, std::StringView type)
 {
 	uint start = 0;
 	uint size  = 0;
@@ -134,7 +134,7 @@ private u32 PerformGRM(std::Span<GrfID> grm, u16 count, u8 op, u8 target, [[mayb
 		u32 index = _cur_gps.grffile->GetParam(target);
 		if (index < std::size(grm)) return FlattenNewGRFLabel(grm[index]);
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ParamSet: GRM: Parameter {} refers to invalid {} id {}") __VA_OPT__(,) target, type, index));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ParamSet: GRM: Parameter ", target, " refers to invalid ", type, " id ", index));
 		return 0;
 	}
 
@@ -156,7 +156,7 @@ private u32 PerformGRM(std::Span<GrfID> grm, u16 count, u8 op, u8 target, [[mayb
 	if (size == count) {
 		/* Got the slot... */
 		if (op == 0 || op == 3) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("ParamSet: GRM: Reserving {} {} at {}") __VA_OPT__(,) count, type, start));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ParamSet: GRM: Reserving ", count, " ", type, " at ", start));
 			for (uint i = 0; i < count; i++) grm[start + i] = _cur_gps.grffile->grfid;
 		}
 		return start;
@@ -165,12 +165,12 @@ private u32 PerformGRM(std::Span<GrfID> grm, u16 count, u8 op, u8 target, [[mayb
 	/* Unable to allocate */
 	if (op != 4 && op != 5) {
 		/* Deactivate GRF */
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("ParamSet: GRM: Unable to allocate {} {}, deactivating") __VA_OPT__(,) count, type));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("ParamSet: GRM: Unable to allocate ", count, " ", type, ", deactivating"));
 		DisableGrf(STR_NEWGRF_ERROR_GRM_FAILED);
 		return UINT_MAX;
 	}
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ParamSet: GRM: Unable to allocate {} {}") __VA_OPT__(,) count, type));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ParamSet: GRM: Unable to allocate ", count, " ", type));
 	return UINT_MAX;
 }
 
@@ -218,7 +218,7 @@ private void ParamSet(ByteReader &buf)
 	 *   an earlier action D */
 	if (HasBit(oper, 7)) {
 		if (target < 0x80 && target < std::size(_cur_gps.grffile->param)) {
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("ParamSet: Param {} already defined, skipping") __VA_OPT__(,) target));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("ParamSet: Param ", target, " already defined, skipping"));
 			return;
 		}
 
@@ -242,13 +242,13 @@ private void ParamSet(ByteReader &buf)
 						if (op == 0) {
 							/* Check if the allocated sprites will fit below the original sprite limit */
 							if (_cur_gps.spriteid + count >= 16384) {
-								if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("ParamSet: GRM: Unable to allocate {} sprites; try changing NewGRF order") __VA_OPT__(,) count));
+								if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("ParamSet: GRM: Unable to allocate ", count, " sprites; try changing NewGRF order"));
 								DisableGrf(STR_NEWGRF_ERROR_GRM_FAILED);
 								return;
 							}
 
 							/* Reserve space at the current sprite ID */
-							if ((Severity::Info) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Info))) GrfMsgI(Severity::Info, fmt::format(FMT_STRING("ParamSet: GRM: Allocated {} sprites at {}") __VA_OPT__(,) count, _cur_gps.spriteid));
+							if ((Severity::Info) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Info))) GrfMsgI(Severity::Info, std::toString("ParamSet: GRM: Allocated ", count, " sprites at ", _cur_gps.spriteid));
 							_grm_sprites[GRFLocation{_cur_gps.grffile->grfid, _cur_gps.nfo_line}] = std::makePair(_cur_gps.spriteid, count);
 							_cur_gps.spriteid += count;
 						}
@@ -277,13 +277,13 @@ private void ParamSet(ByteReader &buf)
 								case 0:
 									/* Return space reserved during reservation stage */
 									src1 = _grm_sprites[GRFLocation{_cur_gps.grffile->grfid, _cur_gps.nfo_line}].first;
-									if ((Severity::Info) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Info))) GrfMsgI(Severity::Info, fmt::format(FMT_STRING("ParamSet: GRM: Using pre-allocated sprites at {}") __VA_OPT__(,) src1));
+									if ((Severity::Info) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Info))) GrfMsgI(Severity::Info, std::toString("ParamSet: GRM: Using pre-allocated sprites at ", src1));
 
 								case 1:
 									src1 = _cur_gps.spriteid;
 
 								default:
-									if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ParamSet: GRM: Unsupported operation {} for general sprites") __VA_OPT__(,) op));
+									if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ParamSet: GRM: Unsupported operation ", op, " for general sprites"));
 									return;
 							}
 
@@ -292,7 +292,7 @@ private void ParamSet(ByteReader &buf)
 							src1 = PerformGRM(_grm_cargoes, count, op, target, "cargoes");
 							if (_cur_gps.skip_sprites == -1) return;
 
-						default: if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ParamSet: GRM: Unsupported feature 0x{:X}") __VA_OPT__(,) feature)); return;
+						default: if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ParamSet: GRM: Unsupported feature 0x", std::hexUpper(u8(feature)))); return;
 					}
 				} else {
 					/* Ignore GRM during initialization */
@@ -391,7 +391,7 @@ private void ParamSet(ByteReader &buf)
 				res = (i32)src1 % (i32)src2;
 			}
 
-		default: if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("ParamSet: Unknown operation {}, skipping") __VA_OPT__(,) oper)); return;
+		default: if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("ParamSet: Unknown operation ", oper, ", skipping")); return;
 	}
 
 	switch (target) {
@@ -418,7 +418,7 @@ private void ParamSet(ByteReader &buf)
 		// Tile refresh offset downwards
 		// Snow line height -- Better supported by feature 8 property 10h (snow line table) TODO: implement by filling the entire snow line table with the given value
 		case 0x93, 0x94, 0x95, 0x96, 0x97, 0x99: // Global ID offset -- Not necessary since IDs are remapped automatically
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("ParamSet: Skipping unimplemented target 0x{:02X}") __VA_OPT__(,) target));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("ParamSet: Skipping unimplemented target 0x", std::hexUpper(target, 2)));
 
 		case 0x9E: { // Miscellaneous GRF features
 			GrfMiscBits bits(res);
@@ -440,7 +440,7 @@ private void ParamSet(ByteReader &buf)
 		}
 
 		case 0x9F: // locale-dependent settings
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("ParamSet: Skipping unimplemented target 0x{:02X}") __VA_OPT__(,) target));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("ParamSet: Skipping unimplemented target 0x", std::hexUpper(target, 2)));
 
 		default:
 			if (target < 0x80) {
@@ -448,7 +448,7 @@ private void ParamSet(ByteReader &buf)
 				if (target >= std::size(_cur_gps.grffile->param)) _cur_gps.grffile->param.resize(target + 1);
 				_cur_gps.grffile->param[target] = res;
 			} else {
-				if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("ParamSet: Skipping unknown target 0x{:02X}") __VA_OPT__(,) target));
+				if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("ParamSet: Skipping unknown target 0x", std::hexUpper(target, 2)));
 			}
 	}
 }

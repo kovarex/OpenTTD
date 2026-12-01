@@ -36,7 +36,7 @@ private void OpenBankFile(const std::String &filename)
 		/* Corrupt sample data? Just leave the allocated memory as those tell
 		 * there is no sound to play (size = 0 due to calloc). Not allocating
 		 * the memory disables valid NewGRFs that replace sounds. */
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, fmt::format(FMT_STRING("Incorrect number of sounds in '{}', ignoring.") __VA_OPT__(,) filename));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Incorrect number of sounds in '", filename, "', ignoring."));
 		return;
 	}
 
@@ -74,7 +74,7 @@ private bool SetBankSource(MixerChannel *mc, SoundEntry *sound, SoundID sound_id
 
 void InitializeSound()
 {
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, fmt::format(FMT_STRING("Loading sound effects...") __VA_OPT__(,) ));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Loading sound effects..."));
 	OpenBankFile(BaseSounds::GetUsedSet()->files[0].filename);
 }
 

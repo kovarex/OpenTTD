@@ -30,7 +30,7 @@ enum BridgePieces : u8 {
 template <> struct is_enum_incrementable<BridgePieces> { static const bool value = true; };
 
 /** Number of bridge middles pieces. This is all bridge pieces except BRIDGE_PIECE_HEAD. */
-static constexpr uint NUM_BRIDGE_MIDDLE_PIECES = NUM_BRIDGE_PIECES - 1;
+constexpr uint NUM_BRIDGE_MIDDLE_PIECES = NUM_BRIDGE_PIECES - 1;
 
 /** Obstructed bridge pillars information. */
 enum class BridgePillarFlag : u8 {

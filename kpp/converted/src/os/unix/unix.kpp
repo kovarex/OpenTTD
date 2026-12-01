@@ -11,15 +11,15 @@ bool FiosIsRoot(const std::String &path) { return path == "/"; }
 void FiosGetDrives(FileList &) { return; }
 std::Optional<u64> FiosGetDiskFreeSpace([[maybe_unused]] const std::String &path) { return std::nullopt; }
 bool FiosIsHiddenFile(const std::filesystem::path &path) { return path.filename().string().starts_with("."); }
-void ShowInfoI(std::StringView str) { fmt::print(stderr, "{}\n", str); }
+void ShowInfoI(std::StringView str) { std::print(stderr, str, "\n"); }
 
 void ShowOSErrorBox(std::StringView buf, bool)
 {
 	/* All unix systems, except OSX. Only use escape codes on a TTY. */
 	if (isatty(fileno(stderr))) {
-		fmt::print(stderr, "\033[1;31mError: {}\033[0;39m\n", buf);
+		std::print(stderr, "\033[1;31mError: ", buf, "\033[0;39m\n");
 	} else {
-		fmt::print(stderr, "Error: {}\n", buf);
+		std::print(stderr, "Error: ", buf, "\n");
 	}
 }
 
@@ -38,7 +38,7 @@ void OSOpenBrowser(const std::String &url)
 	args[1] = url.c_str();
 	args[2] = nullptr;
 	execvp(args[0], const_cast<char * const *>(args));
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Failed to open url: {}") __VA_OPT__(,) url));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Failed to open url: ", url));
 	exit(0);
 }
 

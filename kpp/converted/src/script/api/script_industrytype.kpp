@@ -298,7 +298,7 @@ public:
 	{
 		if (!(IsInsideBS(grf_local_id, 0x00, NUM_INDUSTRYTYPES_PER_GRF))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return IT_INVALID; };
 
-		return _industry_mngr.GetID(grf_local_id, UnflattenNewGRFLabel<GrfID>(byteswap(static_cast<u32>(grfid))));
+		return _industry_mngr.GetID(grf_local_id, UnflattenNewGRFLabel<GrfID>(std::byteswap(static_cast<u32>(grfid))));
 	}
 };
 

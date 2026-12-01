@@ -71,7 +71,7 @@ std::Vector<BadgeID> ReadBadgeList(ByteReader &buf, GrfSpecFeature feature)
 	while (count-- > 0) {
 		u16 local_index = buf.ReadWord();
 		if (local_index >= std::size(_cur_gps.grffile->badge_list)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ReadBadgeList: Badge label {} out of range (max {}), skipping.") __VA_OPT__(,) local_index, std::size(_cur_gps.grffile->badge_list) - 1));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ReadBadgeList: Badge label ", local_index, " out of range (max ", std::size(_cur_gps.grffile->badge_list) - 1, "), skipping."));
 			continue;
 		}
 
@@ -87,7 +87,7 @@ std::Vector<BadgeID> ReadBadgeList(ByteReader &buf, GrfSpecFeature feature)
 	return badges;
 }
 
-bool HandleChangeInfoResult([[maybe_unused]] std::StringView caller, ChangeInfoResult cir, [[maybe_unused]] GrfSpecFeature feature, u8 property)
+bool HandleChangeInfoResult(std::StringView caller, ChangeInfoResult cir, GrfSpecFeature feature, u8 property)
 {
 	switch (cir) {
 		default: NOT_REACHED();
@@ -101,11 +101,11 @@ bool HandleChangeInfoResult([[maybe_unused]] std::StringView caller, ChangeInfoR
 			return false;
 
 		case ChangeInfoResult::Unhandled:
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("{}: Ignoring property 0x{:02X} of feature 0x{:02X} (not implemented)") __VA_OPT__(,) caller, property, feature));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString(caller, ": Ignoring property 0x", std::hexUpper(property, 2), " of feature 0x", std::hexUpper(u8(feature), 2), " (not implemented)"));
 			return false;
 
 		case ChangeInfoResult::Unknown:
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("{}: Unknown property 0x{:02X} of feature 0x{:02X}, disabling") __VA_OPT__(,) caller, property, feature));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString(caller, ": Unknown property 0x", std::hexUpper(property, 2), " of feature 0x", std::hexUpper(u8(feature), 2), ", disabling"));
 			fallthrough;
 
 		case ChangeInfoResult::InvalidId: {
@@ -190,17 +190,17 @@ private void FeatureChangeInfo(ByteReader &buf)
 	uint engine   = buf.ReadExtendedByte();
 
 	if (feature >= GrfSpecFeature::End) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureChangeInfo: Unsupported feature 0x{:02X}, skipping") __VA_OPT__(,) feature));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureChangeInfo: Unsupported feature 0x", std::hexUpper(u8(feature), 2), ", skipping"));
 		return;
 	}
 
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureChangeInfo: Feature 0x{:02X}, {} properties, to apply to {}+{}") __VA_OPT__(,) feature, numprops, engine, numinfo));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureChangeInfo: Feature 0x", std::hexUpper(u8(feature), 2), ", ", numprops, " properties, to apply to ", engine, "+", numinfo));
 
 	/* Test if feature handles change. */
 	ChangeInfoResult cir_test = InvokeGrfChangeInfoHandler::Invoke(feature, 0, 0, 0, buf, GrfLoadingStage::Activation);
 	if (cir_test == ChangeInfoResult::Unhandled) return;
 	if (cir_test == ChangeInfoResult::Unknown) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("FeatureChangeInfo: Unsupported feature 0x{:02X}, skipping") __VA_OPT__(,) feature));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("FeatureChangeInfo: Unsupported feature 0x", std::hexUpper(u8(feature), 2), ", skipping"));
 		return;
 	}
 
@@ -258,7 +258,7 @@ private void ReserveChangeInfo(ByteReader &buf)
 	ChangeInfoResult cir_test = InvokeGrfChangeInfoHandler::Invoke(feature, 0, 0, 0, buf, GrfLoadingStage::Reserve);
 	if (cir_test == ChangeInfoResult::Unhandled) return;
 	if (cir_test == ChangeInfoResult::Unknown) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ReserveChangeInfo: Unsupported feature 0x{:02X}, skipping") __VA_OPT__(,) feature));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ReserveChangeInfo: Unsupported feature 0x", std::hexUpper(u8(feature), 2), ", skipping"));
 		return;
 	}
 

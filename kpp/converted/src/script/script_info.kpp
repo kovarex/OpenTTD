@@ -183,7 +183,7 @@ private:
 bool ScriptInfo::CheckMethod(std::StringView name) const
 {
 	if (!this.engine->MethodExists(this.SQ_instance, name)) {
-		this.engine->ThrowError(fmt::format("your info.nut/library.nut doesn't have the method '{}'", name));
+		this.engine->ThrowError(std::toString("your info.nut/library.nut doesn't have the method '", name, "'"));
 		return false;
 	}
 	return true;
@@ -324,7 +324,7 @@ SQInteger ScriptInfo::AddSetting(HSQUIRRELVM vm)
 			config.flags = static_cast<ScriptConfigFlags>(res);
 			present.Set(ScriptConfigItemKey::Flags);
 		} else {
-			this.engine->ThrowError(fmt::format("unknown setting property '{}'", key));
+			this.engine->ThrowError(std::toString("unknown setting property '", key, "'"));
 			return SQ_ERROR;
 		}
 
@@ -371,7 +371,7 @@ SQInteger ScriptInfo::AddLabels(HSQUIRRELVM vm)
 	}
 
 	if (config == nullptr) {
-		this.engine->ThrowError(fmt::format("Trying to add labels for non-defined setting '{}'", setting_name));
+		this.engine->ThrowError(std::toString("Trying to add labels for non-defined setting '", setting_name, "'"));
 		return SQ_ERROR;
 	}
 	if (!config->labels.empty()) return SQ_ERROR;

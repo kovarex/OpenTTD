@@ -42,7 +42,7 @@ public:
 	{
 		for (FontSize fs : EnumRange(FontSize::End)) {
 			if (FontCache::Get(fs) != nullptr) continue;
-			FontCache::Register(FontProviderManager::LoadFont(fs, FontType::Sprite, false, std::String{}, {}));
+			FontCache::Register(FontProviderManager::LoadFont(fs, FontType::Sprite, false, std::String{}, std::Any{}));
 		}
 	}
 	static void UninitializeFontCaches()
@@ -85,7 +85,7 @@ public:
 
 	static i32 GetDefaultFontHeight(FontSize fs) { return FontCache::DEFAULT_FONT_HEIGHT[fs]; }
 
-	static void AddFallback(FontSizes fontsizes, std::StringView name, const any &os_handle = {})
+	static void AddFallback(FontSizes fontsizes, std::StringView name, const std::Any &os_handle = {})
 	{
 		for (FontSize fs : fontsizes) {
 			GetFontCacheSubSetting(fs)->font = name;
@@ -93,7 +93,7 @@ public:
 		}
 	}
 
-	static bool TryFallback(FontSizes, const std::Set<char32_t> &glyphs, const std::String &name, const any &os_handle = {})
+	static bool TryFallback(FontSizes, const std::Set<char32_t> &glyphs, const std::String &name, const std::Any &os_handle = {})
 	{
 		/* Load the font without registering it. The font size does not matter. */
 		auto fc = FontProviderManager::LoadFont(FontSize::Normal, FontType::TrueType, false, name, os_handle);
@@ -105,7 +105,7 @@ public:
 		}
 
 		if (matching_chars < glyphs.size()) {
-			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Info))) DebugPrint(Facility::Fontcache, Severity::Info, fmt::format(FMT_STRING("Font \"{}\" misses {} glyph(s)") __VA_OPT__(,) name, glyphs.size() - matching_chars));
+			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Info))) DebugPrint(Facility::Fontcache, Severity::Info, std::toString("Font \"", name, "\" misses ", glyphs.size() - matching_chars, " glyph(s)"));
 			return false;
 		}
 
@@ -242,7 +242,7 @@ struct FontCacheSubSetting {
 	std::String font; ///< The name of the font, or path to the font.
 	uint size;        ///< The (requested) size of the font.
 
-	any os_handle; ///< Optional native OS font info.
+	std::Any os_handle; ///< Optional native OS font info.
 };
 
 /** Settings for the four different fonts. */
@@ -300,7 +300,7 @@ public:
 	 * @param os_handle Font handle to load.
 	 * @return FontCache of the font if loaded, or nullptr.
 	 */
-	virtual std::UniquePtr<FontCache> LoadFont(FontSize fs, FontType fonttype, bool search, const std::String &font_name, const any &os_handle) const = 0;
+	virtual std::UniquePtr<FontCache> LoadFont(FontSize fs, FontType fonttype, bool search, const std::String &font_name, const std::Any &os_handle) const = 0;
 
 	/**
 	 * We would like to have a fallback font as the current one
@@ -314,7 +314,7 @@ public:
 
 class FontProviderManager : ProviderManager<FontCacheFactory> {
 public:
-	static std::UniquePtr<FontCache> LoadFont(FontSize fs, FontType fonttype, bool search, const std::String &font_name, const any &os_handle = {})
+	static std::UniquePtr<FontCache> LoadFont(FontSize fs, FontType fonttype, bool search, const std::String &font_name, const std::Any &os_handle = {})
 	{
 		for (auto &provider : FontProviderManager::GetProviders()) {
 			auto fc = provider->LoadFont(fs, fonttype, search, font_name, os_handle);

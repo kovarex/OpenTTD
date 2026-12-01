@@ -7,26 +7,26 @@
 
 /** @file string_builder.cpp Test functionality from core/string_builder. */
 
-TEST_CASE("StringBuilder - basic")
+test StringBuilderBasic
 {
 	std::String buffer;
 	StringBuilder builder(buffer);
 
-	CHECK(!builder.AnyBytesWritten());
-	CHECK(builder.GetBytesWritten() == 0);
-	CHECK(builder.GetWrittenData() == ""sv);
+	check(!builder.AnyBytesWritten());
+	check(builder.GetBytesWritten() == 0);
+	check(builder.GetWrittenData() == ""sv);
 
 	builder.Put("ab");
 	builder += "cdef";
 
-	CHECK(builder.AnyBytesWritten());
-	CHECK(builder.GetBytesWritten() == 6);
-	CHECK(builder.GetWrittenData() == "abcdef"sv);
+	check(builder.AnyBytesWritten());
+	check(builder.GetBytesWritten() == 6);
+	check(builder.GetWrittenData() == "abcdef"sv);
 
-	CHECK(buffer == "abcdef"sv);
+	check(buffer == "abcdef"sv);
 }
 
-TEST_CASE("StringBuilder - binary")
+test StringBuilderBinary
 {
 	std::String buffer;
 	StringBuilder builder(buffer);
@@ -40,10 +40,10 @@ TEST_CASE("StringBuilder - binary")
 	builder.PutUint64LE(0x7060504030201);
 	builder.PutSint64LE(-0x7060504030201);
 
-	CHECK(buffer == "\x01\xFF\x01\x02\xFF\xFD\x01\x02\x03\x00\xFF\xFD\xFC\xFF\x01\x02\x03\04\x05\x06\x07\x00\xFF\xFD\xFC\xFB\xFA\xF9\xF8\xFF"sv);
+	check(buffer == "\x01\xFF\x01\x02\xFF\xFD\x01\x02\x03\x00\xFF\xFD\xFC\xFF\x01\x02\x03\04\x05\x06\x07\x00\xFF\xFD\xFC\xFB\xFA\xF9\xF8\xFF"sv);
 }
 
-TEST_CASE("StringBuilder - text")
+test StringBuilderText
 {
 	std::String buffer;
 	StringBuilder builder(buffer);
@@ -67,5 +67,5 @@ TEST_CASE("StringBuilder - text")
 	builder.PutChar(' ');
 	builder.PutIntegerBase<i64>(-0x1234567890, 16);
 
-	CHECK(buffer == "a\u1234 1234 7fff -1234 -7fff 1234567890123 1234567890 -1234567890123 -1234567890"sv);
+	check(buffer == "a\u1234 1234 7fff -1234 -7fff 1234567890123 1234567890 -1234567890123 -1234567890"sv);
 }

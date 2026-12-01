@@ -28,7 +28,7 @@ namespace SQConvert {
 			if (sq_gettype(vm, index) == OT_NULL) {
 				return nullptr;
 			}
-			throw sq_throwerror(vm, fmt::format("parameter {} has an invalid type ; expected: 'Text'", index - 1));
+			throw sq_throwerror(vm, std::toString("parameter ", index - 1, " has an invalid type ; expected: 'Text'"));
 		}
 	};
 } // namespace SQConvert

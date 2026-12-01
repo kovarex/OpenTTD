@@ -12,47 +12,47 @@
 constexpr u16 FROM_BE16(u16 x)
 {
 	if constexpr (std::Endian::native == std::Endian::big) return x;
-	return byteswap(x);
+	return std::byteswap(x);
 }
 
 constexpr u32 FROM_BE32(u32 x)
 {
 	if constexpr (std::Endian::native == std::Endian::big) return x;
-	return byteswap(x);
+	return std::byteswap(x);
 }
 
 constexpr u16 TO_BE16(u16 x)
 {
 	if constexpr (std::Endian::native == std::Endian::big) return x;
-	return byteswap(x);
+	return std::byteswap(x);
 }
 
 constexpr u32 TO_BE32(u32 x)
 {
 	if constexpr (std::Endian::native == std::Endian::big) return x;
-	return byteswap(x);
+	return std::byteswap(x);
 }
 
 constexpr u16 FROM_LE16(u16 x)
 {
 	if constexpr (std::Endian::native == std::Endian::little) return x;
-	return byteswap(x);
+	return std::byteswap(x);
 }
 
 constexpr u32 FROM_LE32(u32 x)
 {
 	if constexpr (std::Endian::native == std::Endian::little) return x;
-	return byteswap(x);
+	return std::byteswap(x);
 }
 
 constexpr u16 TO_LE16(u16 x)
 {
 	if constexpr (std::Endian::native == std::Endian::little) return x;
-	return byteswap(x);
+	return std::byteswap(x);
 }
 
 constexpr u32 TO_LE32(u32 x)
 {
 	if constexpr (std::Endian::native == std::Endian::little) return x;
-	return byteswap(x);
+	return std::byteswap(x);
 }

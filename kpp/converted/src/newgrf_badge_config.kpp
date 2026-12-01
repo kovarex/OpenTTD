@@ -195,7 +195,7 @@ private void BadgeClassSaveConfigFeature(IniFile &ini, GrfSpecFeature feature)
 	group.Clear();
 
 	for (const auto &item : _badge_config.features[feature]) {
-		group.CreateItem(item.label).SetValue(fmt::format("{}{}{}", item.show_filter ? "?" : "", item.show_icon ? "" : "!", item.column));
+		group.CreateItem(item.label).SetValue(std::toString(item.show_filter ? "?" : "", item.show_icon ? "" : "!", item.column));
 	}
 }
 

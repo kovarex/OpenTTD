@@ -456,7 +456,7 @@ public:
 
 			case WID_PW_TYPE_NAME: {
 				StringID str = this.callbacks.GetTypeName(this.callbacks.GetSelectedClass(), this.callbacks.GetSelectedType());
-				if (str != INVALID_STRING_ID) DrawString(r, str, TextColour::Gold, {AlignmentH::Centre, AlignmentV::Middle});
+				if (str != INVALID_STRING_ID) DrawString(r, str, TextColour::Gold, Alignment{AlignmentH::Centre, AlignmentV::Middle});
 			}
 		}
 	}
@@ -481,7 +481,7 @@ public:
 				this.ReInit();
 
 				if (reopen) {
-					ReplaceDropDownList(&this, BuildBadgeClassConfigurationList(this.badge_classes, 1, {}, Colours::DarkGreen), -1);
+					ReplaceDropDownList(&this, BuildBadgeClassConfigurationList(this.badge_classes, 1, std::Span<const StringID>{}, Colours::DarkGreen), -1);
 				} else {
 					this.CloseChildWindows(WindowClass::DropdownMenu);
 				}
@@ -647,7 +647,7 @@ public:
 
 			case WID_PW_CONFIGURE_BADGES:
 				if (this.badge_classes.GetClasses().empty()) break;
-				ShowDropDownList(&this, BuildBadgeClassConfigurationList(this.badge_classes, 1, {}, Colours::DarkGreen), -1, widget, 0, DropDownOption::Persist);
+				ShowDropDownList(&this, BuildBadgeClassConfigurationList(this.badge_classes, 1, std::Span<const StringID>{}, Colours::DarkGreen), -1, widget, 0, DropDownOption::Persist);
 
 			default:
 				if (IsInsideMM(widget, this.badge_filters.first, this.badge_filters.second)) {
@@ -1124,7 +1124,7 @@ private void PickerLoadConfig(const IniFile &ini, PickerCallbacks &callbacks)
 
 			str = str.substr(grfid_pos + 1);
 			u16 localid;
-			auto [ptr, err] = from_chars(str.data(), str.data() + str.size(), localid);
+			auto [ptr, err] = std::fromChars(str.data(), str.data() + str.size(), localid);
 
 			if (err == std::Errc{} && ptr == str.data() + str.size()) {
 				callbacks.saved[collection].emplace(grfid, localid, 0, 0);
@@ -1149,7 +1149,7 @@ private void PickerSaveConfig(IniFile &ini, const PickerCallbacks &callbacks)
 		IniGroup &group = ini.GetOrCreateGroup(collection.first == "" ? callbacks.ini_group : callbacks.ini_group + "-" + collection.first);
 		group.Clear();
 		for (const PickerItem &item : collection.second) {
-			std::String key = fmt::format("{}|{}", FormatArrayAsHex(item.grfid), item.local_id);
+			std::String key = std::toString(FormatArrayAsHex(item.grfid), "|", item.local_id);
 			group.CreateItem(key);
 		}
 	}

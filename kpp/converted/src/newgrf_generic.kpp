@@ -168,7 +168,7 @@ void ResetGenericCallbacks()
 void AddGenericCallback(GrfSpecFeature feature, const GRFFile *file, const SpriteGroup *group)
 {
 	if (to_underlying(feature) >= std::size(_gcl)) {
-		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, fmt::format(FMT_STRING("AddGenericCallback: Unsupported feature 0x{:02X}") __VA_OPT__(,) feature));
+		if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("AddGenericCallback: Unsupported feature 0x", std::hexUpper(u8(feature), 2)));
 		return;
 	}
 

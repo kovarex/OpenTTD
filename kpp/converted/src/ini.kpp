@@ -65,7 +65,7 @@ bool IniFile::SaveToDisk(const std::String &filename)
 	std::ErrorCode ec;
 	std::filesystem::rename(OTTD2FS(file_new), OTTD2FS(filename), ec);
 	if (ec) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Renaming {} to {} failed; configuration not saved: {}") __VA_OPT__(,) file_new, filename, ec.message()));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Renaming ", file_new, " to ", filename, " failed; configuration not saved: ", ec.message()));
 	}
 
 	return true;
@@ -80,5 +80,5 @@ bool IniFile::SaveToDisk(const std::String &filename)
 
 /* virtual */ void IniFile::ReportFileError(std::StringView message)
 {
-	ShowInfoI(fmt::format(FMT_STRING("{}") __VA_OPT__(,) message));
+	ShowInfoI(std::toString(message));
 }

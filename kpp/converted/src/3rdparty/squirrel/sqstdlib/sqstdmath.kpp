@@ -24,7 +24,7 @@ static SQInteger math_floor(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,1); sq_g
 static SQInteger math_ceil(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,1); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)ceil(f)); return 1; }
 static SQInteger math_exp(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)exp(f)); return 1; }
 
-static const std::InitializerList<SQRegFunction> mathlib_funcs = {
+private const std::InitializerList<SQRegFunction> mathlib_funcs = {
 	{"sqrt",math_sqrt,2,".n"},
 	{"sin",math_sin,2,".n"},
 	{"cos",math_cos,2,".n"},

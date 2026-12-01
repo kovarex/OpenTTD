@@ -1105,7 +1105,7 @@ private bool CanBuildTramTrackOnTile(CompanyID c, TileIndex t, RoadType rt, Road
 {
 	/* The 'current' company is not necessarily the owner of the vehicle. */
 	AutoRestoreBackup cur_company(_current_company, c);
-	return Command<Commands::BuildRoad>::Do(DoCommandFlag::NoWater, t, r, rt, {}, TownID::Invalid()).Succeeded();
+	return Command<Commands::BuildRoad>::Do(DoCommandFlag::NoWater, t, r, rt, EnumBitSet<DisallowedRoadDirection, u8, 8>{}, TownID::Invalid()).Succeeded();
 }
 
 bool IndividualRoadVehicleController(RoadVehicle *v, const RoadVehicle *prev)
@@ -1181,7 +1181,7 @@ bool IndividualRoadVehicleController(RoadVehicle *v, const RoadVehicle *prev)
 		}
 
 		if (dir == Trackdir::Invalid) {
-			if (!v->IsFrontEngine()) FatalErrorI(fmt::format(FMT_STRING("Disconnecting road vehicle.") __VA_OPT__(,) ));
+			if (!v->IsFrontEngine()) FatalErrorI(std::toString("Disconnecting road vehicle."));
 			v->cur_speed = 0;
 			return false;
 		}

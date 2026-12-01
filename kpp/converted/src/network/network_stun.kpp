@@ -68,7 +68,7 @@ public:
 		this.token = token;
 		this.family = family;
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Stun::Connect(): family={}") __VA_OPT__(,) this.family));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Stun::Connect(): family=", this.family));
 
 		this.connecter = TCPConnecter::Create<NetworkStunConnecter>(&this, NetworkStunConnectionString(), token, family);
 	}
@@ -110,7 +110,7 @@ public:
 
 	void OnFailure() override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Stun::OnFailure(): family={}") __VA_OPT__(,) this.family));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Stun::OnFailure(): family=", this.family));
 
 		this.stun_handler->connecter = nullptr;
 
@@ -122,7 +122,7 @@ public:
 
 	void OnConnect(i32 s) override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Stun::OnConnect(): family={}") __VA_OPT__(,) this.family));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Stun::OnConnect(): family=", this.family));
 
 		this.stun_handler->connecter = nullptr;
 
@@ -160,7 +160,7 @@ std::UniquePtr<ClientNetworkStunSocketHandler> ClientNetworkStunSocketHandler::S
 	p->Send_string(token);
 	p->Send_uint8(family);
 
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Stun::SendStun({}, {})") __VA_OPT__(,) token, family));
+	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Stun::SendStun(", token, ", ", family, ")"));
 	stun_handler->SendPacket(std::move(p));
 
 	return stun_handler;

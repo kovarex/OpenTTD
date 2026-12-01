@@ -9,31 +9,31 @@
 
 /**** String compare/equals *****/
 
-TEST_CASE("StrCompareIgnoreCase - std::String")
+test StrCompareIgnoreCaseStdString
 {
 	/* Same string, with different cases. */
-	CHECK(StrCompareIgnoreCase(std::String{""}, std::String{""}) == 0);
-	CHECK(StrCompareIgnoreCase(std::String{"a"}, std::String{"a"}) == 0);
-	CHECK(StrCompareIgnoreCase(std::String{"a"}, std::String{"A"}) == 0);
-	CHECK(StrCompareIgnoreCase(std::String{"A"}, std::String{"a"}) == 0);
-	CHECK(StrCompareIgnoreCase(std::String{"A"}, std::String{"A"}) == 0);
+	check(StrCompareIgnoreCase(std::String{""}, std::String{""}) == 0);
+	check(StrCompareIgnoreCase(std::String{"a"}, std::String{"a"}) == 0);
+	check(StrCompareIgnoreCase(std::String{"a"}, std::String{"A"}) == 0);
+	check(StrCompareIgnoreCase(std::String{"A"}, std::String{"a"}) == 0);
+	check(StrCompareIgnoreCase(std::String{"A"}, std::String{"A"}) == 0);
 
 	/* Not the same string. */
-	CHECK(StrCompareIgnoreCase(std::String{""}, std::String{"b"}) < 0);
-	CHECK(StrCompareIgnoreCase(std::String{"a"}, std::String{""}) > 0);
+	check(StrCompareIgnoreCase(std::String{""}, std::String{"b"}) < 0);
+	check(StrCompareIgnoreCase(std::String{"a"}, std::String{""}) > 0);
 
-	CHECK(StrCompareIgnoreCase(std::String{"a"}, std::String{"b"}) < 0);
-	CHECK(StrCompareIgnoreCase(std::String{"b"}, std::String{"a"}) > 0);
-	CHECK(StrCompareIgnoreCase(std::String{"a"}, std::String{"B"}) < 0);
-	CHECK(StrCompareIgnoreCase(std::String{"b"}, std::String{"A"}) > 0);
-	CHECK(StrCompareIgnoreCase(std::String{"A"}, std::String{"b"}) < 0);
-	CHECK(StrCompareIgnoreCase(std::String{"B"}, std::String{"a"}) > 0);
+	check(StrCompareIgnoreCase(std::String{"a"}, std::String{"b"}) < 0);
+	check(StrCompareIgnoreCase(std::String{"b"}, std::String{"a"}) > 0);
+	check(StrCompareIgnoreCase(std::String{"a"}, std::String{"B"}) < 0);
+	check(StrCompareIgnoreCase(std::String{"b"}, std::String{"A"}) > 0);
+	check(StrCompareIgnoreCase(std::String{"A"}, std::String{"b"}) < 0);
+	check(StrCompareIgnoreCase(std::String{"B"}, std::String{"a"}) > 0);
 
-	CHECK(StrCompareIgnoreCase(std::String{"a"}, std::String{"aa"}) < 0);
-	CHECK(StrCompareIgnoreCase(std::String{"aa"}, std::String{"a"}) > 0);
+	check(StrCompareIgnoreCase(std::String{"a"}, std::String{"aa"}) < 0);
+	check(StrCompareIgnoreCase(std::String{"aa"}, std::String{"a"}) > 0);
 }
 
-TEST_CASE("StrCompareIgnoreCase - std::StringView")
+test StrCompareIgnoreCaseStdStringView
 {
 	/*
 	 * With std::StringView the only way to access the data is via .data(),
@@ -46,46 +46,46 @@ TEST_CASE("StrCompareIgnoreCase - std::StringView")
 	std::StringView base{"aaAbB"};
 
 	/* Same string, with different cases. */
-	CHECK(StrCompareIgnoreCase(base.substr(0, 0), base.substr(1, 0)) == 0); // Different positions
-	CHECK(StrCompareIgnoreCase(base.substr(0, 1), base.substr(1, 1)) == 0); // Different positions
-	CHECK(StrCompareIgnoreCase(base.substr(0, 1), base.substr(2, 1)) == 0);
-	CHECK(StrCompareIgnoreCase(base.substr(2, 1), base.substr(1, 1)) == 0);
-	CHECK(StrCompareIgnoreCase(base.substr(2, 1), base.substr(2, 1)) == 0);
+	check(StrCompareIgnoreCase(base.substr(0, 0), base.substr(1, 0)) == 0); // Different positions
+	check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(1, 1)) == 0); // Different positions
+	check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(2, 1)) == 0);
+	check(StrCompareIgnoreCase(base.substr(2, 1), base.substr(1, 1)) == 0);
+	check(StrCompareIgnoreCase(base.substr(2, 1), base.substr(2, 1)) == 0);
 
 	/* Not the same string. */
-	CHECK(StrCompareIgnoreCase(base.substr(3, 0), base.substr(3, 1)) < 0); // Same position, different lengths
-	CHECK(StrCompareIgnoreCase(base.substr(0, 1), base.substr(0, 0)) > 0); // Same position, different lengths
+	check(StrCompareIgnoreCase(base.substr(3, 0), base.substr(3, 1)) < 0); // Same position, different lengths
+	check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(0, 0)) > 0); // Same position, different lengths
 
-	CHECK(StrCompareIgnoreCase(base.substr(0, 1), base.substr(3, 1)) < 0);
-	CHECK(StrCompareIgnoreCase(base.substr(3, 1), base.substr(0, 1)) > 0);
-	CHECK(StrCompareIgnoreCase(base.substr(0, 1), base.substr(4, 1)) < 0);
-	CHECK(StrCompareIgnoreCase(base.substr(3, 1), base.substr(2, 1)) > 0);
-	CHECK(StrCompareIgnoreCase(base.substr(2, 1), base.substr(3, 1)) < 0);
-	CHECK(StrCompareIgnoreCase(base.substr(4, 1), base.substr(0, 1)) > 0);
+	check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(3, 1)) < 0);
+	check(StrCompareIgnoreCase(base.substr(3, 1), base.substr(0, 1)) > 0);
+	check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(4, 1)) < 0);
+	check(StrCompareIgnoreCase(base.substr(3, 1), base.substr(2, 1)) > 0);
+	check(StrCompareIgnoreCase(base.substr(2, 1), base.substr(3, 1)) < 0);
+	check(StrCompareIgnoreCase(base.substr(4, 1), base.substr(0, 1)) > 0);
 
-	CHECK(StrCompareIgnoreCase(base.substr(0, 1), base.substr(0, 2)) < 0); // Same position, different lengths
-	CHECK(StrCompareIgnoreCase(base.substr(0, 2), base.substr(0, 1)) > 0); // Same position, different lengths
+	check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(0, 2)) < 0); // Same position, different lengths
+	check(StrCompareIgnoreCase(base.substr(0, 2), base.substr(0, 1)) > 0); // Same position, different lengths
 }
 
-TEST_CASE("StrEqualsIgnoreCase - std::String")
+test StrEqualsIgnoreCaseStdString
 {
 	/* Same string, with different cases. */
-	CHECK(StrEqualsIgnoreCase(std::String{""}, std::String{""}));
-	CHECK(StrEqualsIgnoreCase(std::String{"a"}, std::String{"a"}));
-	CHECK(StrEqualsIgnoreCase(std::String{"a"}, std::String{"A"}));
-	CHECK(StrEqualsIgnoreCase(std::String{"A"}, std::String{"a"}));
-	CHECK(StrEqualsIgnoreCase(std::String{"A"}, std::String{"A"}));
+	check(StrEqualsIgnoreCase(std::String{""}, std::String{""}));
+	check(StrEqualsIgnoreCase(std::String{"a"}, std::String{"a"}));
+	check(StrEqualsIgnoreCase(std::String{"a"}, std::String{"A"}));
+	check(StrEqualsIgnoreCase(std::String{"A"}, std::String{"a"}));
+	check(StrEqualsIgnoreCase(std::String{"A"}, std::String{"A"}));
 
 	/* Not the same string. */
-	CHECK(!StrEqualsIgnoreCase(std::String{""}, std::String{"b"}));
-	CHECK(!StrEqualsIgnoreCase(std::String{"a"}, std::String{""}));
-	CHECK(!StrEqualsIgnoreCase(std::String{"a"}, std::String{"b"}));
-	CHECK(!StrEqualsIgnoreCase(std::String{"b"}, std::String{"a"}));
-	CHECK(!StrEqualsIgnoreCase(std::String{"a"}, std::String{"aa"}));
-	CHECK(!StrEqualsIgnoreCase(std::String{"aa"}, std::String{"a"}));
+	check(!StrEqualsIgnoreCase(std::String{""}, std::String{"b"}));
+	check(!StrEqualsIgnoreCase(std::String{"a"}, std::String{""}));
+	check(!StrEqualsIgnoreCase(std::String{"a"}, std::String{"b"}));
+	check(!StrEqualsIgnoreCase(std::String{"b"}, std::String{"a"}));
+	check(!StrEqualsIgnoreCase(std::String{"a"}, std::String{"aa"}));
+	check(!StrEqualsIgnoreCase(std::String{"aa"}, std::String{"a"}));
 }
 
-TEST_CASE("StrEqualsIgnoreCase - std::StringView")
+test StrEqualsIgnoreCaseStdStringView
 {
 	/*
 	 * With std::StringView the only way to access the data is via .data(),
@@ -98,49 +98,49 @@ TEST_CASE("StrEqualsIgnoreCase - std::StringView")
 	std::StringView base{"aaAb"};
 
 	/* Same string, with different cases. */
-	CHECK(StrEqualsIgnoreCase(base.substr(0, 0), base.substr(1, 0))); // Different positions
-	CHECK(StrEqualsIgnoreCase(base.substr(0, 1), base.substr(1, 1))); // Different positions
-	CHECK(StrEqualsIgnoreCase(base.substr(0, 1), base.substr(2, 1)));
-	CHECK(StrEqualsIgnoreCase(base.substr(2, 1), base.substr(1, 1)));
-	CHECK(StrEqualsIgnoreCase(base.substr(2, 1), base.substr(2, 1)));
+	check(StrEqualsIgnoreCase(base.substr(0, 0), base.substr(1, 0))); // Different positions
+	check(StrEqualsIgnoreCase(base.substr(0, 1), base.substr(1, 1))); // Different positions
+	check(StrEqualsIgnoreCase(base.substr(0, 1), base.substr(2, 1)));
+	check(StrEqualsIgnoreCase(base.substr(2, 1), base.substr(1, 1)));
+	check(StrEqualsIgnoreCase(base.substr(2, 1), base.substr(2, 1)));
 
 	/* Not the same string. */
-	CHECK(!StrEqualsIgnoreCase(base.substr(3, 0), base.substr(3, 1))); // Same position, different lengths
-	CHECK(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(0, 0)));
-	CHECK(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(3, 1)));
-	CHECK(!StrEqualsIgnoreCase(base.substr(3, 1), base.substr(0, 1)));
-	CHECK(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(0, 2))); // Same position, different lengths
-	CHECK(!StrEqualsIgnoreCase(base.substr(0, 2), base.substr(0, 1))); // Same position, different lengths
+	check(!StrEqualsIgnoreCase(base.substr(3, 0), base.substr(3, 1))); // Same position, different lengths
+	check(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(0, 0)));
+	check(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(3, 1)));
+	check(!StrEqualsIgnoreCase(base.substr(3, 1), base.substr(0, 1)));
+	check(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(0, 2))); // Same position, different lengths
+	check(!StrEqualsIgnoreCase(base.substr(0, 2), base.substr(0, 1))); // Same position, different lengths
 }
 
 /**** String starts with *****/
 
-TEST_CASE("StrStartsWithIgnoreCase - std::String")
+test StrStartsWithIgnoreCaseStdString
 {
 	/* Everything starts with an empty prefix. */
-	CHECK(StrStartsWithIgnoreCase(std::String{""}, std::String{""}));
-	CHECK(StrStartsWithIgnoreCase(std::String{"a"}, std::String{""}));
+	check(StrStartsWithIgnoreCase(std::String{""}, std::String{""}));
+	check(StrStartsWithIgnoreCase(std::String{"a"}, std::String{""}));
 
 	/* Equals string, ignoring case. */
-	CHECK(StrStartsWithIgnoreCase(std::String{"a"}, std::String{"a"}));
-	CHECK(StrStartsWithIgnoreCase(std::String{"a"}, std::String{"A"}));
-	CHECK(StrStartsWithIgnoreCase(std::String{"A"}, std::String{"a"}));
-	CHECK(StrStartsWithIgnoreCase(std::String{"A"}, std::String{"A"}));
+	check(StrStartsWithIgnoreCase(std::String{"a"}, std::String{"a"}));
+	check(StrStartsWithIgnoreCase(std::String{"a"}, std::String{"A"}));
+	check(StrStartsWithIgnoreCase(std::String{"A"}, std::String{"a"}));
+	check(StrStartsWithIgnoreCase(std::String{"A"}, std::String{"A"}));
 
 	/* Starts with same, ignoring case. */
-	CHECK(StrStartsWithIgnoreCase(std::String{"ab"}, std::String{"a"}));
-	CHECK(StrStartsWithIgnoreCase(std::String{"ab"}, std::String{"A"}));
-	CHECK(StrStartsWithIgnoreCase(std::String{"Ab"}, std::String{"a"}));
-	CHECK(StrStartsWithIgnoreCase(std::String{"Ab"}, std::String{"A"}));
+	check(StrStartsWithIgnoreCase(std::String{"ab"}, std::String{"a"}));
+	check(StrStartsWithIgnoreCase(std::String{"ab"}, std::String{"A"}));
+	check(StrStartsWithIgnoreCase(std::String{"Ab"}, std::String{"a"}));
+	check(StrStartsWithIgnoreCase(std::String{"Ab"}, std::String{"A"}));
 
 	/* Does not start the same. */
-	CHECK(!StrStartsWithIgnoreCase(std::String{""}, std::String{"b"}));
-	CHECK(!StrStartsWithIgnoreCase(std::String{"a"}, std::String{"b"}));
-	CHECK(!StrStartsWithIgnoreCase(std::String{"b"}, std::String{"a"}));
-	CHECK(!StrStartsWithIgnoreCase(std::String{"a"}, std::String{"aa"}));
+	check(!StrStartsWithIgnoreCase(std::String{""}, std::String{"b"}));
+	check(!StrStartsWithIgnoreCase(std::String{"a"}, std::String{"b"}));
+	check(!StrStartsWithIgnoreCase(std::String{"b"}, std::String{"a"}));
+	check(!StrStartsWithIgnoreCase(std::String{"a"}, std::String{"aa"}));
 }
 
-TEST_CASE("StrStartsWithIgnoreCase - std::StringView")
+test StrStartsWithIgnoreCaseStdStringView
 {
 	/*
 	 * With std::StringView the only way to access the data is via .data(),
@@ -153,56 +153,56 @@ TEST_CASE("StrStartsWithIgnoreCase - std::StringView")
 	std::StringView base{"aabAb"};
 
 	/* Everything starts with an empty prefix. */
-	CHECK(StrStartsWithIgnoreCase(base.substr(0, 0), base.substr(1, 0))); // Different positions
-	CHECK(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(0, 0)));
+	check(StrStartsWithIgnoreCase(base.substr(0, 0), base.substr(1, 0))); // Different positions
+	check(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(0, 0)));
 
 	/* Equals string, ignoring case. */
-	CHECK(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(1, 1))); // Different positions
-	CHECK(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(3, 1)));
-	CHECK(StrStartsWithIgnoreCase(base.substr(3, 1), base.substr(0, 1)));
-	CHECK(StrStartsWithIgnoreCase(base.substr(3, 1), base.substr(3, 1)));
+	check(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(1, 1))); // Different positions
+	check(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(3, 1)));
+	check(StrStartsWithIgnoreCase(base.substr(3, 1), base.substr(0, 1)));
+	check(StrStartsWithIgnoreCase(base.substr(3, 1), base.substr(3, 1)));
 
 	/* Starts with same, ignoring case. */
-	CHECK(StrStartsWithIgnoreCase(base.substr(1, 2), base.substr(0, 1)));
-	CHECK(StrStartsWithIgnoreCase(base.substr(1, 2), base.substr(3, 1)));
-	CHECK(StrStartsWithIgnoreCase(base.substr(3, 2), base.substr(0, 1)));
-	CHECK(StrStartsWithIgnoreCase(base.substr(3, 2), base.substr(3, 1)));
+	check(StrStartsWithIgnoreCase(base.substr(1, 2), base.substr(0, 1)));
+	check(StrStartsWithIgnoreCase(base.substr(1, 2), base.substr(3, 1)));
+	check(StrStartsWithIgnoreCase(base.substr(3, 2), base.substr(0, 1)));
+	check(StrStartsWithIgnoreCase(base.substr(3, 2), base.substr(3, 1)));
 
 	/* Does not start the same. */
-	CHECK(!StrStartsWithIgnoreCase(base.substr(2, 0), base.substr(2, 1)));
-	CHECK(!StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(2, 1)));
-	CHECK(!StrStartsWithIgnoreCase(base.substr(2, 1), base.substr(0, 1)));
-	CHECK(!StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(0, 2)));
+	check(!StrStartsWithIgnoreCase(base.substr(2, 0), base.substr(2, 1)));
+	check(!StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(2, 1)));
+	check(!StrStartsWithIgnoreCase(base.substr(2, 1), base.substr(0, 1)));
+	check(!StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(0, 2)));
 }
 
 /**** String ends with *****/
 
-TEST_CASE("StrEndsWithIgnoreCase - std::String")
+test StrEndsWithIgnoreCaseStdString
 {
 	/* Everything ends with an empty prefix. */
-	CHECK(StrEndsWithIgnoreCase(std::String{""}, std::String{""}));
-	CHECK(StrEndsWithIgnoreCase(std::String{"a"}, std::String{""}));
+	check(StrEndsWithIgnoreCase(std::String{""}, std::String{""}));
+	check(StrEndsWithIgnoreCase(std::String{"a"}, std::String{""}));
 
 	/* Equals string, ignoring case. */
-	CHECK(StrEndsWithIgnoreCase(std::String{"a"}, std::String{"a"}));
-	CHECK(StrEndsWithIgnoreCase(std::String{"a"}, std::String{"A"}));
-	CHECK(StrEndsWithIgnoreCase(std::String{"A"}, std::String{"a"}));
-	CHECK(StrEndsWithIgnoreCase(std::String{"A"}, std::String{"A"}));
+	check(StrEndsWithIgnoreCase(std::String{"a"}, std::String{"a"}));
+	check(StrEndsWithIgnoreCase(std::String{"a"}, std::String{"A"}));
+	check(StrEndsWithIgnoreCase(std::String{"A"}, std::String{"a"}));
+	check(StrEndsWithIgnoreCase(std::String{"A"}, std::String{"A"}));
 
 	/* Ends with same, ignoring case. */
-	CHECK(StrEndsWithIgnoreCase(std::String{"ba"}, std::String{"a"}));
-	CHECK(StrEndsWithIgnoreCase(std::String{"ba"}, std::String{"A"}));
-	CHECK(StrEndsWithIgnoreCase(std::String{"bA"}, std::String{"a"}));
-	CHECK(StrEndsWithIgnoreCase(std::String{"bA"}, std::String{"A"}));
+	check(StrEndsWithIgnoreCase(std::String{"ba"}, std::String{"a"}));
+	check(StrEndsWithIgnoreCase(std::String{"ba"}, std::String{"A"}));
+	check(StrEndsWithIgnoreCase(std::String{"bA"}, std::String{"a"}));
+	check(StrEndsWithIgnoreCase(std::String{"bA"}, std::String{"A"}));
 
 	/* Does not end the same. */
-	CHECK(!StrEndsWithIgnoreCase(std::String{""}, std::String{"b"}));
-	CHECK(!StrEndsWithIgnoreCase(std::String{"a"}, std::String{"b"}));
-	CHECK(!StrEndsWithIgnoreCase(std::String{"b"}, std::String{"a"}));
-	CHECK(!StrEndsWithIgnoreCase(std::String{"a"}, std::String{"aa"}));
+	check(!StrEndsWithIgnoreCase(std::String{""}, std::String{"b"}));
+	check(!StrEndsWithIgnoreCase(std::String{"a"}, std::String{"b"}));
+	check(!StrEndsWithIgnoreCase(std::String{"b"}, std::String{"a"}));
+	check(!StrEndsWithIgnoreCase(std::String{"a"}, std::String{"aa"}));
 }
 
-TEST_CASE("StrEndsWithIgnoreCase - std::StringView")
+test StrEndsWithIgnoreCaseStdStringView
 {
 	/*
 	 * With std::StringView the only way to access the data is via .data(),
@@ -215,75 +215,75 @@ TEST_CASE("StrEndsWithIgnoreCase - std::StringView")
 	std::StringView base{"aabAba"};
 
 	/* Everything ends with an empty prefix. */
-	CHECK(StrEndsWithIgnoreCase(base.substr(0, 0), base.substr(1, 0))); // Different positions
-	CHECK(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(0, 0)));
+	check(StrEndsWithIgnoreCase(base.substr(0, 0), base.substr(1, 0))); // Different positions
+	check(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(0, 0)));
 
 	/* Equals string, ignoring case. */
-	CHECK(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(1, 1))); // Different positions
-	CHECK(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(3, 1)));
-	CHECK(StrEndsWithIgnoreCase(base.substr(3, 1), base.substr(0, 1)));
-	CHECK(StrEndsWithIgnoreCase(base.substr(3, 1), base.substr(3, 1)));
+	check(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(1, 1))); // Different positions
+	check(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(3, 1)));
+	check(StrEndsWithIgnoreCase(base.substr(3, 1), base.substr(0, 1)));
+	check(StrEndsWithIgnoreCase(base.substr(3, 1), base.substr(3, 1)));
 
 	/* Ends with same, ignoring case. */
-	CHECK(StrEndsWithIgnoreCase(base.substr(2, 2), base.substr(0, 1)));
-	CHECK(StrEndsWithIgnoreCase(base.substr(2, 2), base.substr(3, 1)));
-	CHECK(StrEndsWithIgnoreCase(base.substr(4, 2), base.substr(0, 1)));
-	CHECK(StrEndsWithIgnoreCase(base.substr(4, 2), base.substr(3, 1)));
+	check(StrEndsWithIgnoreCase(base.substr(2, 2), base.substr(0, 1)));
+	check(StrEndsWithIgnoreCase(base.substr(2, 2), base.substr(3, 1)));
+	check(StrEndsWithIgnoreCase(base.substr(4, 2), base.substr(0, 1)));
+	check(StrEndsWithIgnoreCase(base.substr(4, 2), base.substr(3, 1)));
 
 	/* Does not end the same. */
-	CHECK(!StrEndsWithIgnoreCase(base.substr(2, 0), base.substr(2, 1)));
-	CHECK(!StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(2, 1)));
-	CHECK(!StrEndsWithIgnoreCase(base.substr(2, 1), base.substr(0, 1)));
-	CHECK(!StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(0, 2)));
+	check(!StrEndsWithIgnoreCase(base.substr(2, 0), base.substr(2, 1)));
+	check(!StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(2, 1)));
+	check(!StrEndsWithIgnoreCase(base.substr(2, 1), base.substr(0, 1)));
+	check(!StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(0, 2)));
 }
 
-TEST_CASE("FormatArrayAsHex")
+test FormatArrayAsHex
 {
-	CHECK(FormatArrayAsHex(std::Array<u8, 0>{}) == "");
-	CHECK(FormatArrayAsHex(std::Array<u8, 1>{0x12}) == "12");
-	CHECK(FormatArrayAsHex(std::Array<u8, 4>{0x13, 0x38, 0x42, 0xAF}) == "133842AF");
+	check(FormatArrayAsHex(std::Array<u8, 0>{}) == "");
+	check(FormatArrayAsHex(std::Array<u8, 1>{0x12}) == "12");
+	check(FormatArrayAsHex(std::Array<u8, 4>{0x13, 0x38, 0x42, 0xAF}) == "133842AF");
 }
 
-TEST_CASE("ConvertHexToBytes")
+test ConvertHexToBytes
 {
-	CHECK(ConvertHexToBytes("", {}) == true);
-	CHECK(ConvertHexToBytes("1", {}) == false);
-	CHECK(ConvertHexToBytes("12", {}) == false);
+	check(ConvertHexToBytes("", std::Span<u8, -1>{}) == true);
+	check(ConvertHexToBytes("1", std::Span<u8, -1>{}) == false);
+	check(ConvertHexToBytes("12", std::Span<u8, -1>{}) == false);
 
 	std::Array<u8, 1> bytes1;
-	CHECK(ConvertHexToBytes("1", bytes1) == false);
-	CHECK(ConvertHexToBytes("12", bytes1) == true);
-	CHECK(bytes1[0] == 0x12);
-	CHECK(ConvertHexToBytes("123", bytes1) == false);
-	CHECK(ConvertHexToBytes("1g", bytes1) == false);
-	CHECK(ConvertHexToBytes("g1", bytes1) == false);
+	check(ConvertHexToBytes("1", bytes1) == false);
+	check(ConvertHexToBytes("12", bytes1) == true);
+	check(bytes1[0] == 0x12);
+	check(ConvertHexToBytes("123", bytes1) == false);
+	check(ConvertHexToBytes("1g", bytes1) == false);
+	check(ConvertHexToBytes("g1", bytes1) == false);
 
 	std::Array<u8, 2> bytes2;
-	CHECK(ConvertHexToBytes("12", bytes2) == false);
-	CHECK(ConvertHexToBytes("1234", bytes2) == true);
-	CHECK(bytes2[0] == 0x12);
-	CHECK(bytes2[1] == 0x34);
+	check(ConvertHexToBytes("12", bytes2) == false);
+	check(ConvertHexToBytes("1234", bytes2) == true);
+	check(bytes2[0] == 0x12);
+	check(bytes2[1] == 0x34);
 
 	std::Array<u8, 8> bytes3;
-	CHECK(ConvertHexToBytes("123456789abcdef0", bytes3) == true);
-	CHECK(bytes3[0] == 0x12);
-	CHECK(bytes3[1] == 0x34);
-	CHECK(bytes3[2] == 0x56);
-	CHECK(bytes3[3] == 0x78);
-	CHECK(bytes3[4] == 0x9a);
-	CHECK(bytes3[5] == 0xbc);
-	CHECK(bytes3[6] == 0xde);
-	CHECK(bytes3[7] == 0xf0);
+	check(ConvertHexToBytes("123456789abcdef0", bytes3) == true);
+	check(bytes3[0] == 0x12);
+	check(bytes3[1] == 0x34);
+	check(bytes3[2] == 0x56);
+	check(bytes3[3] == 0x78);
+	check(bytes3[4] == 0x9a);
+	check(bytes3[5] == 0xbc);
+	check(bytes3[6] == 0xde);
+	check(bytes3[7] == 0xf0);
 
-	CHECK(ConvertHexToBytes("123456789ABCDEF0", bytes3) == true);
-	CHECK(bytes3[0] == 0x12);
-	CHECK(bytes3[1] == 0x34);
-	CHECK(bytes3[2] == 0x56);
-	CHECK(bytes3[3] == 0x78);
-	CHECK(bytes3[4] == 0x9a);
-	CHECK(bytes3[5] == 0xbc);
-	CHECK(bytes3[6] == 0xde);
-	CHECK(bytes3[7] == 0xf0);
+	check(ConvertHexToBytes("123456789ABCDEF0", bytes3) == true);
+	check(bytes3[0] == 0x12);
+	check(bytes3[1] == 0x34);
+	check(bytes3[2] == 0x56);
+	check(bytes3[3] == 0x78);
+	check(bytes3[4] == 0x9a);
+	check(bytes3[5] == 0xbc);
+	check(bytes3[6] == 0xde);
+	check(bytes3[7] == 0xf0);
 }
 
 private const std::Vector<std::Pair<std::String, std::String>> _str_trim_testcases = {
@@ -296,17 +296,17 @@ private const std::Vector<std::Pair<std::String, std::String>> _str_trim_testcas
 	{"  \r\f\t  ", ""},
 };
 
-TEST_CASE("StrTrimInPlace")
+test StrTrimInPlace
 {
 	for (auto [input, expected] : _str_trim_testcases) {
 		StrTrimInPlace(input);
-		CHECK(input == expected);
+		check(input == expected);
 	}
 }
 
-TEST_CASE("StrTrimView") {
+test StrTrimView {
 	for (const auto& [input, expected] : _str_trim_testcases) {
-		CHECK(StrTrimView(input, StringConsumer::WHITESPACE_NO_NEWLINE) == expected);
+		check(StrTrimView(input, StringConsumer::WHITESPACE_NO_NEWLINE) == expected);
 	}
 }
 
@@ -334,40 +334,40 @@ std::String Compose(Args &&... args)
 	return result;
 }
 
-TEST_CASE("FixSCCEncoded")
+test FixSCCEncoded
 {
 	/* Test conversion of empty string. */
-	CHECK(FixSCCEncodedWrapper("", false) == "");
+	check(FixSCCEncodedWrapper("", false) == "");
 
 	/* Test conversion of old code to new code. */
-	CHECK(FixSCCEncodedWrapper("\uE0280", true) == Compose(SCC_ENCODED, "0"));
+	check(FixSCCEncodedWrapper("\uE0280", true) == Compose(SCC_ENCODED, "0"));
 
 	/* Test conversion of two old codes to new codes. */
-	CHECK(FixSCCEncodedWrapper("\uE0280:\uE0281", true) == Compose(SCC_ENCODED, "0", SCC_RECORD_SEPARATOR, SCC_ENCODED, "1"));
+	check(FixSCCEncodedWrapper("\uE0280:\uE0281", true) == Compose(SCC_ENCODED, "0", SCC_RECORD_SEPARATOR, SCC_ENCODED, "1"));
 
 	/* Test conversion with no parameter. */
-	CHECK(FixSCCEncodedWrapper("\uE0001", false) == Compose(SCC_ENCODED, "1"));
+	check(FixSCCEncodedWrapper("\uE0001", false) == Compose(SCC_ENCODED, "1"));
 
 	/* Test conversion with one numeric parameter. */
-	CHECK(FixSCCEncodedWrapper("\uE00022:1", false) == Compose(SCC_ENCODED, "22", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "1"));
+	check(FixSCCEncodedWrapper("\uE00022:1", false) == Compose(SCC_ENCODED, "22", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "1"));
 
 	/* Test conversion with signed numeric parameter. */
-	CHECK(FixSCCEncodedWrapper("\uE00022:-1", false) == Compose(SCC_ENCODED, "22", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "-1"));
+	check(FixSCCEncodedWrapper("\uE00022:-1", false) == Compose(SCC_ENCODED, "22", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "-1"));
 
 	/* Test conversion with two numeric parameters. */
-	CHECK(FixSCCEncodedWrapper("\uE0003:12:2", false) == Compose(SCC_ENCODED, "3", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "12", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "2"));
+	check(FixSCCEncodedWrapper("\uE0003:12:2", false) == Compose(SCC_ENCODED, "3", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "12", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "2"));
 
 	/* Test conversion with one string parameter. */
-	CHECK(FixSCCEncodedWrapper("\uE0004:\"Foo\"", false) == Compose(SCC_ENCODED, "4", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo"));
+	check(FixSCCEncodedWrapper("\uE0004:\"Foo\"", false) == Compose(SCC_ENCODED, "4", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo"));
 
 	/* Test conversion with two string parameters. */
-	CHECK(FixSCCEncodedWrapper("\uE00055:\"Foo\":\"Bar\"", false) == Compose(SCC_ENCODED, "55", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Bar"));
+	check(FixSCCEncodedWrapper("\uE00055:\"Foo\":\"Bar\"", false) == Compose(SCC_ENCODED, "55", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Bar"));
 
 	/* Test conversion with two string parameters surrounding a numeric parameter. */
-	CHECK(FixSCCEncodedWrapper("\uE0006:\"Foo\":7CA:\"Bar\"", false) == Compose(SCC_ENCODED, "6", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "7CA", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Bar"));
+	check(FixSCCEncodedWrapper("\uE0006:\"Foo\":7CA:\"Bar\"", false) == Compose(SCC_ENCODED, "6", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "7CA", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Bar"));
 
 	/* Test conversion with one sub-string and two string parameters. */
-	CHECK(FixSCCEncodedWrapper("\uE000777:\uE0008888:\"Foo\":\"BarBaz\"", false) == Compose(SCC_ENCODED, "777", SCC_RECORD_SEPARATOR, SCC_ENCODED, "8888", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "BarBaz"));
+	check(FixSCCEncodedWrapper("\uE000777:\uE0008888:\"Foo\":\"BarBaz\"", false) == Compose(SCC_ENCODED, "777", SCC_RECORD_SEPARATOR, SCC_ENCODED, "8888", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "BarBaz"));
 }
 
 /* Helper to call FixSCCEncodedNegative and return the result in a new string. */
@@ -378,39 +378,39 @@ private std::String FixSCCEncodedNegativeWrapper(const std::String &str)
 	return result;
 }
 
-TEST_CASE("FixSCCEncodedNegative")
+test FixSCCEncodedNegative
 {
 	auto positive = Compose(SCC_ENCODED, "777", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "ffffffffffffffff");
 	auto negative = Compose(SCC_ENCODED, "777", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "-1");
 
-	CHECK(FixSCCEncodedNegativeWrapper("") == "");
-	CHECK(FixSCCEncodedNegativeWrapper(positive) == positive);
-	CHECK(FixSCCEncodedNegativeWrapper(negative) == positive);
+	check(FixSCCEncodedNegativeWrapper("") == "");
+	check(FixSCCEncodedNegativeWrapper(positive) == positive);
+	check(FixSCCEncodedNegativeWrapper(negative) == positive);
 }
 
-TEST_CASE("EncodedString::ReplaceParam - positive")
+test EncodedStringReplaceParamPositive
 {
 	/* Test that two encoded strings with different parameters are not the same. */
 	EncodedString string1 = GetEncodedString(STR_NULL, "Foo"sv, 10, "Bar"sv);
 	EncodedString string2 = GetEncodedString(STR_NULL, "Foo"sv, 15, "Bar"sv);
-	CHECK(string1 != string2);
+	check(string1 != string2);
 
 	/* Test that replacing parameter results in the same string. */
 	EncodedString string3 = string1.ReplaceParam(1, 15);
-	CHECK(string2 == string3);
+	check(string2 == string3);
 }
 
-TEST_CASE("EncodedString::ReplaceParam - negative")
+test EncodedStringReplaceParamNegative
 {
 	EncodedString string1 = GetEncodedString(STR_NULL, "Foo"sv, -1, "Bar"sv);
 	EncodedString string2 = GetEncodedString(STR_NULL, "Foo"sv, -2, "Bar"sv);
 	EncodedString string3 = GetEncodedString(STR_NULL, "Foo"sv, 0xFFFF'FFFF'FFFF'FFFF, "Bar"sv);
 	/* Test that two encoded strings with different parameters are not the same. */
-	CHECK(string1 != string2);
+	check(string1 != string2);
 	/* Test that signed values are stored as unsigned. */
-	CHECK(string1 == string3);
+	check(string1 == string3);
 
 	/* Test that replacing parameter results in the same string. */
 	EncodedString string4 = string1.ReplaceParam(1, -2);
-	CHECK(string2 == string4);
+	check(string2 == string4);
 }

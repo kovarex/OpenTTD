@@ -22,7 +22,7 @@ void strecpy(std::Span<char> dst, std::StringView src)
 {
 	/* Ensure source string fits with NUL terminator; dst must be at least 1 character longer than src. */
 	if (empty(dst) || std::size(src) >= std::size(dst) - 1U) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("String too long for destination buffer") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("String too long for destination buffer"));
 		src = src.substr(0, std::size(dst) - 1U);
 	}
 
@@ -41,7 +41,7 @@ std::String FormatArrayAsHex(std::Span<const u8> data)
 	str.reserve(data.size() * 2 + 1);
 
 	for (auto b : data) {
-		format_append(str, "{:02X}", b);
+		format_append(str, std::hexUpper(b, 2));
 	}
 
 	return str;

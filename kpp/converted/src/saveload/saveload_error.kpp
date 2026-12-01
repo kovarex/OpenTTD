@@ -17,8 +17,4 @@
  * @note This function does never return as it throws an exception to
  *       break out of all the saveload code.
  */
-template <typename ... Args>
-[[noreturn]] inline void SlErrorCorruptFmt(const fmt::format_string<Args...> format, Args&&... fmt_args)
-{
-	SlErrorCorrupt(fmt::format(format, std::forward<Args>(fmt_args)...));
-}
+[[noreturn]] inline void SlErrorCorruptFmt(std::Text text) { SlErrorCorrupt(std::toString(text)); }

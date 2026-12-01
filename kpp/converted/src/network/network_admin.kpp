@@ -45,7 +45,7 @@ protected:
 			return this.SendError(NetworkErrorCode::IllegalPacket);
 		}
 
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) has connected") __VA_OPT__(,) this.admin_name, this.admin_version));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") has connected"));
 
 		return this.SendProtocol();
 	}
@@ -63,7 +63,7 @@ protected:
 
 		if (type >= AdminUpdateType::End || !_admin_update_type_frequencies[type].All(freq)) {
 			/* The server does not know of this UpdateType. */
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Not supported update frequency {} ({}) from '{}' ({})") __VA_OPT__(,) type, freq, this.admin_name, this.admin_version));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("[admin] Not supported update frequency ", u8(type), " (", freq, ") from '", this.admin_name, "' (", this.admin_version, ")"));
 			return this.SendError(NetworkErrorCode::IllegalPacket);
 		}
 
@@ -127,7 +127,7 @@ protected:
 
 			default:
 				/* An unsupported "poll" update type. */
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Not supported poll {} ({}) from '{}' ({}).") __VA_OPT__(,) type, d1, this.admin_name, this.admin_version));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("[admin] Not supported poll ", u8(type), " (", d1, ") from '", this.admin_name, "' (", this.admin_version, ")."));
 				return this.SendError(NetworkErrorCode::IllegalPacket);
 		}
 
@@ -148,7 +148,7 @@ protected:
 				NetworkServerSendChat(action, desttype, dest, msg, _network_own_client_id, 0, true);
 
 			default:
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Invalid chat action {} from admin '{}' ({}).") __VA_OPT__(,) action, this.admin_name, this.admin_version));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("[admin] Invalid chat action ", u8(action), " from admin '", this.admin_name, "' (", this.admin_version, ")."));
 				return this.SendError(NetworkErrorCode::IllegalPacket);
 		}
 
@@ -164,7 +164,7 @@ protected:
 		std::String msg = p.Recv_string(NETWORK_CHAT_LENGTH);
 
 		if (!IsValidConsoleColour(colour)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Not supported chat colour {} ({}, {}, {}) from '{}' ({}).") __VA_OPT__(,) colour.ToNetwork(), source, user, msg, this.admin_name, this.admin_version));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("[admin] Not supported chat colour ", colour.ToNetwork(), " (", source, ", ", user, ", ", msg, ") from '", this.admin_name, "' (", this.admin_version, ")."));
 			return this.SendError(NetworkErrorCode::IllegalPacket);
 		}
 
@@ -178,7 +178,7 @@ protected:
 
 		std::String command = p.Recv_string(NETWORK_RCONCOMMAND_LENGTH);
 
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] Rcon command from '{}' ({}): {}") __VA_OPT__(,) this.admin_name, this.admin_version, command));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("[admin] Rcon command from '", this.admin_name, "' (", this.admin_version, "): ", command));
 
 		_redirect_console_to_admin = this.index;
 		IConsoleCmdExec(command);
@@ -191,7 +191,7 @@ protected:
 
 		std::String json = p.Recv_string(NETWORK_GAMESCRIPT_JSON_LENGTH);
 
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("[admin] GameScript JSON from '{}' ({}): {}") __VA_OPT__(,) this.admin_name, this.admin_version, json));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString("[admin] GameScript JSON from '", this.admin_name, "' (", this.admin_version, "): ", json));
 
 		Game::NewEvent(new ScriptEventAdminPort(json));
 		return NetworkRecvStatus::Okay;
@@ -202,7 +202,7 @@ protected:
 
 		u32 d1 = p.Recv_uint32();
 
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("[admin] Ping from '{}' ({}): {}") __VA_OPT__(,) this.admin_name, this.admin_version, d1));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString("[admin] Ping from '", this.admin_name, "' (", this.admin_version, "): ", d1));
 
 		return this.SendPong(d1);
 	}
@@ -226,7 +226,7 @@ protected:
 		if (!handler->CanBeUsed()) return this.SendError(NetworkErrorCode::NoAuthenticationMethodAvailable);
 
 		this.authentication_handler = std::move(handler);
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) has connected") __VA_OPT__(,) this.admin_name, this.admin_version));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") has connected"));
 
 		return this.SendAuthRequest();
 	}
@@ -236,7 +236,7 @@ protected:
 
 		switch (this.authentication_handler->ReceiveResponse(p)) {
 			case NetworkAuthenticationServerHandler::ResponseResult::Authenticated:
-				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) authenticated") __VA_OPT__(,) this.admin_name, this.admin_version));
+				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") authenticated"));
 
 				this.SendEnableEncryption();
 
@@ -246,13 +246,13 @@ protected:
 				return this.SendProtocol();
 
 			case NetworkAuthenticationServerHandler::ResponseResult::RetryNextMethod:
-				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("[admin] '{}' ({}) authentication failed, trying next method") __VA_OPT__(,) this.admin_name, this.admin_version));
+				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") authentication failed, trying next method"));
 				return this.SendAuthRequest();
 
 			case NetworkAuthenticationServerHandler::ResponseResult::NotAuthenticated:
 				fallthrough;
 			default:
-				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) authentication failed") __VA_OPT__(,) this.admin_name, this.admin_version));
+				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") authentication failed"));
 				return this.SendError(NetworkErrorCode::WrongPassword);
 		}
 	}
@@ -290,7 +290,7 @@ protected:
 	{
 		this.status = AdminStatus::Authenticate;
 
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, fmt::format(FMT_STRING("[admin] '{}' ({}) authenticating using {}") __VA_OPT__(,) this.admin_name, this.admin_version, this.authentication_handler->GetName()));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") authenticating using ", this.authentication_handler->GetName()));
 
 		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerAuthenticationRequest);
 		this.authentication_handler->SendRequest(*p);
@@ -322,7 +322,7 @@ public:
 	}
 	~ServerNetworkAdminSocketHandler() override
 	{
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, fmt::format(FMT_STRING("[admin] '{}' ({}) has disconnected") __VA_OPT__(,) this.admin_name, this.admin_version));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") has disconnected"));
 		if (_redirect_console_to_admin == this.index) _redirect_console_to_admin = AdminID::Invalid();
 
 		if (this.update_frequency[AdminUpdateType::Console].Test(AdminUpdateFrequency::Automatic)) {
@@ -343,7 +343,7 @@ public:
 
 		std::String error_message = GetString(GetNetworkErrorMsg(error));
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] The admin '{}' ({}) made an error and has been disconnected: '{}'") __VA_OPT__(,) this.admin_name, this.admin_version, error_message));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("[admin] The admin '", this.admin_name, "' (", this.admin_version, ") made an error and has been disconnected: '", error_message, "'"));
 
 		return this.CloseConnection(true);
 	}
@@ -502,7 +502,7 @@ public:
 	{
 		for (const Company *company : Company::Iterate()) {
 			/* Get the income. */
-			Money income = -reduce(std::begin(company->yearly_expenses[0]), std::end(company->yearly_expenses[0]));
+			Money income = -std::reduce(std::begin(company->yearly_expenses[0]), std::end(company->yearly_expenses[0]));
 
 			auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerCompanyEconomy);
 
@@ -650,7 +650,7 @@ public:
 	{
 		for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::Iterate()) {
 			if (as->status <= AdminStatus::Authenticate && std::SteadyClock::now() > as->connect_time + ADMIN_AUTHORISATION_TIMEOUT) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Warning))) DebugPrint(Facility::Net, Severity::Warning, fmt::format(FMT_STRING("[admin] Admin did not send its authorisation within {} seconds") __VA_OPT__(,) std::durationCast<std::Seconds>(ADMIN_AUTHORISATION_TIMEOUT).count()));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Warning))) DebugPrint(Facility::Net, Severity::Warning, std::toString("[admin] Admin did not send its authorisation within ", std::durationCast<std::Seconds>(ADMIN_AUTHORISATION_TIMEOUT).count(), " seconds"));
 				as->CloseConnection(true);
 				continue;
 			}
@@ -723,7 +723,7 @@ template AllocationResult<NetworkAdminSocketPool::IndexType> NetworkAdminSocketP
 template void NetworkAdminSocketPool::FreeItem(usize size, usize index);
 template void NetworkAdminSocketPool::CleanPool();
 
-static NetworkAuthenticationDefaultPasswordProvider _admin_password_provider{_settings_client.network.admin_password}; ///< Provides the password validation for the game's password.
+private NetworkAuthenticationDefaultPasswordProvider _admin_password_provider{_settings_client.network.admin_password}; ///< Provides the password validation for the game's password.
 private NetworkAuthenticationDefaultAuthorizedKeyHandler _admin_authorized_key_handler{_settings_client.network.admin_authorized_keys}; ///< Provides the authorized key handling for the game authentication.
 
 /** The timeout for authorisation of the client. */
@@ -1008,7 +1008,7 @@ void NetworkAdminClientError(ClientID client_id, NetworkErrorCode error_code)
 void NetworkAdminCompanyNew(const Company *company)
 {
 	if (company == nullptr) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, fmt::format(FMT_STRING("[admin] Empty company given for update") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("[admin] Empty company given for update"));
 		return;
 	}
 

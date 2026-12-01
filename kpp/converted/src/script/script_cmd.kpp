@@ -8,6 +8,3 @@
 /** @file script_cmd.h Command definitions related to scripts. */
 
 // macro written out at its uses: SCRIPT_CMD_H
-
-CommandCallbackData CcAI;
-CommandCallbackData CcGame;

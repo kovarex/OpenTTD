@@ -80,7 +80,7 @@ void GfxScroll(i32 left, i32 top, i32 width, i32 height, i32 xo, i32 yo)
  *         FillRectMode::Checker: Like FillRectMode::Opaque, but only draw every second pixel (used to grey out things)
  *         FillRectMode::Recolour: Apply a recolour sprite to every pixel in the rectangle currently on screen
  */
-void GfxFillRect(i32 left, i32 top, i32 right, i32 bottom, const std::Variant<PixelColour, PaletteID> &colour, FillRectMode mode = FillRectMode::Opaque)
+void GfxFillRect(i32 left, i32 top, i32 right, i32 bottom, const PixelColourOrPaletteID &colour, FillRectMode mode = FillRectMode::Opaque)
 {
 	Blitter *blitter = BlitterFactory::GetCurrentBlitter();
 	const DrawPixelInfo *dpi = _cur_dpi;
@@ -109,14 +109,14 @@ void GfxFillRect(i32 left, i32 top, i32 right, i32 bottom, const std::Variant<Pi
 
 	switch (mode) {
 		default: // FillRectMode::Opaque
-			blitter->DrawRect(dst, right, bottom, std::get<PixelColour>(colour));
+			blitter->DrawRect(dst, right, bottom, (colour)[::PixelColourOrPaletteID::PixelColour]);
 
 		case FillRectMode::Recolour:
-			blitter->DrawColourMappingRect(dst, right, bottom, GB(std::get<PaletteID>(colour), 0, PALETTE_WIDTH));
+			blitter->DrawColourMappingRect(dst, right, bottom, GB((colour)[::PixelColourOrPaletteID::PaletteID], 0, PALETTE_WIDTH));
 
 		case FillRectMode::Checker: {
 			u8 bo = (oleft - left + dpi->left + otop - top + dpi->top) & 1;
-			PixelColour pc = std::get<PixelColour>(colour);
+			PixelColour pc = (colour)[::PixelColourOrPaletteID::PixelColour];
 			do {
 				for (i32 i = (bo ^= 1); i < right; i += 2) blitter->SetPixel(dst, i, 0, pc);
 				dst = blitter->MoveTo(dst, 0, 1);
@@ -174,7 +174,7 @@ private std::Vector<LineSegment> MakePolygonSegments(std::Span<const Point> shap
  *         FillRectMode::Checker: Fill every other pixel with the specified colour, in a checkerboard pattern.
  *         FillRectMode::Recolour: Apply a recolour sprite to every pixel in the polygon.
  */
-void GfxFillPolygon(std::Span<const Point> shape, const std::Variant<PixelColour, PaletteID> &colour, FillRectMode mode = FillRectMode::Opaque)
+void GfxFillPolygon(std::Span<const Point> shape, const PixelColourOrPaletteID &colour, FillRectMode mode = FillRectMode::Opaque)
 {
 	Blitter *blitter = BlitterFactory::GetCurrentBlitter();
 	const DrawPixelInfo *dpi = _cur_dpi;
@@ -243,13 +243,13 @@ void GfxFillPolygon(std::Span<const Point> shape, const std::Variant<PixelColour
 			void *dst = blitter->MoveTo(dpi->dst_ptr, x1, y);
 			switch (mode) {
 				default: // FillRectMode::Opaque
-					blitter->DrawRect(dst, x2 - x1, 1, std::get<PixelColour>(colour));
+					blitter->DrawRect(dst, x2 - x1, 1, (colour)[::PixelColourOrPaletteID::PixelColour]);
 				case FillRectMode::Recolour:
-					blitter->DrawColourMappingRect(dst, x2 - x1, 1, GB(std::get<PaletteID>(colour), 0, PALETTE_WIDTH));
+					blitter->DrawColourMappingRect(dst, x2 - x1, 1, GB((colour)[::PixelColourOrPaletteID::PaletteID], 0, PALETTE_WIDTH));
 				case FillRectMode::Checker: {
 					/* Fill every other pixel, offset such that the sum of filled pixels' X and Y coordinates is odd.
 					 * This creates a checkerboard effect. */
-					PixelColour pc = std::get<PixelColour>(colour);
+					PixelColour pc = (colour)[::PixelColourOrPaletteID::PixelColour];
 					for (i32 x = (x1 + y) & 1; x < x2 - x1; x += 2) {
 						blitter->SetPixel(dst, x, 0, pc);
 					}
@@ -1736,7 +1736,7 @@ bool ToggleFullScreen(bool fs)
 {
 	bool result = VideoDriver::GetInstance()->ToggleFullscreen(fs);
 	if (_fullscreen != fs && _resolutions.empty()) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Critical))) DebugPrint(Facility::Driver, Severity::Critical, fmt::format(FMT_STRING("Could not find a suitable fullscreen resolution") __VA_OPT__(,) ));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Critical))) DebugPrint(Facility::Driver, Severity::Critical, std::toString("Could not find a suitable fullscreen resolution"));
 	}
 	return result;
 }
@@ -1851,3 +1851,29 @@ void ChangeGameSpeed(bool enable_fast_forward)
 		_game_speed = 100;
 	}
 }
+
+union enum PixelColourOrPaletteID
+{
+  { {PixelColour, ::PixelColour}, {PaletteID, ::PaletteID} }
+  template<typename Other> requires (std::isSame<Other, PixelColourOrPaletteID>)
+  bool operator==(const Other& other) const
+  {
+    for constexpr (auto a : alternatives(PixelColourOrPaletteID))
+      if (this == a.tag)
+        return other == a.tag && (this)[a] == other[a];
+    return false;
+  }
+  template<typename T>
+  T& get() { for constexpr (auto a : alternatives(PixelColourOrPaletteID)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  const T& get() const { for constexpr (auto a : alternatives(PixelColourOrPaletteID)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+  template<typename T>
+  bool holds() const { for constexpr (auto a : alternatives(PixelColourOrPaletteID)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+  template<typename T>
+  T* getIf() { for constexpr (auto a : alternatives(PixelColourOrPaletteID)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T>
+  const T* getIf() const { for constexpr (auto a : alternatives(PixelColourOrPaletteID)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+  template<typename T, typename... Args>
+  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(PixelColourOrPaletteID)) if constexpr (std::isSame<a.type, T>) { this.~PixelColourOrPaletteID(); new (&this) PixelColourOrPaletteID(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+  usize index() const { return usize(this.tag()); }
+};

@@ -24,8 +24,8 @@ private const IntervalTimer<TimerGameCalendar> _scheduled_monthly_timer = {{Time
 	const std::String filename = _scheduled_monthly_script;
 	_scheduled_monthly_script.clear();
 
-	IConsolePrint(CC_DEFAULT, "Executing scheduled script file '{}'...", filename);
-	IConsoleCmdExec(fmt::format("exec {}", filename));
+	IConsolePrint(CC_DEFAULT, "Executing scheduled script file '", filename, "'...");
+	IConsoleCmdExec(std::toString("exec ", filename));
 }};
 
 /**
@@ -272,15 +272,15 @@ private bool ConZoomToLevel(std::Span<std::StringView> argv)
 			IConsolePrint(CC_HELP, "Usage: 'zoomto <level>'.");
 
 			if (ZoomLevel::Min < _settings_client.gui.zoom_min) {
-				IConsolePrint(CC_HELP, "The lowest zoom-in level allowed by current client settings is {}.", std::max(ZoomLevel::Min, _settings_client.gui.zoom_min));
+				IConsolePrint(CC_HELP, "The lowest zoom-in level allowed by current client settings is ", std::max(ZoomLevel::Min, _settings_client.gui.zoom_min), ".");
 			} else {
-				IConsolePrint(CC_HELP, "The lowest supported zoom-in level is {}.", std::max(ZoomLevel::Min, _settings_client.gui.zoom_min));
+				IConsolePrint(CC_HELP, "The lowest supported zoom-in level is ", std::max(ZoomLevel::Min, _settings_client.gui.zoom_min), ".");
 			}
 
 			if (_settings_client.gui.zoom_max < ZoomLevel::Max) {
-				IConsolePrint(CC_HELP, "The highest zoom-out level allowed by current client settings is {}.", std::min(_settings_client.gui.zoom_max, ZoomLevel::Max));
+				IConsolePrint(CC_HELP, "The highest zoom-out level allowed by current client settings is ", std::min(_settings_client.gui.zoom_max, ZoomLevel::Max), ".");
 			} else {
-				IConsolePrint(CC_HELP, "The highest supported zoom-out level is {}.", std::min(_settings_client.gui.zoom_max, ZoomLevel::Max));
+				IConsolePrint(CC_HELP, "The highest supported zoom-out level is ", std::min(_settings_client.gui.zoom_max, ZoomLevel::Max), ".");
 			}
 			return true;
 
@@ -289,9 +289,9 @@ private bool ConZoomToLevel(std::Span<std::StringView> argv)
 			if (level.has_value()) {
 				auto zoom_lvl = static_cast<ZoomLevel>(*level);
 				if (!IsInsideMM(zoom_lvl, ZoomLevel::Begin, ZoomLevel::End)) {
-					IConsolePrint(CC_ERROR, "Invalid zoom level. Valid range is {} to {}.", ZoomLevel::Min, ZoomLevel::Max);
+					IConsolePrint(CC_ERROR, "Invalid zoom level. Valid range is ", ZoomLevel::Min, " to ", ZoomLevel::Max, ".");
 				} else if (!IsInsideMM(zoom_lvl, _settings_client.gui.zoom_min, _settings_client.gui.zoom_max + 1)) {
-					IConsolePrint(CC_ERROR, "Current client settings limit zoom levels to range {} to {}.", _settings_client.gui.zoom_min, _settings_client.gui.zoom_max);
+					IConsolePrint(CC_ERROR, "Current client settings limit zoom levels to range ", i8(_settings_client.gui.zoom_min), " to ", i8(_settings_client.gui.zoom_max), ".");
 				} else {
 					Window *w = GetMainWindow();
 					Viewport &vp = *w->viewport;
@@ -370,13 +370,13 @@ private bool ConSave(std::Span<std::StringView> argv)
 	}
 
 	if (argv.size() == 2) {
-		std::String filename = fmt::format("{}.sav", argv[1]);
+		std::String filename = std::toString(argv[1], ".sav");
 		IConsolePrint(CC_DEFAULT, "Saving map...");
 
 		if (SaveOrLoad(filename, SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save) != SaveLoadResult::Ok) {
 			IConsolePrint(CC_ERROR, "Saving map failed.");
 		} else {
-			IConsolePrint(CC_INFO, "Map successfully saved to '{}'.", filename);
+			IConsolePrint(CC_INFO, "Map successfully saved to '", filename, "'.");
 		}
 		return true;
 	}
@@ -419,10 +419,10 @@ private bool ConLoad(std::Span<std::StringView> argv)
 			_switch_mode = SwitchMode::LoadGame;
 			_file_to_saveload.Set(*item);
 		} else {
-			IConsolePrint(CC_ERROR, "'{}' is not a savegame.", file);
+			IConsolePrint(CC_ERROR, "'", file, "' is not a savegame.");
 		}
 	} else {
-		IConsolePrint(CC_ERROR, "'{}' cannot be found.", file);
+		IConsolePrint(CC_ERROR, "'", file, "' cannot be found.");
 	}
 
 	return true;
@@ -446,10 +446,10 @@ private bool ConLoadScenario(std::Span<std::StringView> argv)
 			_switch_mode = SwitchMode::LoadGame;
 			_file_to_saveload.Set(*item);
 		} else {
-			IConsolePrint(CC_ERROR, "'{}' is not a scenario.", file);
+			IConsolePrint(CC_ERROR, "'", file, "' is not a scenario.");
 		}
 	} else {
-		IConsolePrint(CC_ERROR, "'{}' cannot be found.", file);
+		IConsolePrint(CC_ERROR, "'", file, "' cannot be found.");
 	}
 
 	return true;
@@ -473,10 +473,10 @@ private bool ConLoadHeightmap(std::Span<std::StringView> argv)
 			_switch_mode = SwitchMode::StartHeightmap;
 			_file_to_saveload.Set(*item);
 		} else {
-			IConsolePrint(CC_ERROR, "'{}' is not a heightmap.", file);
+			IConsolePrint(CC_ERROR, "'", file, "' is not a heightmap.");
 		}
 	} else {
-		IConsolePrint(CC_ERROR, "'{}' cannot be found.", file);
+		IConsolePrint(CC_ERROR, "'", file, "' cannot be found.");
 	}
 
 	return true;
@@ -498,13 +498,13 @@ private bool ConRemove(std::Span<std::StringView> argv)
 	if (item != nullptr) {
 		if (item->type.abstract == AbstractFileType::Savegame) {
 			if (!FioRemove(item->name)) {
-				IConsolePrint(CC_ERROR, "Failed to delete '{}'.", item->name);
+				IConsolePrint(CC_ERROR, "Failed to delete '", item->name, "'.");
 			}
 		} else {
-			IConsolePrint(CC_ERROR, "'{}' is not a savegame.", file);
+			IConsolePrint(CC_ERROR, "'", file, "' is not a savegame.");
 		}
 	} else {
-		IConsolePrint(CC_ERROR, "'{}' could not be found.", file);
+		IConsolePrint(CC_ERROR, "'", file, "' could not be found.");
 	}
 
 	_console_file_list_savegame.InvalidateFileList();
@@ -521,7 +521,7 @@ private bool ConListFiles(std::Span<std::StringView> argv)
 
 	_console_file_list_savegame.ValidateFileList(true);
 	for (uint i = 0; i < _console_file_list_savegame.size(); i++) {
-		IConsolePrint(CC_DEFAULT, "{}) {}", i, _console_file_list_savegame[i].title.GetDecodedString());
+		IConsolePrint(CC_DEFAULT, i, ") ", _console_file_list_savegame[i].title.GetDecodedString());
 	}
 
 	return true;
@@ -537,7 +537,7 @@ private bool ConListScenarios(std::Span<std::StringView> argv)
 
 	_console_file_list_scenario.ValidateFileList(true);
 	for (uint i = 0; i < _console_file_list_scenario.size(); i++) {
-		IConsolePrint(CC_DEFAULT, "{}) {}", i, _console_file_list_scenario[i].title.GetDecodedString());
+		IConsolePrint(CC_DEFAULT, i, ") ", _console_file_list_scenario[i].title.GetDecodedString());
 	}
 
 	return true;
@@ -553,7 +553,7 @@ private bool ConListHeightmaps(std::Span<std::StringView> argv)
 
 	_console_file_list_heightmap.ValidateFileList(true);
 	for (uint i = 0; i < _console_file_list_heightmap.size(); i++) {
-		IConsolePrint(CC_DEFAULT, "{}) {}", i, _console_file_list_heightmap[i].title.GetDecodedString());
+		IConsolePrint(CC_DEFAULT, i, ") ", _console_file_list_heightmap[i].title.GetDecodedString());
 	}
 
 	return true;
@@ -576,10 +576,10 @@ private bool ConChangeDirectory(std::Span<std::StringView> argv)
 		switch (item->type.detailed) {
 			case DetailedFileType::FiosDirectory, DetailedFileType::FiosDrive, DetailedFileType::FiosParent:
 				FiosBrowseTo(item);
-			default: IConsolePrint(CC_ERROR, "{}: Not a directory.", file);
+			default: IConsolePrint(CC_ERROR, file, ": Not a directory.");
 		}
 	} else {
-		IConsolePrint(CC_ERROR, "{}: No such file or directory.", file);
+		IConsolePrint(CC_ERROR, file, ": No such file or directory.");
 	}
 
 	_console_file_list_savegame.InvalidateFileList();
@@ -642,7 +642,7 @@ private bool ConKickOrBan(std::StringView arg, bool ban, std::StringView reason)
 		 * would be reading from and writing to after returning. So we would read or write data
 		 * from freed memory up till the segfault triggers. */
 		if (*client_id == ClientID::Server || *client_id == _redirect_console_to_client) {
-			IConsolePrint(CC_ERROR, "You can not {} yourself!", ban ? "ban" : "kick");
+			IConsolePrint(CC_ERROR, "You can not ", ban ? "ban" : "kick", " yourself!");
 			return true;
 		}
 
@@ -667,7 +667,7 @@ private bool ConKickOrBan(std::StringView arg, bool ban, std::StringView reason)
 	if (n == 0) {
 		IConsolePrint(CC_DEFAULT, ban ? "Client not online, address added to banlist." : "Client not found.");
 	} else {
-		IConsolePrint(CC_DEFAULT, "{}ed {} client(s).", ban ? "Bann" : "Kick", n);
+		IConsolePrint(CC_DEFAULT, ban ? "Bann" : "Kick", "ed ", n, " client(s).");
 	}
 
 	return true;
@@ -690,7 +690,7 @@ private bool ConKick(std::Span<std::StringView> argv)
 	/* Reason for kicking supplied */
 	usize kick_message_length = argv[2].size();
 	if (kick_message_length >= 255) {
-		IConsolePrint(CC_ERROR, "Maximum kick message length is 254 characters. You entered {} characters.", kick_message_length);
+		IConsolePrint(CC_ERROR, "Maximum kick message length is 254 characters. You entered ", kick_message_length, " characters.");
 		return false;
 	} else {
 		return ConKickOrBan(argv[1], false, argv[2]);
@@ -715,7 +715,7 @@ private bool ConBan(std::Span<std::StringView> argv)
 	/* Reason for kicking supplied */
 	usize kick_message_length = argv[2].size();
 	if (kick_message_length >= 255) {
-		IConsolePrint(CC_ERROR, "Maximum kick message length is 254 characters. You entered {} characters.", kick_message_length);
+		IConsolePrint(CC_ERROR, "Maximum kick message length is 254 characters. You entered ", kick_message_length, " characters.");
 		return false;
 	} else {
 		return ConKickOrBan(argv[1], true, argv[2]);
@@ -745,7 +745,7 @@ private bool ConUnBan(std::Span<std::StringView> argv)
 	}
 
 	if (index < _network_ban_list.size()) {
-		IConsolePrint(CC_DEFAULT, "Unbanned {}.", _network_ban_list[index]);
+		IConsolePrint(CC_DEFAULT, "Unbanned ", _network_ban_list[index], ".");
 		_network_ban_list.erase(_network_ban_list.begin() + index);
 	} else {
 		IConsolePrint(CC_DEFAULT, "Invalid list index or IP not in ban-list.");
@@ -767,7 +767,7 @@ private bool ConBanList(std::Span<std::StringView> argv)
 
 	uint i = 1;
 	for (const auto &entry : _network_ban_list) {
-		IConsolePrint(CC_DEFAULT, "  {}) {}", i, entry);
+		IConsolePrint(CC_DEFAULT, "  ", i, ") ", entry);
 		i++;
 	}
 
@@ -865,10 +865,10 @@ private bool ConServerInfo(std::Span<std::StringView> argv)
 		return true;
 	}
 
-	IConsolePrint(CC_DEFAULT, "Invite code:                {}", _network_server_invite_code);
-	IConsolePrint(CC_DEFAULT, "Current/maximum clients:    {:3d}/{:3d}", _network_game_info.clients_on, _settings_client.network.max_clients);
-	IConsolePrint(CC_DEFAULT, "Current/maximum companies:  {:3d}/{:3d}", Company::GetNumItems(), _settings_client.network.max_companies);
-	IConsolePrint(CC_DEFAULT, "Current spectators:         {:3d}", NetworkSpectatorCount());
+	IConsolePrint(CC_DEFAULT, "Invite code:                ", _network_server_invite_code);
+	IConsolePrint(CC_DEFAULT, "Current/maximum clients:    ", std::alignRight(_network_game_info.clients_on, 3), "/", std::alignRight(_settings_client.network.max_clients, 3));
+	IConsolePrint(CC_DEFAULT, "Current/maximum companies:  ", std::alignRight(Company::GetNumItems(), 3), "/", std::alignRight(_settings_client.network.max_companies, 3));
+	IConsolePrint(CC_DEFAULT, "Current spectators:         ", std::alignRight(NetworkSpectatorCount(), 3));
 
 	return true;
 }
@@ -946,7 +946,7 @@ private bool ConJoinCompany(std::Span<std::StringView> argv)
 
 	/* Check we have a valid company id! */
 	if (!Company::IsValidID(*company_id) && *company_id != COMPANY_SPECTATOR) {
-		IConsolePrint(CC_ERROR, "Company does not exist. Company-id must be between 1 and {}.", MAX_COMPANIES);
+		IConsolePrint(CC_ERROR, "Company does not exist. Company-id must be between 1 and ", MAX_COMPANIES, ".");
 		return true;
 	}
 
@@ -1004,7 +1004,7 @@ private bool ConMoveClient(std::Span<std::StringView> argv)
 	}
 
 	if (!Company::IsValidID(*company_id) && *company_id != COMPANY_SPECTATOR) {
-		IConsolePrint(CC_ERROR, "Company does not exist. Company-id must be between 1 and {}.", MAX_COMPANIES);
+		IConsolePrint(CC_ERROR, "Company does not exist. Company-id must be between 1 and ", MAX_COMPANIES, ".");
 		return true;
 	}
 
@@ -1048,7 +1048,7 @@ private bool ConResetCompany(std::Span<std::StringView> argv)
 
 	/* Check valid range */
 	if (!Company::IsValidID(*index)) {
-		IConsolePrint(CC_ERROR, "Company does not exist. company-id must be between 1 and {}.", MAX_COMPANIES);
+		IConsolePrint(CC_ERROR, "Company does not exist. company-id must be between 1 and ", MAX_COMPANIES, ".");
 		return true;
 	}
 
@@ -1115,7 +1115,7 @@ private bool ConNetworkReconnect(std::Span<std::StringView> argv)
 	}
 
 	/* Don't resolve the address first, just print it directly as it comes from the config file. */
-	IConsolePrint(CC_DEFAULT, "Reconnecting to {} ...", _settings_client.network.last_joined);
+	IConsolePrint(CC_DEFAULT, "Reconnecting to ", _settings_client.network.last_joined, " ...");
 
 	return NetworkClientConnectGame(_settings_client.network.last_joined, playas);
 }
@@ -1153,7 +1153,7 @@ private bool ConExec(std::Span<std::StringView> argv)
 	auto script_file = FioFOpenFile(argv[1], "r", Subdirectory::Base);
 
 	if (!script_file.has_value()) {
-		if (argv.size() == 2 || argv[2] != "0") IConsolePrint(CC_ERROR, "Script file '{}' not found.", argv[1]);
+		if (argv.size() == 2 || argv[2] != "0") IConsolePrint(CC_ERROR, "Script file '", argv[1], "' not found.");
 		return true;
 	}
 
@@ -1181,7 +1181,7 @@ private bool ConExec(std::Span<std::StringView> argv)
 	}
 
 	if (ferror(*script_file) != 0) {
-		IConsolePrint(CC_ERROR, "Encountered error while trying to read from script file '{}'.", argv[1]);
+		IConsolePrint(CC_ERROR, "Encountered error while trying to read from script file '", argv[1], "'.");
 	}
 
 	if (_script_current_depth == script_depth) _script_current_depth--;
@@ -1198,18 +1198,18 @@ private bool ConSchedule(std::Span<std::StringView> argv)
 
 	/* Check if the file exists. It might still go away later, but helpful to show an error now. */
 	if (!FioCheckFileExists(argv[2], Subdirectory::Base)) {
-		IConsolePrint(CC_ERROR, "Script file '{}' not found.", argv[2]);
+		IConsolePrint(CC_ERROR, "Script file '", argv[2], "' not found.");
 		return true;
 	}
 
 	/* We only support a single script scheduled, so we tell the user what's happening if there was already one. */
 	std::StringView filename = std::StringView(argv[2]);
 	if (!_scheduled_monthly_script.empty() && filename == _scheduled_monthly_script) {
-		IConsolePrint(CC_INFO, "Script file '{}' was already scheduled to execute at the start of next calendar month.", filename);
+		IConsolePrint(CC_INFO, "Script file '", filename, "' was already scheduled to execute at the start of next calendar month.");
 	} else if (!_scheduled_monthly_script.empty() && filename != _scheduled_monthly_script) {
-		IConsolePrint(CC_INFO, "Script file '{}' scheduled to execute at the start of next calendar month, replacing the previously scheduled script file '{}'.", filename, _scheduled_monthly_script);
+		IConsolePrint(CC_INFO, "Script file '", filename, "' scheduled to execute at the start of next calendar month, replacing the previously scheduled script file '", _scheduled_monthly_script, "'.");
 	} else {
-		IConsolePrint(CC_INFO, "Script file '{}' scheduled to execute at the start of next calendar month.", filename);
+		IConsolePrint(CC_INFO, "Script file '", filename, "' scheduled to execute at the start of next calendar month.");
 	}
 
 	/* Store the filename to be used by _schedule_timer on the start of next calendar month. */
@@ -1251,9 +1251,9 @@ private bool ConScript(std::Span<std::StringView> argv)
 
 		_iconsole_output_file = FileHandle::Open(argv[1], "ab");
 		if (!_iconsole_output_file.has_value()) {
-			IConsolePrint(CC_ERROR, "Could not open console log file '{}'.", argv[1]);
+			IConsolePrint(CC_ERROR, "Could not open console log file '", argv[1], "'.");
 		} else {
-			IConsolePrint(CC_INFO, "Console log output started to '{}'.", argv[1]);
+			IConsolePrint(CC_INFO, "Console log output started to '", argv[1], "'.");
 		}
 	}
 
@@ -1269,7 +1269,7 @@ private bool ConEcho(std::Span<std::StringView> argv)
 	}
 
 	if (argv.size() < 2) return false;
-	IConsolePrint(CC_DEFAULT, "{}", argv[1]);
+	IConsolePrint(CC_DEFAULT, argv[1]);
 	return true;
 }
 
@@ -1285,11 +1285,11 @@ private bool ConEchoC(std::Span<std::StringView> argv)
 
 	auto colour = ParseInteger(argv[1]);
 	if (!colour.has_value() || !IsInsideMM(*colour, to_underlying(TextColour::Begin), to_underlying(TextColour::End))) {
-		IConsolePrint(CC_ERROR, "The colour must be a number between {} and {}.", TextColour::Begin, to_underlying(TextColour::End) - 1);
+		IConsolePrint(CC_ERROR, "The colour must be a number between ", TextColour::Begin, " and ", to_underlying(TextColour::End) - 1, ".");
 		return true;
 	}
 
-	IConsolePrint(static_cast<TextColour>(*colour), "{}", argv[2]);
+	IConsolePrint(static_cast<TextColour>(*colour), argv[2]);
 	return true;
 }
 
@@ -1365,7 +1365,7 @@ private bool ConReload(std::Span<std::StringView> argv)
  */
 private void PrintLineByLine(const std::String &full_string)
 {
-	istringstream in(full_string);
+	std::StringStream in(full_string);
 	std::String line;
 	while (std::getline(in, line)) {
 		IConsolePrint(CC_DEFAULT, line);
@@ -1534,7 +1534,7 @@ private bool ConReloadAI(std::Span<std::StringView> argv)
 	}
 
 	if (!Company::IsValidID(*company_id)) {
-		IConsolePrint(CC_ERROR, "Unknown company. Company range is between 1 and {}.", MAX_COMPANIES);
+		IConsolePrint(CC_ERROR, "Unknown company. Company range is between 1 and ", MAX_COMPANIES, ".");
 		return true;
 	}
 
@@ -1578,7 +1578,7 @@ private bool ConStopAI(std::Span<std::StringView> argv)
 	}
 
 	if (!Company::IsValidID(*company_id)) {
-		IConsolePrint(CC_ERROR, "Unknown company. Company range is between 1 and {}.", MAX_COMPANIES);
+		IConsolePrint(CC_ERROR, "Unknown company. Company range is between 1 and ", MAX_COMPANIES, ".");
 		return true;
 	}
 
@@ -1655,7 +1655,7 @@ private bool ConGetSeed(std::Span<std::StringView> argv)
 		return true;
 	}
 
-	IConsolePrint(CC_DEFAULT, "Generation Seed: {}", _settings_game.game_creation.generation_seed);
+	IConsolePrint(CC_DEFAULT, "Generation Seed: ", _settings_game.game_creation.generation_seed);
 	return true;
 }
 
@@ -1668,7 +1668,7 @@ private bool ConGetDate(std::Span<std::StringView> argv)
 	}
 
 	TimerGameCalendar::YearMonthDay ymd = TimerGameCalendar::ConvertDateToYMD(TimerGameCalendar::date);
-	IConsolePrint(CC_DEFAULT, "Date: {:04d}-{:02d}-{:02d}", ymd.year, ymd.month + 1, ymd.day);
+	IConsolePrint(CC_DEFAULT, "Date: ", std::zeroPadded(ymd.year, 4), "-", std::zeroPadded(ymd.month + 1, 2), "-", std::zeroPadded(ymd.day, 2));
 	return true;
 }
 
@@ -1680,7 +1680,7 @@ private bool ConGetSysDate(std::Span<std::StringView> argv)
 		return true;
 	}
 
-	IConsolePrint(CC_DEFAULT, "System Date: {:%Y-%m-%d %H:%M:%S}", fmt::localtime(time(nullptr)));
+	IConsolePrint(CC_DEFAULT, fmt::runtime("System Date: {:%Y-%m-%d %H:%M:%S}"), fmt::localtime(time(nullptr)));
 	return true;
 }
 
@@ -1769,14 +1769,14 @@ private bool ConScreenShot(std::Span<std::StringView> argv)
 		}
 		auto t = ParseInteger(argv[arg_index + 1]);
 		if (!t.has_value()) {
-			IConsolePrint(CC_ERROR, "Invalid width '{}'", argv[arg_index + 1]);
+			IConsolePrint(CC_ERROR, "Invalid width '", argv[arg_index + 1], "'");
 			return true;
 		}
 		width = *t;
 
 		t = ParseInteger(argv[arg_index + 2]);
 		if (!t.has_value()) {
-			IConsolePrint(CC_ERROR, "Invalid height '{}'", argv[arg_index + 2]);
+			IConsolePrint(CC_ERROR, "Invalid height '", argv[arg_index + 2], "'");
 			return true;
 		}
 		height = *t;
@@ -1814,7 +1814,7 @@ private bool ConInfoCmd(std::Span<std::StringView> argv)
 		return true;
 	}
 
-	IConsolePrint(CC_DEFAULT, "Command name: '{}'", cmd->name);
+	IConsolePrint(CC_DEFAULT, "Command name: '", cmd->name, "'");
 
 	if (cmd->hook != nullptr) IConsolePrint(CC_DEFAULT, "Command is hooked.");
 
@@ -1833,9 +1833,9 @@ private bool ConDebugLevel(std::Span<std::StringView> argv)
 	if (argv.size() > 2) return false;
 
 	if (argv.size() == 1) {
-		IConsolePrint(CC_DEFAULT, "Current debug-level: '{}'", GetDebugString());
+		IConsolePrint(CC_DEFAULT, "Current debug-level: '", GetDebugString(), "'");
 	} else {
-		SetDebugString(argv[1], [](std::StringView err) { IConsolePrint(CC_ERROR, "{}", err); });
+		SetDebugString(argv[1], [](std::StringView err) { IConsolePrint(CC_ERROR, err); });
 	}
 
 	return true;
@@ -1894,7 +1894,7 @@ private bool ConHelp(std::Span<std::StringView> argv)
 				cmd->proc({});
 				return true;
 			}
-			IConsolePrint(CC_ERROR, "Alias is of special type, please see its execution-line: '{}'.", alias->cmdline);
+			IConsolePrint(CC_ERROR, "Alias is of special type, please see its execution-line: '", alias->cmdline, "'.");
 			return true;
 		}
 
@@ -1943,7 +1943,7 @@ private bool ConListAliases(std::Span<std::StringView> argv)
 	for (auto &it : IConsole::Aliases()) {
 		const IConsoleAlias *alias = &it.second;
 		if (argv.size() <= 1 || alias->name.find(argv[1]) != std::String::npos) {
-			IConsolePrint(CC_DEFAULT, "{} => {}", alias->name, alias->cmdline);
+			IConsolePrint(CC_DEFAULT, alias->name, " => ", alias->cmdline);
 		}
 	}
 
@@ -1963,14 +1963,7 @@ private bool ConCompanies(std::Span<std::StringView> argv)
 		std::String company_name = GetString(STR_COMPANY_NAME, c->index);
 
 		std::String colour = GetString(STR_COLOUR_DARK_BLUE + to_underlying(_company_colours[c->index]));
-		IConsolePrint(CC_INFO, "#:{}({}) Company Name: '{}'  Year Founded: {}  Money: {}  Loan: {}  Value: {}  (T:{}, R:{}, P:{}, S:{}) {}",
-			c->index + 1, colour, company_name,
-			c->inaugurated_year, c->money, c->current_loan, CalculateCompanyValue(c),
-			c->group_all[VehicleType::Train].num_vehicle,
-			c->group_all[VehicleType::Road].num_vehicle,
-			c->group_all[VehicleType::Aircraft].num_vehicle,
-			c->group_all[VehicleType::Ship].num_vehicle,
-			c->is_ai ? "AI" : "");
+		IConsolePrint(CC_INFO, "#:", c->index + 1, "(", colour, ") Company Name: '", company_name, "'  Year Founded: ", c->inaugurated_year, "  Money: ", c->money, "  Loan: ", c->current_loan, "  Value: ", CalculateCompanyValue(c), "  (T:", c->group_all[VehicleType::Train].num_vehicle, ", R:", c->group_all[VehicleType::Road].num_vehicle, ", P:", c->group_all[VehicleType::Aircraft].num_vehicle, ", S:", c->group_all[VehicleType::Ship].num_vehicle, ") ", c->is_ai ? "AI" : "");
 	}
 
 	return true;
@@ -2014,7 +2007,7 @@ private bool ConSayCompany(std::Span<std::StringView> argv)
 	}
 
 	if (!Company::IsValidID(*company_id)) {
-		IConsolePrint(CC_DEFAULT, "Unknown company. Company range is between 1 and {}.", MAX_COMPANIES);
+		IConsolePrint(CC_DEFAULT, "Unknown company. Company range is between 1 and ", MAX_COMPANIES, ".");
 		return true;
 	}
 
@@ -2073,13 +2066,13 @@ private void PerformNetworkAuthorizedKeyAction(std::StringView name, NetworkAuth
 {
 	switch (action) {
 		case ConNetworkAuthorizedKeyAction::List:
-			IConsolePrint(CC_WHITE, "The authorized keys for {} are:", name);
-			for (auto &ak : *authorized_keys) IConsolePrint(CC_INFO, "  {}", ak);
+			IConsolePrint(CC_WHITE, "The authorized keys for ", name, " are:");
+			for (auto &ak : *authorized_keys) IConsolePrint(CC_INFO, "  ", ak);
 			return;
 
 		case ConNetworkAuthorizedKeyAction::Add:
 			if (authorized_keys->Contains(authorized_key)) {
-				IConsolePrint(CC_WARNING, "Not added {} to {} as it already exists.", authorized_key, name);
+				IConsolePrint(CC_WARNING, "Not added ", authorized_key, " to ", name, " as it already exists.");
 				return;
 			}
 
@@ -2089,12 +2082,12 @@ private void PerformNetworkAuthorizedKeyAction(std::StringView name, NetworkAuth
 				AutoRestoreBackup backup(_current_company, company);
 				Command<Commands::CompanyAllowListControl>::Post(CompanyAllowListCtrlAction::AddKey, authorized_key);
 			}
-			IConsolePrint(CC_INFO, "Added {} to {}.", authorized_key, name);
+			IConsolePrint(CC_INFO, "Added ", authorized_key, " to ", name, ".");
 			return;
 
 		case ConNetworkAuthorizedKeyAction::Remove:
 			if (!authorized_keys->Contains(authorized_key)) {
-				IConsolePrint(CC_WARNING, "Not removed {} from {} as it does not exist.", authorized_key, name);
+				IConsolePrint(CC_WARNING, "Not removed ", authorized_key, " from ", name, " as it does not exist.");
 				return;
 			}
 
@@ -2104,7 +2097,7 @@ private void PerformNetworkAuthorizedKeyAction(std::StringView name, NetworkAuth
 				AutoRestoreBackup backup(_current_company, company);
 				Command<Commands::CompanyAllowListControl>::Post(CompanyAllowListCtrlAction::RemoveKey, authorized_key);
 			}
-			IConsolePrint(CC_INFO, "Removed {} from {}.", authorized_key, name);
+			IConsolePrint(CC_INFO, "Removed ", authorized_key, " from ", name, ".");
 			return;
 	}
 }
@@ -2120,8 +2113,8 @@ private bool ConNetworkAuthorizedKey(std::Span<std::StringView> argv)
 		IConsolePrint(CC_HELP, "Instead of a key, use 'client:<id>' to add/remove the key of that given client.");
 
 		std::String buffer;
-		for (auto [name, _] : _console_cmd_authorized_keys) format_append(buffer, ", {}", name);
-		IConsolePrint(CC_HELP, "The supported types are: all{} and company:<id>.", buffer);
+		for (auto [name, _] : _console_cmd_authorized_keys) format_append(buffer, ", ", name);
+		IConsolePrint(CC_HELP, "The supported types are: all", buffer, " and company:<id>.");
 		return true;
 	}
 
@@ -2164,7 +2157,7 @@ private bool ConNetworkAuthorizedKey(std::Span<std::StringView> argv)
 	std::StringView type = argv[2];
 	if (StrEqualsIgnoreCase(type, "all")) {
 		for (auto [name, authorized_keys] : _console_cmd_authorized_keys) PerformNetworkAuthorizedKeyAction(name, authorized_keys, action, authorized_key);
-		for (Company *c : Company::Iterate()) PerformNetworkAuthorizedKeyAction(fmt::format("company:{}", c->index + 1), &c->allow_list, action, authorized_key, c->index);
+		for (Company *c : Company::Iterate()) PerformNetworkAuthorizedKeyAction(std::toString("company:", c->index + 1), &c->allow_list, action, authorized_key, c->index);
 		return true;
 	}
 
@@ -2219,11 +2212,11 @@ class ConsoleContentCallback : public ContentCallback {
 public:
 	void OnConnect(bool success) override
 	{
-		IConsolePrint(CC_DEFAULT, "Content server connection {}.", success ? "established" : "failed");
+		IConsolePrint(CC_DEFAULT, "Content server connection ", success ? "established" : "failed", ".");
 	}
 
 	void OnDisconnect() override { IConsolePrint(CC_DEFAULT, "Content server connection closed."); }
-	void OnDownloadComplete(ContentID cid) override { IConsolePrint(CC_DEFAULT, "Completed download of {}.", cid); }
+	void OnDownloadComplete(ContentID cid) override { IConsolePrint(CC_DEFAULT, "Completed download of ", cid, "."); }
 };
 
 /**
@@ -2242,7 +2235,7 @@ private void OutputContentState(const ContentInfo &ci)
 		CC_COMMAND, CC_INFO, CC_INFO, CC_WHITE, CC_ERROR
 	};
 
-	IConsolePrint(state_to_colour[ci.state], "{}, {}, {}, {}, {:08X}, {}", ci.id, types[ci.type], states[ci.state], ci.name, ci.unique_id, FormatArrayAsHex(ci.md5sum));
+	IConsolePrint(state_to_colour[ci.state], ci.id, ", ", types[ci.type], ", ", states[ci.state], ", ", ci.name, ", ", std::hexUpper(ci.unique_id, 8), ", ", FormatArrayAsHex(ci.md5sum));
 }
 
 /** Downloading of content from the server. @copydoc IConsoleCmdProc */
@@ -2327,7 +2320,7 @@ private bool ConContent(std::Span<std::StringView> argv)
 		uint files;
 		u64 bytes;
 		_network_content_client.DownloadSelectedContent(files, bytes);
-		IConsolePrint(CC_DEFAULT, "Downloading {} file(s) ({} bytes).", files, bytes);
+		IConsolePrint(CC_DEFAULT, "Downloading ", files, " file(s) (", bytes, " bytes).");
 		return true;
 	}
 
@@ -2400,9 +2393,9 @@ private bool ConFont(std::Span<std::StringView> argv)
 			FontCache::LoadFontCaches(fs);
 			fc = FontCache::Get(fs);
 		}
-		IConsolePrint(CC_DEFAULT, "{} font:", FontSizeToName(fs));
-		IConsolePrint(CC_DEFAULT, "Currently active: \"{}\", size {}", fc->GetFontName(), fc->GetFontSize());
-		IConsolePrint(CC_DEFAULT, "Requested: \"{}\", size {}", setting->font, setting->size);
+		IConsolePrint(CC_DEFAULT, FontSizeToName(fs), " font:");
+		IConsolePrint(CC_DEFAULT, "Currently active: \"", fc->GetFontName(), "\", size ", fc->GetFontSize());
+		IConsolePrint(CC_DEFAULT, "Requested: \"", setting->font, "\", size ", setting->size);
 	}
 
 	return true;
@@ -2523,7 +2516,7 @@ private bool ConListDirs(std::Span<std::StringView> argv)
 			}
 			first = false;
 		}
-		IConsolePrint(CC_HELP, "Valid categories: {}", cats);
+		IConsolePrint(CC_HELP, "Valid categories: ", cats);
 		return true;
 	}
 
@@ -2542,17 +2535,17 @@ private bool ConListDirs(std::Span<std::StringView> argv)
 			found |= exists;
 			/* Print */
 			if (!sdn.default_only || exists) {
-				IConsolePrint(exists ? CC_DEFAULT : CC_INFO, "{} {}", path, exists ? "[ok]" : "[not found]");
+				IConsolePrint(exists ? CC_DEFAULT : CC_INFO, path, " ", exists ? "[ok]" : "[not found]");
 				if (sdn.default_only) break;
 			}
 		}
 		if (!found) {
-			IConsolePrint(CC_ERROR, "No directories exist for category {}", argv[1]);
+			IConsolePrint(CC_ERROR, "No directories exist for category ", argv[1]);
 		}
 		return true;
 	}
 
-	IConsolePrint(CC_ERROR, "Invalid category name: {}", argv[1]);
+	IConsolePrint(CC_ERROR, "Invalid category name: ", argv[1]);
 	return false;
 }
 
@@ -2588,7 +2581,7 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 			bool active = selected && profiler->active;
 			TextColour tc = active ? TextColour::LightBlue : selected ? TextColour::Green : CC_INFO;
 			std::StringView statustext = active ? " (active)" : selected ? " (selected)" : "";
-			IConsolePrint(tc, "{}: [{}] {}{}", i, FormatArrayAsHex(grf.grfid), grf.filename, statustext);
+			IConsolePrint(tc, i, ": [", FormatArrayAsHex(grf.grfid), "] ", grf.filename, statustext);
 			i++;
 		}
 		return true;
@@ -2599,12 +2592,12 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 		for (usize argnum = 2; argnum < argv.size(); ++argnum) {
 			auto grfnum = ParseInteger(argv[argnum]);
 			if (!grfnum.has_value() || *grfnum < 1 || static_cast<usize>(*grfnum) > files.size()) {
-				IConsolePrint(CC_WARNING, "GRF number {} out of range, not added.", *grfnum);
+				IConsolePrint(CC_WARNING, "GRF number ", *grfnum, " out of range, not added.");
 				continue;
 			}
 			const GRFFile *grf = &files[*grfnum - 1];
 			if (std::anyOf(_newgrf_profilers.begin(), _newgrf_profilers.end(), [&](NewGRFProfiler &pr) { return pr.grffile == grf; })) {
-				IConsolePrint(CC_WARNING, "GRF number {} [{}] is already selected for profiling.", *grfnum, FormatArrayAsHex(grf->grfid));
+				IConsolePrint(CC_WARNING, "GRF number ", *grfnum, " [", FormatArrayAsHex(grf->grfid), "] is already selected for profiling.");
 				continue;
 			}
 			_newgrf_profilers.emplace_back(grf);
@@ -2621,7 +2614,7 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 			}
 			auto grfnum = ParseInteger(argv[argnum]);
 			if (!grfnum.has_value() || *grfnum < 1 || static_cast<usize>(*grfnum) > files.size()) {
-				IConsolePrint(CC_WARNING, "GRF number {} out of range, not removing.", *grfnum);
+				IConsolePrint(CC_WARNING, "GRF number ", *grfnum, " out of range, not removing.");
 				continue;
 			}
 			const GRFFile *grf = &files[*grfnum - 1];
@@ -2640,11 +2633,11 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 				started++;
 
 				if (!grfids.empty()) grfids << ", ";
-				format_append(grfids, "[{}]", FormatArrayAsHex(pr.grffile->grfid));
+				format_append(grfids, "[", FormatArrayAsHex(pr.grffile->grfid), "]");
 			}
 		}
 		if (started > 0) {
-			IConsolePrint(CC_DEBUG, "Started profiling for GRFID{} {}.", (started > 1) ? "s" : "", grfids);
+			IConsolePrint(CC_DEBUG, "Started profiling for GRFID", (started > 1) ? "s" : "", " ", grfids, ".");
 
 			if (argv.size() >= 3) {
 				auto ticks = StringConsumer{argv[2]}.TryReadIntegerBase<u64>(0);
@@ -2652,7 +2645,7 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 					IConsolePrint(CC_ERROR, "No valid amount of ticks was given, profiling will not stop automatically.");
 				} else {
 					NewGRFProfiler::StartTimer(*ticks);
-					IConsolePrint(CC_DEBUG, "Profiling will automatically stop after {} ticks.", *ticks);
+					IConsolePrint(CC_DEBUG, "Profiling will automatically stop after ", *ticks, " ticks.");
 				}
 			}
 		} else if (_newgrf_profilers.empty()) {
@@ -2741,21 +2734,11 @@ private void ConDumpRoadTypes()
 			grfid = grf->grfid;
 			grfs.emplace(grfid, grf);
 		}
-		IConsolePrint(CC_DEFAULT, "  {:02d} {} {}, Flags: {}{}{}{}{}, GRF: {}, {}",
-				rt,
-				RoadTypeIsTram(rt) ? "Tram" : "Road",
-				rti->label.AsString(),
-				rti->flags.Test(RoadTypeFlag::Catenary)        ? 'c' : '-',
-				rti->flags.Test(RoadTypeFlag::NoLevelCrossing) ? 'l' : '-',
-				rti->flags.Test(RoadTypeFlag::NoHouses)        ? 'X' : '-',
-				rti->flags.Test(RoadTypeFlag::Hidden)          ? 'h' : '-',
-				rti->flags.Test(RoadTypeFlag::TownBuild)       ? 'T' : '-',
-				FormatArrayAsHex(grfid),
-				GetStringPtr(rti->strings.name)
+		IConsolePrint(CC_DEFAULT, "  ", std::zeroPadded(u8(rt), 2), " ", RoadTypeIsTram(rt) ? "Tram" : "Road", " ", rti->label.AsString(), ", Flags: ", rti->flags.Test(RoadTypeFlag::Catenary)        ? 'c' : '-', rti->flags.Test(RoadTypeFlag::NoLevelCrossing) ? 'l' : '-', rti->flags.Test(RoadTypeFlag::NoHouses)        ? 'X' : '-', rti->flags.Test(RoadTypeFlag::Hidden)          ? 'h' : '-', rti->flags.Test(RoadTypeFlag::TownBuild)       ? 'T' : '-', ", GRF: ", FormatArrayAsHex(grfid), ", ", GetStringPtr(rti->strings.name)
 		);
 	}
 	for (const auto &grf : grfs) {
-		IConsolePrint(CC_DEFAULT, "  GRF: {} = {}", FormatArrayAsHex(grf.first), grf.second->filename);
+		IConsolePrint(CC_DEFAULT, "  GRF: ", FormatArrayAsHex(grf.first), " = ", grf.second->filename);
 	}
 }
 
@@ -2780,21 +2763,11 @@ private void ConDumpRailTypes()
 			grfid = grf->grfid;
 			grfs.emplace(grfid, grf);
 		}
-		IConsolePrint(CC_DEFAULT, "  {:02d} {}, Flags: {}{}{}{}{}{}, GRF: {}, {}",
-				rt,
-				rti->label.AsString(),
-				rti->flags.Test(RailTypeFlag::Catenary)        ? 'c' : '-',
-				rti->flags.Test(RailTypeFlag::NoLevelCrossing) ? 'l' : '-',
-				rti->flags.Test(RailTypeFlag::Hidden)          ? 'h' : '-',
-				rti->flags.Test(RailTypeFlag::NoSpriteCombine) ? 's' : '-',
-				rti->flags.Test(RailTypeFlag::Allow90Deg)      ? 'a' : '-',
-				rti->flags.Test(RailTypeFlag::Disallow90Deg)   ? 'd' : '-',
-				FormatArrayAsHex(grfid),
-				GetStringPtr(rti->strings.name)
+		IConsolePrint(CC_DEFAULT, "  ", std::zeroPadded(u8(rt), 2), " ", rti->label.AsString(), ", Flags: ", rti->flags.Test(RailTypeFlag::Catenary)        ? 'c' : '-', rti->flags.Test(RailTypeFlag::NoLevelCrossing) ? 'l' : '-', rti->flags.Test(RailTypeFlag::Hidden)          ? 'h' : '-', rti->flags.Test(RailTypeFlag::NoSpriteCombine) ? 's' : '-', rti->flags.Test(RailTypeFlag::Allow90Deg)      ? 'a' : '-', rti->flags.Test(RailTypeFlag::Disallow90Deg)   ? 'd' : '-', ", GRF: ", FormatArrayAsHex(grfid), ", ", GetStringPtr(rti->strings.name)
 		);
 	}
 	for (const auto &grf : grfs) {
-		IConsolePrint(CC_DEFAULT, "  GRF: {} = {}", FormatArrayAsHex(grf.first), grf.second->filename);
+		IConsolePrint(CC_DEFAULT, "  GRF: ", FormatArrayAsHex(grf.first), " = ", grf.second->filename);
 	}
 }
 
@@ -2827,33 +2800,11 @@ private void ConDumpCargoTypes()
 			grfid = grf->grfid;
 			grfs.emplace(grfid, grf);
 		}
-		IConsolePrint(CC_DEFAULT, "  {:02d} Bit: {:2d}, Label: {}, Callback mask: 0x{:02X}, Cargo class: {}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}, GRF: {}, {}",
-				spec->Index(),
-				spec->bitnum,
-				spec->label.AsString(),
-				spec->callback_mask.base(),
-				spec->classes.Test(CargoClass::Passengers)   ? 'p' : '-',
-				spec->classes.Test(CargoClass::Mail)         ? 'm' : '-',
-				spec->classes.Test(CargoClass::Express)      ? 'x' : '-',
-				spec->classes.Test(CargoClass::Armoured)     ? 'a' : '-',
-				spec->classes.Test(CargoClass::Bulk)         ? 'b' : '-',
-				spec->classes.Test(CargoClass::PieceGoods)   ? 'g' : '-',
-				spec->classes.Test(CargoClass::Liquid)       ? 'l' : '-',
-				spec->classes.Test(CargoClass::Refrigerated) ? 'r' : '-',
-				spec->classes.Test(CargoClass::Hazardous)    ? 'h' : '-',
-				spec->classes.Test(CargoClass::Covered)      ? 'c' : '-',
-				spec->classes.Test(CargoClass::Oversized)    ? 'o' : '-',
-				spec->classes.Test(CargoClass::Powderized)   ? 'd' : '-',
-				spec->classes.Test(CargoClass::NotPourable)  ? 'n' : '-',
-				spec->classes.Test(CargoClass::Potable)      ? 'e' : '-',
-				spec->classes.Test(CargoClass::NonPotable)   ? 'i' : '-',
-				spec->classes.Test(CargoClass::Special)      ? 'S' : '-',
-				FormatArrayAsHex(grfid),
-				GetStringPtr(spec->name)
+		IConsolePrint(CC_DEFAULT, "  ", std::zeroPadded(u8(spec->Index()), 2), " Bit: ", std::alignRight(spec->bitnum, 2), ", Label: ", spec->label.AsString(), ", Callback mask: 0x", std::hexUpper(spec->callback_mask.base(), 2), ", Cargo class: ", spec->classes.Test(CargoClass::Passengers)   ? 'p' : '-', spec->classes.Test(CargoClass::Mail)         ? 'm' : '-', spec->classes.Test(CargoClass::Express)      ? 'x' : '-', spec->classes.Test(CargoClass::Armoured)     ? 'a' : '-', spec->classes.Test(CargoClass::Bulk)         ? 'b' : '-', spec->classes.Test(CargoClass::PieceGoods)   ? 'g' : '-', spec->classes.Test(CargoClass::Liquid)       ? 'l' : '-', spec->classes.Test(CargoClass::Refrigerated) ? 'r' : '-', spec->classes.Test(CargoClass::Hazardous)    ? 'h' : '-', spec->classes.Test(CargoClass::Covered)      ? 'c' : '-', spec->classes.Test(CargoClass::Oversized)    ? 'o' : '-', spec->classes.Test(CargoClass::Powderized)   ? 'd' : '-', spec->classes.Test(CargoClass::NotPourable)  ? 'n' : '-', spec->classes.Test(CargoClass::Potable)      ? 'e' : '-', spec->classes.Test(CargoClass::NonPotable)   ? 'i' : '-', spec->classes.Test(CargoClass::Special)      ? 'S' : '-', ", GRF: ", FormatArrayAsHex(grfid), ", ", GetStringPtr(spec->name)
 		);
 	}
 	for (const auto &grf : grfs) {
-		IConsolePrint(CC_DEFAULT, "  GRF: {} = {}", FormatArrayAsHex(grf.first), grf.second->filename);
+		IConsolePrint(CC_DEFAULT, "  GRF: ", FormatArrayAsHex(grf.first), " = ", grf.second->filename);
 	}
 }
 

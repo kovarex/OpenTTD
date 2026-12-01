@@ -65,7 +65,7 @@ private SQInteger base_array(HSQUIRRELVM v)
 	SQInteger nInitialSize = ( (((stack_get(v,2))._type)==OT_FLOAT)?(SQInteger)((stack_get(v,2))._unVal.fFloat):((stack_get(v,2))._unVal.nInteger));
 	SQInteger ret = 1;
 	if (nInitialSize < 0) {
-		v->Raise_Error(fmt::format("can't create/resize array with/to size {}", nInitialSize));
+		v->Raise_Error(std::toString("can't create/resize array with/to size ", nInitialSize));
 		nInitialSize = 0;
 		ret = -1;
 	}

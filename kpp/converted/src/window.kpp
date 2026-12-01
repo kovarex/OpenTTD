@@ -3427,7 +3427,7 @@ private i32 PositionWindow(Window *w, WindowClass clss, i32 setting)
  */
 i32 PositionMainToolbar(Window *w)
 {
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, fmt::format(FMT_STRING("Repositioning Main Toolbar...") __VA_OPT__(,) ));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, std::toString("Repositioning Main Toolbar..."));
 	return PositionWindow(w, WindowClass::MainToolbar, _settings_client.gui.toolbar_pos);
 }
 
@@ -3438,7 +3438,7 @@ i32 PositionMainToolbar(Window *w)
  */
 i32 PositionStatusbar(Window *w)
 {
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, fmt::format(FMT_STRING("Repositioning statusbar...") __VA_OPT__(,) ));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, std::toString("Repositioning statusbar..."));
 	return PositionWindow(w, WindowClass::Statusbar, _settings_client.gui.statusbar_pos);
 }
 
@@ -3449,7 +3449,7 @@ i32 PositionStatusbar(Window *w)
  */
 i32 PositionNewsMessage(Window *w)
 {
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, fmt::format(FMT_STRING("Repositioning news message...") __VA_OPT__(,) ));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, std::toString("Repositioning news message..."));
 	return PositionWindow(w, WindowClass::News, _settings_client.gui.statusbar_pos);
 }
 
@@ -3460,7 +3460,7 @@ i32 PositionNewsMessage(Window *w)
  */
 i32 PositionNetworkChatWindow(Window *w)
 {
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, fmt::format(FMT_STRING("Repositioning network chat window...") __VA_OPT__(,) ));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug1))) DebugPrint(Facility::Misc, Severity::Debug1, std::toString("Repositioning network chat window..."));
 	return PositionWindow(w, WindowClass::NetworkChat, _settings_client.gui.statusbar_pos);
 }
 

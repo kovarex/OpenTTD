@@ -158,18 +158,18 @@ private std::StringView MakeScreenshotName(std::StringView default_fn, std::Stri
 
 	usize len = _screenshot_name.size();
 	/* Add extension to screenshot file */
-	format_append(_screenshot_name, ".{}", ext);
+	format_append(_screenshot_name, ".", ext);
 
 	std::StringView screenshot_dir = crashlog ? _personal_dir : FiosGetScreenshotDir();
 
 	for (uint serial = 1;; serial++) {
-		_full_screenshot_path = fmt::format("{}{}", screenshot_dir, _screenshot_name);
+		_full_screenshot_path = std::toString(screenshot_dir, _screenshot_name);
 
 		if (!generate) break; // allow overwriting of non-automatic filenames
 		if (!FileExists(_full_screenshot_path)) break;
 		/* If file exists try another one with same name, but just with a higher index */
 		_screenshot_name.erase(len);
-		format_append(_screenshot_name, "#{}.{}", serial, ext);
+		format_append(_screenshot_name, "#", serial, ".", ext);
 	}
 
 	return _full_screenshot_path;

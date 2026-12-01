@@ -15,7 +15,7 @@
  */
 template <typename T>
 concept TileIterator = requires(const T iter) {
-	{ *iter } -> same_as<TileIndex>;
+	{ *iter } -> std::SameAs<TileIndex>;
 };
 
 /**
@@ -54,7 +54,7 @@ public:
 	 * Compare with end sentinel.
 	 * @return \c true iff this iterator is at the end.
 	 */
-	bool operator==(const default_sentinel_t &) const { return *this == INVALID_TILE; }
+	bool operator==(const std::DefaultSentinel &) const { return *this == INVALID_TILE; }
 
 	/**
 	 * Get the current tile.
@@ -62,7 +62,7 @@ public:
 	 */
 	inline TileIndex operator*() const
 	{
-		return [&]() { auto visitor = dereference_visitor{}; auto&& value = this.iter; switch (value) { case ::TileIteratorWrapper::IterVariant::Titer: return visitor(value[::TileIteratorWrapper::IterVariant::Titer]); } }();
+		return std::visit(dereference_visitor{}, this.iter);
 	}
 
 	/**
@@ -71,37 +71,12 @@ public:
 	 */
 	inline TileIteratorWrapper &operator++()
 	{
-		[&]() { auto visitor = increment_visitor{}; auto&& value = this.iter; switch (value) { case ::TileIteratorWrapper::IterVariant::Titer: return visitor(value[::TileIteratorWrapper::IterVariant::Titer]); } }();
+		std::visit(increment_visitor{}, this.iter);
 		return this;
 	}
 
 private:
-	union enum IterVariant
-	{
-	  { {Titer, ::Titer...} }
-	  template<typename Other> requires (std::isSame<Other, IterVariant>)
-	  bool operator==(const Other& other) const
-	  {
-	    for constexpr (auto a : alternatives(IterVariant))
-	      if (this == a.tag)
-	        return other == a.tag && (this)[a] == other[a];
-	    return false;
-	  }
-	  template<typename T>
-	  T& get() { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
-	  template<typename T>
-	  const T& get() const { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
-	  template<typename T>
-	  bool holds() const { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
-	  template<typename T>
-	  T* getIf() { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
-	  template<typename T>
-	  const T* getIf() const { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
-	  template<typename T, typename... Args>
-	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) { this.~IterVariant(); new (&this) IterVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
-	  usize index() const { return usize(this.tag()); }
-	};
-	IterVariant iter; ///< The underlying iterator.
+	std::Variant<Titer...> iter; ///< The underlying iterator.
 
 	/** Visitor to call the underlying tile iterator's dereference operator. */
 	struct dereference_visitor {
@@ -157,14 +132,14 @@ public:
 	 */
 	inline iterator begin() const
 	{
-		return [&]() { auto visitor = begin_visitor{}; auto&& value = this.area; switch (value) { case ::TileAreaWrapper::AreaVariant::Tarea: return visitor(value[::TileAreaWrapper::AreaVariant::Tarea]); } }();
+		return std::visit(begin_visitor{}, this.area);
 	}
 
 	/**
 	 * Returns an iterator to the end of the tile area.
 	 * @return The iterator.
 	 */
-	inline default_sentinel_t end() const { return default_sentinel_t(); }
+	inline std::DefaultSentinel end() const { return std::DefaultSentinel(); }
 
 	/**
 	 * Test if a tile is part of the tile area.
@@ -173,36 +148,11 @@ public:
 	 */
 	inline bool Contains(TileIndex tile) const
 	{
-		return [&]() { auto visitor = contains_visitor{tile}; auto&& value = this.area; switch (value) { case ::TileAreaWrapper::AreaVariant::Tarea: return visitor(value[::TileAreaWrapper::AreaVariant::Tarea]); } }();
+		return std::visit(contains_visitor{tile}, this.area);
 	}
 
 private:
-	union enum AreaVariant
-	{
-	  { {Tarea, ::Tarea...} }
-	  template<typename Other> requires (std::isSame<Other, AreaVariant>)
-	  bool operator==(const Other& other) const
-	  {
-	    for constexpr (auto a : alternatives(AreaVariant))
-	      if (this == a.tag)
-	        return other == a.tag && (this)[a] == other[a];
-	    return false;
-	  }
-	  template<typename T>
-	  T& get() { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
-	  template<typename T>
-	  const T& get() const { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
-	  template<typename T>
-	  bool holds() const { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
-	  template<typename T>
-	  T* getIf() { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
-	  template<typename T>
-	  const T* getIf() const { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
-	  template<typename T, typename... Args>
-	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) { this.~AreaVariant(); new (&this) AreaVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
-	  usize index() const { return usize(this.tag()); }
-	};
-	AreaVariant area; ///< The underlying tile area.
+	std::Variant<Tarea...> area; ///< The underlying tile area.
 
 	/** Visitor to call the underlying tile area's begin method. */
 	struct begin_visitor {

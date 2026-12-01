@@ -145,7 +145,7 @@ public:
 	}
 
 	/** Iterator for inserting at the back of our buffer. */
-	using back_insert_iterator = ::back_insert_iterator<std::String>;
+	using back_insert_iterator = std::BackInsertIterator<std::String>;
 	/**
 	 * Create a back-insert-iterator.
 	 * @return The iterator.

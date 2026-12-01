@@ -353,11 +353,11 @@ void GetKeyboardLayout()
 	}
 
 	if (has_error) {
-		ShowInfoI(fmt::format(FMT_STRING("The keyboard layout you selected contains invalid chars. Please check those chars marked with ^.") __VA_OPT__(,) ));
-		ShowInfoI(fmt::format(FMT_STRING("Normal keyboard:  {}") __VA_OPT__(,) keyboard[0]));
-		ShowInfoI(fmt::format(FMT_STRING("                  {}") __VA_OPT__(,) errormark[0]));
-		ShowInfoI(fmt::format(FMT_STRING("Caps Lock:        {}") __VA_OPT__(,) keyboard[1]));
-		ShowInfoI(fmt::format(FMT_STRING("                  {}") __VA_OPT__(,) errormark[1]));
+		ShowInfoI(std::toString("The keyboard layout you selected contains invalid chars. Please check those chars marked with ^."));
+		ShowInfoI(std::toString("Normal keyboard:  ", keyboard[0]));
+		ShowInfoI(std::toString("                  ", errormark[0]));
+		ShowInfoI(std::toString("Caps Lock:        ", keyboard[1]));
+		ShowInfoI(std::toString("                  ", errormark[1]));
 	}
 }
 

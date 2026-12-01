@@ -7,44 +7,44 @@
 
 /** @file string_inplace.cpp Test functionality from core/string_inplace. */
 
-TEST_CASE("InPlaceReplacement")
+test InPlaceReplacement
 {
 	std::Array<char, 4> buffer{1, 2, 3, 4};
 	InPlaceReplacement inplace(buffer);
 
-	CHECK(!inplace.builder.AnyBytesWritten());
-	CHECK(inplace.builder.GetBytesWritten() == 0);
-	CHECK(inplace.builder.GetWrittenData() == ""sv);
-	CHECK(!inplace.builder.AnyBytesUnused());
-	CHECK(inplace.builder.GetBytesUnused() == 0);
-	CHECK(!inplace.consumer.AnyBytesRead());
-	CHECK(inplace.consumer.GetBytesRead() == 0);
-	CHECK(inplace.consumer.AnyBytesLeft());
-	CHECK(inplace.consumer.GetBytesLeft() == 4);
+	check(!inplace.builder.AnyBytesWritten());
+	check(inplace.builder.GetBytesWritten() == 0);
+	check(inplace.builder.GetWrittenData() == ""sv);
+	check(!inplace.builder.AnyBytesUnused());
+	check(inplace.builder.GetBytesUnused() == 0);
+	check(!inplace.consumer.AnyBytesRead());
+	check(inplace.consumer.GetBytesRead() == 0);
+	check(inplace.consumer.AnyBytesLeft());
+	check(inplace.consumer.GetBytesLeft() == 4);
 
-	CHECK(inplace.consumer.ReadUint16LE() == 0x201);
+	check(inplace.consumer.ReadUint16LE() == 0x201);
 
-	CHECK(inplace.builder.GetBytesWritten() == 0);
-	CHECK(inplace.builder.GetBytesUnused() == 2);
-	CHECK(inplace.consumer.GetBytesRead() == 2);
-	CHECK(inplace.consumer.GetBytesLeft() == 2);
+	check(inplace.builder.GetBytesWritten() == 0);
+	check(inplace.builder.GetBytesUnused() == 2);
+	check(inplace.consumer.GetBytesRead() == 2);
+	check(inplace.consumer.GetBytesLeft() == 2);
 
 	inplace.builder.PutUint8(11);
 
-	CHECK(inplace.builder.GetBytesWritten() == 1);
-	CHECK(inplace.builder.GetBytesUnused() == 1);
-	CHECK(inplace.consumer.GetBytesRead() == 2);
-	CHECK(inplace.consumer.GetBytesLeft() == 2);
+	check(inplace.builder.GetBytesWritten() == 1);
+	check(inplace.builder.GetBytesUnused() == 1);
+	check(inplace.consumer.GetBytesRead() == 2);
+	check(inplace.consumer.GetBytesLeft() == 2);
 
 	inplace.builder.PutUint8(12);
 
-	CHECK(inplace.builder.GetBytesWritten() == 2);
-	CHECK(inplace.builder.GetBytesUnused() == 0);
-	CHECK(inplace.consumer.GetBytesRead() == 2);
-	CHECK(inplace.consumer.GetBytesLeft() == 2);
+	check(inplace.builder.GetBytesWritten() == 2);
+	check(inplace.builder.GetBytesUnused() == 0);
+	check(inplace.consumer.GetBytesRead() == 2);
+	check(inplace.consumer.GetBytesLeft() == 2);
 
-	CHECK(buffer[0] == 11);
-	CHECK(buffer[1] == 12);
-	CHECK(buffer[2] == 3);
-	CHECK(buffer[3] == 4);
+	check(buffer[0] == 11);
+	check(buffer[1] == 12);
+	check(buffer[2] == 3);
+	check(buffer[3] == 4);
 }

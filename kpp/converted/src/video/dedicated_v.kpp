@@ -111,7 +111,7 @@ std::Optional<std::StringView> VideoDriver_Dedicated::Start(const StringList &)
 	ScreenSizeChanged();
 	BlitterFactory::GetCurrentBlitter()->PostResize();
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, fmt::format(FMT_STRING("Loading dedicated server") __VA_OPT__(,) ));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Loading dedicated server"));
 	return std::nullopt;
 }
 
@@ -123,8 +123,8 @@ private bool InputWaiting()
 	tv.tv_sec = 0;
 	tv.tv_usec = 1;
 
-	(((fd_set*)(&readfds))->fd_count = 0);
-	kppFdSet((SOCKET)(STDIN), (fd_set*)(&readfds));
+	(*(fd_set*)(&readfds) = fd_set{});
+	((void)(((__fd_mask*)(&readfds))[(STDIN) / (8 * (i32)sizeof(__fd_mask))] |= (__fd_mask)1 << ((STDIN) % (8 * (i32)sizeof(__fd_mask)))));
 
 	/* don't care about writefds and exceptfds: */
 	return select(STDIN + 1, &readfds, nullptr, nullptr, &tv) > 0;

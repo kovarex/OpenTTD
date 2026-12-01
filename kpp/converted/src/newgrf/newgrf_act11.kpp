@@ -19,16 +19,16 @@ private void ImportGRFSound(SoundEntry *sound)
 
 	file = GetFileByGRFID(grfid);
 	if (file == nullptr || file->sound_offset == 0) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ImportGRFSound: Source file not available") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ImportGRFSound: Source file not available"));
 		return;
 	}
 
 	if (sound_id >= file->num_sounds) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ImportGRFSound: Sound effect {} is invalid") __VA_OPT__(,) sound_id));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ImportGRFSound: Sound effect ", sound_id, " is invalid"));
 		return;
 	}
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("ImportGRFSound: Copying sound {} ({}) from file {}") __VA_OPT__(,) sound_id, file->sound_offset + sound_id, FormatArrayAsHex(grfid)));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ImportGRFSound: Copying sound ", sound_id, " (", file->sound_offset + sound_id, ") from file ", FormatArrayAsHex(grfid)));
 
 	*sound = *GetSound(file->sound_offset + sound_id);
 
@@ -91,10 +91,10 @@ private void GRFSound(ByteReader &buf)
 		if (grf_container_version >= 2 && type == 0xFD) {
 			/* Reference to sprite section. */
 			if (invalid) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GRFSound: Sound index out of range (multiple Action 11?)") __VA_OPT__(,) ));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GRFSound: Sound index out of range (multiple Action 11?)"));
 				file.SkipBytes(len);
 			} else if (len != 4) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GRFSound: Invalid sprite section import") __VA_OPT__(,) ));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GRFSound: Invalid sprite section import"));
 				file.SkipBytes(len);
 			} else {
 				u32 id = file.ReadDword();
@@ -104,14 +104,14 @@ private void GRFSound(ByteReader &buf)
 		}
 
 		if (type != 0xFF) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GRFSound: Unexpected RealSprite found, skipping") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GRFSound: Unexpected RealSprite found, skipping"));
 			file.SkipBytes(7);
 			SkipSpriteData(*_cur_gps.file, type, len - 8);
 			continue;
 		}
 
 		if (invalid) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GRFSound: Sound index out of range (multiple Action 11?)") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GRFSound: Sound index out of range (multiple Action 11?)"));
 			file.SkipBytes(len);
 		}
 
@@ -121,7 +121,7 @@ private void GRFSound(ByteReader &buf)
 				/* Allocate sound only in init stage. */
 				if (_cur_gps.stage == GrfLoadingStage::Init) {
 					if (grf_container_version >= 2) {
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GRFSound: Inline sounds are not supported for container version >= 2") __VA_OPT__(,) ));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GRFSound: Inline sounds are not supported for container version >= 2"));
 					} else {
 						LoadGRFSound(offs, sound + i);
 					}
@@ -132,14 +132,14 @@ private void GRFSound(ByteReader &buf)
 				if (_cur_gps.stage == GrfLoadingStage::Activation) {
 					/* XXX 'Action 0xFE' isn't really specified. It is only mentioned for
 					 * importing sounds, so this is probably all wrong... */
-					if (file.ReadByte() != 0) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GRFSound: Import type mismatch") __VA_OPT__(,) ));
+					if (file.ReadByte() != 0) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GRFSound: Import type mismatch"));
 					ImportGRFSound(sound + i);
 				} else {
 					file.SkipBytes(len - 1); // already read <action>
 				}
 
 			default:
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("GRFSound: Unexpected Action {:x} found, skipping") __VA_OPT__(,) action));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("GRFSound: Unexpected Action ", std::hex(action), " found, skipping"));
 				file.SkipBytes(len - 1); // already read <action>
 		}
 	}
@@ -154,7 +154,7 @@ private void SkipAct11(ByteReader &buf)
 
 	_cur_gps.skip_sprites = buf.ReadWord();
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, fmt::format(FMT_STRING("SkipAct11: Skipping {} sprites") __VA_OPT__(,) _cur_gps.skip_sprites));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("SkipAct11: Skipping ", _cur_gps.skip_sprites, " sprites"));
 }
 
 /** @copydoc GrfActionHandler::FileScan */

@@ -29,7 +29,7 @@ private ChangeInfoResult ShipVehicleChangeInfo(uint first, uint last, i32 prop, 
 		switch (prop) {
 			case 0x08: { // Sprite ID
 				u8 spriteid = buf.ReadByte();
-				[[maybe_unused]] u8 orig_spriteid = spriteid;
+				u8 orig_spriteid = spriteid;
 
 				/* ships have different custom id in the GRF file */
 				if (spriteid == 0xFF) spriteid = CUSTOM_VEHICLE_SPRITENUM;
@@ -39,7 +39,7 @@ private ChangeInfoResult ShipVehicleChangeInfo(uint first, uint last, i32 prop, 
 				if (IsValidNewGRFImageIndex<VehicleType::Ship>(spriteid)) {
 					svi->image_index = spriteid;
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("ShipVehicleChangeInfo: Invalid Sprite {} specified, ignoring") __VA_OPT__(,) orig_spriteid));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ShipVehicleChangeInfo: Invalid Sprite ", orig_spriteid, " specified, ignoring"));
 					svi->image_index = 0;
 				}
 			}
@@ -63,7 +63,7 @@ private ChangeInfoResult ShipVehicleChangeInfo(uint first, uint last, i32 prop, 
 				} else {
 					/* Use translated cargo. Might result in INVALID_CARGO (first refittable), if cargo is not defined. */
 					ei->cargo_type = GetCargoTranslation(ctype, _cur_gps.grffile);
-					if (ei->cargo_type == INVALID_CARGO) if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("ShipVehicleChangeInfo: Invalid cargo type {}, using first refittable") __VA_OPT__(,) ctype));
+					if (ei->cargo_type == INVALID_CARGO) if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ShipVehicleChangeInfo: Invalid cargo type ", ctype, ", using first refittable"));
 				}
 				ei->cargo_label = CT_INVALID;
 			}

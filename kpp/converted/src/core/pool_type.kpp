@@ -43,26 +43,28 @@ struct PoolIDBase {};
  * @tparam TInvalid The PoolID denoting an invalid value.
  */
 template <typename TBaseType, typename TTag, TBaseType TEnd, TBaseType TInvalid>
-struct EMPTY_BASES PoolID : PoolIDBase {
+class  PoolID : public PoolIDBase {
+public:
 	using BaseType = TBaseType;
 
 	constexpr PoolID() = default;
 	constexpr PoolID(const PoolID &) = default;
 	constexpr PoolID(PoolID &&) = default;
 
-	explicit constexpr PoolID(const TBaseType &value) : value(value) {}
+	constexpr PoolID(const TBaseType &value) : value(value) {}
 	constexpr PoolID &operator =(const PoolID &rhs) { this.value = rhs.value; return this; }
 	constexpr PoolID &operator =(PoolID &&rhs) { this.value = std::move(rhs.value); return this; }
 
 	/* Only allow conversion to BaseType via method. */
 	constexpr TBaseType base() const noexcept { return this.value; }
+	void appendTo(std::String &out) const { out << this.base(); }
 	static constexpr PoolID Begin() { return PoolID{static_cast<TBaseType>(0)}; }
 	static constexpr PoolID End() { return PoolID{static_cast<TBaseType>(TEnd)}; }
 	static constexpr PoolID Invalid() { return PoolID{static_cast<TBaseType>(TInvalid)}; }
 	constexpr auto operator++() { ++this.value; return &this; }
-	constexpr auto operator+(const integral auto &val) const { return this.value + val; }
-	constexpr auto operator-(const integral auto &val) const { return this.value - val; }
-	constexpr auto operator%(const integral auto &val) const { return this.value % val; }
+	constexpr auto operator+(const std::Integral auto &val) const { return this.value + val; }
+	constexpr auto operator-(const std::Integral auto &val) const { return this.value - val; }
+	constexpr auto operator%(const std::Integral auto &val) const { return this.value % val; }
 	constexpr bool operator==(const PoolID<TBaseType, TTag, TEnd, TInvalid> &rhs) const { return this.value == rhs.value; }
 	constexpr auto operator<=>(const PoolID<TBaseType, TTag, TEnd, TInvalid> &rhs) const { return this.value <=> rhs.value; }
 	constexpr bool operator==(const usize &rhs) const { return this.value == rhs; }
@@ -73,7 +75,7 @@ private:
 };
 
 template <typename T> requires std::isBaseOf<PoolIDBase, T>
-constexpr auto operator+(const integral auto &val, const T &pool_id) { return pool_id + val; }
+constexpr auto operator+(const std::Integral auto &val, const T &pool_id) { return pool_id + val; }
 template <typename Te, typename Tp> requires std::isEnum<Te> && std::isBaseOf<PoolIDBase, Tp>
 constexpr auto operator+(const Te &val, const Tp &pool_id) { return pool_id + to_underlying(val); }
 
@@ -423,7 +425,7 @@ private:
 
 	/** Cache of freed pointers */
 	AllocCache *alloc_cache = nullptr;
-	::allocator<u8> allocator{};
+	std::Allocator<u8> allocator{};
 
 	AllocationResult<Tindex> AllocateItem(usize size, usize index);
 	void ResizeFor(usize index);

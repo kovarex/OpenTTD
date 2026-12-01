@@ -16,11 +16,11 @@ RandomAccessFile::RandomAccessFile(std::StringView filename, Subdirectory subdir
 {
 	usize file_size;
 	this.file_handle = FioFOpenFile(filename, "rb", subdir, &file_size);
-	if (!this.file_handle.has_value()) UserErrorI(fmt::format(FMT_STRING("Cannot open file '{}'") __VA_OPT__(,) filename));
+	if (!this.file_handle.has_value()) UserErrorI(std::toString("Cannot open file '", filename, "'"));
 
 	/* When files are in a tar-file, the begin of the file might not be at 0. */
 	long pos = ftell(*this.file_handle);
-	if (pos < 0) UserErrorI(fmt::format(FMT_STRING("Cannot read file '{}'") __VA_OPT__(,) filename));
+	if (pos < 0) UserErrorI(std::toString("Cannot read file '", filename, "'"));
 
 	/* Make a note of start and end position for readers who check bounds. */
 	this.start_pos = pos;
@@ -71,7 +71,7 @@ void RandomAccessFile::SeekTo(usize pos, i32 mode)
 
 	this.pos = pos;
 	if (fseek(*this.file_handle, this.pos, SEEK_SET) < 0) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Seeking in {} failed") __VA_OPT__(,) this.filename));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Seeking in ", this.filename, " failed"));
 	}
 
 	/* Reset the buffer, so the next ReadByte will read bytes from the file. */

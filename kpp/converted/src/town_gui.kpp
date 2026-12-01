@@ -1214,7 +1214,7 @@ public:
 				this.SetFocusedWidget(WID_TF_TOWN_NAME_EDITBOX);
 
 			case WID_TF_MANY_RANDOM_TOWNS: {
-				std::String default_town_number = fmt::format("{}", GetDefaultTownsForMapSize());
+				std::String default_town_number = std::toString(GetDefaultTownsForMapSize());
 				ShowQueryString(default_town_number, STR_MAPGEN_NUMBER_OF_TOWNS, 5, &this, CS_NUMERAL, QueryStringFlags{QueryStringFlag::AcceptUnchanged});
 			}
 			case WID_TF_LOAD_FROM_FILE:

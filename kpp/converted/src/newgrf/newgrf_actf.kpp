@@ -25,7 +25,7 @@ private void FeatureTownName(ByteReader &buf)
 	GRFTownName *townname = AddGRFTownName(grfid);
 
 	u8 id = buf.ReadByte();
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureTownName: definition 0x{:02X}") __VA_OPT__(,) id & 0x7F));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureTownName: definition 0x", std::hexUpper(id & 0x7F, 2)));
 
 	if (HasBit(id, 7)) {
 		/* Final definition */
@@ -40,7 +40,7 @@ private void FeatureTownName(ByteReader &buf)
 
 			std::StringView name = buf.ReadString();
 
-			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureTownName: lang 0x{:X} (new_scheme: {}) -> '{}'") __VA_OPT__(,) lang, new_scheme, TranslateTTDPatchCodes(grfid, GRFLanguage::Fallback, false, name)));
+			if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureTownName: lang 0x", std::hexUpper(lang), " (new_scheme: ", new_scheme, ") -> '", TranslateTTDPatchCodes(grfid, GRFLanguage::Fallback, false, name), "'"));
 
 			style = AddGRFString(grfid, GRFStringID{id}, lang, new_scheme, false, name, STR_UNDEFINED);
 
@@ -50,7 +50,7 @@ private void FeatureTownName(ByteReader &buf)
 	}
 
 	u8 parts = buf.ReadByte();
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureTownName: {} parts") __VA_OPT__(,) parts));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureTownName: ", parts, " parts"));
 
 	townname->partlists[id].reserve(parts);
 	for (uint partnum = 0; partnum < parts; partnum++) {
@@ -59,7 +59,7 @@ private void FeatureTownName(ByteReader &buf)
 		partlist.bitstart = buf.ReadByte();
 		partlist.bitcount = buf.ReadByte();
 		partlist.maxprob  = 0;
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureTownName: part {} contains {} texts and will use GB(seed, {}, {})") __VA_OPT__(,) partnum, texts, partlist.bitstart, partlist.bitcount));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureTownName: part ", partnum, " contains ", texts, " texts and will use GB(seed, ", partlist.bitstart, ", ", partlist.bitcount, ")"));
 
 		partlist.parts.reserve(texts);
 		for (uint textnum = 0; textnum < texts; textnum++) {
@@ -69,21 +69,21 @@ private void FeatureTownName(ByteReader &buf)
 			if (HasBit(part.prob, 7)) {
 				u8 ref_id = buf.ReadByte();
 				if (ref_id >= GRFTownName::MAX_LISTS || townname->partlists[ref_id].empty()) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, fmt::format(FMT_STRING("FeatureTownName: definition 0x{:02X} doesn't exist, deactivating") __VA_OPT__(,) ref_id));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("FeatureTownName: definition 0x", std::hexUpper(ref_id, 2), " doesn't exist, deactivating"));
 					DelGRFTownName(grfid);
 					DisableGrf(STR_NEWGRF_ERROR_INVALID_ID);
 					return;
 				}
 				part.id = ref_id;
-				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureTownName: part {}, text {}, uses intermediate definition 0x{:02X} (with probability {})") __VA_OPT__(,) partnum, textnum, ref_id, part.prob & 0x7F));
+				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureTownName: part ", partnum, ", text ", textnum, ", uses intermediate definition 0x", std::hexUpper(ref_id, 2), " (with probability ", part.prob & 0x7F, ")"));
 			} else {
 				std::StringView text = buf.ReadString();
 				part.text = TranslateTTDPatchCodes(grfid, GRFLanguage::Fallback, false, text);
-				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureTownName: part {}, text {}, '{}' (with probability {})") __VA_OPT__(,) partnum, textnum, part.text, part.prob));
+				if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureTownName: part ", partnum, ", text ", textnum, ", '", part.text, "' (with probability ", part.prob, ")"));
 			}
 			partlist.maxprob += GB(part.prob, 0, 7);
 		}
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, fmt::format(FMT_STRING("FeatureTownName: part {}, total probability {}") __VA_OPT__(,) partnum, partlist.maxprob));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("FeatureTownName: part ", partnum, ", total probability ", partlist.maxprob));
 	}
 }
 

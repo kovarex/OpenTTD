@@ -32,7 +32,7 @@ private bool ChangeGRFURL(GRFLanguage langid, std::StringView str)
 private bool ChangeGRFNumUsedParams(usize len, ByteReader &buf)
 {
 	if (len != 1) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected only 1 byte for 'INFO'->'NPAR' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected only 1 byte for 'INFO'->'NPAR' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		_cur_gps.grfconfig->num_valid_params = std::min(buf.ReadByte(), GRFConfig::MAX_NUM_PARAMS);
@@ -44,7 +44,7 @@ private bool ChangeGRFNumUsedParams(usize len, ByteReader &buf)
 private bool ChangeGRFPalette(usize len, ByteReader &buf)
 {
 	if (len != 1) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected only 1 byte for 'INFO'->'PALS' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected only 1 byte for 'INFO'->'PALS' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		char data = buf.ReadByte();
@@ -54,7 +54,7 @@ private bool ChangeGRFPalette(usize len, ByteReader &buf)
 			case 'W': pal = GRFP_GRF_WINDOWS;
 			case 'D': pal = GRFP_GRF_DOS;
 			default:
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: unexpected value '{:02X}' for 'INFO'->'PALS', ignoring this field") __VA_OPT__(,) data));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: unexpected value '{:02X}' for 'INFO'->'PALS', ignoring this field"), data));
 		}
 		if (pal != GRFP_GRF_UNSET) {
 			_cur_gps.grfconfig->palette &= ~GRFP_GRF_MASK;
@@ -68,7 +68,7 @@ private bool ChangeGRFPalette(usize len, ByteReader &buf)
 private bool ChangeGRFBlitter(usize len, ByteReader &buf)
 {
 	if (len != 1) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected only 1 byte for 'INFO'->'BLTR' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected only 1 byte for 'INFO'->'BLTR' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		char data = buf.ReadByte();
@@ -77,7 +77,7 @@ private bool ChangeGRFBlitter(usize len, ByteReader &buf)
 			case '8': pal = GRFP_BLT_UNSET;
 			case '3': pal = GRFP_BLT_32BPP;
 			default:
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: unexpected value '{:02X}' for 'INFO'->'BLTR', ignoring this field") __VA_OPT__(,) data));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: unexpected value '{:02X}' for 'INFO'->'BLTR', ignoring this field"), data));
 				return true;
 		}
 		_cur_gps.grfconfig->palette &= ~GRFP_BLT_MASK;
@@ -90,7 +90,7 @@ private bool ChangeGRFBlitter(usize len, ByteReader &buf)
 private bool ChangeGRFVersion(usize len, ByteReader &buf)
 {
 	if (len != 4) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected 4 bytes for 'INFO'->'VRSN' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected 4 bytes for 'INFO'->'VRSN' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		/* Set min_loadable_version as well (default to minimal compatibility) */
@@ -103,16 +103,16 @@ private bool ChangeGRFVersion(usize len, ByteReader &buf)
 private bool ChangeGRFMinVersion(usize len, ByteReader &buf)
 {
 	if (len != 4) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected 4 bytes for 'INFO'->'MINV' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected 4 bytes for 'INFO'->'MINV' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		_cur_gps.grfconfig->min_loadable_version = buf.ReadDWord();
 		if (_cur_gps.grfconfig->version == 0) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: 'MINV' defined before 'VRSN' or 'VRSN' set to 0, ignoring this field") __VA_OPT__(,) ));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: 'MINV' defined before 'VRSN' or 'VRSN' set to 0, ignoring this field"));
 			_cur_gps.grfconfig->min_loadable_version = 0;
 		}
 		if (_cur_gps.grfconfig->version < _cur_gps.grfconfig->min_loadable_version) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: 'MINV' defined as {}, limiting it to 'VRSN'") __VA_OPT__(,) _cur_gps.grfconfig->min_loadable_version));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: 'MINV' defined as ", _cur_gps.grfconfig->min_loadable_version, ", limiting it to 'VRSN'"));
 			_cur_gps.grfconfig->min_loadable_version = _cur_gps.grfconfig->version;
 		}
 	}
@@ -139,7 +139,7 @@ private bool ChangeGRFParamDescription(GRFLanguage langid, std::StringView str)
 private bool ChangeGRFParamType(usize len, ByteReader &buf)
 {
 	if (len != 1) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected 1 byte for 'INFO'->'PARA'->'TYPE' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected 1 byte for 'INFO'->'PARA'->'TYPE' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		GRFParameterType type{buf.ReadByte()};
@@ -148,7 +148,7 @@ private bool ChangeGRFParamType(usize len, ByteReader &buf)
 				_cur_parameter->type = type;
 
 			default:
-				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, fmt::format(FMT_STRING("StaticGRFInfo: unknown parameter type {}, ignoring this field") __VA_OPT__(,) type));
+				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("StaticGRFInfo: unknown parameter type ", u8(type), ", ignoring this field"));
 		}
 	}
 	return true;
@@ -158,10 +158,10 @@ private bool ChangeGRFParamType(usize len, ByteReader &buf)
 private bool ChangeGRFParamLimits(usize len, ByteReader &buf)
 {
 	if (_cur_parameter->type != GRFParameterType::UintEnum) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: 'INFO'->'PARA'->'LIMI' is only valid for parameters with type uint/enum, ignoring this field") __VA_OPT__(,) ));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: 'INFO'->'PARA'->'LIMI' is only valid for parameters with type uint/enum, ignoring this field"));
 		buf.Skip(len);
 	} else if (len != 8) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected 8 bytes for 'INFO'->'PARA'->'LIMI' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected 8 bytes for 'INFO'->'PARA'->'LIMI' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		u32 min_value = buf.ReadDWord();
@@ -170,7 +170,7 @@ private bool ChangeGRFParamLimits(usize len, ByteReader &buf)
 			_cur_parameter->min_value = min_value;
 			_cur_parameter->max_value = max_value;
 		} else {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: 'INFO'->'PARA'->'LIMI' values are incoherent, ignoring this field") __VA_OPT__(,) ));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: 'INFO'->'PARA'->'LIMI' values are incoherent, ignoring this field"));
 		}
 	}
 	return true;
@@ -180,12 +180,12 @@ private bool ChangeGRFParamLimits(usize len, ByteReader &buf)
 private bool ChangeGRFParamMask(usize len, ByteReader &buf)
 {
 	if (len < 1 || len > 3) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected 1 to 3 bytes for 'INFO'->'PARA'->'MASK' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected 1 to 3 bytes for 'INFO'->'PARA'->'MASK' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		u8 param_nr = buf.ReadByte();
 		if (param_nr >= GRFConfig::MAX_NUM_PARAMS) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: invalid parameter number in 'INFO'->'PARA'->'MASK', param {}, ignoring this field") __VA_OPT__(,) param_nr));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: invalid parameter number in 'INFO'->'PARA'->'MASK', param ", param_nr, ", ignoring this field"));
 			buf.Skip(len - 1);
 		} else {
 			_cur_parameter->param_nr = param_nr;
@@ -201,7 +201,7 @@ private bool ChangeGRFParamMask(usize len, ByteReader &buf)
 private bool ChangeGRFParamDefault(usize len, ByteReader &buf)
 {
 	if (len != 4) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: expected 4 bytes for 'INFO'->'PARA'->'DEFA' but got {}, ignoring this field") __VA_OPT__(,) len));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: expected 4 bytes for 'INFO'->'PARA'->'DEFA' but got ", len, ", ignoring this field"));
 		buf.Skip(len);
 	} else {
 		_cur_parameter->def_value = buf.ReadDWord();
@@ -288,7 +288,7 @@ private bool ChangeGRFParamValueNames(ByteReader &buf)
 	while (type != 0) {
 		u32 id = buf.ReadDWord();
 		if (type != 'T' || id > _cur_parameter->max_value) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: all child nodes of 'INFO'->'PARA'->param_num->'VALU' should have type 't' and the value/bit number as id") __VA_OPT__(,) ));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: all child nodes of 'INFO'->'PARA'->param_num->'VALU' should have type 't' and the value/bit number as id"));
 			if (!SkipUnknownInfo(buf, type)) return false;
 			type = buf.ReadByte();
 			continue;
@@ -332,7 +332,7 @@ private bool HandleParameterInfo(ByteReader &buf)
 	while (type != 0) {
 		u32 id = buf.ReadDWord();
 		if (type != 'C' || id >= _cur_gps.grfconfig->num_valid_params) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: all child nodes of 'INFO'->'PARA' should have type 'C' and their parameter number as id") __VA_OPT__(,) ));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: all child nodes of 'INFO'->'PARA' should have type 'C' and their parameter number as id"));
 			if (!SkipUnknownInfo(buf, type)) return false;
 			type = buf.ReadByte();
 			continue;
@@ -453,7 +453,7 @@ private bool HandleNode(u8 type, NodeIDOfnewgrf_act14 id, ByteReader &buf, std::
 		return std::visit(evaluate_visitor{buf}, tag.handler);
 	}
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: unknown type/id combination found, type={:c}, id={}") __VA_OPT__(,) type, id.AsString()));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: unknown type/id combination found, type=", char(type), ", id=", id.AsString()));
 	return SkipUnknownInfo(buf, type);
 }
 

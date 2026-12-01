@@ -13,13 +13,13 @@ using CallbackResult = u16;
 
 /**
  * Result of resolving sprite groups:
- * - std::monostate: Failure.
+ * - std::Monostate: Failure.
  * - CallbackResult: Callback result.
  * - SpriteGroup: ResultSpriteGroup, TileLayoutSpriteGroup, IndustryProductionSpriteGroup
  */
 union enum ResolverResult
 {
-  { {Monostate, monostate}, {CallbackResult, ::CallbackResult}, {ConstResultSpriteGroup, const ResultSpriteGroup *}, {ConstTileLayoutSpriteGroup, const TileLayoutSpriteGroup *}, {ConstIndustryProductionSpriteGroup, const IndustryProductionSpriteGroup *} }
+  { {Monostate, std::Monostate}, {CallbackResult, ::CallbackResult}, {ConstResultSpriteGroup, const ResultSpriteGroup *}, {ConstTileLayoutSpriteGroup, const TileLayoutSpriteGroup *}, {ConstIndustryProductionSpriteGroup, const IndustryProductionSpriteGroup *} }
   template<typename Other> requires (std::isSame<Other, ResolverResult>)
   bool operator==(const Other& other) const
   {
@@ -74,7 +74,7 @@ public:
 
 	static ResolverResult Resolve(const SpriteGroup *group, ResolverObject &object, bool top_level = true)
 	{
-		if (group == nullptr) return monostate{};
+		if (group == nullptr) return std::Monostate{};
 
 		const GRFFile *grf = object.grffile;
 		auto profiler = std::find(_newgrf_profilers, grf, &NewGRFProfiler::grffile);
@@ -616,7 +616,7 @@ public:
 		if (!IsVisibleSeverity(Facility::Grf, Severity::Error)) return;
 		if (!_unhandled_variables.emplace(this.grffile->grfid, this.GetFeature(), variable, this.callback).second) return;
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, fmt::format(FMT_STRING("[{}:{}] Unhandled feature 0x{:X} variable 0x{:X} during callback 0x{:X}") __VA_OPT__(,) this.grffile->filename, this.root_spritegroup->nfo_line, this.GetFeature(), variable, this.callback));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("[", this.grffile->filename, ":", this.root_spritegroup->nfo_line, "] Unhandled feature 0x", std::hexUpper(u8(this.GetFeature())), " variable 0x", std::hexUpper(variable), " during callback 0x", std::hexUpper(u16(this.callback))));
 	}
 };
 

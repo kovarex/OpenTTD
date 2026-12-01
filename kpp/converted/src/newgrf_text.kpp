@@ -101,7 +101,7 @@ struct UnmappedChoiceList {
 		if (this.strings.find(0) == this.strings.end()) {
 			/* In case of a (broken) NewGRF without a default,
 			 * assume an empty string. */
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("choice list misses default value") __VA_OPT__(,) ));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("choice list misses default value"));
 			this.strings[0] = std::String();
 		}
 
@@ -177,7 +177,7 @@ struct UnmappedChoiceList {
 				i32 idx = (this.type == SCC_GENDER_LIST ? lm->GetReverseMapping(i, true) : i + 1);
 				const auto &str = this.strings[this.strings.find(idx) != this.strings.end() ? idx : 0];
 				usize len = str.size();
-				if (len > UINT8_MAX) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("choice list string is too long") __VA_OPT__(,) ));
+				if (len > UINT8_MAX) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("choice list string is too long"));
 				builder.PutUint8(ClampTo<u8>(len));
 			}
 
@@ -244,7 +244,7 @@ std::String TranslateTTDPatchCodes(GrfID grfid, GRFLanguage language_id, bool al
 				if (allow_newlines) {
 					builder.PutChar(0x0A);
 				} else {
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("Detected newline in string that does not allow one") __VA_OPT__(,) ));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("Detected newline in string that does not allow one"));
 				}
 			case 0x0E: builder.PutUtf8(SCC_TINYFONT);
 			case 0x0F: builder.PutUtf8(SCC_BIGFONT);
@@ -321,13 +321,13 @@ std::String TranslateTTDPatchCodes(GrfID grfid, GRFLanguage language_id, bool al
 					case 0x10, 0x11:
 						if (!mapping_pg.has_value() && !mapping_c.has_value()) {
 							if (code == 0x10) consumer.SkipUint8(); // Skip the index
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("choice list {} marker found when not expected") __VA_OPT__(,) code == 0x10 ? "next" : "default"));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("choice list ", code == 0x10 ? "next" : "default", " marker found when not expected"));
 							break;
 						} else {
 							auto &mapping = mapping_pg ? mapping_pg : mapping_c;
 							i32 index = (code == 0x10 ? consumer.ReadUint8() : 0);
 							if (mapping->strings.find(index) != mapping->strings.end()) {
-								if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("duplicate choice list string, ignoring") __VA_OPT__(,) ));
+								if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("duplicate choice list string, ignoring"));
 							} else {
 								builder = StringBuilder(mapping->strings[index]);
 								if (!mapping_pg) dest_c = mapping->strings[index];
@@ -336,7 +336,7 @@ std::String TranslateTTDPatchCodes(GrfID grfid, GRFLanguage language_id, bool al
 
 					case 0x12:
 						if (!mapping_pg.has_value() && !mapping_c.has_value()) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("choice list end marker found when not expected") __VA_OPT__(,) ));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("choice list end marker found when not expected"));
 						} else {
 							auto &mapping = mapping_pg ? mapping_pg : mapping_c;
 							auto &new_dest = mapping_pg && dest_c ? dest_c->get() : dest;
@@ -352,7 +352,7 @@ std::String TranslateTTDPatchCodes(GrfID grfid, GRFLanguage language_id, bool al
 						auto &mapping = code == 0x14 ? mapping_c : mapping_pg;
 						/* Case mapping can have nested plural/gender mapping. Otherwise nesting is invalid. */
 						if (mapping.has_value() || mapping_pg.has_value()) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("choice lists can't be stacked, it's going to get messy now...") __VA_OPT__(,) ));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("choice lists can't be stacked, it's going to get messy now..."));
 							if (code != 0x14) consumer.SkipUint8();
 						} else {
 							static const StringControlCode mp[] = { SCC_GENDER_LIST, SCC_SWITCH_CASE, SCC_PLURAL_LIST };
@@ -369,7 +369,7 @@ std::String TranslateTTDPatchCodes(GrfID grfid, GRFLanguage language_id, bool al
 					case 0x21: builder.PutUtf8(SCC_NEWGRF_PRINT_DWORD_FORCE);
 
 					default:
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("missing handler for extended format code") __VA_OPT__(,) ));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("missing handler for extended format code"));
 				}
 			}
 
@@ -399,7 +399,7 @@ std::String TranslateTTDPatchCodes(GrfID grfid, GRFLanguage language_id, bool al
 
 string_end:
 	if (mapping_pg.has_value() || mapping_c.has_value()) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("choice list was incomplete, the whole list is ignored") __VA_OPT__(,) ));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("choice list was incomplete, the whole list is ignored"));
 	}
 
 	return dest;
@@ -494,7 +494,7 @@ private StringID AddGRFString(GrfID grfid, GRFStringID stringid, GRFLanguage lan
 	std::String newtext = TranslateTTDPatchCodes(grfid, langid_to_add, allow_newlines, text_to_add);
 	AddGRFTextToList(it->textholder, langid_to_add, newtext);
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, fmt::format(FMT_STRING("Added 0x{:X} grfid {} string 0x{:X} lang 0x{:X} string '{}' ({:X})") __VA_OPT__(,) id, FormatArrayAsHex(grfid), stringid, langid_to_add, newtext, MakeStringID(TEXT_TAB_NEWGRF_START, id)));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("Added 0x", std::hexUpper(id), " grfid ", FormatArrayAsHex(grfid), " string 0x", std::hexUpper(stringid), " lang 0x", std::hexUpper(u8(langid_to_add)), " string '", newtext, "' (", std::hexUpper(MakeStringID(TEXT_TAB_NEWGRF_START, id)), ")"));
 
 	return MakeStringID(TEXT_TAB_NEWGRF_START, id);
 }

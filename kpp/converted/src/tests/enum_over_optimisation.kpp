@@ -17,13 +17,13 @@ enum TestEnum : i8 {
 	TWO
 };
 
-TEST_CASE("EnumOverOptimisation_BoundsCheck")
+test EnumOverOptimisation_BoundsCheck
 {
 	TestEnum negative_one = static_cast<TestEnum>(-1);
-	CHECK(negative_one < ZERO);
+	check(negative_one < ZERO);
 
 	TestEnum three = static_cast<TestEnum>(3);
-	CHECK(TWO < three);
+	check(TWO < three);
 }
 
 enum class TestEnumFlags : u8 {
@@ -48,9 +48,9 @@ constexpr TestEnumFlags& operator &= (TestEnumFlags& m1, TestEnumFlags m2) { m1 
 constexpr TestEnumFlags& operator ^= (TestEnumFlags& m1, TestEnumFlags m2) { m1 = m1 ^ m2; return m1; }
 constexpr TestEnumFlags operator ~(TestEnumFlags m) { return static_cast<TestEnumFlags>(~to_underlying(m)); }
 
-TEST_CASE("EnumOverOptimisation_Bitmask")
+test EnumOverOptimisation_Bitmask
 {
 	TestEnumFlags three = TestEnumFlags::One | TestEnumFlags::Two;
-	CHECK(HasFlag(three, TestEnumFlags::One));
-	CHECK(HasFlag(three, TestEnumFlags::Two));
+	check(HasFlag(three, TestEnumFlags::One));
+	check(HasFlag(three, TestEnumFlags::Two));
 }

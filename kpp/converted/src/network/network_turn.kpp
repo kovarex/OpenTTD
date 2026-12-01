@@ -19,7 +19,7 @@ private:
 protected:
 	bool ReceiveServerError(Packet &) override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("ReceiveServerError()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("ReceiveServerError()"));
 
 		this.ConnectFailure();
 
@@ -28,7 +28,7 @@ protected:
 	bool ReceiveServerConnected(Packet &p) override
 	{
 		std::String hostname = p.Recv_string(NETWORK_HOSTNAME_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Turn::ReceiveServerConnected({})") __VA_OPT__(,) hostname));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Turn::ReceiveServerConnected(", hostname, ")"));
 
 		/* Act like we no longer have a socket, as we are handing it over to the
 		 * game handler. */
@@ -85,7 +85,7 @@ public:
 
 	void Connect()
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Turn::Connect()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Turn::Connect()"));
 
 		this.connect_started = true;
 		this.connecter = TCPConnecter::Create<NetworkTurnConnecter>(&this, this.connection_string);
@@ -100,7 +100,7 @@ public:
 		p->Send_uint8(NETWORK_COORDINATOR_VERSION);
 		p->Send_string(ticket);
 
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Turn::SendTurn({})") __VA_OPT__(,) ticket));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Turn::SendTurn(", ticket, ")"));
 		turn_handler->SendPacket(std::move(p));
 
 		return turn_handler;
@@ -131,7 +131,7 @@ public:
 
 	void OnFailure() override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Turn::OnFailure()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Turn::OnFailure()"));
 
 		this.handler->connecter = nullptr;
 
@@ -140,7 +140,7 @@ public:
 
 	void OnConnect(i32 s) override
 	{
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, fmt::format(FMT_STRING("Turn::OnConnect()") __VA_OPT__(,) ));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Turn::OnConnect()"));
 
 		this.handler->connecter = nullptr;
 

@@ -23,7 +23,7 @@ private void TranslateGRFStrings(ByteReader &buf)
 	GrfID grfid = buf.ReadLabel<GrfID>();
 	const GRFConfig *c = GetGRFConfig(grfid);
 	if (c == nullptr || (c->status != GRFStatus::Initialised && c->status != GRFStatus::Activated)) {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("TranslateGRFStrings: GRFID {} unknown, skipping action 13") __VA_OPT__(,) FormatArrayAsHex(grfid)));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("TranslateGRFStrings: GRFID ", FormatArrayAsHex(grfid), " unknown, skipping action 13"));
 		return;
 	}
 
@@ -47,7 +47,7 @@ private void TranslateGRFStrings(ByteReader &buf)
 	u16 first_id  = buf.ReadWord();
 
 	if (!((first_id >= 0xD000 && first_id + num_strings <= 0xD400) || (first_id >= 0xD800 && first_id + num_strings <= 0xE000))) {
-		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("TranslateGRFStrings: Attempting to set out-of-range string IDs in action 13 (first: 0x{:04X}, number: 0x{:02X})") __VA_OPT__(,) first_id, num_strings));
+		if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("TranslateGRFStrings: Attempting to set out-of-range string IDs in action 13 (first: 0x", std::hexUpper(first_id, 4), ", number: 0x", std::hexUpper(num_strings, 2), ")"));
 		return;
 	}
 
@@ -55,7 +55,7 @@ private void TranslateGRFStrings(ByteReader &buf)
 		std::StringView string = buf.ReadString();
 
 		if (string.empty()) {
-			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, fmt::format(FMT_STRING("TranslateGRFString: Ignoring empty string.") __VA_OPT__(,) ));
+			if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("TranslateGRFString: Ignoring empty string."));
 			continue;
 		}
 

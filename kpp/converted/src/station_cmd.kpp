@@ -9,6 +9,16 @@
 
 // macro written out at its uses: STATION_CMD_H
 
+template <> struct CommandTraits<Commands::BuildAirport> { using ProcType = decltype(&CmdBuildAirport); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuildAirport; static constexpr auto &proc = CmdBuildAirport; static constexpr CommandFlags flags = CommandFlags({CommandFlag::Auto, CommandFlag::NoWater}); static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdBuildAirport"; };
+template <> struct CommandTraits<Commands::BuildDock> { using ProcType = decltype(&CmdBuildDock); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuildDock; static constexpr auto &proc = CmdBuildDock; static constexpr CommandFlags flags = CommandFlag::Auto; static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdBuildDock"; };
+template <> struct CommandTraits<Commands::BuildRailStation> { using ProcType = decltype(&CmdBuildRailStation); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuildRailStation; static constexpr auto &proc = CmdBuildRailStation; static constexpr CommandFlags flags = CommandFlags({CommandFlag::Auto, CommandFlag::NoWater}); static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdBuildRailStation"; };
+template <> struct CommandTraits<Commands::RemoveFromRailStation> { using ProcType = decltype(&CmdRemoveFromRailStation); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::RemoveFromRailStation; static constexpr auto &proc = CmdRemoveFromRailStation; static constexpr CommandFlags flags = {}; static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdRemoveFromRailStation"; };
+template <> struct CommandTraits<Commands::BuildRoadStop> { using ProcType = decltype(&CmdBuildRoadStop); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuildRoadStop; static constexpr auto &proc = CmdBuildRoadStop; static constexpr CommandFlags flags = CommandFlags({CommandFlag::Auto, CommandFlag::NoWater}); static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdBuildRoadStop"; };
+template <> struct CommandTraits<Commands::RemoveRoadStop> { using ProcType = decltype(&CmdRemoveRoadStop); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::RemoveRoadStop; static constexpr auto &proc = CmdRemoveRoadStop; static constexpr CommandFlags flags = {}; static constexpr CommandType type = CommandType::LandscapeConstruction; static constexpr std::StringView name = "CmdRemoveRoadStop"; };
+template <> struct CommandTraits<Commands::RenameStation> { using ProcType = decltype(&CmdRenameStation); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::RenameStation; static constexpr auto &proc = CmdRenameStation; static constexpr CommandFlags flags = {}; static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdRenameStation"; };
+template <> struct CommandTraits<Commands::MoveStationName> { using ProcType = decltype(&CmdMoveStationName); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::MoveStationName; static constexpr auto &proc = CmdMoveStationName; static constexpr CommandFlags flags = {}; static constexpr CommandType type = CommandType::OtherManagement; static constexpr std::StringView name = "CmdMoveStationName"; };
+template <> struct CommandTraits<Commands::OpenCloseAirport> { using ProcType = decltype(&CmdOpenCloseAirport); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::OpenCloseAirport; static constexpr auto &proc = CmdOpenCloseAirport; static constexpr CommandFlags flags = {}; static constexpr CommandType type = CommandType::RouteManagement; static constexpr std::StringView name = "CmdOpenCloseAirport"; };
+
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -4033,7 +4043,7 @@ void DeleteStaleLinks(Station *from)
 		LinkGraph *lg = LinkGraph::GetIfValid(ge.link_graph);
 		if (lg == nullptr) continue;
 		std::Vector<NodeID> to_remove{};
-		for (Edge &edge : (*lg)[ge.node].edges) {
+		for (EdgeOflinkgraph_base &edge : (*lg)[ge.node].edges) {
 			Station *to = Station::Get((*lg)[edge.dest_node].station);
 			assert(to->goods[cargo].node == edge.dest_node);
 			assert(TimerGameEconomy::date >= edge.LastUpdate());
@@ -4134,7 +4144,7 @@ void IncreaseStats(Station *st, CargoType cargo, StationID next_station_id, uint
 				ge2.link_graph = lg->index;
 				ge2.node = lg->AddNode(st2);
 			} else {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Can't allocate link graph") __VA_OPT__(,) ));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Can't allocate link graph"));
 			}
 		} else {
 			lg = LinkGraph::Get(ge2.link_graph);
@@ -4337,7 +4347,7 @@ private uint UpdateStationWaiting(Station *st, CargoType cargo, uint amount, Sou
 			ge.link_graph = lg->index;
 			ge.node = lg->AddNode(st);
 		} else {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Can't allocate link graph") __VA_OPT__(,) ));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Can't allocate link graph"));
 		}
 	} else {
 		lg = LinkGraph::Get(ge.link_graph);
@@ -4623,7 +4633,7 @@ void UpdateStationDockingTiles(Station *st)
 void BuildOilRig(TileIndex tile)
 {
 	if (!Station::CanAllocateItem()) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, fmt::format(FMT_STRING("Can't allocate station for oilrig at 0x{:X}, reverting to oilrig only") __VA_OPT__(,) tile));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Can't allocate station for oilrig at 0x", std::hexUpper(tile), ", reverting to oilrig only"));
 		return;
 	}
 

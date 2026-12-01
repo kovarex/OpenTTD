@@ -270,9 +270,9 @@ private:
 	{
 		/* Add ': ' if we are at the start of the line (pretty) */
 		if (prefix.empty()) {
-			this.textbuf->Assign(fmt::format("{}: ", suggestion));
+			this.textbuf->Assign(std::toString(suggestion, ": "));
 		} else {
-			this.textbuf->Assign(fmt::format("{}{} ", prefix, suggestion));
+			this.textbuf->Assign(std::toString(prefix, suggestion, " "));
 		}
 	}
 };

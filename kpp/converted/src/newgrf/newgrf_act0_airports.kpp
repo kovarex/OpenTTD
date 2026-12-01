@@ -42,7 +42,7 @@ private ChangeInfoResult AirportChangeInfo(uint first, uint last, i32 prop, Byte
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_AIRPORTS_PER_GRF) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("AirportChangeInfo: Too many airports, trying id ({}), max ({}). Ignoring.") __VA_OPT__(,) last, NUM_AIRPORTS_PER_GRF));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("AirportChangeInfo: Too many airports, trying id (", last, "), max (", NUM_AIRPORTS_PER_GRF, "). Ignoring."));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -53,7 +53,7 @@ private ChangeInfoResult AirportChangeInfo(uint first, uint last, i32 prop, Byte
 		auto &as = _cur_gps.grffile->airportspec[id];
 
 		if (as == nullptr && prop != 0x08 && prop != 0x09) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("AirportChangeInfo: Attempt to modify undefined airport {}, ignoring") __VA_OPT__(,) id));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("AirportChangeInfo: Attempt to modify undefined airport ", id, ", ignoring"));
 			return ChangeInfoResult::InvalidId;
 		}
 
@@ -67,7 +67,7 @@ private ChangeInfoResult AirportChangeInfo(uint first, uint last, i32 prop, Byte
 					continue;
 				} else if (subs_id >= NEW_AIRPORT_OFFSET) {
 					/* The substitute id must be one of the original airports. */
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("AirportChangeInfo: Attempt to use new airport {} as substitute airport for {}. Ignoring.") __VA_OPT__(,) subs_id, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("AirportChangeInfo: Attempt to use new airport ", subs_id, " as substitute airport for ", id, ". Ignoring."));
 					continue;
 				}
 
@@ -105,7 +105,7 @@ private ChangeInfoResult AirportChangeInfo(uint first, uint last, i32 prop, Byte
 
 					for (;;) {
 						if (definition_end < buf.GetBytesRead()) {
-							if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, fmt::format(FMT_STRING("AirportChangeInfo: Incorrect size for airport tile layout definition for airport {}.") __VA_OPT__(,) id));
+							if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("AirportChangeInfo: Incorrect size for airport tile layout definition for airport ", id, "."));
 							/* Avoid warning twice */
 							definition_end = SIZE_MAX;
 						}
@@ -129,7 +129,7 @@ private ChangeInfoResult AirportChangeInfo(uint first, uint last, i32 prop, Byte
 							u16 tempid = _airporttile_mngr.GetID(local_tile_id, _cur_gps.grffile->grfid);
 
 							if (tempid == INVALID_AIRPORTTILE) {
-								if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("AirportChangeInfo: Attempt to use airport tile {} with airport id {}, not yet defined. Ignoring.") __VA_OPT__(,) local_tile_id, id));
+								if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("AirportChangeInfo: Attempt to use airport tile ", local_tile_id, " with airport id ", id, ", not yet defined. Ignoring."));
 								invalid_layout = true;
 							} else {
 								/* Declared as been valid, can be used */
@@ -149,7 +149,7 @@ private ChangeInfoResult AirportChangeInfo(uint first, uint last, i32 prop, Byte
 							 */
 							if (_cur_gps.grffile->grf_version < 8 && tile.ti.x < 0) tile.ti.y += 1;
 						} else if (tile.gfx >= NEW_AIRPORTTILE_OFFSET) {
-							if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("AirportChangeInfo: Attempt to use invalid airport tile {} with airport id {}. Ignoring.") __VA_OPT__(,) tile.gfx, id));
+							if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("AirportChangeInfo: Attempt to use invalid airport tile ", tile.gfx, " with airport id ", id, ". Ignoring."));
 							invalid_layout = true;
 						}
 
@@ -169,7 +169,7 @@ private ChangeInfoResult AirportChangeInfo(uint first, uint last, i32 prop, Byte
 
 					if (!ValidateAirportLayout(layout)) {
 						/* The airport layout was not valid, so skip this one. */
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("AirportChangeInfo: Invalid airport layout for airport id {}. Ignoring") __VA_OPT__(,) id));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("AirportChangeInfo: Invalid airport layout for airport id ", id, ". Ignoring"));
 					} else {
 						layouts.push_back(layout);
 					}
@@ -215,7 +215,7 @@ private ChangeInfoResult AirportTilesChangeInfo(uint first, uint last, i32 prop,
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_AIRPORTTILES_PER_GRF) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, fmt::format(FMT_STRING("AirportTileChangeInfo: Too many airport tiles loaded ({}), max ({}). Ignoring.") __VA_OPT__(,) last, NUM_AIRPORTTILES_PER_GRF));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("AirportTileChangeInfo: Too many airport tiles loaded (", last, "), max (", NUM_AIRPORTTILES_PER_GRF, "). Ignoring."));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -226,7 +226,7 @@ private ChangeInfoResult AirportTilesChangeInfo(uint first, uint last, i32 prop,
 		auto &tsp = _cur_gps.grffile->airtspec[id];
 
 		if (prop != 0x08 && tsp == nullptr) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("AirportTileChangeInfo: Attempt to modify undefined airport tile {}. Ignoring.") __VA_OPT__(,) id));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("AirportTileChangeInfo: Attempt to modify undefined airport tile ", id, ". Ignoring."));
 			return ChangeInfoResult::InvalidId;
 		}
 
@@ -235,7 +235,7 @@ private ChangeInfoResult AirportTilesChangeInfo(uint first, uint last, i32 prop,
 				u8 subs_id = buf.ReadByte();
 				if (subs_id >= NEW_AIRPORTTILE_OFFSET) {
 					/* The substitute id must be one of the original airport tiles. */
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("AirportTileChangeInfo: Attempt to use new airport tile {} as substitute airport tile for {}. Ignoring.") __VA_OPT__(,) subs_id, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("AirportTileChangeInfo: Attempt to use new airport tile ", subs_id, " as substitute airport tile for ", id, ". Ignoring."));
 					continue;
 				}
 
@@ -259,7 +259,7 @@ private ChangeInfoResult AirportTilesChangeInfo(uint first, uint last, i32 prop,
 
 				/* The airport tile being overridden must be an original airport tile. */
 				if (override_id >= NEW_AIRPORTTILE_OFFSET) {
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("AirportTileChangeInfo: Attempt to override new airport tile {} with airport tile id {}. Ignoring.") __VA_OPT__(,) override_id, id));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("AirportTileChangeInfo: Attempt to override new airport tile ", override_id, " with airport tile id ", id, ". Ignoring."));
 					continue;
 				}
 

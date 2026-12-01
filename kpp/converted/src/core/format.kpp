@@ -9,30 +9,4 @@
 
 // macro written out at its uses: FORMAT_HPP
 
-template <typename E, typename Char> requires std::isEnum<E>
-struct fmt::formatter<E, Char> : fmt::formatter<std::UnderlyingType<E>> {
-	using underlying_type = std::UnderlyingType<E>;
-	using parent = fmt::formatter<underlying_type>;
-
-	constexpr fmt::format_parse_context::iterator parse(fmt::format_parse_context &ctx) { return parent::parse(ctx); }
-
-	fmt::format_context::iterator format(const E &e, fmt::format_context &ctx) const
-	{
-		return parent::format(underlying_type(e), ctx);
-	}
-};
-
-template <ConvertibleThroughBase T, typename Char>
-struct fmt::formatter<T, Char> : fmt::formatter<T::BaseType> {
-	using underlying_type = T::BaseType;
-	using parent = fmt::formatter<underlying_type>;
-
-	constexpr fmt::format_parse_context::iterator parse(fmt::format_parse_context &ctx) { return parent::parse(ctx); }
-	fmt::format_context::iterator format(const T &t, fmt::format_context &ctx) const { return parent::format(t.base(), ctx); }
-};
-
-template <class... Args>
-void format_append(std::String &out, fmt::format_string<Args...> &&fmt, Args&&... args)
-{
-	fmt::format_to(std::backInserter(out), std::forward<decltype(fmt)>(fmt), std::forward<decltype(args)>(args)...);
-}
+void format_append(std::String &out, std::Text text) { out << text; }

@@ -228,7 +228,7 @@ public:
 	{
 		if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
 		if (!(::IsValidTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }
-		if (!(IsAirportTile(tile) || IsHangarTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+		if (!(This::IsAirportTile(tile) || This::IsHangarTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 
 		return ScriptObject::Command<Commands::LandscapeClear>::Do(tile);
 	}

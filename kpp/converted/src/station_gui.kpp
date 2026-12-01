@@ -221,7 +221,7 @@ private void StationsWndShowStationRating(i32 left, i32 right, i32 y, CargoType 
 		}
 	}
 
-	DrawString(left + padding, right, y, cs->abbrev, tc, {AlignmentH::Centre, AlignmentV::Middle}, false, FontSize::Small);
+	DrawString(left + padding, right, y, cs->abbrev, tc, Alignment{AlignmentH::Centre, AlignmentV::Middle}, false, FontSize::Small);
 
 	/* Draw green/red ratings bar (fits under the waiting bar) */
 	y += height + padding + 1;
@@ -283,7 +283,7 @@ protected:
 	{
 		if (!this.stations.NeedRebuild()) return;
 
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("Building station list for company {}") __VA_OPT__(,) owner));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString("Building station list for company ", owner));
 
 		this.stations.clear();
 		this.stations_per_cargo_type.fill(0);
@@ -565,7 +565,7 @@ public:
 		if (count == 0 && !expanded) {
 			any_hidden = true;
 		} else {
-			list.push_back(std::makeUnique<DropDownString<DropDownListCheckedItem, FontSize::Small, true>>(fmt::format("{}", count), 0, this.filter.include_no_rating, GetString(STR_STATION_LIST_CARGO_FILTER_NO_RATING), CargoFilterCriteria::CF_NO_RATING, false, count == 0));
+			list.push_back(std::makeUnique<DropDownString<DropDownListCheckedItem, FontSize::Small, true>>(std::toString(count), 0, this.filter.include_no_rating, GetString(STR_STATION_LIST_CARGO_FILTER_NO_RATING), CargoFilterCriteria::CF_NO_RATING, false, count == 0));
 		}
 
 		Dimension d = GetLargestCargoIconSize();
@@ -574,7 +574,7 @@ public:
 			if (count == 0 && !expanded) {
 				any_hidden = true;
 			} else {
-				list.push_back(std::makeUnique<DropDownListCargoItem>(this.filter.cargoes.Test(cs->Index()), fmt::format("{}", count), d, cs->GetCargoIcon(), PAL_NONE, GetString(cs->name), cs->Index(), false, count == 0));
+				list.push_back(std::makeUnique<DropDownListCargoItem>(this.filter.cargoes.Test(cs->Index()), std::toString(count), d, cs->GetCargoIcon(), PAL_NONE, GetString(cs->name), cs->Index(), false, count == 0));
 			}
 		}
 
@@ -698,7 +698,7 @@ public:
 	void OnGameTick() override
 	{
 		if (this.stations.NeedResort()) {
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, fmt::format(FMT_STRING("Periodic rebuild station list company {}") __VA_OPT__(,) static_cast<i32>(this.window_number)));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Notice))) DebugPrint(Facility::Misc, Severity::Notice, std::toString("Periodic rebuild station list company ", static_cast<i32>(this.window_number)));
 			this.SetDirty();
 		}
 	}

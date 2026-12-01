@@ -150,7 +150,7 @@ class SpriteFontCacheFactory : public FontCacheFactory {
 public:
 	SpriteFontCacheFactory() : FontCacheFactory("sprite", "Sprite font provider") {}
 
-	std::UniquePtr<FontCache> LoadFont(FontSize fs, FontType fonttype, bool, const std::String &, const any &) const override
+	std::UniquePtr<FontCache> LoadFont(FontSize fs, FontType fonttype, bool, const std::String &, const std::Any &) const override
 	{
 		if (fonttype != FontType::Sprite) return nullptr;
 

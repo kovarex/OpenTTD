@@ -614,7 +614,7 @@ private:
 
 		usize line_index = it - this.lines.cbegin();
 		usize subline = clicked_row - (visible_line - it->num_lines);
-		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, fmt::format(FMT_STRING("TextfileWindow check hyperlink: clicked_row={}, line_index={}, line.top={}, subline={}") __VA_OPT__(,) clicked_row, line_index, visible_line - it->num_lines, subline));
+		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("TextfileWindow check hyperlink: clicked_row=", clicked_row, ", line_index=", line_index, ", line.top=", visible_line - it->num_lines, ", subline=", subline));
 
 		/* Find hyperlinks in this line. */
 		std::Vector<const Hyperlink *> found_links;
@@ -629,13 +629,13 @@ private:
 		assert(subline < layout.size());
 		i64 char_index = layout.GetCharAtPosition(pt.x - WidgetDimensions::scaled.frametext.left, subline);
 		if (char_index < 0) return nullptr;
-		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, fmt::format(FMT_STRING("TextfileWindow check hyperlink click: line={}, subline={}, char_index={}") __VA_OPT__(,) line_index, subline, char_index));
+		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("TextfileWindow check hyperlink click: line=", line_index, ", subline=", subline, ", char_index=", char_index));
 
 		/* Found character index in line, check if any links are at that position. */
 		for (const Hyperlink *link : found_links) {
-			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, fmt::format(FMT_STRING("Checking link from char {} to {}") __VA_OPT__(,) link->begin, link->end));
+			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("Checking link from char ", link->begin, " to ", link->end));
 			if (static_cast<usize>(char_index) >= link->begin && static_cast<usize>(char_index) < link->end) {
-				if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, fmt::format(FMT_STRING("Returning link with destination: {}") __VA_OPT__(,) link->destination));
+				if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("Returning link with destination: ", link->destination));
 				return link;
 			}
 		}
@@ -963,13 +963,13 @@ std::Optional<std::String> GetTextfile(TextfileType type, Subdirectory dir, std:
 	};
 
 	for (auto &extension : extensions) {
-		std::String file_path = fmt::format("{}{}_{}.{}", base_path, prefix, GetCurrentLanguageIsoCode(), extension);
+		std::String file_path = std::toString(base_path, prefix, "_", GetCurrentLanguageIsoCode(), ".", extension);
 		if (FioCheckFileExists(file_path, dir)) return file_path;
 
 		file_path = fmt::format("{}{}_{:.2s}.{}", base_path, prefix, GetCurrentLanguageIsoCode(), extension);
 		if (FioCheckFileExists(file_path, dir)) return file_path;
 
-		file_path = fmt::format("{}{}.{}", base_path, prefix, extension);
+		file_path = std::toString(base_path, prefix, ".", extension);
 		if (FioCheckFileExists(file_path, dir)) return file_path;
 	}
 	return std::nullopt;
