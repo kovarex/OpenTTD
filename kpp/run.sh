@@ -47,9 +47,11 @@ grep -rl -E '#include <(squirrel|sqstdaux|sqstdmath)\.h>|#include <\.\./squirrel
   sed -i -E 's@#include <(squirrel|sqstdaux|sqstdmath)\.h>@#include "3rdparty/squirrel/include/\1.h"@; s@#include <\.\./squirrel/([a-z]+\.h)>@#include "3rdparty/squirrel/squirrel/\1"@' "$f"
 done
 
-# 3. The predefined macros: clang's for x86-64 and the build's -D flags.
+# 3. The predefined macros: clang's for x86-64, the build's -D flags, and those of stdafx.h's macros that a header's
+#    #if reads (every source includes stdafx.h first; the converter reads a header on its own).
 clang++ -std=c++20 -march=x86-64 -msse2 -dM -E -x c++ /dev/null > "$W/predefines.txt"
 cat "$W/predefines-own.txt" >> "$W/predefines.txt"
+python3 -I "$HERE/tools/prefix-defines.py" "$O" "$W/predefines-own.txt" >> "$W/predefines.txt"
 
 set +e
 cd "$W"
@@ -61,7 +63,7 @@ status=$?
 seconds=$(( ($(date +%s%N) - start) / 1000000 ))
 echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000))) s; $(grep -E 'parse errors|[Ff]iles written' "$L/convert.log" | tr '\n' ' ')"
 [ $status -eq 0 ] || exit 1
-"$K" --this-pointer --check --errors 0 "$W/out/src" > "$L/check-raw.log" 2>&1
+"$K" --this-pointer --tests --check --errors 0 "$W/out/src" > "$L/check-raw.log" 2>&1
 raw=$(grep -c 'error:' "$L/check-raw.log")
 echo "check before the fix passes: $raw errors"
 

@@ -1,21 +1,22 @@
 #!/bin/bash
 # The game's fix passes over a converted tree, in the order kpp-UnrealEngine's kpp/run-core.sh runs them (explicit
-# by default twice, null, this, this-reference, unused, static members and overrides twice), then the final check.
+# by default twice, null, this, this-reference, unused, static members and overrides twice), then the final check. Each
+# check is a test build's (--tests): the converted Catch2 tests and their helpers are checked and fixed too.
 # usage: fixpasses.sh KPP KPP_CHECKOUT OUT_SRC_DIR LOGDIR   (the tree is changed in place)
 K=$1; F=$2/programs/factorio; U=$2/tools/unused/fix.py; OUT=$3; L=$4; mkdir -p "$L"
 for r in 1 2; do
-  "$K" --this-pointer --diagnostic-columns --errors 0 --unresolved 0 --check "$OUT" > /dev/null 2> "$L/fix-ebd-$r.txt"
+  "$K" --this-pointer --diagnostic-columns --errors 0 --unresolved 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-ebd-$r.txt"
   python3 -I "$F/apply-fixes.py" "$L/fix-ebd-$r.txt" | tail -1
 done
-"$K" --this-pointer --zero-null-warnings --diagnostic-columns --errors 0 --check "$OUT" > /dev/null 2> "$L/fix-null.txt"
+"$K" --this-pointer --zero-null-warnings --diagnostic-columns --errors 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-null.txt"
 python3 -I "$F/fix-null.py" "$L/fix-null.txt" "$OUT" | tail -1
-"$K" --this-pointer --this-warnings --diagnostic-columns --errors 0 --unresolved 0 --check "$OUT" > /dev/null 2> "$L/fix-this.txt"
+"$K" --this-pointer --this-warnings --diagnostic-columns --errors 0 --unresolved 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-this.txt"
 python3 -I "$F/apply-fixes.py" --this "$L/fix-this.txt" | tail -1
 "$K" --convert-this-reference "$OUT" | tail -1
-"$K" --unused-checks --diagnostic-columns --errors 0 --unresolved 0 --check "$OUT" > /dev/null 2> "$L/fix-unused.txt"
+"$K" --unused-checks --diagnostic-columns --errors 0 --unresolved 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-unused.txt"
 python3 -I "$U" "$OUT" "$L/fix-unused.txt" | tail -1
 for r in 1 2; do
-  "$K" --diagnostic-columns --errors 0 --check "$OUT" > /dev/null 2> "$L/fix-static-$r.txt"
+  "$K" --diagnostic-columns --errors 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-static-$r.txt"
   grep -E "is a static member: write|is a member function: write|is a data member: write" "$L/fix-static-$r.txt" \
     | sed 's/ (design.md 23c)$//; s/: error: /: warning: /' > "$L/fix-static-$r-w.txt"
   python3 -I "$F/apply-fixes.py" --this "$L/fix-static-$r-w.txt" | tail -1
@@ -23,5 +24,5 @@ for r in 1 2; do
     | sed 's/$/ (design.md "Explicit by default")/' > "$L/fix-override-$r.txt"
   python3 -I "$F/apply-fixes.py" "$L/fix-override-$r.txt" | tail -1
 done
-"$K" --check --errors 0 "$OUT" > "$L/check-final.log" 2>&1
+"$K" --tests --check --errors 0 "$OUT" > "$L/check-final.log" 2>&1
 echo "final check exit $?, $(grep -c 'error:' "$L/check-final.log") errors"
