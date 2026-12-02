@@ -1,7 +1,8 @@
 #!/bin/bash
 # The game's fix passes over a converted tree, in the order kpp-UnrealEngine's kpp/run-core.sh runs them (explicit
-# by default twice, null, this, this-reference, unused, static members and overrides twice), then the final check. Each
-# check is a test build's (--tests): the converted Catch2 tests and their helpers are checked and fixed too.
+# by default twice, null, this, this-reference, unused, static members and overrides twice), then explicit by default
+# once more from a build of the IR, then the final check. Each check is a test build's (--tests): the converted Catch2
+# tests and their helpers are checked and fixed too.
 # usage: fixpasses.sh KPP KPP_CHECKOUT OUT_SRC_DIR LOGDIR   (the tree is changed in place)
 K=$1; F=$2/programs/factorio; U=$2/tools/unused/fix.py; OUT=$3; L=$4; mkdir -p "$L"
 for r in 1 2; do
@@ -24,5 +25,10 @@ for r in 1 2; do
     | sed 's/$/ (design.md "Explicit by default")/' > "$L/fix-override-$r.txt"
   python3 -I "$F/apply-fixes.py" "$L/fix-override-$r.txt" | tail -1
 done
+# (the instances that only code generation asks for, a member a call of another instance names: `kpp --check` generates
+# no code once the front end has found an error, so their explicit-by-default errors come from a build of the IR alone)
+"$K" --diagnostic-columns --errors 0 --tests --emit-llvm "$L/fix-ebd-ir.ll" "$OUT" > "$L/fix-ebd-ir.txt" 2>&1
+rm -f "$L/fix-ebd-ir.ll"
+python3 -I "$F/apply-fixes.py" "$L/fix-ebd-ir.txt" | tail -1
 "$K" --tests --check --errors 0 "$OUT" > "$L/check-final.log" 2>&1
 echo "final check exit $?, $(grep -c ': error: ' "$L/check-final.log") errors"

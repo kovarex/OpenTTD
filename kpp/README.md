@@ -29,9 +29,10 @@ everything here is GPL-2.0, as OpenTTD is.
    its macro expands to, since kpp's C import takes no function-like macro (the game in kpp does the same for
    glibc's). png_jmpbuf's caller passes it to setjmp, which kpp declares as returning twice from its commit a1e042d9.
 4. The fix passes of the Factorio and Unreal conversions (`tools/fixpasses.sh`: explicit by default, nullptr,
-   `this` as a reference, unused names, static members, overrides), then `kpp --check`, then a build of the IR
-   (`--emit-llvm`), whose errors `tools/classify.py` groups by their message. `kpp --check` generates no code once
-   the front end has found an error, so only the build gives code generation's errors.
+   `this` as a reference, unused names, static members, overrides, then explicit by default once more from a build of
+   the IR), then `kpp --check`, then a build of the IR (`--emit-llvm`), whose errors `tools/classify.py` groups by
+   their message. `kpp --check` generates no code once the front end has found an error, so only a build gives code
+   generation's errors, and those of the instances that only code generation asks for.
 5. With `--keep`, the converted tree and the converter's report (CONVERSION.md) replace `converted/`.
 
 KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scripts the fix passes run. The
