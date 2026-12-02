@@ -24,9 +24,10 @@ everything here is GPL-2.0, as OpenTTD is.
    (C++'s `__DATE__ " " __TIME__`) is the date of OpenTTD's last commit, so that the tree is the same from run to run.
 3. `kpp --convert` of the tree, with clang's predefined macros, the build's -D flags, the macros of stdafx.h that a
    header's #if reads, and <netinet/in.h>'s INADDR_NONE (os_abstraction.h defines it where the system does not).
-   Then `added/` is copied into the converted tree: kpp code that no C++ file of OpenTTD has, zlib's and liblzma's
-   macros that OpenTTD calls (`deflateInit`, `inflateInit2`, `LZMA_STREAM_INIT`), each what its macro expands to,
-   since kpp's C import takes no function-like macro (the game in kpp does the same for glibc's).
+   Then `added/` is copied into the converted tree: kpp code that no C++ file of OpenTTD has, zlib's, liblzma's and
+   libpng's macros that OpenTTD calls (`deflateInit`, `inflateInit2`, `LZMA_STREAM_INIT`, `png_jmpbuf`), each what
+   its macro expands to, since kpp's C import takes no function-like macro (the game in kpp does the same for
+   glibc's). png_jmpbuf's caller passes it to setjmp, which kpp declares as returning twice from its commit a1e042d9.
 4. The fix passes of the Factorio and Unreal conversions (`tools/fixpasses.sh`: explicit by default, nullptr,
    `this` as a reference, unused names, static members, overrides), then `kpp --check`, then a build of the IR
    (`--emit-llvm`), whose errors `tools/classify.py` groups by their message. `kpp --check` generates no code once
