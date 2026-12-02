@@ -23,7 +23,7 @@ private ChangeInfoResult RailTypeChangeInfo(uint first, uint last, i32 prop, Byt
 	const auto &type_map = _cur_gps.grffile->railtype_map;
 
 	if (last > std::size(type_map)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RailTypeChangeInfo: Rail type ", last, " is invalid, max ", std::size(type_map), ", ignoring"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RailTypeChangeInfo: Rail type ", last, " is invalid, max ", fmtText(std::size(type_map)), ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -136,7 +136,7 @@ private ChangeInfoResult RailTypeReserveInfo(uint first, uint last, i32 prop, By
 	auto &type_map = _cur_gps.grffile->railtype_map;
 
 	if (last > std::size(type_map)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RailTypeReserveInfo: Rail type ", last, " is invalid, max ", std::size(type_map), ", ignoring"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RailTypeReserveInfo: Rail type ", last, " is invalid, max ", fmtText(std::size(type_map)), ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 

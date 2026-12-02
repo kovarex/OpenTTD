@@ -1285,7 +1285,7 @@ private bool ConEchoC(std::Span<std::StringView> argv)
 
 	auto colour = ParseInteger(argv[1]);
 	if (!colour.has_value() || !IsInsideMM(*colour, to_underlying(TextColour::Begin), to_underlying(TextColour::End))) {
-		IConsolePrint(CC_ERROR, "The colour must be a number between ", u8(TextColour::Begin), " and ", to_underlying(TextColour::End) - 1, ".");
+		IConsolePrint(CC_ERROR, "The colour must be a number between ", u8(TextColour::Begin), " and ", fmtText(to_underlying(TextColour::End) - 1), ".");
 		return true;
 	}
 
@@ -1668,7 +1668,7 @@ private bool ConGetDate(std::Span<std::StringView> argv)
 	}
 
 	TimerGameCalendar::YearMonthDay ymd = TimerGameCalendar::ConvertDateToYMD(TimerGameCalendar::date);
-	IConsolePrint(CC_DEFAULT, "Date: ", std::zeroPadded(ymd.year.base(), 4), "-", std::zeroPadded(ymd.month + 1, 2), "-", std::zeroPadded(ymd.day, 2));
+	IConsolePrint(CC_DEFAULT, "Date: ", std::zeroPadded(ymd.year.base(), 4), "-", std::zeroPadded(fmtText(ymd.month + 1), 2), "-", std::zeroPadded(ymd.day, 2));
 	return true;
 }
 
@@ -1963,7 +1963,7 @@ private bool ConCompanies(std::Span<std::StringView> argv)
 		std::String company_name = GetString(STR_COMPANY_NAME, c->index);
 
 		std::String colour = GetString(STR_COLOUR_DARK_BLUE + to_underlying(_company_colours[c->index]));
-		IConsolePrint(CC_INFO, "#:", c->index + 1, "(", colour, ") Company Name: '", company_name, "'  Year Founded: ", c->inaugurated_year, "  Money: ", c->money, "  Loan: ", c->current_loan, "  Value: ", CalculateCompanyValue(c), "  (T:", c->group_all[VehicleType::Train].num_vehicle, ", R:", c->group_all[VehicleType::Road].num_vehicle, ", P:", c->group_all[VehicleType::Aircraft].num_vehicle, ", S:", c->group_all[VehicleType::Ship].num_vehicle, ") ", c->is_ai ? "AI" : "");
+		IConsolePrint(CC_INFO, "#:", fmtText(c->index + 1), "(", colour, ") Company Name: '", company_name, "'  Year Founded: ", c->inaugurated_year, "  Money: ", c->money, "  Loan: ", c->current_loan, "  Value: ", CalculateCompanyValue(c), "  (T:", c->group_all[VehicleType::Train].num_vehicle, ", R:", c->group_all[VehicleType::Road].num_vehicle, ", P:", c->group_all[VehicleType::Aircraft].num_vehicle, ", S:", c->group_all[VehicleType::Ship].num_vehicle, ") ", c->is_ai ? "AI" : "");
 	}
 
 	return true;
@@ -2113,7 +2113,7 @@ private bool ConNetworkAuthorizedKey(std::Span<std::StringView> argv)
 		IConsolePrint(CC_HELP, "Instead of a key, use 'client:<id>' to add/remove the key of that given client.");
 
 		std::String buffer;
-		for (auto [name, _] : _console_cmd_authorized_keys) format_append(buffer, ", ", name);
+		for (auto [name, _] : _console_cmd_authorized_keys) format_append(buffer, ", ", fmtText(name));
 		IConsolePrint(CC_HELP, "The supported types are: all", buffer, " and company:<id>.");
 		return true;
 	}
@@ -2157,7 +2157,7 @@ private bool ConNetworkAuthorizedKey(std::Span<std::StringView> argv)
 	std::StringView type = argv[2];
 	if (StrEqualsIgnoreCase(type, "all")) {
 		for (auto [name, authorized_keys] : _console_cmd_authorized_keys) PerformNetworkAuthorizedKeyAction(name, authorized_keys, action, authorized_key);
-		for (Company *c : Company::Iterate()) PerformNetworkAuthorizedKeyAction(std::toString("company:", c->index + 1), &c->allow_list, action, authorized_key, c->index);
+		for (Company *c : Company::Iterate()) PerformNetworkAuthorizedKeyAction(std::toString("company:", fmtText(c->index + 1)), &c->allow_list, action, authorized_key, c->index);
 		return true;
 	}
 
@@ -2576,7 +2576,7 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 		IConsolePrint(CC_INFO, "Loaded GRF files:");
 		i32 i = 1;
 		for (const auto &grf : files) {
-			auto profiler = std::find(_newgrf_profilers, &grf, &NewGRFProfiler::grffile);
+			auto profiler = std::ranges::find(_newgrf_profilers, &grf, &NewGRFProfiler::grffile);
 			bool selected = profiler != _newgrf_profilers.end();
 			bool active = selected && profiler->active;
 			TextColour tc = active ? TextColour::LightBlue : selected ? TextColour::Green : CC_INFO;
@@ -2592,12 +2592,12 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 		for (usize argnum = 2; argnum < argv.size(); ++argnum) {
 			auto grfnum = ParseInteger(argv[argnum]);
 			if (!grfnum.has_value() || *grfnum < 1 || static_cast<usize>(*grfnum) > files.size()) {
-				IConsolePrint(CC_WARNING, "GRF number ", *grfnum, " out of range, not added.");
+				IConsolePrint(CC_WARNING, "GRF number ", fmtText(*grfnum), " out of range, not added.");
 				continue;
 			}
 			const GRFFile *grf = &files[*grfnum - 1];
 			if (std::anyOf(_newgrf_profilers.begin(), _newgrf_profilers.end(), [&](NewGRFProfiler &pr) { return pr.grffile == grf; })) {
-				IConsolePrint(CC_WARNING, "GRF number ", *grfnum, " [", FormatArrayAsHex(grf->grfid), "] is already selected for profiling.");
+				IConsolePrint(CC_WARNING, "GRF number ", fmtText(*grfnum), " [", FormatArrayAsHex(grf->grfid), "] is already selected for profiling.");
 				continue;
 			}
 			_newgrf_profilers.emplace_back(grf);
@@ -2614,11 +2614,11 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 			}
 			auto grfnum = ParseInteger(argv[argnum]);
 			if (!grfnum.has_value() || *grfnum < 1 || static_cast<usize>(*grfnum) > files.size()) {
-				IConsolePrint(CC_WARNING, "GRF number ", *grfnum, " out of range, not removing.");
+				IConsolePrint(CC_WARNING, "GRF number ", fmtText(*grfnum), " out of range, not removing.");
 				continue;
 			}
 			const GRFFile *grf = &files[*grfnum - 1];
-			_newgrf_profilers.erase(std::find(_newgrf_profilers, grf, &NewGRFProfiler::grffile));
+			_newgrf_profilers.erase(std::ranges::find(_newgrf_profilers, grf, &NewGRFProfiler::grffile));
 		}
 		return true;
 	}
@@ -2645,7 +2645,7 @@ private bool ConNewGRFProfile(std::Span<std::StringView> argv)
 					IConsolePrint(CC_ERROR, "No valid amount of ticks was given, profiling will not stop automatically.");
 				} else {
 					NewGRFProfiler::StartTimer(*ticks);
-					IConsolePrint(CC_DEBUG, "Profiling will automatically stop after ", *ticks, " ticks.");
+					IConsolePrint(CC_DEBUG, "Profiling will automatically stop after ", fmtText(*ticks), " ticks.");
 				}
 			}
 		} else if (_newgrf_profilers.empty()) {
@@ -2800,7 +2800,7 @@ private void ConDumpCargoTypes()
 			grfid = grf->grfid;
 			grfs.emplace(grfid, grf);
 		}
-		IConsolePrint(CC_DEFAULT, "  ", std::zeroPadded(u8(spec->Index()), 2), " Bit: ", std::alignRight(spec->bitnum, 2), ", Label: ", spec->label.AsString(), ", Callback mask: 0x", std::hexUpper(spec->callback_mask.base(), 2), ", Cargo class: ", spec->classes.Test(CargoClass::Passengers)   ? 'p' : '-', spec->classes.Test(CargoClass::Mail)         ? 'm' : '-', spec->classes.Test(CargoClass::Express)      ? 'x' : '-', spec->classes.Test(CargoClass::Armoured)     ? 'a' : '-', spec->classes.Test(CargoClass::Bulk)         ? 'b' : '-', spec->classes.Test(CargoClass::PieceGoods)   ? 'g' : '-', spec->classes.Test(CargoClass::Liquid)       ? 'l' : '-', spec->classes.Test(CargoClass::Refrigerated) ? 'r' : '-', spec->classes.Test(CargoClass::Hazardous)    ? 'h' : '-', spec->classes.Test(CargoClass::Covered)      ? 'c' : '-', spec->classes.Test(CargoClass::Oversized)    ? 'o' : '-', spec->classes.Test(CargoClass::Powderized)   ? 'd' : '-', spec->classes.Test(CargoClass::NotPourable)  ? 'n' : '-', spec->classes.Test(CargoClass::Potable)      ? 'e' : '-', spec->classes.Test(CargoClass::NonPotable)   ? 'i' : '-', spec->classes.Test(CargoClass::Special)      ? 'S' : '-', ", GRF: ", FormatArrayAsHex(grfid), ", ", GetStringPtr(spec->name)
+		IConsolePrint(CC_DEFAULT, "  ", std::zeroPadded(u8(spec->Index()), 2), " Bit: ", std::alignRight(spec->bitnum, 2), ", Label: ", spec->label.AsString(), ", Callback mask: 0x", std::hexUpper(fmtText(spec->callback_mask.base()), 2), ", Cargo class: ", spec->classes.Test(CargoClass::Passengers)   ? 'p' : '-', spec->classes.Test(CargoClass::Mail)         ? 'm' : '-', spec->classes.Test(CargoClass::Express)      ? 'x' : '-', spec->classes.Test(CargoClass::Armoured)     ? 'a' : '-', spec->classes.Test(CargoClass::Bulk)         ? 'b' : '-', spec->classes.Test(CargoClass::PieceGoods)   ? 'g' : '-', spec->classes.Test(CargoClass::Liquid)       ? 'l' : '-', spec->classes.Test(CargoClass::Refrigerated) ? 'r' : '-', spec->classes.Test(CargoClass::Hazardous)    ? 'h' : '-', spec->classes.Test(CargoClass::Covered)      ? 'c' : '-', spec->classes.Test(CargoClass::Oversized)    ? 'o' : '-', spec->classes.Test(CargoClass::Powderized)   ? 'd' : '-', spec->classes.Test(CargoClass::NotPourable)  ? 'n' : '-', spec->classes.Test(CargoClass::Potable)      ? 'e' : '-', spec->classes.Test(CargoClass::NonPotable)   ? 'i' : '-', spec->classes.Test(CargoClass::Special)      ? 'S' : '-', ", GRF: ", FormatArrayAsHex(grfid), ", ", GetStringPtr(spec->name)
 		);
 	}
 	for (const auto &grf : grfs) {

@@ -216,7 +216,7 @@ private void WriteSavegameInfo(const std::String &name)
 	message << "NewGRFs:\n";
 	if (_load_check_data.HasNewGrfs()) {
 		for (const auto &c : _load_check_data.grfconfig) {
-			format_append(message, FormatArrayAsHex(c->ident.grfid), " ", FormatArrayAsHex(c->flags.Test(GRFConfigFlag::Compatible) ? c->original_md5sum : c->ident.md5sum), " ", c->filename, "\n");
+			format_append(message, FormatArrayAsHex(c->ident.grfid), " ", FormatArrayAsHex(c->flags.Test(GRFConfigFlag::Compatible) ? c->original_md5sum : c->ident.md5sum), " ", fmtText(c->filename), "\n");
 		}
 	}
 

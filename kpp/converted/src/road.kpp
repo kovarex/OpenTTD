@@ -511,10 +511,10 @@ RoadType GetRoadTypeByLabel(RoadTypeLabel label, bool allow_alternate_labels = t
 	extern RoadTypeInfo _roadtypes[ROADTYPE_END];
 	if (label.Empty()) return INVALID_ROADTYPE;
 
-	auto it = std::find(_roadtypes, label, &RoadTypeInfo::label);
+	auto it = std::ranges::find(_roadtypes, label, &RoadTypeInfo::label);
 	if (it == std::end(_roadtypes) && allow_alternate_labels) {
 		/* Test if any road type defines the label as an alternate. */
-		it = std::findIf(_roadtypes, [label](const RoadTypeInfo &rti) { return rti.alternate_labels.contains(label); });
+		it = std::ranges::findIf(_roadtypes, [label](const RoadTypeInfo &rti) { return rti.alternate_labels.contains(label); });
 	}
 
 	if (it != std::end(_roadtypes)) return it->Index();

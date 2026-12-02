@@ -35,7 +35,7 @@ public:
 			this.classes.push_back(class_badge->class_index);
 		}
 
-		ranges::sort(this.classes, [](const BadgeClassID &a, const BadgeClassID &b) { return GetClassBadge(a)->label < GetClassBadge(b)->label; });
+		std::ranges::sort(this.classes, [](const BadgeClassID &a, const BadgeClassID &b) { return GetClassBadge(a)->label < GetClassBadge(b)->label; });
 	}
 
 	inline GrfSpecFeature GetFeature() const { return this.feature; }
@@ -67,7 +67,7 @@ public:
 	}
 	bool Filter(std::Span<const BadgeID> badges) const
 	{
-		return ranges::any_of(badges, [&this](const BadgeID &badge) { return ranges::binary_search(this.badges, badge); });
+		return std::ranges::anyOf(badges, [&this](const BadgeID &badge) { return std::ranges::binarySearch(this.badges, badge); });
 	}
 
 private:
@@ -82,7 +82,7 @@ public:
 		if (this.badges.empty()) return true;
 
 		/* We want all filtered badges to match. */
-		return ranges::all_of(this.badges, [&badges](const auto &badge) { return std::find(badges, badge.second) != std::end(badges); });
+		return std::ranges::allOf(this.badges, [&badges](const auto &badge) { return std::ranges::find(badges, badge.second) != std::end(badges); });
 	}
 
 private:
@@ -130,7 +130,7 @@ std::Span<const BadgeID> GetClassBadges() { return _badges.classes; }
  */
 private BadgeClassID GetOrCreateBadgeClass(BadgeID index)
 {
-	auto it = std::find(_badges.classes, index);
+	auto it = std::ranges::find(_badges.classes, index);
 	if (it == std::end(_badges.classes)) {
 		it = _badges.classes.emplace(it, index);
 	}
@@ -154,7 +154,7 @@ void ResetBadges()
 Badge &GetOrCreateBadge(std::StringView label)
 {
 	/* Check if the label exists. */
-	auto it = std::find(_badges.specs, label, &Badge::label);
+	auto it = std::ranges::find(_badges.specs, label, &Badge::label);
 	if (it != std::end(_badges.specs)) return *it;
 
 	BadgeClassID class_index;
@@ -195,7 +195,7 @@ Badge *GetBadge(BadgeID index)
  */
 Badge *GetBadgeByLabel(std::StringView label)
 {
-	auto it = std::find(_badges.specs, label, &Badge::label);
+	auto it = std::ranges::find(_badges.specs, label, &Badge::label);
 	if (it == std::end(_badges.specs)) return nullptr;
 
 	return &*it;
@@ -288,7 +288,7 @@ u32 GetBadgeVariableResult(const GRFFile &grffile, std::Span<const BadgeID> badg
 	if (parameter >= std::size(grffile.badge_list)) return UINT_MAX;
 
 	BadgeID index = grffile.badge_list[parameter];
-	return std::find(badges, index) != std::end(badges);
+	return std::ranges::find(badges, index) != std::end(badges);
 }
 
 /**
@@ -314,7 +314,7 @@ void AppendCopyableBadgeList(std::Vector<BadgeID> &dst, std::Span<const BadgeID>
 {
 	for (const BadgeID &index : src) {
 		/* Is badge already present? */
-		if (std::find(dst, index) != std::end(dst)) continue;
+		if (std::ranges::find(dst, index) != std::end(dst)) continue;
 
 		/* Is badge copyable? */
 		Badge *badge = GetBadge(index);

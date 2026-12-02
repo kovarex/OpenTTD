@@ -63,8 +63,8 @@ public:
 	SQInteger Lex()
 	{
 		this._lasttokenline = this._currentline;
-		while(CUR_CHAR != SQUIRREL_EOB) {
-			switch(CUR_CHAR){
+		while((this._currdata) != SQUIRREL_EOB) {
+			switch((this._currdata)){
 			case '\t', '\r', ' ': {this.Next();this._currentcolumn++;}; continue;
 			case '\n':
 				this._currentline++;
@@ -75,13 +75,13 @@ public:
 				continue;
 			case '/':
 				{this.Next();this._currentcolumn++;};
-				switch(CUR_CHAR){
+				switch((this._currdata)){
 				case '*':
 					{this.Next();this._currentcolumn++;};
 					this.LexBlockComment();
 					continue;
 				case '/':
-					do { {this.Next();this._currentcolumn++;}; } while (CUR_CHAR != '\n' && (!(CUR_CHAR <= SQUIRREL_EOB)));
+					do { {this.Next();this._currentcolumn++;}; } while ((this._currdata) != '\n' && (!((this._currdata) <= SQUIRREL_EOB)));
 					continue;
 				case '=':
 					{this.Next();this._currentcolumn++;};
@@ -95,23 +95,23 @@ public:
 				fallthrough;
 			case '=':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR != '='){ { this._prevtoken = this._curtoken; this._curtoken = '='; return '=';} }
+				if ((this._currdata) != '='){ { this._prevtoken = this._curtoken; this._curtoken = '='; return '=';} }
 				else { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_EQ; return TK_EQ;}; }
 				fallthrough;
 			case '<':
 				{this.Next();this._currentcolumn++;};
-				if ( CUR_CHAR == '=' ) { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_LE; return TK_LE;} }
-				else if ( CUR_CHAR == '-' ) { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_NEWSLOT; return TK_NEWSLOT;}; }
-				else if ( CUR_CHAR == '<' ) { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_SHIFTL; return TK_SHIFTL;}; }
-				else if ( CUR_CHAR == '/' ) { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_ATTR_OPEN; return TK_ATTR_OPEN;}; }
+				if ( (this._currdata) == '=' ) { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_LE; return TK_LE;} }
+				else if ( (this._currdata) == '-' ) { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_NEWSLOT; return TK_NEWSLOT;}; }
+				else if ( (this._currdata) == '<' ) { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_SHIFTL; return TK_SHIFTL;}; }
+				else if ( (this._currdata) == '/' ) { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_ATTR_OPEN; return TK_ATTR_OPEN;}; }
 				else { { this._prevtoken = this._curtoken; this._curtoken = '<'; return '<';} }
 				fallthrough;
 			case '>':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_GE; return TK_GE;};}
-				else if(CUR_CHAR == '>'){
+				if ((this._currdata) == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_GE; return TK_GE;};}
+				else if((this._currdata) == '>'){
 					{this.Next();this._currentcolumn++;};
-					if(CUR_CHAR == '>'){
+					if((this._currdata) == '>'){
 						{this.Next();this._currentcolumn++;};
 						{ this._prevtoken = this._curtoken; this._curtoken = TK_USHIFTR; return TK_USHIFTR;};
 					}
@@ -121,13 +121,13 @@ public:
 				fallthrough;
 			case '!':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR != '='){ { this._prevtoken = this._curtoken; this._curtoken = '!'; return '!';}}
+				if ((this._currdata) != '='){ { this._prevtoken = this._curtoken; this._curtoken = '!'; return '!';}}
 				else { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_NE; return TK_NE;}; }
 				fallthrough;
 			case '@': {
 				SQInteger stype;
 				{this.Next();this._currentcolumn++;};
-				if(CUR_CHAR != '"')
+				if((this._currdata) != '"')
 					throw CompileException("string expected");
 				if((stype=this.ReadString('"',true))!=-1) {
 					{ this._prevtoken = this._curtoken; this._curtoken = stype; return stype;};
@@ -136,72 +136,72 @@ public:
 						   }
 			case '"', '\'': {
 				SQInteger stype;
-				if((stype=this.ReadString(CUR_CHAR,false))!=-1){
+				if((stype=this.ReadString((this._currdata),false))!=-1){
 					{ this._prevtoken = this._curtoken; this._curtoken = stype; return stype;};
 				}
 				throw CompileException("error parsing the string");
 				}
 			case '{', '}', '(', ')', '[', ']', ';', ',', '?', '^', '~':
-				{SQInteger ret = CUR_CHAR;
+				{SQInteger ret = (this._currdata);
 				{this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = ret; return ret;}; }
 				fallthrough;
 			case '.':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR != '.'){ { this._prevtoken = this._curtoken; this._curtoken = '.'; return '.';} }
+				if ((this._currdata) != '.'){ { this._prevtoken = this._curtoken; this._curtoken = '.'; return '.';} }
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR != '.'){ throw CompileException("invalid token '..'"); }
+				if ((this._currdata) != '.'){ throw CompileException("invalid token '..'"); }
 				{this.Next();this._currentcolumn++;};
 				{ this._prevtoken = this._curtoken; this._curtoken = TK_VARPARAMS; return TK_VARPARAMS;};
 			case '&':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR != '&'){ { this._prevtoken = this._curtoken; this._curtoken = '&'; return '&';} }
+				if ((this._currdata) != '&'){ { this._prevtoken = this._curtoken; this._curtoken = '&'; return '&';} }
 				else { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_AND; return TK_AND;}; }
 				fallthrough;
 			case '|':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR != '|'){ { this._prevtoken = this._curtoken; this._curtoken = '|'; return '|';} }
+				if ((this._currdata) != '|'){ { this._prevtoken = this._curtoken; this._curtoken = '|'; return '|';} }
 				else { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_OR; return TK_OR;}; }
 				fallthrough;
 			case ':':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR != ':'){ { this._prevtoken = this._curtoken; this._curtoken = ':'; return ':';} }
+				if ((this._currdata) != ':'){ { this._prevtoken = this._curtoken; this._curtoken = ':'; return ':';} }
 				else { {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_DOUBLE_COLON; return TK_DOUBLE_COLON;}; }
 				fallthrough;
 			case '*':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_MULEQ; return TK_MULEQ;};}
+				if ((this._currdata) == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_MULEQ; return TK_MULEQ;};}
 				else { this._prevtoken = this._curtoken; this._curtoken = '*'; return '*';};
 				fallthrough;
 			case '%':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_MODEQ; return TK_MODEQ;};}
+				if ((this._currdata) == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_MODEQ; return TK_MODEQ;};}
 				else { this._prevtoken = this._curtoken; this._curtoken = '%'; return '%';};
 				fallthrough;
 			case '-':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_MINUSEQ; return TK_MINUSEQ;};}
-				else if  (CUR_CHAR == '-'){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_MINUSMINUS; return TK_MINUSMINUS;};}
+				if ((this._currdata) == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_MINUSEQ; return TK_MINUSEQ;};}
+				else if  ((this._currdata) == '-'){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_MINUSMINUS; return TK_MINUSMINUS;};}
 				else { this._prevtoken = this._curtoken; this._curtoken = '-'; return '-';};
 				fallthrough;
 			case '+':
 				{this.Next();this._currentcolumn++;};
-				if (CUR_CHAR == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_PLUSEQ; return TK_PLUSEQ;};}
-				else if (CUR_CHAR == '+'){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_PLUSPLUS; return TK_PLUSPLUS;};}
+				if ((this._currdata) == '='){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_PLUSEQ; return TK_PLUSEQ;};}
+				else if ((this._currdata) == '+'){ {this.Next();this._currentcolumn++;}; { this._prevtoken = this._curtoken; this._curtoken = TK_PLUSPLUS; return TK_PLUSPLUS;};}
 				else { this._prevtoken = this._curtoken; this._curtoken = '+'; return '+';};
 				fallthrough;
 			case SQUIRREL_EOB:
 				return 0;
 			default:{
-					if (isdigit(CUR_CHAR)) {
+					if (isdigit((this._currdata))) {
 						SQInteger ret = this.ReadNumber();
 						{ this._prevtoken = this._curtoken; this._curtoken = ret; return ret;};
 					}
-					else if (isalpha(CUR_CHAR) || CUR_CHAR == '_') {
+					else if (isalpha((this._currdata)) || (this._currdata) == '_') {
 						SQInteger t = this.ReadID();
 						{ this._prevtoken = this._curtoken; this._curtoken = t; return t;};
 					}
 					else {
-						SQInteger c = CUR_CHAR;
+						SQInteger c = (this._currdata);
 						if (iscntrl((i32)c)) throw CompileException("unexpected character(control)");
 						{this.Next();this._currentcolumn++;};
 						{ this._prevtoken = this._curtoken; this._curtoken = c; return c;};
@@ -212,7 +212,17 @@ public:
 		}
 		return 0;
 	}
-	std::Optional<std::StringView> Tok2Str(SQInteger tok);
+	std::Optional<std::StringView> Tok2Str(SQInteger tok)
+	{
+		SQObjectPtr itr, key, val;
+		SQInteger nitr;
+		while((nitr = this._keywords->Next(false,itr, key, val)) != -1) {
+			itr = (SQInteger)nitr;
+			if(((SQInteger)((val)._unVal.nInteger)) == tok)
+				return (key)._unVal.pString->View();
+		}
+		return std::nullopt;
+	}
 private:
 	SQInteger GetIDType(std::StringView s)
 	{
@@ -226,16 +236,16 @@ private:
 	{
 		this.INIT_TEMP_STRING();
 		{this.Next();this._currentcolumn++;};
-		if((CUR_CHAR <= SQUIRREL_EOB)) return -1;
+		if(((this._currdata) <= SQUIRREL_EOB)) return -1;
 		for(;;) {
-			while(CUR_CHAR != ndelim) {
-				switch(CUR_CHAR) {
+			while((this._currdata) != ndelim) {
+				switch((this._currdata)) {
 				case SQUIRREL_EOB:
 					throw CompileException("unfinished string");
 					return -1;
 				case '\n':
 					if(!verbatim) throw CompileException("newline in a constant");
-					this.APPEND_CHAR(CUR_CHAR); {this.Next();this._currentcolumn++;};
+					this.APPEND_CHAR((this._currdata)); {this.Next();this._currentcolumn++;};
 					this._currentline++;
 				case '\\':
 					if(verbatim) {
@@ -243,14 +253,14 @@ private:
 					}
 					else {
 						{this.Next();this._currentcolumn++;};
-						switch(CUR_CHAR) {
+						switch((this._currdata)) {
 						case 'x': {this.Next();this._currentcolumn++;}; {
-							if(!isxdigit(CUR_CHAR)) throw CompileException("hexadecimal number expected");
+							if(!isxdigit((this._currdata))) throw CompileException("hexadecimal number expected");
 							const SQInteger maxdigits = 4;
 							char temp[maxdigits];
 							usize n = 0;
-							while(isxdigit(CUR_CHAR) && n < maxdigits) {
-								temp[n] = CUR_CHAR;
+							while(isxdigit((this._currdata)) && n < maxdigits) {
+								temp[n] = (this._currdata);
 								n++;
 								{this.Next();this._currentcolumn++;};
 							}
@@ -274,13 +284,13 @@ private:
 						}
 					}
 				default:
-					this.APPEND_CHAR(CUR_CHAR);
+					this.APPEND_CHAR((this._currdata));
 					{this.Next();this._currentcolumn++;};
 				}
 			}
 			{this.Next();this._currentcolumn++;};
-			if(verbatim && CUR_CHAR == '"') { //double quotation
-				this.APPEND_CHAR(CUR_CHAR);
+			if(verbatim && (this._currdata) == '"') { //double quotation
+				this.APPEND_CHAR((this._currdata));
 				{this.Next();this._currentcolumn++;};
 			}
 			else {
@@ -302,23 +312,23 @@ private:
 	const auto THEX = 3;
 	const auto TSCIENTIFIC = 4;
 	const auto TOCTAL = 5;
-		SQInteger type = TINT, firstchar = CUR_CHAR;
+		SQInteger type = TINT, firstchar = (this._currdata);
 		this.INIT_TEMP_STRING();
 		{this.Next();this._currentcolumn++;};
-		if(firstchar == '0' && (toupper(CUR_CHAR) == 'X' || scisodigit(CUR_CHAR)) ) {
-			if(scisodigit(CUR_CHAR)) {
+		if(firstchar == '0' && (toupper((this._currdata)) == 'X' || scisodigit((this._currdata))) ) {
+			if(scisodigit((this._currdata))) {
 				type = TOCTAL;
-				while(scisodigit(CUR_CHAR)) {
-					this.APPEND_CHAR(CUR_CHAR);
+				while(scisodigit((this._currdata))) {
+					this.APPEND_CHAR((this._currdata));
 					{this.Next();this._currentcolumn++;};
 				}
-				if(isdigit(CUR_CHAR)) throw CompileException("invalid octal number");
+				if(isdigit((this._currdata))) throw CompileException("invalid octal number");
 			}
 			else {
 				{this.Next();this._currentcolumn++;};
 				type = THEX;
-				while(isxdigit(CUR_CHAR)) {
-					this.APPEND_CHAR(CUR_CHAR);
+				while(isxdigit((this._currdata))) {
+					this.APPEND_CHAR((this._currdata));
 					{this.Next();this._currentcolumn++;};
 				}
 				if(this._longstr.size() > MAX_HEX_DIGITS) throw CompileException("too many digits for an Hex number");
@@ -326,21 +336,21 @@ private:
 		}
 		else {
 			this.APPEND_CHAR((i32)firstchar);
-			while (CUR_CHAR == '.' || isdigit(CUR_CHAR) || isexponent(CUR_CHAR)) {
-	            if(CUR_CHAR == '.' || isexponent(CUR_CHAR)) type = TFLOAT;
-				if(isexponent(CUR_CHAR)) {
+			while ((this._currdata) == '.' || isdigit((this._currdata)) || isexponent((this._currdata))) {
+	            if((this._currdata) == '.' || isexponent((this._currdata))) type = TFLOAT;
+				if(isexponent((this._currdata))) {
 					if(type != TFLOAT) throw CompileException("invalid numeric format");
 					type = TSCIENTIFIC;
-					this.APPEND_CHAR(CUR_CHAR);
+					this.APPEND_CHAR((this._currdata));
 					{this.Next();this._currentcolumn++;};
-					if(CUR_CHAR == '+' || CUR_CHAR == '-'){
-						this.APPEND_CHAR(CUR_CHAR);
+					if((this._currdata) == '+' || (this._currdata) == '-'){
+						this.APPEND_CHAR((this._currdata));
 						{this.Next();this._currentcolumn++;};
 					}
-					if(!isdigit(CUR_CHAR)) throw CompileException("exponent expected");
+					if(!isdigit((this._currdata))) throw CompileException("exponent expected");
 				}
 
-				this.APPEND_CHAR(CUR_CHAR);
+				this.APPEND_CHAR((this._currdata));
 				{this.Next();this._currentcolumn++;};
 			}
 		}
@@ -367,8 +377,8 @@ private:
 	{
 		bool done = false;
 		while(!done) {
-			switch(CUR_CHAR) {
-				case '*': { {this.Next();this._currentcolumn++;}; if(CUR_CHAR == '/') { done = true; {this.Next();this._currentcolumn++;}; }}; continue;
+			switch((this._currdata)) {
+				case '*': { {this.Next();this._currentcolumn++;}; if((this._currdata) == '/') { done = true; {this.Next();this._currentcolumn++;}; }}; continue;
 				case '\n': this._currentline++; {this.Next();this._currentcolumn++;}; continue;
 				case SQUIRREL_EOB: throw CompileException("missing \"*/\" in comment");
 				default: {this.Next();this._currentcolumn++;};
@@ -380,9 +390,9 @@ private:
 		SQInteger res;
 		this.INIT_TEMP_STRING();
 		do {
-			this.APPEND_CHAR(CUR_CHAR);
+			this.APPEND_CHAR((this._currdata));
 			{this.Next();this._currentcolumn++;};
-		} while(isalnum(CUR_CHAR) || CUR_CHAR == '_');
+		} while(isalnum((this._currdata)) || (this._currdata) == '_');
 		res = this.GetIDType(this.View());
 		return res;
 	}
@@ -427,19 +437,7 @@ public:
  * see copyright notice in squirrel.h
  */
 
-private const auto CUR_CHAR = (_currdata);
-
-std::Optional<std::StringView> SQLexer::Tok2Str(SQInteger tok)
-{
-	SQObjectPtr itr, key, val;
-	SQInteger nitr;
-	while((nitr = this._keywords->Next(false,itr, key, val)) != -1) {
-		itr = (SQInteger)nitr;
-		if(((SQInteger)((val)._unVal.nInteger)) == tok)
-			return (key)._unVal.pString->View();
-	}
-	return std::nullopt;
-}
+// macro written out at its uses: CUR_CHAR
 
 SQInteger scisodigit(char c) { return c >= '0' && c <= '7'; }
 

@@ -474,7 +474,7 @@ public:
 		bool can_build = CanBuildVehicleInfrastructure(VehicleType::Train);
 		if (can_build) return false;
 
-		if (std::find(This::can_build_widgets, widget) == std::end(This::can_build_widgets)) return false;
+		if (std::ranges::find(This::can_build_widgets, widget) == std::end(This::can_build_widgets)) return false;
 
 		GuiShowTooltips(&this, GetEncodedString(STR_TOOLBAR_DISABLED_NO_VEHICLE_AVAILABLE), close_cond);
 		return true;
@@ -983,7 +983,7 @@ public:
 
 	bool HasClassChoice() const override
 	{
-		return ranges::count_if(StationClass::Classes(), [](const auto &cls) { return !IsWaypointClass(cls); }) > 1;
+		return std::ranges::countIf(StationClass::Classes(), [](const auto &cls) { return !IsWaypointClass(cls); }) > 1;
 	}
 
 	i32 GetSelectedClass() const override { return _station_gui.sel_class.base(); }
@@ -1748,7 +1748,7 @@ public:
 
 	bool HasClassChoice() const override
 	{
-		return ranges::count_if(StationClass::Classes(), [](const auto &cls) { return IsWaypointClass(cls); }) > 1;
+		return std::ranges::countIf(StationClass::Classes(), [](const auto &cls) { return IsWaypointClass(cls); }) > 1;
 	}
 
 	void Close(i32) override { ResetObjectToPlace(); }
@@ -1883,7 +1883,7 @@ void SetDefaultRailGui()
 			/* Find the most used rail type */
 			const Company *c = Company::Get(_local_company);
 
-			rt = static_cast<RailType>(std::distance(std::begin(c->infrastructure.rail), ranges::max_element(c->infrastructure.rail)));
+			rt = static_cast<RailType>(std::distance(std::begin(c->infrastructure.rail), std::ranges::maxElement(c->infrastructure.rail)));
 			if (c->infrastructure.rail[rt] > 0) break;
 
 			/* No rail, just get the first available one */

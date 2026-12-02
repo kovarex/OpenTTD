@@ -95,7 +95,73 @@ public:
 		return SendPacketsState::AllSent;
 	}
 
-	virtual std::UniquePtr<Packet> ReceivePacket();
+	virtual std::UniquePtr<Packet> ReceivePacket()
+	{
+		if (!this.IsConnected()) return nullptr;
+
+		if (this.packet_recv == nullptr) {
+			this.packet_recv = std::makeUnique<Packet>(&this, TCP_MTU);
+		}
+
+		Packet &p = *this.packet_recv.get();
+
+		/* Read packet size */
+		if (!p.HasPacketSizeData()) {
+			while (p.RemainingBytesToTransfer() != 0) {
+				i64 res = p.TransferIn(SocketReceiver{this.sock});
+				if (res == -1) {
+					NetworkError err = NetworkError::GetLast();
+					if (!err.WouldBlock()) {
+						/* Something went wrong... */
+						if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Recv failed: ", err.AsString()));
+						this.CloseConnection();
+						return nullptr;
+					}
+					/* Connection would block, so stop for now */
+					return nullptr;
+				}
+				if (res == 0) {
+					/* Client/server has left */
+					this.CloseConnection();
+					return nullptr;
+				}
+			}
+
+			/* Parse the size in the received packet and if not valid, close the connection. */
+			if (!p.ParsePacketSize()) {
+				this.CloseConnection();
+				return nullptr;
+			}
+		}
+
+		/* Read rest of packet */
+		while (p.RemainingBytesToTransfer() != 0) {
+			i64 res = p.TransferIn(SocketReceiver{this.sock});
+			if (res == -1) {
+				NetworkError err = NetworkError::GetLast();
+				if (!err.WouldBlock()) {
+					/* Something went wrong... */
+					if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Recv failed: ", err.AsString()));
+					this.CloseConnection();
+					return nullptr;
+				}
+				/* Connection would block */
+				return nullptr;
+			}
+			if (res == 0) {
+				/* Client/server has left */
+				this.CloseConnection();
+				return nullptr;
+			}
+		}
+
+		if (!p.PrepareToRead()) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Invalid packet received (too small / decryption error)"));
+			this.CloseConnection();
+			return nullptr;
+		}
+		return std::move(this.packet_recv);
+	}
 
 	bool CanSendReceive()
 	{
@@ -277,73 +343,6 @@ public:
  * Receives a packet for the given client
  * @return The received packet (or nullptr when it didn't receive one)
  */
-std::UniquePtr<Packet> NetworkTCPSocketHandler::ReceivePacket()
-{
-	if (!this.IsConnected()) return nullptr;
-
-	if (this.packet_recv == nullptr) {
-		this.packet_recv = std::makeUnique<Packet>(&this, TCP_MTU);
-	}
-
-	Packet &p = *this.packet_recv.get();
-
-	/* Read packet size */
-	if (!p.HasPacketSizeData()) {
-		while (p.RemainingBytesToTransfer() != 0) {
-			i64 res = p.TransferIn(SocketReceiver{this.sock});
-			if (res == -1) {
-				NetworkError err = NetworkError::GetLast();
-				if (!err.WouldBlock()) {
-					/* Something went wrong... */
-					if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Recv failed: ", err.AsString()));
-					this.CloseConnection();
-					return nullptr;
-				}
-				/* Connection would block, so stop for now */
-				return nullptr;
-			}
-			if (res == 0) {
-				/* Client/server has left */
-				this.CloseConnection();
-				return nullptr;
-			}
-		}
-
-		/* Parse the size in the received packet and if not valid, close the connection. */
-		if (!p.ParsePacketSize()) {
-			this.CloseConnection();
-			return nullptr;
-		}
-	}
-
-	/* Read rest of packet */
-	while (p.RemainingBytesToTransfer() != 0) {
-		i64 res = p.TransferIn(SocketReceiver{this.sock});
-		if (res == -1) {
-			NetworkError err = NetworkError::GetLast();
-			if (!err.WouldBlock()) {
-				/* Something went wrong... */
-				if (!err.IsConnectionReset()) if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Recv failed: ", err.AsString()));
-				this.CloseConnection();
-				return nullptr;
-			}
-			/* Connection would block */
-			return nullptr;
-		}
-		if (res == 0) {
-			/* Client/server has left */
-			this.CloseConnection();
-			return nullptr;
-		}
-	}
-
-	if (!p.PrepareToRead()) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Invalid packet received (too small / decryption error)"));
-		this.CloseConnection();
-		return nullptr;
-	}
-	return std::move(this.packet_recv);
-}
 
 /**
  * Check whether this socket can send or receive something.

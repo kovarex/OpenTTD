@@ -16,7 +16,7 @@
  */
 private const FaceVar *FindFaceVar(FaceVars style, FaceVarType type, StringID name)
 {
-	auto it = std::findIf(style, [type, name](const FaceVar &facevar) { return facevar.type == type && facevar.name == name; });
+	auto it = std::ranges::findIf(style, [type, name](const FaceVar &facevar) { return facevar.type == type && facevar.name == name; });
 	if (it != std::end(style)) return &*it;
 	return nullptr;
 }
@@ -309,8 +309,8 @@ public:
 				if (item.group_id == DEFAULT_GROUP) c->ungrouped_engine_renew_list.emplace_back(item);
 			});
 			/* Sort by from-engine as lookups use binary-search. */
-			ranges::sort(c->all_engine_renew_list, std::Less{}, &EngineRenew::from);
-			ranges::sort(c->ungrouped_engine_renew_list, std::Less{}, &EngineRenew::from);
+			std::ranges::sort(c->all_engine_renew_list, std::Less{}, &EngineRenew::from);
+			std::ranges::sort(c->ungrouped_engine_renew_list, std::Less{}, &EngineRenew::from);
 		}
 	}
 

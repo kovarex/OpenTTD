@@ -2443,7 +2443,7 @@ bool HandleViewportClicked(const Viewport &vp, i32 x, i32 y)
 	bool result = CheckClickOnLandscape(vp, x, y);
 
 	if (v != nullptr) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, std::toString("Vehicle ", v->unitnumber, " (index ", v->index, ") at ", fmt::ptr(v)));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, std::toString("Vehicle ", v->unitnumber, " (index ", fmtText(v->index), ") at ", fmtText(fmt::ptr(v))));
 		if (IsCompanyBuildableVehicleType(v)) {
 			v = v->First();
 			if (IsCtrlPressed() && v->owner == _local_company) {
@@ -3770,4 +3770,11 @@ union enum TileIndexOrVehicleID
   template<typename T, typename... Args>
   T& emplace(Args&&... args) { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (std::isSame<a.type, T>) { this.~TileIndexOrVehicleID(); new (&this) TileIndexOrVehicleID(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
   usize index() const { return usize(this.tag()); }
+  static constexpr i32 size = 2;
+  template<i32 I>
+  std::VariantAlternative<I, TileIndexOrVehicleID>& get() & { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+  template<i32 I>
+  const std::VariantAlternative<I, TileIndexOrVehicleID>& get() const& { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+  template<i32 I>
+  std::VariantAlternative<I, TileIndexOrVehicleID>&& get() && { for constexpr (auto a : alternatives(TileIndexOrVehicleID)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 };

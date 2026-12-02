@@ -1114,7 +1114,7 @@ void VehicleCargoList::PopCargo(Taction action)
 		return (accepted && cp->first_station != current_station) ? MoveToAction::Deliver : MoveToAction::Keep;
 	} else if (cargo_next == current_station) {
 		return MoveToAction::Deliver;
-	} else if (std::find(next_station, cargo_next) != std::end(next_station)) {
+	} else if (std::ranges::find(next_station, cargo_next) != std::end(next_station)) {
 		return MoveToAction::Keep;
 	} else {
 		return MoveToAction::Transfer;

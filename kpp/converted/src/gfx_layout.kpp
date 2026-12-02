@@ -91,7 +91,7 @@ template <typename T> struct std::Hash<std::Vector<T>> {
 	usize operator()(const std::Vector<T> &vec) const
 	{
 		/* This is not an optimal hash algorithm but in most cases this is empty and therefore the same anyway. */
-		return transform_reduce(std::begin(vec), std::end(vec),
+		return std::transformReduce(std::begin(vec), std::end(vec),
 			std::Hash<usize>{}(std::size(vec)),
 			[](const usize &a, const usize &b) -> usize { return a ^ b; },
 			[](const T &x) -> usize { return std::Hash<T>{}(x); });

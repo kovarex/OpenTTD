@@ -683,7 +683,7 @@ private void HeightMapAdjustWaterLevel(i64 water_percent, Height h_max_new)
 	i64 water_tiles, desired_water_tiles;
 	i32 *hist;
 
-	auto [h_min, h_max] = ranges::minmax(_height_map.h);
+	auto [h_min, h_max] = std::ranges::minmax(_height_map.h);
 
 	/* Allocate histogram buffer and clear its cells */
 	std::Vector<i32> hist_buf(h_max - h_min + 1);

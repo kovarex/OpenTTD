@@ -1216,7 +1216,7 @@ public:
 		return !IsWaypointClass(cls) && GetIfClassHasNewStopsByType(&cls, roadstoptype, _cur_roadtype);
 	}
 
-	bool HasClassChoice() const override { return ranges::count_if(RoadStopClass::Classes(), This::IsClassChoice); }
+	bool HasClassChoice() const override { return std::ranges::countIf(RoadStopClass::Classes(), This::IsClassChoice); }
 	i32 GetSelectedClass() const override { return _roadstop_gui.sel_class.base(); }
 	void SetSelectedClass(i32 id) const override { _roadstop_gui.sel_class = this.GetClassIndex(id); }
 
@@ -1269,12 +1269,12 @@ public:
 			if (st->owner != _local_company) continue;
 			if (roadstoptype == RoadStopType::Truck && !st->facilities.Test(StationFacility::TruckStop)) continue;
 			if (roadstoptype == RoadStopType::Bus && !st->facilities.Test(StationFacility::BusStop)) continue;
-			items.insert({GrfID{}, 0, ROADSTOP_CLASS_DFLT.base(), 0}); // We would need to scan the map to find out if default is used.
+			items.insert(PickerItem{GrfID{}, 0, ROADSTOP_CLASS_DFLT.base(), 0}); // We would need to scan the map to find out if default is used.
 			for (const auto &sm : st->roadstop_speclist) {
 				if (sm.spec == nullptr) continue;
 				if (roadstoptype == RoadStopType::Truck && sm.spec->stop_type != ROADSTOPTYPE_FREIGHT && sm.spec->stop_type != ROADSTOPTYPE_ALL) continue;
 				if (roadstoptype == RoadStopType::Bus && sm.spec->stop_type != ROADSTOPTYPE_PASSENGER && sm.spec->stop_type != ROADSTOPTYPE_ALL) continue;
-				items.insert({sm.grfid, sm.localidx, sm.spec->class_index.base(), sm.spec->index});
+				items.insert(PickerItem{sm.grfid, sm.localidx, sm.spec->class_index.base(), sm.spec->index});
 			}
 		}
 	}
@@ -1617,7 +1617,7 @@ public:
 
 	bool HasClassChoice() const override
 	{
-		return ranges::count_if(RoadStopClass::Classes(), [](const auto &cls) { return IsWaypointClass(cls); }) > 1;
+		return std::ranges::countIf(RoadStopClass::Classes(), [](const auto &cls) { return IsWaypointClass(cls); }) > 1;
 	}
 
 	void Close(i32) override { ResetObjectToPlace(); }
@@ -1856,7 +1856,7 @@ private RoadType GetDefaultRoadType(RoadTramType rtt)
 			for (RoadType rt : GetMaskForRoadTramType(rtt)) {
 				count[rt] = c->infrastructure.road[rt];
 			}
-			auto best = static_cast<RoadType>(std::distance(std::begin(count), ranges::max_element(count)));
+			auto best = static_cast<RoadType>(std::distance(std::begin(count), std::ranges::maxElement(count)));
 			if (c->infrastructure.road[best] > 0) return best;
 
 			/* No tile of this kind has been built yet, fall through to first available. */

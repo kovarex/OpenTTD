@@ -618,7 +618,7 @@ private std::Vector<VehicleID> GetFreeWagonsInDepot(TileIndex tile)
 	}
 
 	/* Sort by vehicle index for consistency across clients. */
-	ranges::sort(free_wagons);
+	std::ranges::sort(free_wagons);
 	return free_wagons;
 }
 
@@ -3306,7 +3306,7 @@ private bool CheckTrainCollision(Train *moving_front)
  * @param reverse Set to false to not execute the vehicle reversing. This does not change any other logic.
  * @return True if the vehicle could be moved forward, false otherwise.
  */
-bool TrainController(Train *v, Vehicle *nomove, bool reverse = true = true)
+bool TrainController(Train *v, Vehicle *nomove, bool reverse = true)
 {
 	Train *first = v->First();
 	Train *prev;

@@ -129,7 +129,7 @@ bool MusicSet::FillSetDetails(const IniFile &ini, const std::String &path, const
 				this.songinfo[i].filetype = MTT_MPSMIDI;
 				auto value = ParseInteger(*item->value);
 				if (!value.has_value()) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Invalid base music set song index: ", filename, "/", *item->value));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Invalid base music set song index: ", filename, "/", fmtText(*item->value)));
 					continue;
 				}
 				this.songinfo[i].cat_index = *value;

@@ -29,7 +29,7 @@ public:
 	 */
 	std::Pair<const_iterator, bool> insert(const Tkey &key)
 	{
-		auto it = ranges::lower_bound(this.data, key, Tcompare{});
+		auto it = std::ranges::lowerBound(this.data, key, Tcompare{});
 		if (it == std::end(this.data) || *it != key) return {this.data.emplace(it, key), true};
 		return {it, false};
 	}
@@ -41,7 +41,7 @@ public:
 	 */
 	usize erase(const Tkey &key)
 	{
-		auto it = ranges::lower_bound(this.data, key, Tcompare{});
+		auto it = std::ranges::lowerBound(this.data, key, Tcompare{});
 		if (it == std::end(this.data) || *it != key) return 0;
 
 		this.data.erase(it);
@@ -55,7 +55,7 @@ public:
 	 */
 	bool contains(const Tkey &key) const
 	{
-		return ranges::binary_search(this.data, key, Tcompare{});
+		return std::ranges::binarySearch(this.data, key, Tcompare{});
 	}
 
 	const_iterator begin() const { return std::cbegin(this.data); }

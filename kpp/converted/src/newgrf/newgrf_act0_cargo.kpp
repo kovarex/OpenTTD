@@ -43,7 +43,7 @@ private ChangeInfoResult CargoReserveInfo(uint first, uint last, i32 prop, ByteR
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_CARGO) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("CargoChangeInfo: Cargo type ", last, " out of range (max ", NUM_CARGO - 1, ")"));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("CargoChangeInfo: Cargo type ", last, " out of range (max ", fmtText(NUM_CARGO - 1), ")"));
 		return ChangeInfoResult::InvalidId;
 	}
 

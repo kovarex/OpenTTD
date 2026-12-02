@@ -315,7 +315,7 @@ public:
 	{
 		ScriptAllocatorScope alloc_scope(&this);
 
-		sq_pushstring(this.vm, fmt::format("{1}{0}{1}", method_name, suspendable ? "@" : ""));
+		sq_pushstring(this.vm, std::toString(suspendable ? "@" : "", method_name, suspendable ? "@" : ""));
 
 		if (size != 0) {
 			void *ptr = sq_newuserdata(this.vm, size);
@@ -328,14 +328,8 @@ public:
 		sq_newslot(this.vm, -3, SQFalse);
 
 		if (suspendable) {
-			std::String squirrel_script = fmt::format(
-				"function {0}(...)\n"
-				"{{\n"
-				"    local args = [this];\n"
-				"    for(local i = 0; i < vargc; i++) args.push(vargv[i]);\n"
-				"    while(this[\"@{0}@\"].acall(args)); \n"
-				"}}\n"
-				"return {0};\n", method_name);
+			std::String squirrel_script = std::toString(
+				"function ", method_name, "(...)\n{\n    local args = [this];\n    for(local i = 0; i < vargc; i++) args.push(vargv[i]);\n    while(this[\"@", method_name, "@\"].acall(args)); \n}\nreturn ", method_name, ";\n");
 
 			sq_pushstring(this.vm, method_name);
 			if ((sq_compilebuffer(this.vm, squirrel_script, method_name, SQTrue)<0)) NOT_REACHED();
@@ -760,7 +754,7 @@ public:
 			SQUserPointer ptr = nullptr;
 			if ((sq_getinstanceup(vm, index, &ptr, nullptr)>=0)) return ptr;
 		}
-		throw sq_throwerror(vm, std::toString("parameter ", index - 1, " has an invalid type ; expected: '", class_name, "'"));
+		throw sq_throwerror(vm, std::toString("parameter ", fmtText(index - 1), " has an invalid type ; expected: '", class_name, "'"));
 	}
 
 	/**
@@ -966,7 +960,7 @@ private:
 
 		/* Do not allow allocating more than the allocation limit. */
 		this.error_thrown = true;
-		std::String msg = std::toString("Maximum memory allocation exceeded by ", this.allocated_size + requested_size - this.allocation_limit, " bytes when allocating ", requested_size, " bytes");
+		std::String msg = std::toString("Maximum memory allocation exceeded by ", fmtText(this.allocated_size + requested_size - this.allocation_limit), " bytes when allocating ", requested_size, " bytes");
 		throw Script_FatalError(msg);
 	}
 

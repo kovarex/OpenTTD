@@ -29,7 +29,7 @@ test FlatSetBasic
 	check(set.contains(values[2]));
 	check(set.contains(values[3]));
 	check(set.contains(values[4]));
-	check(ranges::equal(set, values));
+	check(std::ranges::equal(set, values));
 
 	/* Test inserting an existing value does not affect order. */
 	check(!set.insert(values[1]).second);
@@ -39,7 +39,7 @@ test FlatSetBasic
 	check(set.contains(values[2]));
 	check(set.contains(values[3]));
 	check(set.contains(values[4]));
-	check(ranges::equal(set, values));
+	check(std::ranges::equal(set, values));
 
 	/* Insert a value multiple times. */
 	check(set.insert(0).second);

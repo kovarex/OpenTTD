@@ -911,7 +911,7 @@ public:
  * @return True if all elements are equal, false otherwise.
  */
 template <class It, class Pred>
-inline bool AllEqual(It begin, It end, Pred pred) { return std::adjacentFind(begin, end, not_fn(pred)) == end; }
+inline bool AllEqual(It begin, It end, Pred pred) { return std::adjacentFind(begin, end, std::notFn(pred)) == end; }
 
 /**
  * Get the nested widget with number \a widnum from the nested widget tree.

@@ -170,7 +170,7 @@ public:
 	inline ProducedCargoes::iterator GetCargoProduced(CargoType cargo)
 	{
 		if (!IsValidCargoType(cargo)) return std::end(this.produced);
-		return std::find(this.produced, cargo, &ProducedCargo::cargo);
+		return std::ranges::find(this.produced, cargo, &ProducedCargo::cargo);
 	}
 
 	/**
@@ -181,7 +181,7 @@ public:
 	inline ProducedCargoes::const_iterator GetCargoProduced(CargoType cargo) const
 	{
 		if (!IsValidCargoType(cargo)) return std::end(this.produced);
-		return std::find(this.produced, cargo, &ProducedCargo::cargo);
+		return std::ranges::find(this.produced, cargo, &ProducedCargo::cargo);
 	}
 
 	/**
@@ -192,7 +192,7 @@ public:
 	inline AcceptedCargoes::iterator GetCargoAccepted(CargoType cargo)
 	{
 		if (!IsValidCargoType(cargo)) return std::end(this.accepted);
-		return std::find(this.accepted, cargo, &AcceptedCargo::cargo);
+		return std::ranges::find(this.accepted, cargo, &AcceptedCargo::cargo);
 	}
 
 	/**
@@ -203,7 +203,7 @@ public:
 	inline AcceptedCargoes::const_iterator GetCargoAccepted(CargoType cargo) const
 	{
 		if (!IsValidCargoType(cargo)) return std::end(this.accepted);
-		return std::find(this.accepted, cargo, &AcceptedCargo::cargo);
+		return std::ranges::find(this.accepted, cargo, &AcceptedCargo::cargo);
 	}
 
 	/**

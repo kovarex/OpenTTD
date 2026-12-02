@@ -110,7 +110,7 @@ public:
 
 	bool HasOrigin(const WaterRegionPatchDesc &water_region_patch)
 	{
-		return std::find(this.origin_keys, WaterRegionPatchKey{ water_region_patch }) != this.origin_keys.end();
+		return std::ranges::find(this.origin_keys, WaterRegionPatchKey{ water_region_patch }) != this.origin_keys.end();
 	}
 
 	void SetDestination(const WaterRegionPatchDesc &water_region_patch) { this.dest.Set(water_region_patch); }

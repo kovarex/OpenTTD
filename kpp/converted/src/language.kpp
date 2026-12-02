@@ -60,7 +60,7 @@ struct LanguagePackHeader {
 	 */
 	u8 GetGenderIndex(std::StringView gender_str) const
 	{
-		auto it = std::find(this.genders, gender_str);
+		auto it = std::ranges::find(this.genders, gender_str);
 		return static_cast<u8>(std::distance(std::begin(this.genders), it));
 	}
 
@@ -71,7 +71,7 @@ struct LanguagePackHeader {
 	 */
 	u8 GetCaseIndex(std::StringView case_str) const
 	{
-		auto it = std::find(this.cases, case_str);
+		auto it = std::ranges::find(this.cases, case_str);
 		return static_cast<u8>(std::distance(std::begin(this.cases), it));
 	}
 };

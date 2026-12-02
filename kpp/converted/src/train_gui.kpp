@@ -238,7 +238,7 @@ private void GetCargoSummaryOfArticulatedVehicle(const Train *v, CargoSummary &s
 		new_item.subtype = GetCargoSubtypeText(v);
 		if (!IsValidCargoType(new_item.cargo) && new_item.subtype == STR_EMPTY) continue;
 
-		auto item = std::find(summary, new_item);
+		auto item = std::ranges::find(summary, new_item);
 		if (item == std::end(summary)) {
 			item = summary.emplace(std::end(summary));
 			item->cargo = new_item.cargo;

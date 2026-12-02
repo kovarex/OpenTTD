@@ -140,11 +140,6 @@ struct ParsedCommandStruct {
 	std::Array<const CmdStruct*, 32> consuming_commands{ nullptr }; ///< Ordered by param #.
 };
 
-const CmdStruct *TranslateCmdForCompare(const CmdStruct *a);
-ParsedCommandStruct ExtractCommandString(std::StringView s, bool warnings);
-
-std::Optional<std::StringView> ParseWord(StringConsumer &consumer);
-
 /** Global state shared between strgen.cpp, game_text.cpp and strgen_base.cpp */
 struct StrgenState {
 	std::String file = "(unknown file)"; ///< The filename of the input, so we can refer to it in errors/warnings

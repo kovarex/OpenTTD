@@ -130,7 +130,7 @@ bool NetworkCanJoinCompany(CompanyID company_id)
  */
 private auto FindKey(auto *authorized_keys, std::StringView authorized_key)
 {
-	return std::findIf(*authorized_keys, [authorized_key](auto &value) { return StrEqualsIgnoreCase(value, authorized_key); });
+	return std::ranges::findIf(*authorized_keys, [authorized_key](auto &value) { return StrEqualsIgnoreCase(value, authorized_key); });
 }
 
 /**

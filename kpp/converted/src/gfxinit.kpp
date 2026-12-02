@@ -206,7 +206,7 @@ private void LoadSpriteTables()
 	uint total_extra_graphics = SPR_NEWGRFS_BASE - SPR_OPENTTD_BASE;
 	if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, std::toString("Checking sprites from fallback grf"));
 	_missing_extra_graphics = GetSpriteCountForFile(default_filename, SPR_OPENTTD_BASE, SPR_NEWGRFS_BASE);
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Error))) DebugPrint(Facility::Sprite, Severity::Error, std::toString(total_extra_graphics, " extra sprites, ", total_extra_graphics - _missing_extra_graphics, " from baseset, ", _missing_extra_graphics, " from fallback"));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Error))) DebugPrint(Facility::Sprite, Severity::Error, std::toString(total_extra_graphics, " extra sprites, ", fmtText(total_extra_graphics - _missing_extra_graphics), " from baseset, ", _missing_extra_graphics, " from fallback"));
 
 	/* The original baseset extra graphics intentionally make use of the fallback graphics.
 	 * Let's say everything which provides less than 500 sprites misses the rest intentionally. */

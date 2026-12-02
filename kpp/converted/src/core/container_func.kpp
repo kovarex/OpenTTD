@@ -22,7 +22,7 @@
 template <typename Container>
 inline bool include(Container &container, Container::const_reference &item)
 {
-	const bool is_member = std::find(container, item) != container.end();
+	const bool is_member = std::ranges::find(container, item) != container.end();
 	if (!is_member) container.emplace_back(item);
 	return is_member;
 }
@@ -39,7 +39,7 @@ inline bool include(Container &container, Container::const_reference &item)
 template <typename Container>
 i32 find_index(Container const &container, Container::const_reference item)
 {
-	auto const it = std::find(container, item);
+	auto const it = std::ranges::find(container, item);
 	if (it != container.end()) return std::distance(container.begin(), it);
 
 	return -1;

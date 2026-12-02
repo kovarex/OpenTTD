@@ -172,7 +172,7 @@ bool ReadSpriteLayout(ByteReader &buf, uint num_building_sprites, bool use_cur_s
 	if (_cur_gps.skip_sprites < 0) return true;
 
 	if (flags & ~(valid_flags & ~TLF_NON_GROUND_FLAGS)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ReadSpriteLayout: Spritelayout uses invalid flag 0x", std::hexUpper(flags & ~(valid_flags & ~TLF_NON_GROUND_FLAGS)), " for ground sprite"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ReadSpriteLayout: Spritelayout uses invalid flag 0x", std::hexUpper(fmtText(flags & ~(valid_flags & ~TLF_NON_GROUND_FLAGS))), " for ground sprite"));
 		DisableGrf(STR_NEWGRF_ERROR_INVALID_SPRITE_LAYOUT);
 		return true;
 	}
@@ -187,7 +187,7 @@ bool ReadSpriteLayout(ByteReader &buf, uint num_building_sprites, bool use_cur_s
 		if (_cur_gps.skip_sprites < 0) return true;
 
 		if (flags & ~valid_flags) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ReadSpriteLayout: Spritelayout uses unknown flag 0x", std::hexUpper(flags & ~valid_flags)));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ReadSpriteLayout: Spritelayout uses unknown flag 0x", std::hexUpper(fmtText(flags & ~valid_flags))));
 			DisableGrf(STR_NEWGRF_ERROR_INVALID_SPRITE_LAYOUT);
 			return true;
 		}
@@ -266,7 +266,7 @@ private const SpriteGroup *GetCallbackResultGroup(u16 value)
 	}
 
 	/* Find position for value within the cached callback list. */
-	auto it = ranges::lower_bound(_cached_callback_groups, value, std::Less{}, &CachedCallback::first);
+	auto it = std::ranges::lowerBound(_cached_callback_groups, value, std::Less{}, &CachedCallback::first);
 	if (it != std::end(_cached_callback_groups) && it->first == value) return SpriteGroup::Get(it->second);
 
 	/* Result value is not present, so make it and add to cache. */
@@ -632,7 +632,7 @@ private const SpriteGroup *ReadIndustryProductionSpriteGroup(ByteReader &buf, u8
 				 * as long as the result is not used. Mark it invalid so this
 				 * can be tested later. */
 				group->version = 0xFF;
-			} else if (auto v = group->cargo_input | views::take(i); std::find(v, cargo) != v.end()) {
+			} else if (auto v = group->cargo_input | std::takeView(i); std::ranges::find(v, cargo) != v.end()) {
 				GRFError *error = DisableGrf(STR_NEWGRF_ERROR_INDPROD_CALLBACK);
 				error->data = "duplicate input cargo";
 				return nullptr;
@@ -652,7 +652,7 @@ private const SpriteGroup *ReadIndustryProductionSpriteGroup(ByteReader &buf, u8
 			if (!IsValidCargoType(cargo)) {
 				/* Mark this result as invalid to use */
 				group->version = 0xFF;
-			} else if (auto v = group->cargo_output | views::take(i); std::find(v, cargo) != v.end()) {
+			} else if (auto v = group->cargo_output | std::takeView(i); std::ranges::find(v, cargo) != v.end()) {
 				GRFError *error = DisableGrf(STR_NEWGRF_ERROR_INDPROD_CALLBACK);
 				error->data = "duplicate output cargo";
 				return nullptr;

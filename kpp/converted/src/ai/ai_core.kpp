@@ -183,14 +183,14 @@ private constexpr PerformanceElement GetAIPerformanceElement(CompanyID company)
 	for (CompanyID c = CompanyID::Begin(); c < MAX_COMPANIES; ++c) {
 		if (_settings_game.script_config.ai[c] != nullptr && _settings_game.script_config.ai[c]->HasScript()) {
 			if (!_settings_game.script_config.ai[c]->ResetInfo(true)) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("After a reload, the AI by the name '", _settings_game.script_config.ai[c]->GetName(), "' was no longer found, and removed from the list."));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("After a reload, the AI by the name '", fmtText(_settings_game.script_config.ai[c]->GetName()), "' was no longer found, and removed from the list."));
 				_settings_game.script_config.ai[c]->Change(std::nullopt);
 			}
 		}
 
 		if (_settings_newgame.script_config.ai[c] != nullptr && _settings_newgame.script_config.ai[c]->HasScript()) {
 			if (!_settings_newgame.script_config.ai[c]->ResetInfo(false)) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("After a reload, the AI by the name '", _settings_newgame.script_config.ai[c]->GetName(), "' was no longer found, and removed from the list."));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("After a reload, the AI by the name '", fmtText(_settings_newgame.script_config.ai[c]->GetName()), "' was no longer found, and removed from the list."));
 				_settings_newgame.script_config.ai[c]->Change(std::nullopt);
 			}
 		}

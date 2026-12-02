@@ -31,7 +31,7 @@ void CheckCaches()
 	uint i = 0;
 	for (Town *t : Town::Iterate()) {
 		if (old_town_caches[i] != t->cache) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: town cache mismatch: town ", t->index));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: town cache mismatch: town ", fmtText(t->index)));
 		}
 		i++;
 	}
@@ -45,7 +45,7 @@ void CheckCaches()
 	i = 0;
 	for (const Company *c : Company::Iterate()) {
 		if (old_infrastructure[i] != c->infrastructure) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: infrastructure cache mismatch: company ", c->index));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: infrastructure cache mismatch: company ", fmtText(c->index)));
 		}
 		i++;
 	}
@@ -92,22 +92,22 @@ void CheckCaches()
 		for (const Vehicle *u = v; u != nullptr; u = u->Next()) {
 			FillNewGRFVehicleCache(u);
 			if (grf_cache[length] != u->grf_cache) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: newgrf cache mismatch: type ", u8(v->type), ", vehicle ", v->index, ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: newgrf cache mismatch: type ", u8(v->type), ", vehicle ", fmtText(v->index), ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
 			}
 			if (veh_cache[length] != u->vcache) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: vehicle cache mismatch: type ", u8(v->type), ", vehicle ", v->index, ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: vehicle cache mismatch: type ", u8(v->type), ", vehicle ", fmtText(v->index), ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
 			}
 			switch (u->type) {
 				case VehicleType::Train:
 					if (gro_cache[length] != Train::From(u)->gcache) {
-						if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: train ground vehicle cache mismatch: vehicle ", v->index, ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
+						if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: train ground vehicle cache mismatch: vehicle ", fmtText(v->index), ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
 					}
 					if (tra_cache[length] != Train::From(u)->tcache) {
-						if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: train cache mismatch: vehicle ", v->index, ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
+						if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: train cache mismatch: vehicle ", fmtText(v->index), ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
 					}
 				case VehicleType::Road:
 					if (gro_cache[length] != RoadVehicle::From(u)->gcache) {
-						if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: road vehicle ground vehicle cache mismatch: vehicle ", v->index, ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
+						if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: road vehicle ground vehicle cache mismatch: vehicle ", fmtText(v->index), ", company ", v->owner, ", unit number ", v->unitnumber, ", wagon ", length));
 					}
 				default:
 			}
@@ -162,7 +162,7 @@ void CheckCaches()
 		}
 		UpdateStationDockingTiles(st);
 		if (ta.tile != st->docking_station.tile || ta.w != st->docking_station.w || ta.h != st->docking_station.h) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: station docking mismatch: station ", st->index, ", company ", st->owner));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: station docking mismatch: station ", fmtText(st->index), ", company ", st->owner));
 		}
 		for (TileIndex tile : ta) {
 			if (docking_tiles[tile] != IsDockingTile(tile)) {
@@ -177,7 +177,7 @@ void CheckCaches()
 	i = 0;
 	for (Station *st : Station::Iterate()) {
 		if (st->industries_near != old_station_industries_near[i]) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: station industries near mismatch: station ", st->index));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: station industries near mismatch: station ", fmtText(st->index)));
 		}
 		i++;
 	}
@@ -186,14 +186,14 @@ void CheckCaches()
 	i = 0;
 	for (Town *t : Town::Iterate()) {
 		if (t->stations_near != old_town_stations_near[i]) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: town stations near mismatch: town ", t->index));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: town stations near mismatch: town ", fmtText(t->index)));
 		}
 		i++;
 	}
 	i = 0;
 	for (Industry *ind : Industry::Iterate()) {
 		if (ind->stations_near != old_industry_stations_near[i]) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: industry stations near mismatch: industry ", ind->index));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: industry stations near mismatch: industry ", fmtText(ind->index)));
 		}
 		i++;
 	}
@@ -204,13 +204,13 @@ void CheckCaches()
 
 		/* Check that the last vehicle is actually last. */
 		if (v->Last()->Next() != nullptr) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: vehicle cache mismatch, last vehicle must not have a next vehicle: type ", u8(v->type), ", vehicle ", v->index, ", company ", v->owner, ", unit number ", v->unitnumber, ", invalid 'Last()'"));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: vehicle cache mismatch, last vehicle must not have a next vehicle: type ", u8(v->type), ", vehicle ", fmtText(v->index), ", company ", v->owner, ", unit number ", v->unitnumber, ", invalid 'Last()'"));
 		}
 
 		/* Ensure that all vehicles in the chain have the same last vehicle. */
 		for (Vehicle *u = v; u != nullptr; u = u->Next()) {
 			if (u->Last() != v->Last()) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: vehicle cache mismatch, all vehicles in chain must have same last vehicle: type ", u8(v->type), ", vehicle ", v->index, ", company ", v->owner, ", unit number ", v->unitnumber, ", invalid 'Last()'"));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: vehicle cache mismatch, all vehicles in chain must have same last vehicle: type ", u8(v->type), ", vehicle ", fmtText(v->index), ", company ", v->owner, ", unit number ", v->unitnumber, ", invalid 'Last()'"));
 			}
 		}
 	}

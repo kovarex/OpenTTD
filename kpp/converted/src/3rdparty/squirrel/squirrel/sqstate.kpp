@@ -354,7 +354,20 @@ public:
 		{this._stringtable->~SQStringTable();sq_vm_free(this._stringtable,sizeof(SQStringTable));};
 	}
 public:
-	std::Span<char> GetScratchPad(SQInteger size);
+	std::Span<char> GetScratchPad(SQInteger size)
+	{
+		SQInteger newsize;
+		if(size>0) {
+			if(this._scratchpad.size() < static_cast<usize>(size)) {
+				newsize = size + (size>>1);
+				this._scratchpad.resize(newsize);
+			}else if(this._scratchpad.size() >= static_cast<usize>(size<<5)) {
+				newsize = this._scratchpad.size() >> 1;
+				this._scratchpad.resize(newsize);
+			}
+		}
+		return this._scratchpad;
+	}
 	SQInteger GetMetaMethodIdxByName(const SQObjectPtr &name)
 	{
 		if(((name)._type) != OT_STRING)
@@ -607,21 +620,6 @@ void SQCollectable::RemoveFromChain(SQCollectable **chain,SQCollectable *c)
 	c->_prev = nullptr;
 }
 
-std::Span<char> SQSharedState::GetScratchPad(SQInteger size)
-{
-	SQInteger newsize;
-	if(size>0) {
-		if(this._scratchpad.size() < static_cast<usize>(size)) {
-			newsize = size + (size>>1);
-			this._scratchpad.resize(newsize);
-		}else if(this._scratchpad.size() >= static_cast<usize>(size<<5)) {
-			newsize = this._scratchpad.size() >> 1;
-			this._scratchpad.resize(newsize);
-		}
-	}
-	return this._scratchpad;
-}
-
 //////////////////////////////////////////////////////////////////////////
 //SQStringTable
 /*
@@ -634,7 +632,7 @@ private const std::Hash<std::StringView> string_table_hash{};
 
 implicit SQString::SQString(std::StringView new_string)
 {
-	ranges::copy(new_string, this._val);
+	std::ranges::copy(new_string, this._val);
 	this._val[new_string.size()] = '\0';
 	this._len = new_string.size();
 	this._hash = string_table_hash(new_string);

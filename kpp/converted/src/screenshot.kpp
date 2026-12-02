@@ -50,7 +50,7 @@ private const ScreenshotProvider *GetScreenshotProvider()
 	const auto &providers = ProviderManager<ScreenshotProvider>::GetProviders();
 	if (providers.empty()) return nullptr;
 
-	auto it = std::find(providers, _screenshot_format_name, &ScreenshotProvider::GetName);
+	auto it = std::ranges::find(providers, _screenshot_format_name, &ScreenshotProvider::GetName);
 	if (it != std::end(providers)) return *it;
 
 	return providers.front();

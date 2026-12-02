@@ -91,7 +91,7 @@ public:
 	{
 		/* Crashed vehicles aren't going up or down */
 		for (T *v = T::From(&this); v != nullptr; v = v->Next()) {
-			v->gv_flags.Reset({GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
+			v->gv_flags.Reset(EnumBitSet<GroundVehicleFlag, u16, 16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
 		}
 		return this.Vehicle::Crash(flooded);
 	}
@@ -124,7 +124,7 @@ public:
 	inline void UpdateZPositionAndInclination()
 	{
 		this.z_pos = GetSlopePixelZ(this.x_pos, this.y_pos, true);
-		this.gv_flags.Reset({GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
+		this.gv_flags.Reset(EnumBitSet<GroundVehicleFlag, u16, 16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
 
 		if (T::From(&this)->TileMayHaveSlopedTrack()) {
 			/* To check whether the current tile is sloped, and in which
@@ -152,7 +152,7 @@ public:
 		 * we know the Z position changes by +/-1 at certain moments - when x_pos, y_pos is odd/even,
 		 * depending on orientation of the slope and vehicle's direction */
 
-		if (this.gv_flags.Any({GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown})) {
+		if (this.gv_flags.Any(EnumBitSet<GroundVehicleFlag, u16, 16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown})) {
 			if (T::From(&this)->HasToUseGetSlopePixelZ()) {
 				/* In some cases, we have to use GetSlopePixelZ() */
 				this.z_pos = GetSlopePixelZ(this.x_pos, this.y_pos, true);

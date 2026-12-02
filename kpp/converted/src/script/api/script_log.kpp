@@ -69,7 +69,7 @@ private:
 		}
 
 		/* Also still print to debug window */
-		if ((static_cast<Severity>(level)) == Severity::Critical || IsVisibleSeverity((Facility::Script), (static_cast<Severity>(level)))) DebugPrint(Facility::Script, static_cast<Severity>(level), std::toString("[", ScriptObject::GetRootCompany(), "] [", logc, "] ", line.text));
+		if ((static_cast<Severity>(level)) == Severity::Critical || IsVisibleSeverity((Facility::Script), (static_cast<Severity>(level)))) DebugPrint(Facility::Script, static_cast<Severity>(level), std::toString("[", ScriptObject::GetRootCompany(), "] [", logc, "] ", fmtText(line.text)));
 		InvalidateWindowClassesData(WindowClass::ScriptDebug, ScriptObject::GetRootCompany());
 	}
 };

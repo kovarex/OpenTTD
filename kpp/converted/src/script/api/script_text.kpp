@@ -27,7 +27,7 @@ public:
 	 * @return A string.
 	 * @api -all
 	 */
-	std::String GetDecodedText() const;
+	std::String GetDecodedText() const { return this.GetEncodedText().GetDecodedString(); }
 };
 
 /**
@@ -224,6 +224,13 @@ private:
 	  template<typename T, typename... Args>
 	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(Param)) if constexpr (std::isSame<a.type, T>) { this.~Param(); new (&this) Param(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
 	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 4;
+	  template<i32 I>
+	  std::VariantAlternative<I, Param>& get() & { for constexpr (auto a : alternatives(Param)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, Param>& get() const& { for constexpr (auto a : alternatives(Param)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, Param>&& get() && { for constexpr (auto a : alternatives(Param)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 	};
 
 	struct ParamCheck {
@@ -267,7 +274,7 @@ private:
 			};
 
 			builder.PutUtf8(SCC_RECORD_SEPARATOR);
-			std::visit(visitor{builder}, *this.param);
+			[](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::ScriptText::Param::Monostate: return visitor(value[::ScriptText::Param::Monostate]); case ::ScriptText::Param::SQInteger: return visitor(value[::ScriptText::Param::SQInteger]); case ::ScriptText::Param::String: return visitor(value[::ScriptText::Param::String]); case ::ScriptText::Param::ScriptTextRef: return visitor(value[::ScriptText::Param::ScriptTextRef]); } }(visitor{builder}, *this.param);
 			this.used = true;
 		}
 	};
@@ -289,7 +296,7 @@ private:
 	 */
 	void _FillParamList(ParamList &params, ScriptTextList &seen_texts) const
 	{
-		if (std::find(seen_texts, &this) != seen_texts.end()) throw Script_FatalError(std::toString(GetGameStringName(this.string), ": Circular reference detected"));
+		if (std::ranges::find(seen_texts, &this) != seen_texts.end()) throw Script_FatalError(std::toString(GetGameStringName(this.string), ": Circular reference detected"));
 		seen_texts.push_back(&this);
 
 		for (i32 idx = 0; const Param &p : this.param) {
@@ -331,9 +338,9 @@ private:
 
 		usize idx = 0;
 		auto get_next_arg = [&]() {
-			if (idx >= args.size()) throw Script_FatalError(std::toString(name, "(", param_count + 1, "): Not enough parameters"));
+			if (idx >= args.size()) throw Script_FatalError(std::toString(name, "(", fmtText(param_count + 1), "): Not enough parameters"));
 			ParamCheck &pc = args[idx++];
-			if (pc.owner != this.string) ScriptLog::Warning(std::toString(name, "(", param_count + 1, "): Consumes ", GetGameStringName(pc.owner), "(", pc.idx + 1, ")"));
+			if (pc.owner != this.string) ScriptLog::Warning(std::toString(name, "(", fmtText(param_count + 1), "): Consumes ", GetGameStringName(pc.owner), "(", fmtText(pc.idx + 1), ")"));
 			return &pc;
 		};
 		auto skip_args = [&](usize nb) { idx += nb; };
@@ -349,7 +356,7 @@ private:
 						ParamCheck &p = *get_next_arg();
 						p.Encode(builder, cur_param.cmd);
 						if (p.cmd != cur_param.cmd) throw 1;
-						if (!std::holdsAlternative<std::String>(*p.param)) ScriptLog::Error(std::toString(name, "(", param_count + 1, "): {", cur_param.cmd, "} expects a raw string"));
+						if (!((*p.param) == ::ScriptText::Param::String)) ScriptLog::Error(std::toString(name, "(", fmtText(param_count + 1), "): {", cur_param.cmd, "} expects a raw string"));
 					}
 
 					case StringParam::STRING:
@@ -358,7 +365,7 @@ private:
 						p.Encode(builder, cur_param.cmd);
 						if (p.cmd != cur_param.cmd) throw 1;
 						if (!((*p.param) == ::ScriptText::Param::ScriptTextRef)) {
-							ScriptLog::Error(std::toString(name, "(", param_count + 1, "): {", cur_param.cmd, "} expects a GSText"));
+							ScriptLog::Error(std::toString(name, "(", fmtText(param_count + 1), "): {", cur_param.cmd, "} expects a GSText"));
 							param_count++;
 							continue;
 						}
@@ -366,7 +373,7 @@ private:
 						const ScriptTextRef &ref = (*p.param)[::ScriptText::Param::ScriptTextRef];
 						ref->_GetEncodedText(builder, count, args.subspan(idx), false);
 						if (++count != cur_param.consumes) {
-							ScriptLog::Warning(std::toString(name, "(", param_count + 1, "): {", cur_param.cmd, "} expects ", cur_param.consumes - 1, " to be consumed, but ", GetGameStringName(ref->string), " consumes ", count - 1));
+							ScriptLog::Warning(std::toString(name, "(", fmtText(param_count + 1), "): {", cur_param.cmd, "} expects ", fmtText(cur_param.consumes - 1), " to be consumed, but ", GetGameStringName(ref->string), " consumes ", fmtText(count - 1)));
 							/* Fill missing params if needed. */
 							for (i32 i = count; i < cur_param.consumes; i++) {
 								builder.PutUtf8(SCC_RECORD_SEPARATOR);
@@ -380,7 +387,7 @@ private:
 							ParamCheck &p = *get_next_arg();
 							p.Encode(builder, i == 0 ? cur_param.cmd : "");
 							if (i == 0 && p.cmd != cur_param.cmd) throw 1;
-							if (!std::holdsAlternative<SQInteger>(*p.param)) ScriptLog::Error(std::toString(name, "(", param_count + i + 1, "): {", cur_param.cmd, "} expects an integer"));
+							if (!((*p.param) == ::ScriptText::Param::SQInteger)) ScriptLog::Error(std::toString(name, "(", fmtText(param_count + i + 1), "): {", cur_param.cmd, "} expects an integer"));
 						}
 				}
 
@@ -459,5 +466,3 @@ private:
  * Set the number of padding parameters to use, for compatibility with old scripts.
  * This is called during RegisterGameTranslation.
  */
-
-std::String Text::GetDecodedText() const { return this.GetEncodedText().GetDecodedString(); }

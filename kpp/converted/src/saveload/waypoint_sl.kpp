@@ -74,7 +74,7 @@ void MoveWaypointsToBaseStations()
 		 * from the GRF ID / station index. */
 		for (OldWaypoint &wp : _old_waypoints) {
 			const auto specs = StationClass::Get(STAT_CLASS_WAYP)->Specs();
-			auto found = std::findIf(specs, [&wp](const StationSpec *spec) { return spec != nullptr && spec->grf_prop.grfid == wp.grfid && spec->grf_prop.local_id == wp.localidx; });
+			auto found = std::ranges::findIf(specs, [&wp](const StationSpec *spec) { return spec != nullptr && spec->grf_prop.grfid == wp.grfid && spec->grf_prop.local_id == wp.localidx; });
 			if (found != std::end(specs)) wp.spec = *found;
 		}
 	}
@@ -92,7 +92,7 @@ void MoveWaypointsToBaseStations()
 			for (auto tile : Map::Iterate()) {
 				if (IsTileType(tile, TileType::Railway) && GetRailTileType(tile) == RailTileType{2} /* RAIL_TILE_WAYPOINT */ && tile.m2() == wp.index) {
 					t = TileIndex(tile);
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString("Found actual waypoint position at ", TileIndex(tile)));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString("Found actual waypoint position at ", fmtText(TileIndex(tile))));
 					break;
 				}
 			}

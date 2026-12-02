@@ -76,7 +76,7 @@ public:
 					if (item.group_id == g->index) g->engine_renew_list.emplace_back(item);
 				});
 				/* Sort by from-engine as lookups use binary-search. */
-				ranges::sort(g->engine_renew_list, std::Less{}, &EngineRenew::from);
+				std::ranges::sort(g->engine_renew_list, std::Less{}, &EngineRenew::from);
 			}
 		}
 	}

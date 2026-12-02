@@ -162,7 +162,12 @@ public:
 		this.Send_uint16((u16)data.size());
 		this.buffer.insert(this.buffer.end(), data.begin(), data.end());
 	}
-	std::Span<const u8> Send_bytes(const std::Span<const u8> span);
+	std::Span<const u8> Send_bytes(const std::Span<const u8> span)
+	{
+		usize amount = std::min<usize>(span.size(), this.limit - this.Size());
+		this.buffer.insert(this.buffer.end(), span.data(), span.data() + amount);
+		return span.subspan(amount);
+	}
 
 	/* Reading/receiving of packets */
 	bool HasPacketSizeData() const { return this.pos >= Packet::ENCODED_LENGTH_OF_PACKET_SIZE; }
@@ -264,18 +269,45 @@ public:
 		n += (u64)this.buffer[this.pos++] << 56;
 		return n;
 	}
-	std::Vector<u8> Recv_buffer();
+	std::Vector<u8> Recv_buffer()
+	{
+		u16 size = this.Recv_uint16();
+		if (size == 0 || !this.CanReadFromPacket(size, true)) return {};
+
+		std::Vector<u8> data;
+		while (size-- > 0) {
+			data.push_back(this.buffer[this.pos++]);
+		}
+
+		return data;
+	}
 	usize Recv_bytes(std::Span<u8> destination)
 	{
 		auto transfer_to_span = [&destination](std::Span<const u8> source) {
 			auto to_copy = source.subspan(0, std::min(source.size(), destination.size()));
-			ranges::copy(to_copy, destination.begin());
+			std::ranges::copy(to_copy, destination.begin());
 			return to_copy.size();
 		};
 
 		return this.TransferOut(transfer_to_span);
 	}
-	std::String Recv_string(usize length, StringValidationSettings settings = StringValidationSetting::ReplaceWithQuestionMark);
+	std::String Recv_string(usize length, StringValidationSettings settings = StringValidationSetting::ReplaceWithQuestionMark)
+	{
+		assert(length > 1);
+
+		/* Both loops with Recv_uint8 terminate when reading past the end of the
+		 * packet as Recv_uint8 then closes the connection and returns 0. */
+		std::String str;
+		char character;
+		while (--length > 0 && (character = this.Recv_uint8()) != '\0') str.push_back(character);
+
+		if (length == 0) {
+			/* The string in the packet was longer. Read until the termination. */
+			while (this.Recv_uint8() != '\0') {}
+		}
+
+		return StrMakeValid(str, settings);
+	}
 
 	usize RemainingBytesToTransfer() const { return this.Size() - this.pos; }
 
@@ -450,12 +482,6 @@ public:
  * @param span The span describing the range of bytes to send.
  * @return The span of bytes that were not written.
  */
-std::Span<const u8> Packet::Send_bytes(const std::Span<const u8> span)
-{
-	usize amount = std::min<usize>(span.size(), this.limit - this.Size());
-	this.buffer.insert(this.buffer.end(), span.data(), span.data() + amount);
-	return span.subspan(amount);
-}
 
 /*
  * Receiving commands
@@ -530,18 +556,6 @@ std::Span<const u8> Packet::Send_bytes(const std::Span<const u8> span)
  * Extract a sized byte buffer from the packet.
  * @return The extracted buffer.
  */
-std::Vector<u8> Packet::Recv_buffer()
-{
-	u16 size = this.Recv_uint16();
-	if (size == 0 || !this.CanReadFromPacket(size, true)) return {};
-
-	std::Vector<u8> data;
-	while (size-- > 0) {
-		data.push_back(this.buffer[this.pos++]);
-	}
-
-	return data;
-}
 
 /**
  * Extract at most the length of the span bytes from the packet into the span.
@@ -560,23 +574,6 @@ std::Vector<u8> Packet::Recv_buffer()
  * @param settings The string validation settings.
  * @return The validated string.
  */
-std::String Packet::Recv_string(usize length, StringValidationSettings settings)
-{
-	assert(length > 1);
-
-	/* Both loops with Recv_uint8 terminate when reading past the end of the
-	 * packet as Recv_uint8 then closes the connection and returns 0. */
-	std::String str;
-	char character;
-	while (--length > 0 && (character = this.Recv_uint8()) != '\0') str.push_back(character);
-
-	if (length == 0) {
-		/* The string in the packet was longer. Read until the termination. */
-		while (this.Recv_uint8() != '\0') {}
-	}
-
-	return StrMakeValid(str, settings);
-}
 
 /**
  * Get the amount of bytes that are still available for the Transfer functions.

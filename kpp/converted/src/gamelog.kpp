@@ -417,7 +417,7 @@ private std::String GetGamelogRevisionString()
 
 	/* Prefix character indication revision status */
 	assert(_openttd_revision_modified < 3);
-	return std::toString("gum"[_openttd_revision_modified], _openttd_revision_hash);
+	return std::toString(fmtText("gum"[_openttd_revision_modified]), _openttd_revision_hash);
 }
 
 /**
@@ -583,7 +583,7 @@ private constexpr EnumIndexArray<std::StringView, GamelogActionType, GamelogActi
 {
 	/* The order of NewGRFs got changed, which might cause some other NewGRFs to behave differently. */
 	auto gm = grf_names.find(this.grfid);
-	std::formatTo(output_iterator, "GRF order changed: ", FormatArrayAsHex(this.grfid), " moved ", abs(this.offset), " places ", this.offset >= 0 ? "down" : "up" );
+	std::formatTo(output_iterator, "GRF order changed: ", FormatArrayAsHex(this.grfid), " moved ", fmtText(abs(this.offset)), " places ", this.offset >= 0 ? "down" : "up" );
 	AddGrfInfo(output_iterator, this.grfid, nullptr, gm != grf_names.end() ? gm->second.gc : nullptr);
 	if (gm == grf_names.end()) std::formatTo(output_iterator, ". Gamelog inconsistency: GrfID was never added!");
 }

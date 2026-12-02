@@ -300,7 +300,7 @@ bool FindSubsidyIndustryCargoRoute()
 	CargoType cargo_type;
 
 	/* Randomize cargo type */
-	i32 num_cargos = ranges::count_if(src_ind->produced, [](const auto &p) { return IsValidCargoType(p.cargo); });
+	i32 num_cargos = std::ranges::countIf(src_ind->produced, [](const auto &p) { return IsValidCargoType(p.cargo); });
 	if (num_cargos == 0) return false; // industry produces nothing
 	i32 cargo_num = RandomRange(num_cargos) + 1;
 
@@ -392,14 +392,14 @@ private const IntervalTimer<TimerGameEconomy> _economy_subsidies_monthly{{TimerG
 			if (!s->IsAwarded()) {
 				const CargoSpec *cs = CargoSpec::Get(s->cargo_type);
 				EncodedString headline = GetEncodedString(STR_NEWS_OFFER_OF_SUBSIDY_EXPIRED, cs->name, s->src.GetFormat(), s->src.id, s->dst.GetFormat(), s->dst.id);
-				AddNewsItem(std::move(headline), NewsType::Subsidies, NewsStyle::Normal, {}, s->src.GetNewsReference(), s->dst.GetNewsReference());
+				AddNewsItem(std::move(headline), NewsType::Subsidies, NewsStyle::Normal, NewsFlags{}, s->src.GetNewsReference(), s->dst.GetNewsReference());
 				AI::BroadcastNewEvent(new ScriptEventSubsidyOfferExpired(s->index));
 				Game::NewEvent(new ScriptEventSubsidyOfferExpired(s->index));
 			} else {
 				if (s->awarded == _local_company) {
 					const CargoSpec *cs = CargoSpec::Get(s->cargo_type);
 					EncodedString headline = GetEncodedString(STR_NEWS_SUBSIDY_WITHDRAWN_SERVICE, cs->name, s->src.GetFormat(), s->src.id, s->dst.GetFormat(), s->dst.id);
-					AddNewsItem(std::move(headline), NewsType::Subsidies, NewsStyle::Normal, {}, s->src.GetNewsReference(), s->dst.GetNewsReference());
+					AddNewsItem(std::move(headline), NewsType::Subsidies, NewsStyle::Normal, NewsFlags{}, s->src.GetNewsReference(), s->dst.GetNewsReference());
 				}
 				AI::BroadcastNewEvent(new ScriptEventSubsidyExpired(s->index));
 				Game::NewEvent(new ScriptEventSubsidyExpired(s->index));

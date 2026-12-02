@@ -157,13 +157,17 @@ public:
 
 		/* Find the number for the most recent save, if any. */
 		if (!list.empty()) {
-			auto elem = ranges::max_element(list, FiosItemModificationDateSorter);
+			auto elem = std::ranges::maxElement(list, FiosItemModificationDateSorter);
 			std::String name = elem->title.GetDecodedString();
 			std::fromChars(name.data() + this.prefix.size(), name.data() + name.size(), this.number);
 		}
 	}
-	std::String Filename();
-	std::String Extension();
+	std::String Filename()
+	{
+		if (++this.number >= _settings_client.gui.max_num_autosaves) this.number = 0;
+		return std::toString(this.prefix, this.number, ".sav");
+	}
+	std::String Extension() { return std::toString("-", this.prefix, ".sav"); }
 private:
 	std::String prefix;
 	i32 number;
@@ -231,7 +235,7 @@ DirectoryCreateResult FiosCreateDirectory(std::StringView name)
 	std::StringView base = *_fios_path;
 	if (!base.empty() && base.back() == PATHSEPCHAR) base.remove_suffix(1);
 	/* Join with a single separator, converting via OTTD2FS so non-ASCII names work on Windows. */
-	std::filesystem::path target = OTTD2FS(std::toString(base, "/", name));
+	std::filesystem::path target = OTTD2FS(std::toString(base, fmtText("/"), name));
 
 	std::ErrorCode error_code;
 	if (std::filesystem::create_directory(target, error_code)) {
@@ -276,8 +280,8 @@ bool FiosBrowseTo(const FiosItem *item)
 
 		case DetailedFileType::FiosDirectory:
 			assert(_fios_path != nullptr);
-			*_fios_path += item->name;
-			*_fios_path += "/";
+			*_fios_path << item->name;
+			*_fios_path << "/";
 
 		case DetailedFileType::FiosDirect:
 			assert(_fios_path != nullptr);
@@ -311,7 +315,7 @@ private std::String FiosMakeFilename(const std::String *path, std::StringView na
 	auto period = name.find_last_of('.');
 	if (period != std::StringView::npos && StrEqualsIgnoreCase(name.substr(period), ext)) ext = "";
 
-	return std::toString(base_path, "/", name, ext);
+	return std::toString(base_path, fmtText("/"), name, ext);
 }
 
 /**
@@ -792,14 +796,8 @@ void ScanScenarios() { _scanner.Scan(true); }
  * Generate a savegame name and number according to _settings_client.gui.max_num_autosaves.
  * @return A filename in format "<prefix><number>.sav".
  */
-std::String FiosNumberedSaveName::Filename()
-{
-	if (++this.number >= _settings_client.gui.max_num_autosaves) this.number = 0;
-	return std::toString(this.prefix, this.number, ".sav");
-}
 
 /**
  * Generate an extension for a savegame name.
  * @return An extension in format "-<prefix>.sav".
  */
-std::String FiosNumberedSaveName::Extension() { return std::toString("-", this.prefix, ".sav"); }

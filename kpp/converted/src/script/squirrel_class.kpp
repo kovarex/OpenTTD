@@ -51,7 +51,7 @@ public:
 	void DefSQAdvancedMethod(Squirrel &engine, Func function_proc, std::StringView function_name, bool suspendable = false)
 	{
 		using namespace SQConvert;
-		engine.AddMethod(function_name, DefSQAdvancedNonStaticCallback<CL, Func, ST>, {}, &function_proc, sizeof(function_proc), suspendable);
+		engine.AddMethod(function_name, DefSQAdvancedNonStaticCallback<CL, Func, ST>, std::StringView{}, &function_proc, sizeof(function_proc), suspendable);
 	}
 
 	/**
@@ -83,7 +83,7 @@ public:
 	void DefSQAdvancedStaticMethod(Squirrel &engine, Func function_proc, std::StringView function_name, bool suspendable = false)
 	{
 		using namespace SQConvert;
-		engine.AddMethod(function_name, DefSQAdvancedStaticCallback<CL, Func>, {}, &function_proc, sizeof(function_proc), suspendable);
+		engine.AddMethod(function_name, DefSQAdvancedStaticCallback<CL, Func>, std::StringView{}, &function_proc, sizeof(function_proc), suspendable);
 	}
 
 	template <typename Var>

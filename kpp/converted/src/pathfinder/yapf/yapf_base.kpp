@@ -168,7 +168,7 @@ public:
 			const i32 cost = destination_found ? this.best_dest_node->cost : -1;
 			const i32 dist = destination_found ? this.best_dest_node->estimate - this.best_dest_node->cost : -1;
 
-			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Yapf), (Severity::Notice))) DebugPrint(Facility::Yapf, Severity::Notice, std::toString("[YAPF", ttc, "]", destination_found ? '-' : '!', std::alignRight(veh_idx, 4), " - ", this.num_steps, " rounds - ", this.nodes.OpenCount(), " open - ", this.nodes.ClosedCount(), " closed - CHR ", std::alignRight(std::fixed(cache_hit_ratio, 1), 4), "% - C ", cost, " D ", dist));
+			if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Yapf), (Severity::Notice))) DebugPrint(Facility::Yapf, Severity::Notice, std::toString("[YAPF", ttc, "]", destination_found ? '-' : '!', std::alignRight(veh_idx, 4), " - ", this.num_steps, " rounds - ", fmtText(this.nodes.OpenCount()), " open - ", fmtText(this.nodes.ClosedCount()), " closed - CHR ", std::alignRight(std::fixed(cache_hit_ratio, 1), 4), "% - C ", cost, " D ", dist));
 		}
 
 		return destination_found;

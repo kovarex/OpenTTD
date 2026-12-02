@@ -141,7 +141,101 @@ public:
 		assert(runs.rbegin()->first == length);
 	}
 	void Reflow() override { this.buffer = this.buffer_begin; }
-	std::UniquePtr<const Line> NextLine(i32 max_width) override;
+	std::UniquePtr<const Line> NextLine(i32 max_width) override
+	{
+		/* Simple idea:
+		 *  - split a line at a newline character, or at a space where we can break a line.
+		 *  - split for a visual run whenever a new line happens, or the font changes.
+		 */
+		if (this.buffer == nullptr) return nullptr;
+
+		std::UniquePtr<FallbackLine> l = std::makeUnique<FallbackLine>();
+
+		if (*this.buffer == '\0') {
+			/* Only a newline. */
+			this.buffer = nullptr;
+			l->emplace_back(this.runs.front().second, this.buffer, 0, 0, 0);
+			return l;
+		}
+
+		i32 offset = this.buffer - this.buffer_begin;
+		FontMap::iterator iter = this.runs.begin();
+		while (iter->first <= offset) {
+			++iter;
+			assert(iter != this.runs.end());
+		}
+
+		const char32_t *next_run = this.buffer_begin + iter->first;
+
+		const char32_t *begin = this.buffer;
+		const char32_t *last_space = nullptr;
+		const char32_t *last_char;
+		i32 width = 0;
+		for (;;) {
+			char32_t c = *this.buffer;
+			last_char = this.buffer;
+
+			if (c == '\0') {
+				this.buffer = nullptr;
+				break;
+			}
+
+			if (this.buffer == next_run) {
+				i32 w = l->GetWidth();
+				l->emplace_back(iter->second, begin, this.buffer - begin, begin - this.buffer_begin, w);
+				++iter;
+				assert(iter != this.runs.end());
+
+				next_run = this.buffer_begin + iter->first;
+				begin = this.buffer;
+				/* Since a next run is started, there is already some text that
+				 * will be shown for this line. However, we do not want to break
+				 * this line at the previous space, so pretend we passed a space
+				 * just before this next run. */
+				last_space = begin - 1;
+			}
+
+			if (IsWhitespace(c)) last_space = this.buffer;
+
+			if (IsPrintable(c) && !IsTextDirectionChar(c)) {
+				i32 char_width = GetCharacterWidth(iter->second.fontsize, c);
+				width += char_width;
+				if (width > max_width) {
+					/* The string is longer than maximum width so we need to decide
+					 * what to do with it. */
+					if (width == char_width) {
+						/* The character is wider than allowed width; don't know
+						 * what to do with this case... bail out! */
+						this.buffer = nullptr;
+						return l;
+					}
+
+					if (last_space == nullptr) {
+						/* No space has been found. Just terminate at our current
+						 * location. This usually happens for languages that do not
+						 * require spaces in strings, like Chinese, Japanese and
+						 * Korean. For other languages terminating mid-word might
+						 * not be the best, but terminating the whole string instead
+						 * of continuing the word at the next line is worse. */
+						last_char = this.buffer;
+					} else {
+						/* A space is found; perfect place to terminate */
+						this.buffer = last_space + 1;
+						last_char = last_space;
+					}
+					break;
+				}
+			}
+
+			this.buffer++;
+		}
+
+		if (l->empty() || last_char - begin > 0) {
+			i32 w = l->GetWidth();
+			l->emplace_back(iter->second, begin, last_char - begin, begin - this.buffer_begin, w);
+		}
+		return l;
+	}
 };
 
 /**
@@ -175,99 +269,3 @@ public:
  * @param length The length of the paragraph.
  * @param runs   The font mapping of this paragraph.
  */
-
-std::UniquePtr<const ParagraphLayouter::Line> FallbackParagraphLayout::NextLine(i32 max_width)
-{
-	/* Simple idea:
-	 *  - split a line at a newline character, or at a space where we can break a line.
-	 *  - split for a visual run whenever a new line happens, or the font changes.
-	 */
-	if (this.buffer == nullptr) return nullptr;
-
-	std::UniquePtr<FallbackLine> l = std::makeUnique<FallbackLine>();
-
-	if (*this.buffer == '\0') {
-		/* Only a newline. */
-		this.buffer = nullptr;
-		l->emplace_back(this.runs.front().second, this.buffer, 0, 0, 0);
-		return l;
-	}
-
-	i32 offset = this.buffer - this.buffer_begin;
-	FontMap::iterator iter = this.runs.begin();
-	while (iter->first <= offset) {
-		++iter;
-		assert(iter != this.runs.end());
-	}
-
-	const char32_t *next_run = this.buffer_begin + iter->first;
-
-	const char32_t *begin = this.buffer;
-	const char32_t *last_space = nullptr;
-	const char32_t *last_char;
-	i32 width = 0;
-	for (;;) {
-		char32_t c = *this.buffer;
-		last_char = this.buffer;
-
-		if (c == '\0') {
-			this.buffer = nullptr;
-			break;
-		}
-
-		if (this.buffer == next_run) {
-			i32 w = l->GetWidth();
-			l->emplace_back(iter->second, begin, this.buffer - begin, begin - this.buffer_begin, w);
-			++iter;
-			assert(iter != this.runs.end());
-
-			next_run = this.buffer_begin + iter->first;
-			begin = this.buffer;
-			/* Since a next run is started, there is already some text that
-			 * will be shown for this line. However, we do not want to break
-			 * this line at the previous space, so pretend we passed a space
-			 * just before this next run. */
-			last_space = begin - 1;
-		}
-
-		if (IsWhitespace(c)) last_space = this.buffer;
-
-		if (IsPrintable(c) && !IsTextDirectionChar(c)) {
-			i32 char_width = GetCharacterWidth(iter->second.fontsize, c);
-			width += char_width;
-			if (width > max_width) {
-				/* The string is longer than maximum width so we need to decide
-				 * what to do with it. */
-				if (width == char_width) {
-					/* The character is wider than allowed width; don't know
-					 * what to do with this case... bail out! */
-					this.buffer = nullptr;
-					return l;
-				}
-
-				if (last_space == nullptr) {
-					/* No space has been found. Just terminate at our current
-					 * location. This usually happens for languages that do not
-					 * require spaces in strings, like Chinese, Japanese and
-					 * Korean. For other languages terminating mid-word might
-					 * not be the best, but terminating the whole string instead
-					 * of continuing the word at the next line is worse. */
-					last_char = this.buffer;
-				} else {
-					/* A space is found; perfect place to terminate */
-					this.buffer = last_space + 1;
-					last_char = last_space;
-				}
-				break;
-			}
-		}
-
-		this.buffer++;
-	}
-
-	if (l->empty() || last_char - begin > 0) {
-		i32 w = l->GetWidth();
-		l->emplace_back(iter->second, begin, last_char - begin, begin - this.buffer_begin, w);
-	}
-	return l;
-}

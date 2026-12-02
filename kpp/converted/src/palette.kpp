@@ -247,7 +247,7 @@ void DoPaletteAnimations()
 	/* Makes a copy of the current animation palette in old_val,
 	 * so the work on the current palette could be compared, see if there has been any changes */
 	std::Array<Colour, PALETTE_ANIM_SIZE> original_palette;
-	ranges::copy(current_palette, original_palette.begin());
+	std::ranges::copy(current_palette, original_palette.begin());
 	auto palette_pos = current_palette.begin(); // Points to where animations are taking place on the palette
 
 	/* Fizzy Drink bubbles animation */
@@ -328,7 +328,7 @@ void DoPaletteAnimations()
 
 	if (blitter != nullptr && blitter->UsePaletteAnimation() == Blitter::PaletteAnimation::None) {
 		palette_animation_counter = old_tc;
-	} else if (_cur_palette.count_dirty == 0 && !ranges::equal(current_palette, original_palette)) {
+	} else if (_cur_palette.count_dirty == 0 && !std::ranges::equal(current_palette, original_palette)) {
 		/* Did we changed anything on the palette? Seems so.  Mark it as dirty */
 		_cur_palette.first_dirty = PALETTE_ANIM_START;
 		_cur_palette.count_dirty = PALETTE_ANIM_SIZE;

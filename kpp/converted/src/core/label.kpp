@@ -15,7 +15,7 @@
  */
 std::String BaseLabel::AsString() const
 {
-	if (ranges::all_of(this, [](u8 c) { return isgraph(c); })) {
+	if (std::ranges::allOf(this, [](u8 c) { return isgraph(c); })) {
 		return std::String{reinterpret_cast<const char *>(this.data()), this.size()};
 	}
 

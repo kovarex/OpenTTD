@@ -459,7 +459,7 @@ void BaseVehicleListWindow::FilterVehicleList()
 	if (this.vehicles.empty()) {
 		/* No vehicle passed through the filter, invalidate the previously selected vehicle */
 		this.vehicle_sel = VehicleID::Invalid();
-	} else if (this.vehicle_sel != VehicleID::Invalid() && std::find(this.vehicles, Vehicle::Get(this.vehicle_sel)) == this.vehicles.end()) { // previously selected engine didn't pass the filter, remove selection
+	} else if (this.vehicle_sel != VehicleID::Invalid() && std::ranges::find(this.vehicles, Vehicle::Get(this.vehicle_sel)) == this.vehicles.end()) { // previously selected engine didn't pass the filter, remove selection
 		this.vehicle_sel = VehicleID::Invalid();
 	}
 }
@@ -659,7 +659,7 @@ u8 GetBestFittingSubType(Vehicle *v_from, Vehicle *v_for, CargoType dest_cargo_t
 				StringID subtype = GetCargoSubtypeText(v);
 				if (subtype == STR_EMPTY) break;
 
-				if (std::find(subtypes, subtype) == subtypes.end()) continue;
+				if (std::ranges::find(subtypes, subtype) == subtypes.end()) continue;
 
 				/* We found something matching. */
 				ret_refit_cyc = refit_cyc;
@@ -796,7 +796,7 @@ public:
 		GetVehicleSet(vehicles_to_refit, Vehicle::Get(this.selected_vehicle), this.num_vehicles);
 
 		do {
-			if (v->type == VehicleType::Train && std::find(vehicles_to_refit, v->index) == vehicles_to_refit.end()) continue;
+			if (v->type == VehicleType::Train && std::ranges::find(vehicles_to_refit, v->index) == vehicles_to_refit.end()) continue;
 			const Engine *e = v->GetEngine();
 			CargoTypes cmask = e->info.refit_mask;
 			VehicleCallbackMasks callback_mask = e->info.callback_mask;
@@ -1083,7 +1083,7 @@ public:
 
 						for (Train *u = Train::From(v); u != nullptr; u = u->Next()) {
 							/* Start checking. */
-							const bool contained = std::find(vehicles_to_refit, u->index) != vehicles_to_refit.end();
+							const bool contained = std::ranges::find(vehicles_to_refit, u->index) != vehicles_to_refit.end();
 							if (contained && left == INT32_MIN) {
 								left = x - this.hscroll->GetPosition() + r.left + this.vehicle_margin;
 								width = 0;
@@ -2018,7 +2018,7 @@ public:
 				return GetString(STR_VEHICLE_LIST_AVAILABLE_TRAINS + to_underlying(this.vli.vtype));
 
 			case WID_VL_GROUP_BY_PULLDOWN:
-				return GetString(data(this.vehicle_group_by_names)[this.grouping]);
+				return GetString(std::data(this.vehicle_group_by_names)[this.grouping]);
 
 			case WID_VL_SORT_BY_PULLDOWN:
 				return GetString(this.GetVehicleSorterNames()[this.vehgroups.SortType()]);

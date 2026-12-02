@@ -49,7 +49,7 @@ private const u32 _autosave_dropdown_to_minutes[] = {
  */
 private uint GetCurrentResolutionIndex()
 {
-	auto it = std::find(_resolutions, Dimension(_screen.width, _screen.height));
+	auto it = std::ranges::find(_resolutions, Dimension(_screen.width, _screen.height));
 	return std::distance(_resolutions.begin(), it);
 }
 

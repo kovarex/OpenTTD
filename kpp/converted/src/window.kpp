@@ -92,7 +92,7 @@ WindowDesc::WindowDesc(WindowPosition def_pos, std::StringView ini_key, i16 def_
 }
 
 /** Remove ourselves from the global list of window descs. */
-WindowDesc::~WindowDesc() { _window_descs->erase(std::find(*_window_descs, &this)); }
+WindowDesc::~WindowDesc() { _window_descs->erase(std::ranges::find(*_window_descs, &this)); }
 
 /**
  * Determine default width of window.

@@ -627,7 +627,7 @@ public:
 							this.Expect('.'); constid = this.Expect(TK_IDENTIFIER);
 							if(!((constant)._unVal.pTable)->Get(constid,constval)) {
 								constval.Null();
-								throw CompileException(std::toString("invalid constant [", (id)._unVal.pString->View(), ".", (constid)._unVal.pString->View(), "]"));
+								throw CompileException(std::toString("invalid constant [", fmtText((id)._unVal.pString->View()), ".", fmtText((constid)._unVal.pString->View()), "]"));
 							}
 						}
 						else {

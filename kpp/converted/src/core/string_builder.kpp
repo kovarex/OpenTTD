@@ -91,10 +91,10 @@ public:
 	void PutIntegerBase(T value, i32 base)
 	{
 		std::Array<char, 32> buf;
-		auto result = to_chars(buf.data(), buf.data() + buf.size(), value, base);
+		auto result = std::toChars(buf.data(), buf.data() + buf.size(), value, base);
 		if (result.ec != std::Errc{}) return;
 		size_type len = result.ptr - buf.data();
-		this.PutBuffer({buf.data(), len});
+		this.PutBuffer(std::Span<const char>{buf.data(), len});
 	}
 };
 

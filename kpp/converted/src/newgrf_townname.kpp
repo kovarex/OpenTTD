@@ -61,7 +61,7 @@ private std::Vector<StringID> _grf_townname_names;
  */
 GRFTownName *GetGRFTownName(GrfID grfid)
 {
-	auto found = std::find(_grf_townnames, grfid, &GRFTownName::grfid);
+	auto found = std::ranges::find(_grf_townnames, grfid, &GRFTownName::grfid);
 	if (found != std::end(_grf_townnames)) return &*found;
 	return nullptr;
 }
@@ -85,7 +85,7 @@ GRFTownName *AddGRFTownName(GrfID grfid)
  * Remove the \c GRFTownName mapping for the given GRFID.
  * @param grfid The NewGRF to remove for.
  */
-void DelGRFTownName(GrfID grfid) { _grf_townnames.erase(std::find(_grf_townnames, grfid, &GRFTownName::grfid)); }
+void DelGRFTownName(GrfID grfid) { _grf_townnames.erase(std::ranges::find(_grf_townnames, grfid, &GRFTownName::grfid)); }
 
 private void RandomPart(StringBuilder &builder, const GRFTownName *t, u32 seed, u8 id)
 {

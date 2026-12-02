@@ -62,7 +62,7 @@ struct NewGRFProfiler {
 		}
 
 		std::String filename = this.GetOutputFilename();
-		IConsolePrint(CC_DEBUG, "Finished profile of NewGRF [", FormatArrayAsHex(this.grffile->grfid), "], writing ", this.calls.size(), " events to '", filename, "'.");
+		IConsolePrint(CC_DEBUG, "Finished profile of NewGRF [", FormatArrayAsHex(this.grffile->grfid), "], writing ", fmtText(this.calls.size()), " events to '", filename, "'.");
 
 		u32 total_microseconds = 0;
 
@@ -86,7 +86,10 @@ struct NewGRFProfiler {
 		this.active = false;
 		this.calls.clear();
 	}
-	std::String GetOutputFilename() const;
+	std::String GetOutputFilename() const
+	{
+		return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{}.csv", FiosGetScreenshotDir(), fmt::localtime(time(nullptr)), FormatArrayAsHex(this.grffile->grfid));
+	}
 
 	static void StartTimer(u64 ticks)
 	{
@@ -168,10 +171,6 @@ std::Vector<NewGRFProfiler> _newgrf_profilers;
  * Get name of the file that will be written.
  * @return File name of profiling output file.
  */
-std::String NewGRFProfiler::GetOutputFilename() const
-{
-	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{}.csv", FiosGetScreenshotDir(), fmt::localtime(time(nullptr)), FormatArrayAsHex(this.grffile->grfid));
-}
 
 /**
  * Check whether profiling is active and should be finished.

@@ -101,7 +101,7 @@ bool BaseSet<T>::FillSetDetails(const IniFile &ini, const std::String &path, con
 		if (valid) this.version.push_back(*value);
 		if (valid && !consumer.AnyBytesLeft()) break;
 		if (!valid || !consumer.ReadIf(".")) {
-			this.LogError(full_filename, std::toString("metadata.version field is invalid: ", *item->value));
+			this.LogError(full_filename, std::toString("metadata.version field is invalid: ", fmtText(*item->value)));
 			return false;
 		}
 	}
@@ -125,7 +125,7 @@ bool BaseSet<T>::FillSetDetails(const IniFile &ini, const std::String &path, con
 		/* Find the filename first. */
 		item = files != nullptr ? files->GetItem(file_names[i]) : nullptr;
 		if (item == nullptr || (!item->value.has_value() && !allow_empty_filename)) {
-			this.LogError(full_filename, std::toString("files.", file_names[i], " field missing"));
+			this.LogError(full_filename, std::toString("files.", fmtText(file_names[i]), " field missing"));
 			return false;
 		}
 
@@ -147,7 +147,7 @@ bool BaseSet<T>::FillSetDetails(const IniFile &ini, const std::String &path, con
 			return false;
 		}
 		if (!ConvertHexToBytes(*item->value, file->hash)) {
-			this.LogError(full_filename, std::toString("md5s.", filename, " is malformed: ", *item->value));
+			this.LogError(full_filename, std::toString("md5s.", filename, " is malformed: ", fmtText(*item->value)));
 			return false;
 		}
 
@@ -202,12 +202,12 @@ bool BaseMedia<Tbase_set>::AddFile(const std::String &filename, usize basepath_l
 
 	if (!set->FillSetDetails(ini, path, filename)) return false;
 
-	auto existing = std::findIf(BaseMedia<Tbase_set>::available_sets, [&set](const auto &c) { return c->name == set->name || c->shortname == set->shortname; });
+	auto existing = std::ranges::findIf(BaseMedia<Tbase_set>::available_sets, [&set](const auto &c) { return c->name == set->name || c->shortname == set->shortname; });
 	if (existing != std::end(BaseMedia<Tbase_set>::available_sets)) {
 		/* The more complete set takes precedence over the version number. */
 		if (((*existing)->valid_files == set->valid_files && (*existing)->version >= set->version) ||
 				(*existing)->valid_files > set->valid_files) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Not adding ", set->name, " (", fmt::join(set->version, "."), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set (duplicate, ", (*existing)->valid_files > set->valid_files ? "fewer valid files" : "lower version", ")"));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Not adding ", fmtText(set->name), " (", fmtText(fmt::join(set->version, ".")), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set (duplicate, ", (*existing)->valid_files > set->valid_files ? "fewer valid files" : "lower version", ")"));
 
 			This::duplicate_sets.push_back(std::move(set));
 			return false;
@@ -221,15 +221,15 @@ bool BaseMedia<Tbase_set>::AddFile(const std::String &filename, usize basepath_l
 		/* Keep baseset configuration, if compatible */
 		set->CopyCompatibleConfig(**existing);
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Removing ", (*existing)->name, " (", fmt::join((*existing)->version, "."), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set (duplicate, ", (*existing)->valid_files < set->valid_files ? "fewer valid files" : "lower version", ")"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Removing ", fmtText((*existing)->name), " (", fmtText(fmt::join((*existing)->version, ".")), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set (duplicate, ", (*existing)->valid_files < set->valid_files ? "fewer valid files" : "lower version", ")"));
 
 		/* Existing set is worse, move it to duplicates and replace with the current set. */
 		This::duplicate_sets.push_back(std::move(*existing));
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", set->name, " (", fmt::join(set->version, "."), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " (", fmtText(fmt::join(set->version, ".")), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
 		*existing = std::move(set);
 	} else {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", set->name, " (", set->version, ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " (", fmtText(set->version), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
 		This::available_sets.push_back(std::move(set));
 	}
 
@@ -302,7 +302,7 @@ template <class Tbase_set>
 {
 	std::formatTo(output_iterator, "List of ", BaseSet<Tbase_set>::SET_TYPE, " sets:\n");
 	for (const auto &s : BaseMedia<Tbase_set>::available_sets) {
-		std::formatTo(output_iterator, std::alignRight(s->name, 18), ": ", s->GetDescription({}));
+		std::formatTo(output_iterator, std::alignRight(fmtText(s->name), 18), ": ", fmtText(s->GetDescription(std::StringView{})));
 		i32 invalid = s->GetNumInvalid();
 		if (invalid != 0) {
 			i32 missing = s->GetNumMissing();
@@ -349,7 +349,7 @@ template <class Tbase_set>
 template <class Tbase_set>
 /* static */ i32 BaseMedia<Tbase_set>::GetNumSets()
 {
-	return ranges::count_if(BaseMedia<Tbase_set>::GetAvailableSets(), [](const auto &set) {
+	return std::ranges::countIf(BaseMedia<Tbase_set>::GetAvailableSets(), [](const auto &set) {
 		return set.get() == BaseMedia<Tbase_set>::used_set || set->GetNumMissing() == 0;
 	});
 }

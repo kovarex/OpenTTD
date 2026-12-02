@@ -59,7 +59,7 @@ private const auto _callback_table = MakeCallbackTable(std::MakeIndexSequence<_c
  */
 bool IsNetworkRegisteredCallback(CommandCallback *callback)
 {
-	return std::find(_callback_table, callback) != _callback_table.end();
+	return std::ranges::find(_callback_table, callback) != _callback_table.end();
 }
 
 template <typename T> struct CallbackArgsHelper;
@@ -119,7 +119,7 @@ private CommandQueue _local_execution_queue;
  */
 private usize FindCallbackIndex(CommandCallback *callback)
 {
-	if (auto it = std::find(_callback_table, callback); it != std::end(_callback_table)) {
+	if (auto it = std::ranges::find(_callback_table, callback); it != std::end(_callback_table)) {
 		return static_cast<usize>(std::distance(std::begin(_callback_table), it));
 	}
 
@@ -389,9 +389,9 @@ inline void SanitizeSingleStringHelper([[maybe_unused]] CommandFlags cmd_flags, 
 {
 	if constexpr (std::isSame<std::String, T>) {
 		if (!_network_server && cmd_flags.Test(CommandFlag::StrCtrl)) {
-			StrMakeValidInPlace(data, {StringValidationSetting::AllowControlCode, StringValidationSetting::ReplaceWithQuestionMark});
+			StrMakeValidInPlace(data, StringValidationSettings{StringValidationSetting::AllowControlCode, StringValidationSetting::ReplaceWithQuestionMark});
 		} else {
-			StrMakeValidInPlace(data, {StringValidationSetting::ReplaceWithQuestionMark});
+			StrMakeValidInPlace(data, StringValidationSettings{StringValidationSetting::ReplaceWithQuestionMark});
 		}
 	}
 }

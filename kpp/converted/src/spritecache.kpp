@@ -62,7 +62,7 @@ SpriteCache *AllocateSpriteCache(uint index)
 		/* Add another 1024 items to the 'pool' */
 		uint items = Align(index + 1, 1024);
 
-		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, std::toString("Increasing sprite cache to ", items, " items (", items * sizeof(SpriteCache), " bytes)"));
+		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Info))) DebugPrint(Facility::Sprite, Severity::Info, std::toString("Increasing sprite cache to ", items, " items (", fmtText(items * sizeof(SpriteCache)), " bytes)"));
 
 		_spritecache.resize(items);
 	}
@@ -759,7 +759,7 @@ private void DeleteEntriesFromSpriteCache(usize to_remove)
 		GetSpriteCache(it.id)->ClearSpriteData();
 	}
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Notice))) DebugPrint(Facility::Sprite, Severity::Notice, std::toString("DeleteEntriesFromSpriteCache, deleted: ", candidates.size(), ", freed: ", candidate_bytes, ", in use: ", initial_in_use, " --> ", _spritecache_bytes_used, ", requested: ", to_remove));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (Severity::Notice))) DebugPrint(Facility::Sprite, Severity::Notice, std::toString("DeleteEntriesFromSpriteCache, deleted: ", fmtText(candidates.size()), ", freed: ", candidate_bytes, ", in use: ", initial_in_use, " --> ", _spritecache_bytes_used, ", requested: ", to_remove));
 }
 
 void IncreaseSpriteLRU()

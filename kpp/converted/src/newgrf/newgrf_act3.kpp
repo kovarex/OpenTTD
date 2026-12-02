@@ -17,7 +17,7 @@ private CargoType TranslateCargo(GrfSpecFeature feature, u8 ctype)
 
 	/* Check if the cargo type is out of bounds of the cargo translation table */
 	if (ctype >= cargo_list.size()) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("TranslateCargo: Cargo type ", ctype, " out of range (max ", (u32)_cur_gps.grffile->cargo_list.size() - 1, "), skipping."));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("TranslateCargo: Cargo type ", ctype, " out of range (max ", fmtText((u32)_cur_gps.grffile->cargo_list.size() - 1), "), skipping."));
 		return INVALID_CARGO;
 	}
 
@@ -64,7 +64,7 @@ private void VehicleMapSpriteGroup(ByteReader &buf, GrfSpecFeature feature, u8 i
 			return;
 		}
 
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("VehicleMapSpriteGroup: WagonOverride: ", last_engines.size(), " engines, ", idcount, " wagons"));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug2))) GrfMsgI(Severity::Debug2, std::toString("VehicleMapSpriteGroup: WagonOverride: ", fmtText(last_engines.size()), " engines, ", idcount, " wagons"));
 	} else {
 		last_engines.resize(idcount);
 	}

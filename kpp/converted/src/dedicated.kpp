@@ -41,7 +41,7 @@ void DedicatedFork()
 		default:
 			/* We're the parent */
 			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Loading dedicated server..."));
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("  - Forked to background with pid ", pid));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("  - Forked to background with pid ", fmtText(pid)));
 			exit(0);
 	}
 }

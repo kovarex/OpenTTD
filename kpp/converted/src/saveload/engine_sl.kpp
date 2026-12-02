@@ -174,7 +174,7 @@ public:
 		}
 
 		/* Sort combined list by EngineID */
-		ranges::sort(temp, std::Less{}, &EngineIDMapping::engine);
+		std::ranges::sort(temp, std::Less{}, &EngineIDMapping::engine);
 
 		for (EngineIDMapping &eid : temp) {
 			SlSetArrayIndex(eid.engine);

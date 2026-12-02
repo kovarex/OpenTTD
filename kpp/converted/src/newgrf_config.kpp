@@ -229,10 +229,27 @@ struct GRFConfig {
 		SetWindowDirty(WindowClass::GameOptions, GameOptionsWindowNumber::NewGRFState);
 	}
 
-	std::Optional<std::String> GetTextfile(TextfileType type) const;
-	std::String GetName() const;
-	std::Optional<std::String> GetDescription() const;
-	std::Optional<std::String> GetURL() const;
+	std::Optional<std::String> GetTextfile(TextfileType type) const
+	{
+		return ::GetTextfile(type, Subdirectory::NewGrf, this.filename);
+	}
+	std::String GetName() const
+	{
+		auto name = GetGRFStringFromGRFText(this.name);
+		return name.has_value() && !name->empty() ? std::String(*name) : this.filename;
+	}
+	std::Optional<std::String> GetDescription() const
+	{
+		auto str = GetGRFStringFromGRFText(this.info);
+		if (!str.has_value()) return std::nullopt;
+		return std::String(*str);
+	}
+	std::Optional<std::String> GetURL() const
+	{
+		auto str = GetGRFStringFromGRFText(this.url);
+		if (!str.has_value()) return std::nullopt;
+		return std::String(*str);
+	}
 
 	void SetParameterDefaults()
 	{
@@ -322,33 +339,16 @@ public:
  * the filename is returned.
  * @return The name of filename of this grf.
  */
-std::String GRFConfig::GetName() const
-{
-	auto name = GetGRFStringFromGRFText(this.name);
-	return name.has_value() && !name->empty() ? std::String(*name) : this.filename;
-}
 
 /**
  * Get the grf info.
  * @return A string with a description of this grf.
  */
-std::Optional<std::String> GRFConfig::GetDescription() const
-{
-	auto str = GetGRFStringFromGRFText(this.info);
-	if (!str.has_value()) return std::nullopt;
-	return std::String(*str);
-}
 
 /**
  * Get the grf url.
  * @return A string with an url of this grf.
  */
-std::Optional<std::String> GRFConfig::GetURL() const
-{
-	auto str = GetGRFStringFromGRFText(this.url);
-	if (!str.has_value()) return std::nullopt;
-	return std::String(*str);
-}
 
 /** Set the default value for all parameters as specified by action14. */
 
@@ -407,7 +407,7 @@ usize GRFGetSizeOfDataSection(FileHandle &f)
 
 	u8 data[header_len];
 	if (fread(data, 1, header_len, f) == header_len) {
-		if (data[0] == 0 && data[1] == 0 && ranges::equal(std::Span(data + 2, _grf_cont_v2_sig.size()), _grf_cont_v2_sig)) {
+		if (data[0] == 0 && data[1] == 0 && std::ranges::equal(std::Span(data + 2, _grf_cont_v2_sig.size()), _grf_cont_v2_sig)) {
 			/* Valid container version 2, get data section size. */
 			usize offset = (static_cast<usize>(data[13]) << 24) | (static_cast<usize>(data[12]) << 16) | (static_cast<usize>(data[11]) << 8) | static_cast<usize>(data[10]);
 			if (offset >= 1 * 1024 * 1024 * 1024) {
@@ -605,7 +605,7 @@ GRFListCompatibility IsGoodGRFConfigList(GRFConfigList &grfconfig)
 			 * same grfid, as it most likely is compatible */
 			f = FindGRFConfig(c->ident.grfid, FindGRFConfigMode::Compatible, nullptr, c->version);
 			if (f != nullptr) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", c->filename, ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum), ". Compatibility mode on"));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", fmtText(c->filename), ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum), ". Compatibility mode on"));
 				if (!c->flags.Test(GRFConfigFlag::Compatible)) {
 					/* Preserve original_md5sum after it has been assigned */
 					c->flags.Set(GRFConfigFlag::Compatible);
@@ -618,7 +618,7 @@ GRFListCompatibility IsGoodGRFConfigList(GRFConfigList &grfconfig)
 			}
 
 			/* No compatible grf was found, mark it as disabled */
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", c->filename, ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum)));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", fmtText(c->filename), ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum)));
 
 			c->status = GRFStatus::NotFound;
 			res = GRFListCompatibility::NotFound;
@@ -668,7 +668,7 @@ public:
 		auto c = std::makeUnique<GRFConfig>(filename.substr(basepath_length));
 		GRFConfig *grfconfig = c.get();
 		if (FillGRFDetails(*c, false)) {
-			if (ranges::none_of(_all_grfs, [&c](const auto &gc) { return c->ident.grfid == gc->ident.grfid && c->ident.md5sum == gc->ident.md5sum; })) {
+			if (std::ranges::noneOf(_all_grfs, [&c](const auto &gc) { return c->ident.grfid == gc->ident.grfid && c->ident.md5sum == gc->ident.md5sum; })) {
 				_all_grfs.push_back(std::move(c));
 				added = true;
 			}
@@ -723,7 +723,7 @@ void DoScanNewGRFFiles(NewGRFScanCallback *callback)
 	uint num = GRFFileScanner::DoScan();
 
 	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("Scan complete, found ", num, " files"));
-	ranges::sort(_all_grfs, GRFSorter);
+	std::ranges::sort(_all_grfs, GRFSorter);
 	NetworkAfterNewGRFScan();
 
 	/* Yes... these are the NewGRF windows */
@@ -786,7 +786,7 @@ const GRFConfig *FindGRFConfig(GrfID grfid, FindGRFConfigMode mode, const MD5Has
  */
 GRFConfig *GetGRFConfig(GrfID grfid, u32 mask = 0xFFFFFFFF)
 {
-	auto it = std::findIf(_grfconfig, [grfid, mask](const auto &c) { return (FlattenNewGRFLabel(c->ident.grfid) & mask) == (FlattenNewGRFLabel(grfid) & mask); });
+	auto it = std::ranges::findIf(_grfconfig, [grfid, mask](const auto &c) { return (FlattenNewGRFLabel(c->ident.grfid) & mask) == (FlattenNewGRFLabel(grfid) & mask); });
 	if (it != std::end(_grfconfig)) return it->get();
 
 	return nullptr;
@@ -812,7 +812,3 @@ std::String GRFBuildParamList(const GRFConfig &c)
  * @param type The type of the textfile to search for.
  * @return The filename for the textfile.
  */
-std::Optional<std::String> GRFConfig::GetTextfile(TextfileType type) const
-{
-	return ::GetTextfile(type, Subdirectory::NewGrf, this.filename);
-}

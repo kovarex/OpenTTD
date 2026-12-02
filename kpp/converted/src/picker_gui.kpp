@@ -40,7 +40,7 @@ public:
 	virtual ~PickerCallbacks()
 	{
 		auto &callbacks = GetPickerCallbacks();
-		callbacks.erase(std::find(callbacks, &this));
+		callbacks.erase(std::ranges::find(callbacks, &this));
 	}
 
 	/** @copydoc Window::Close */
@@ -280,7 +280,7 @@ public:
 
 		std::Map<std::String, std::Set<PickerItem>> dst;
 		for (auto it = src.begin(); it != src.end(); it++) {
-			if (it->second.empty() || (it->second.size() == 1 && it->second.contains({}))) {
+			if (it->second.empty() || (it->second.size() == 1 && it->second.contains(PickerItem{}))) {
 				dst[it->first];
 				continue;
 			}
@@ -391,7 +391,19 @@ public:
 				if (this.badge_classes.GetClasses().empty()) size = {0, 0};
 		}
 	}
-	std::String GetWidgetString(WidgetID widget, StringID stringid) const override;
+	std::String GetWidgetString(WidgetID widget, StringID stringid) const override
+	{
+		switch (widget) {
+			case WID_PW_COLEC_LIST:
+				return this.callbacks.sel_collection == "" ? GetString(STR_PICKER_DEFAULT_COLLECTION) : this.callbacks.sel_collection;
+
+			default:
+				if (IsInsideMM(widget, this.badge_filters.first, this.badge_filters.second)) {
+					return this.GetWidget<NWidgetBadgeFilter>(widget)->GetStringParameter(this.badge_filter_choices);
+				}
+		}
+		return this.Window::GetWidgetString(widget, stringid);
+	}
 	DropDownList BuildCollectionDropDownList()
 	{
 		DropDownList list;
@@ -915,7 +927,7 @@ private:
 		if (!this.has_class_picker) return;
 		if (this.classes.empty()) return;
 
-		auto it = std::find(this.classes, this.callbacks.GetSelectedClass());
+		auto it = std::ranges::find(this.classes, this.callbacks.GetSelectedClass());
 		if (it == std::end(this.classes)) return;
 
 		i32 pos = static_cast<i32>(std::distance(std::begin(this.classes), it));
@@ -1027,7 +1039,7 @@ private:
 		i32 class_index = this.callbacks.GetSelectedClass();
 		i32 index = this.callbacks.GetSelectedType();
 
-		auto it = std::findIf(this.types, [class_index, index](const auto &item) { return item.class_index == class_index && item.index == index; });
+		auto it = std::ranges::findIf(this.types, [class_index, index](const auto &item) { return item.class_index == class_index && item.index == index; });
 		i32 pos = -1;
 		if (it != std::end(this.types)) {
 			pos = static_cast<i32>(std::distance(std::begin(this.types), it));
@@ -1220,20 +1232,6 @@ private const std::InitializerList<PickerClassList::FilterFunction * const> _cla
 private const std::InitializerList<PickerTypeList::SortFunction * const> _type_sorter_funcs = { TypeIDSorter }; ///< Sort functions of the #PickerTypeList.
 private const std::InitializerList<PickerTypeList::FilterFunction * const> _type_filter_funcs = { TypeTagNameFilter }; ///< Filter functions of the #PickerTypeList.
 private const std::InitializerList<PickerCollectionList::SortFunction * const> _collection_sorter_funcs = { &CollectionIDSorter }; ///< Sort functions of the #PickerCollectionList.
-
-std::String PickerWindow::GetWidgetString(WidgetID widget, StringID stringid) const
-{
-	switch (widget) {
-		case WID_PW_COLEC_LIST:
-			return this.callbacks.sel_collection == "" ? GetString(STR_PICKER_DEFAULT_COLLECTION) : this.callbacks.sel_collection;
-
-		default:
-			if (IsInsideMM(widget, this.badge_filters.first, this.badge_filters.second)) {
-				return this.GetWidget<NWidgetBadgeFilter>(widget)->GetStringParameter(this.badge_filter_choices);
-			}
-	}
-	return this.Window::GetWidgetString(widget, stringid);
-}
 
 /** Builds the filter list of classes. */
 

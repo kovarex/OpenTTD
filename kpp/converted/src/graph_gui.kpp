@@ -1755,8 +1755,8 @@ public:
 
 		this.data.clear();
 		this.data.reserve(
-			2 * ::ranges::count_if(i->produced, &IsValidCargoType, &Industry::ProducedCargo::cargo) +
-			2 * ::ranges::count_if(i->accepted, &IsValidCargoType, &Industry::AcceptedCargo::cargo));
+			2 * std::ranges::countIf(i->produced, &IsValidCargoType, &Industry::ProducedCargo::cargo) +
+			2 * std::ranges::countIf(i->accepted, &IsValidCargoType, &Industry::AcceptedCargo::cargo));
 
 		for (const auto &p : i->produced) {
 			if (!IsValidCargoType(p.cargo)) continue;
@@ -1924,8 +1924,8 @@ public:
 
 		this.data.clear();
 		this.data.reserve(
-			2 * ::ranges::count_if(t->supplied, &IsValidCargoType, &Town::SuppliedCargo::cargo) +
-			1 * ::ranges::count_if(t->accepted, &IsValidCargoType, &Town::AcceptedCargo::cargo));
+			2 * std::ranges::countIf(t->supplied, &IsValidCargoType, &Town::SuppliedCargo::cargo) +
+			1 * std::ranges::countIf(t->accepted, &IsValidCargoType, &Town::AcceptedCargo::cargo));
 
 		for (const auto &s : t->supplied) {
 			if (!IsValidCargoType(s.cargo)) continue;
@@ -2093,7 +2093,7 @@ public:
 
 		/* Reserve space for the 4 series of data for each cargo type. */
 		this.data.clear();
-		this.data.reserve(4 * ::ranges::count_if(st->goods, &GoodsEntry::HasHistory));
+		this.data.reserve(4 * std::ranges::countIf(st->goods, &GoodsEntry::HasHistory));
 
 		for (CargoType cargo_type : this.cargo_types) {
 			const GoodsEntry &ge = st->goods[cargo_type];

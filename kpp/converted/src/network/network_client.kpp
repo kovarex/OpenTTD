@@ -376,7 +376,7 @@ protected:
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Client::ReceiveServerCommand(): cmd=", u8(cp.cmd), ", frame=", cp.frame));
 
 		if (err.has_value()) {
-			IConsolePrint(CC_WARNING, "Dropping server connection due to ", *err, ".");
+			IConsolePrint(CC_WARNING, "Dropping server connection due to ", fmtText(*err), ".");
 			return NetworkRecvStatus::MalformedPacket;
 		}
 
@@ -976,7 +976,7 @@ public:
 	{
 		assert(this.read_bytes == 0);
 		p.TransferOut([&this](std::Span<const u8> source) {
-			ranges::copy(source, std::backInserter(this.buffer));
+			std::ranges::copy(source, std::backInserter(this.buffer));
 			return source.size();
 		});
 	}

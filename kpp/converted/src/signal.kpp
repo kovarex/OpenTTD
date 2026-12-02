@@ -132,7 +132,7 @@ public:
 	{
 		if (this.IsFull()) {
 			this.overflowed = true;
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("SignalSegment too complex. Set ", this.name, " is full (maximum ", items, ")"));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("SignalSegment too complex. Set ", this.name, " is full (maximum ", fmtText(items), ")"));
 			return false; // set is full
 		}
 

@@ -17,7 +17,7 @@ struct BaseLabel : std::Array<u8, 4> {
 	 */
 	constexpr bool Empty() const
 	{
-		return ranges::all_of(this, [](u8 b) { return b == 0; });
+		return std::ranges::allOf(this, [](u8 b) { return b == 0; });
 	};
 
 	/**
@@ -36,7 +36,7 @@ struct BaseLabel : std::Array<u8, 4> {
 template <typename Tag>
 struct Label : BaseLabel {
 	/** Create an empty label, i.e. all zeros. */
-	constexpr Label() { ranges::fill(this, 0); }
+	constexpr Label() { std::ranges::fill(this, 0); }
 
 	/**
 	 * Create a label with the given 4 letter character string.

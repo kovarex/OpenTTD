@@ -51,10 +51,10 @@ typedef std::List<ErrorMessageData> ErrorList;
 
 [[noreturn]] void NOT_REACHED(const std::CallerLocation location = caller)
 {
-	FatalErrorI(std::toString("NOT_REACHED triggered at line ", location.line(), " of ", location.file_name()));
+	FatalErrorI(std::toString("NOT_REACHED triggered at line ", fmtText(location.line()), " of ", fmtText(location.file_name())));
 }
 
 [[noreturn]] void AssertFailedError(std::StringView expression, const std::CallerLocation location = caller)
 {
-	FatalErrorI(std::toString("Assertion failed at line ", location.line(), " of ", location.file_name(), ": ", expression));
+	FatalErrorI(std::toString("Assertion failed at line ", fmtText(location.line()), " of ", fmtText(location.file_name()), ": ", expression));
 }

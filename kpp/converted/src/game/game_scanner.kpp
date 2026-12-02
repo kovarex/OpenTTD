@@ -58,7 +58,7 @@ public:
 	}
 
 protected:
-	std::String GetScriptName(ScriptInfo &info) override;
+	std::String GetScriptName(ScriptInfo &info) override { return info.GetName(); }
 	std::StringView GetFileName() const override { return "/" "info.nut"; }
 	Subdirectory GetDirectory() const override { return Subdirectory::Gs; }
 	std::StringView GetScannerName() const override { return "Game Scripts"; }
@@ -89,7 +89,11 @@ public:
 	}
 
 protected:
-	std::String GetScriptName(ScriptInfo &info) override;
+	std::String GetScriptName(ScriptInfo &info) override
+	{
+		GameLibrary &library = static_cast<GameLibrary &>(info);
+		return std::toString(library.GetCategory(), ".", fmtText(library.GetInstanceName()));
+	}
 	std::StringView GetFileName() const override { return "/" "library.nut"; }
 	Subdirectory GetDirectory() const override { return Subdirectory::GsLibrary; }
 	std::StringView GetScannerName() const override { return "GS Libraries"; }
@@ -104,11 +108,3 @@ protected:
  */
 
 /** @file game_scanner.cpp Allows scanning game scripts. */
-
-std::String GameScannerInfo::GetScriptName(ScriptInfo &info) { return info.GetName(); }
-
-std::String GameScannerLibrary::GetScriptName(ScriptInfo &info)
-{
-	GameLibrary &library = static_cast<GameLibrary &>(info);
-	return std::toString(library.GetCategory(), ".", library.GetInstanceName());
-}

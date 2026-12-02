@@ -234,7 +234,12 @@ public:
 	 * Get the name of the offered engine.
 	 * @return The name the engine has.
 	 */
-	std::Optional<std::String> GetName() const;
+	std::Optional<std::String> GetName() const
+	{
+		if (!this.IsEngineValid()) return std::nullopt;
+
+		return ::StrMakeValid(::GetString(STR_ENGINE_NAME, this.engine), StringValidationSettings{});
+	}
 
 	/**
 	 * Get the cargo-type of the offered engine. In case it can transport multiple cargoes, it
@@ -1406,13 +1411,6 @@ private:
  */
 
 /** @file script_event_types.cpp Implementation of all EventTypes. */
-
-std::Optional<std::String> ScriptEventEnginePreview::GetName() const
-{
-	if (!this.IsEngineValid()) return std::nullopt;
-
-	return ::StrMakeValid(::GetString(STR_ENGINE_NAME, this.engine), StringValidationSettings{});
-}
 
 /**
  * Convert a JSON part for Squirrel.

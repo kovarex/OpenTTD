@@ -81,7 +81,7 @@ struct VehicleSpriteSeq {
 
 	bool operator==(const VehicleSpriteSeq &other) const
 	{
-		return ranges::equal(std::Span(this.seq.data(), this.count), std::Span(other.seq.data(), other.count));
+		return std::ranges::equal(std::Span(this.seq.data(), this.count), std::Span(other.seq.data(), other.count));
 	}
 
 	/**

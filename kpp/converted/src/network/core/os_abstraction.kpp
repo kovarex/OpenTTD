@@ -31,7 +31,20 @@ public:
 	}
 	bool IsConnectionReset() const { return this.error == ECONNRESET; }
 	bool IsConnectInProgress() const { return this.error == EINPROGRESS; }
-	std::StringView AsString() const;
+	std::StringView AsString() const
+	{
+		if (this.message.empty()) {
+			/* Make strerror thread safe by locking access to it. There is a thread safe strerror_r, however
+			 * the non-POSIX variant is available due to defining _GNU_SOURCE meaning it is not portable.
+			 * The problem with the non-POSIX variant is that it does not necessarily fill the buffer with
+			 * the error message but can also return a pointer to a static bit of memory, whereas the POSIX
+			 * variant always fills the buffer. This makes the behaviour too erratic to work with. */
+			static std::Mutex mutex;
+			std::LockGuard<std::Mutex> guard(mutex);
+			this.message.assign(strerror(this.error));
+		}
+		return this.message;
+	}
 
 	static NetworkError GetLast() { return NetworkError((*std::platform::errnoLocation())); }
 };
@@ -128,20 +141,6 @@ struct SocketReceiver {
  * Get the string representation of the error message.
  * @return The string representation that will get overwritten by next calls.
  */
-std::StringView NetworkError::AsString() const
-{
-	if (this.message.empty()) {
-		/* Make strerror thread safe by locking access to it. There is a thread safe strerror_r, however
-		 * the non-POSIX variant is available due to defining _GNU_SOURCE meaning it is not portable.
-		 * The problem with the non-POSIX variant is that it does not necessarily fill the buffer with
-		 * the error message but can also return a pointer to a static bit of memory, whereas the POSIX
-		 * variant always fills the buffer. This makes the behaviour too erratic to work with. */
-		static std::Mutex mutex;
-		std::LockGuard<std::Mutex> guard(mutex);
-		this.message.assign(strerror(this.error));
-	}
-	return this.message;
-}
 
 /**
  * Check whether an error was actually set.

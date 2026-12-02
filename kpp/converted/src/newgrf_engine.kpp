@@ -242,7 +242,7 @@ const SpriteGroup *GetWagonOverrideSpriteSet(EngineID engine, CargoType cargo, E
 
 	for (const WagonOverride &wo : e->overrides) {
 		if (wo.cargo != cargo && wo.cargo != CargoGRFFileProps::SG_DEFAULT) continue;
-		if (std::find(wo.engines, overriding_engine) != wo.engines.end()) return wo.group;
+		if (std::ranges::find(wo.engines, overriding_engine) != wo.engines.end()) return wo.group;
 	}
 	return nullptr;
 }
@@ -822,7 +822,7 @@ private u32 VehicleGetVariable(Vehicle *v, const VehicleScopeResolver *object, u
 			uint count = 0;
 			for (; v != nullptr; v = v->Next()) {
 				const auto &badges = v->GetEngine()->badges;
-				if (std::find(badges, index) != std::end(badges)) count++;
+				if (std::ranges::find(badges, index) != std::end(badges)) count++;
 			}
 
 			return count;
@@ -1378,7 +1378,7 @@ void CommitVehicleListOrderChanges()
 	std::iota(std::begin(ordering), std::end(ordering), EngineID::Begin());
 
 	/* Pre-sort engines by scope-grfid and local index */
-	ranges::sort(ordering, EnginePreSort);
+	std::ranges::sort(ordering, EnginePreSort);
 
 	/* Apply Insertion-Sort operations */
 	for (const ListOrderChange &loc : _list_order_changes) {
@@ -1390,8 +1390,8 @@ void CommitVehicleListOrderChanges()
 		EngineID target = _engine_mngr.GetID(engine_source->type, loc.target, engine_source->grf_prop.grfid);
 		if (target == EngineID::Invalid()) continue;
 
-		auto it_source = std::find(ordering, source);
-		auto it_target = std::find(ordering, target);
+		auto it_source = std::ranges::find(ordering, source);
+		auto it_target = std::ranges::find(ordering, target);
 
 		assert(it_source != std::end(ordering) && it_target != std::end(ordering));
 		assert(it_source != it_target);

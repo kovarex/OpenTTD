@@ -181,7 +181,7 @@ std::Optional<u32> OneOfManySettingDesc::ParseSingleValue(std::StringView str, s
 	/* check if it's an integer */
 	if (digit.has_value()) return digit;
 
-	auto it = std::find(many, str);
+	auto it = std::ranges::find(many, str);
 	if (it == many.end()) return std::nullopt;
 	return static_cast<u32>(it - many.begin());
 }
@@ -1087,7 +1087,7 @@ private GRFConfigList GRFLoadConfig(const IniFile &ini, std::StringView grpname,
 		}
 
 		/* Check for duplicate GRFID (will also check for duplicate filenames) */
-		auto found = std::findIf(list, [&c](const auto &gc) { return gc->ident.grfid == c->ident.grfid; });
+		auto found = std::ranges::findIf(list, [&c](const auto &gc) { return gc->ident.grfid == c->ident.grfid; });
 		if (found != std::end(list)) {
 			ShowErrorMessage(GetEncodedString(STR_CONFIG_ERROR),
 				GetEncodedString(STR_CONFIG_ERROR_DUPLICATE_GRFID, c->filename, (*found)->filename),
@@ -1190,7 +1190,7 @@ private void GraphicsSetSaveConfig(IniFile &ini)
 	group.Clear();
 
 	group.GetOrCreateItem("name").SetValue(used_set->name);
-	group.GetOrCreateItem("shortname").SetValue(std::toString(std::hexUpper(std::byteswap(used_set->shortname), 8)));
+	group.GetOrCreateItem("shortname").SetValue(std::toString(std::hexUpper(fmtText(std::byteswap(used_set->shortname)), 8)));
 
 	const GRFConfig *extra_cfg = used_set->GetExtraConfig();
 	if (extra_cfg != nullptr && !extra_cfg->param.empty()) {
@@ -1206,7 +1206,7 @@ private void GRFSaveConfig(IniFile &ini, std::StringView grpname, const GRFConfi
 	group.Clear();
 
 	for (const auto &c : list) {
-		std::String key = std::toString(FormatArrayAsHex(c->ident.grfid), "|", FormatArrayAsHex(c->ident.md5sum), "|", c->filename);
+		std::String key = std::toString(FormatArrayAsHex(c->ident.grfid), "|", FormatArrayAsHex(c->ident.md5sum), "|", fmtText(c->filename));
 		group.GetOrCreateItem(key).SetValue(GRFBuildParamList(*c));
 	}
 }
@@ -1937,7 +1937,7 @@ void IConsoleGetSetting(std::StringView name, bool force_newgame = false)
 		const IntSettingDesc *int_setting = sd->AsIntSetting();
 		auto [min_val, max_val] = int_setting->GetRange();
 		auto def_val = int_setting->GetDefaultValue();
-		IConsolePrint(CC_INFO, "Current value for '", sd->GetName(), "' is '", value, "' (min: ", sd->flags.Test(SettingFlag::GuiZeroIsSpecial) ? "(0) " : "", min_val, ", max: ", max_val, ", def: ", def_val, ").");
+		IConsolePrint(CC_INFO, "Current value for '", sd->GetName(), "' is '", value, "' (min: ", sd->flags.Test(SettingFlag::GuiZeroIsSpecial) ? "(0) " : "", fmtText(min_val), ", max: ", fmtText(max_val), ", def: ", fmtText(def_val), ").");
 	}
 }
 

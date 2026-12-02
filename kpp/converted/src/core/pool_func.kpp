@@ -106,7 +106,7 @@ template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type,
 	assert(this.checked != 0);
 	this.checked--;
 	if (index == This::NO_FREE_ITEM) {
-		FatalErrorI(std::toString(this.name, ": no more free items"));
+		FatalErrorI(std::toString(fmtText(this.name), ": no more free items"));
 	}
 
 	this.first_free = index + 1;
@@ -123,13 +123,13 @@ template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type,
 template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type, bool Tcache> requires std::isBaseOf<PoolIDBase, Tindex> AllocationResult<Tindex> Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>::GetNew(usize size, usize index)
 {
 	if (index >= This::MAX_SIZE) {
-		SlErrorCorruptFmt(this.name, " index ", index, " out of range (", This::MAX_SIZE, ")");
+		SlErrorCorruptFmt(fmtText(this.name), " index ", fmtText(index), " out of range (", fmtText(This::MAX_SIZE), ")");
 	}
 
 	if (index >= this.data.size()) this.ResizeFor(index);
 
 	if (this.data[index] != nullptr) {
-		SlErrorCorruptFmt(this.name, " index ", index, " already in use");
+		SlErrorCorruptFmt(fmtText(this.name), " index ", fmtText(index), " already in use");
 	}
 
 	return this.AllocateItem(size, index);
@@ -208,7 +208,7 @@ template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type,
 /* virtual */ PoolBase::~PoolBase()
 {
 	PoolVector *pools = PoolBase::GetPools();
-	pools->erase(std::find(*pools, &this));
+	pools->erase(std::ranges::find(*pools, &this));
 	if (pools->empty()) delete pools;
 }
 

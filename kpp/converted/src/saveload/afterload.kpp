@@ -283,7 +283,7 @@ private void  HandleSavegameLoadCrash(i32 signum)
 	message.reserve(1024);
 	message << "Loading your savegame caused OpenTTD to crash.\n";
 
-	_saveload_crash_with_missing_newgrfs = ranges::any_of(_grfconfig, [](const auto &c) { return c->flags.Test(GRFConfigFlag::Compatible) || c->status == GRFStatus::NotFound; });
+	_saveload_crash_with_missing_newgrfs = std::ranges::anyOf(_grfconfig, [](const auto &c) { return c->flags.Test(GRFConfigFlag::Compatible) || c->status == GRFStatus::NotFound; });
 
 	if (_saveload_crash_with_missing_newgrfs) {
 		message <<
@@ -302,10 +302,10 @@ private void  HandleSavegameLoadCrash(i32 signum)
 		for (const auto &c : _grfconfig) {
 			if (c->flags.Test(GRFConfigFlag::Compatible)) {
 				const GRFIdentifier &replaced = _gamelog.GetOverriddenIdentifier(*c);
-				format_append(message, "NewGRF ", FormatArrayAsHex(c->ident.grfid), " (checksum ", FormatArrayAsHex(c->original_md5sum), ") not found.\n  Loaded NewGRF \"", c->filename, "\" (checksum ", FormatArrayAsHex(replaced.md5sum), ") with same GRF ID instead.\n");
+				format_append(message, "NewGRF ", FormatArrayAsHex(c->ident.grfid), " (checksum ", FormatArrayAsHex(c->original_md5sum), ") not found.\n  Loaded NewGRF \"", fmtText(c->filename), "\" (checksum ", FormatArrayAsHex(replaced.md5sum), ") with same GRF ID instead.\n");
 			}
 			if (c->status == GRFStatus::NotFound) {
-				format_append(message, "NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", c->filename, ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum), ".\n");
+				format_append(message, "NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", fmtText(c->filename), ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum), ".\n");
 			}
 		}
 	} else {
@@ -2253,7 +2253,7 @@ bool AfterLoadGame()
 			/* At some point, invalid depots were saved into the game (possibly those removed in the past?)
 			 * Remove them here, so they don't cause issues further down the line */
 			if (!IsDepotTile(tile)) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString("Removing invalid depot ", d->index, " at ", TileX(d->xy), ", ", TileY(d->xy)));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Critical))) DebugPrint(Facility::Sl, Severity::Critical, std::toString("Removing invalid depot ", fmtText(d->index), " at ", TileX(d->xy), ", ", TileY(d->xy)));
 				delete d;
 				d = nullptr;
 				continue;

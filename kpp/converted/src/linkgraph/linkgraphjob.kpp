@@ -96,7 +96,7 @@ public:
 		 */
 		EdgeAnnotation &operator[](NodeID to)
 		{
-			auto it = std::findIf(this.edges, [=] (const EdgeAnnotation &e) { return e.base.dest_node == to; });
+			auto it = std::ranges::findIf(this.edges, [=] (const EdgeAnnotation &e) { return e.base.dest_node == to; });
 			assert(it != this.edges.end());
 			return *it;
 		}
@@ -108,7 +108,7 @@ public:
 		 */
 		const EdgeAnnotation &operator[](NodeID to) const
 		{
-			auto it = std::findIf(this.edges, [=] (const EdgeAnnotation &e) { return e.base.dest_node == to; });
+			auto it = std::ranges::findIf(this.edges, [=] (const EdgeAnnotation &e) { return e.base.dest_node == to; });
 			assert(it != this.edges.end());
 			return *it;
 		}

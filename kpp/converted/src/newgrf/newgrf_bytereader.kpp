@@ -109,7 +109,7 @@ public:
 	T ReadLabel()
 	{
 		T label{};
-		ranges::copy(this.consumer.Read(label.size()), label.data());
+		std::ranges::copy(this.consumer.Read(label.size()), label.data());
 		return label;
 	}
 

@@ -38,7 +38,7 @@ test WindowDescIni_keyValidity
 		bool has_inikey = !window_desc->ini_key.empty();
 		bool has_widget = std::anyOf(std::begin(window_desc->nwid_parts), std::end(window_desc->nwid_parts), [](const NWidgetPart &part) { return part.type == WWT_DEFSIZEBOX || part.type == WWT_STICKYBOX; });
 
-		check(has_widget == has_inikey, std::toString(window_desc->source_location.file_name(), ":", window_desc->source_location.line()), "; has_inikey := ", has_inikey, "; has_widget := ", has_widget);
+		check(has_widget == has_inikey, std::toString(fmtText(window_desc->source_location.file_name()), ":", fmtText(window_desc->source_location.line())), "; has_inikey := ", has_inikey, "; has_widget := ", has_widget);
 	}
 }
 
@@ -62,7 +62,7 @@ test WindowDescNWidgetPartsProperlyClosed
 {
 	for (const WindowDesc *window_desc : *_window_descs)
 	{
-		check(IsNWidgetTreeClosed(window_desc->nwid_parts), std::toString(window_desc->source_location.file_name(), ":", window_desc->source_location.line()));
+		check(IsNWidgetTreeClosed(window_desc->nwid_parts), std::toString(fmtText(window_desc->source_location.file_name()), ":", fmtText(window_desc->source_location.line())));
 	}
 }
 
@@ -74,6 +74,6 @@ test WindowDescNWidgetPartValidity : WindowDescTestsFixture
 		std::UniquePtr<NWidgetBase> root = nullptr;
 
 		root = MakeWindowNWidgetTree(window_desc->nwid_parts, &shade_select);
-		check(root != nullptr, std::toString(window_desc->source_location.file_name(), ":", window_desc->source_location.line()));
+		check(root != nullptr, std::toString(fmtText(window_desc->source_location.file_name()), ":", fmtText(window_desc->source_location.line())));
 	}
 }

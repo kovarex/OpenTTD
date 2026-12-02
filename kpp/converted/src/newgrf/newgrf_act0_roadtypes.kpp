@@ -24,7 +24,7 @@ private ChangeInfoResult RoadTypeChangeInfo(uint first, uint last, i32 prop, Byt
 	const auto &type_map = (rtt == RoadTramType::Tram) ? _cur_gps.grffile->tramtype_map : _cur_gps.grffile->roadtype_map;
 
 	if (last > std::size(type_map)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RoadTypeChangeInfo: Road type ", last, " is invalid, max ", std::size(type_map), ", ignoring"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RoadTypeChangeInfo: Road type ", last, " is invalid, max ", fmtText(std::size(type_map)), ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 
@@ -125,7 +125,7 @@ private ChangeInfoResult RoadTypeReserveInfo(uint first, uint last, i32 prop, By
 	auto &type_map = (rtt == RoadTramType::Tram) ? _cur_gps.grffile->tramtype_map : _cur_gps.grffile->roadtype_map;
 
 	if (last > std::size(type_map)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RoadTypeReserveInfo: Road type ", last, " is invalid, max ", std::size(type_map), ", ignoring"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RoadTypeReserveInfo: Road type ", last, " is invalid, max ", fmtText(std::size(type_map)), ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 

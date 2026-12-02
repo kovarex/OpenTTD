@@ -43,7 +43,15 @@ private:
 	virtual bool TryExecute(std::StringView section_name, std::Function<bool()> &&func) = 0;
 
 protected:
-	std::String CreateFileName(std::StringView ext, bool with_dir = true) const;
+	std::String CreateFileName(std::StringView ext, bool with_dir = true) const
+	{
+		static std::String crashname;
+
+		if (crashname.empty()) {
+			crashname = fmt::format("crash{:%Y%m%d%H%M%S}", fmt::gmtime(time(nullptr)));
+		}
+		return std::toString(with_dir ? _personal_dir : std::String{}, crashname, ext);
+	}
 
 public:
 	/** Ensure the destructor of the sub classes are called as well. */
@@ -134,19 +142,19 @@ public:
 	void PrintCrashLog() const
 	{
 		std::print("  OpenTTD version:\n");
-		std::print("    Version: ", this.survey["info"]["openttd"]["version"]["revision"].get<std::String>(), "\n");
-		std::print("    Hash: ", this.survey["info"]["openttd"]["version"]["hash"].get<std::String>(), "\n");
-		std::print("    NewGRF ver: ", this.survey["info"]["openttd"]["version"]["newgrf"].get<std::String>(), "\n");
-		std::print("    Content ver: ", this.survey["info"]["openttd"]["version"]["content"].get<std::String>(), "\n");
+		std::print("    Version: ", fmtText(this.survey["info"]["openttd"]["version"]["revision"].get<std::String>()), "\n");
+		std::print("    Hash: ", fmtText(this.survey["info"]["openttd"]["version"]["hash"].get<std::String>()), "\n");
+		std::print("    NewGRF ver: ", fmtText(this.survey["info"]["openttd"]["version"]["newgrf"].get<std::String>()), "\n");
+		std::print("    Content ver: ", fmtText(this.survey["info"]["openttd"]["version"]["content"].get<std::String>()), "\n");
 		std::print("\n");
 
 		std::print("  Crash:\n");
-		std::print("    Reason: ", this.survey["crash"]["reason"].get<std::String>(), "\n");
+		std::print("    Reason: ", fmtText(this.survey["crash"]["reason"].get<std::String>()), "\n");
 		std::print("\n");
 
 		std::print("  Stacktrace:\n");
 		for (const auto &line : this.survey["stacktrace"]) {
-			std::print("    ", line.get<std::String>(), "\n");
+			std::print("    ", fmtText(line.get<std::String>()), "\n");
 		}
 		std::print("\n");
 	}
@@ -318,7 +326,7 @@ private void SurveyRecentNews(nlohmann::json &json)
 	i32 i = 0;
 	for (const auto &news : GetNews()) {
 		TimerGameCalendar::YearMonthDay ymd = TimerGameCalendar::ConvertDateToYMD(news.date);
-		json.push_back(std::toString("(", ymd.year, "-", std::zeroPadded(ymd.month + 1, 2), "-", std::zeroPadded(ymd.day, 2), ") String: ", news.GetStatusText(), ", Type: ", news.type, ", Ref1: ", news.ref1.index(), ", ", SerialiseNewsReference(news.ref1), ", Ref2: ", news.ref2.index(), ", ", SerialiseNewsReference(news.ref2)));
+		json.push_back(std::toString("(", ymd.year, "-", std::zeroPadded(fmtText(ymd.month + 1), 2), "-", std::zeroPadded(ymd.day, 2), ") String: ", fmtText(news.GetStatusText()), ", Type: ", fmtText(news.type), ", Ref1: ", fmtText(news.ref1.index()), ", ", SerialiseNewsReference(news.ref1), ", Ref2: ", fmtText(news.ref2.index()), ", ", SerialiseNewsReference(news.ref2)));
 		if (++i > 32) break;
 	}
 }
@@ -329,15 +337,6 @@ private void SurveyRecentNews(nlohmann::json &json)
  * @param with_dir      Whether to prepend the filename with the personal directory.
  * @return The filename
  */
-std::String CrashLog::CreateFileName(std::StringView ext, bool with_dir) const
-{
-	static std::String crashname;
-
-	if (crashname.empty()) {
-		crashname = fmt::format("crash{:%Y%m%d%H%M%S}", fmt::gmtime(time(nullptr)));
-	}
-	return std::toString(with_dir ? _personal_dir : std::String{}, crashname, ext);
-}
 
 /**
  * Fill the crash log buffer with all data of a crash log.

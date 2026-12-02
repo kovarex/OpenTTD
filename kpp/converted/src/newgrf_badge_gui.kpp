@@ -68,7 +68,15 @@ public:
 	NWidgetBadgeFilter(Colours colour, WidgetID index, GrfSpecFeature feature, BadgeClassID badge_class);
 
 	BadgeClassID GetBadgeClassID() const { return this.badge_class; }
-	std::String GetStringParameter(const BadgeFilterChoices &choices) const;
+	std::String GetStringParameter(const BadgeFilterChoices &choices) const
+	{
+		auto it = choices.find(this.badge_class);
+		if (it == std::end(choices)) {
+			return ::GetString(STR_BADGE_FILTER_ANY_LABEL, GetClassBadge(this.badge_class)->name);
+		}
+
+		return ::GetString(GetBadge(it->second)->name);
+	}
 	DropDownList GetDropDownList(PaletteID palette = PAL_NONE) const
 	{
 		DropDownList list;
@@ -459,7 +467,7 @@ DropDownList BuildBadgeClassConfigurationList(const GUIBadgeClasses &gui_classes
 private void BadgeClassToggleVisibility(GrfSpecFeature feature, Badge &class_badge, i32 click_result, BadgeFilterChoices &choices)
 {
 	auto config = GetBadgeClassConfiguration(feature);
-	auto it = std::find(config, class_badge.label, &BadgeClassConfigItem::label);
+	auto it = std::ranges::find(config, class_badge.label, &BadgeClassConfigItem::label);
 	if (it == std::end(config)) return;
 
 	if (click_result == BADGE_CLICK_TOGGLE_ICON) it->show_icon = !it->show_icon;
@@ -480,16 +488,16 @@ private void BadgeClassMovePrevious(GrfSpecFeature feature, Badge &class_badge)
 	if (gui_classes.GetClasses().empty()) return;
 
 	auto config = GetBadgeClassConfiguration(feature);
-	auto it = std::find(config, class_badge.label, &BadgeClassConfigItem::label);
+	auto it = std::ranges::find(config, class_badge.label, &BadgeClassConfigItem::label);
 	if (it == std::end(config)) return;
 
-	auto pos_cur = std::find(gui_classes.GetClasses(), class_badge.class_index, &GUIBadgeClasses::Element::class_index);
+	auto pos_cur = std::ranges::find(gui_classes.GetClasses(), class_badge.class_index, &GUIBadgeClasses::Element::class_index);
 	if (pos_cur == std::begin(gui_classes.GetClasses())) {
 		if (it->column > 0) --it->column;
 		return;
 	}
 
-	auto pos_prev = std::find(config, std::prev(pos_cur)->label, &BadgeClassConfigItem::label);
+	auto pos_prev = std::ranges::find(config, std::prev(pos_cur)->label, &BadgeClassConfigItem::label);
 	if (it->column > pos_prev->column) {
 		--it->column;
 	} else {
@@ -510,16 +518,16 @@ private void BadgeClassMoveNext(GrfSpecFeature feature, Badge &class_badge, uint
 	if (gui_classes.GetClasses().empty()) return;
 
 	auto config = GetBadgeClassConfiguration(feature);
-	auto it = std::find(config, class_badge.label, &BadgeClassConfigItem::label);
+	auto it = std::ranges::find(config, class_badge.label, &BadgeClassConfigItem::label);
 	if (it == std::end(config)) return;
 
-	auto pos_cur = std::find(gui_classes.GetClasses(), class_badge.class_index, &GUIBadgeClasses::Element::class_index);
+	auto pos_cur = std::ranges::find(gui_classes.GetClasses(), class_badge.class_index, &GUIBadgeClasses::Element::class_index);
 	if (std::next(pos_cur) == std::end(gui_classes.GetClasses())) {
 		if (it->column < columns - 1) ++it->column;
 		return;
 	}
 
-	auto pos_next = std::find(config, std::next(pos_cur)->label, &BadgeClassConfigItem::label);
+	auto pos_next = std::ranges::find(config, std::next(pos_cur)->label, &BadgeClassConfigItem::label);
 	if (it->column < pos_next->column) {
 		++it->column;
 	} else {
@@ -566,16 +574,6 @@ NWidgetBadgeFilter::NWidgetBadgeFilter(Colours colour, WidgetID index, GrfSpecFe
 {
 	this.SetFill(1, 0);
 	this.SetResize(1, 0);
-}
-
-std::String NWidgetBadgeFilter::GetStringParameter(const BadgeFilterChoices &choices) const
-{
-	auto it = choices.find(this.badge_class);
-	if (it == std::end(choices)) {
-		return ::GetString(STR_BADGE_FILTER_ANY_LABEL, GetClassBadge(this.badge_class)->name);
-	}
-
-	return ::GetString(GetBadge(it->second)->name);
 }
 
 /**

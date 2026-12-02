@@ -73,7 +73,22 @@ public:
 		this.connecter = TCPConnecter::Create<NetworkStunConnecter>(&this, NetworkStunConnectionString(), token, family);
 	}
 
-	static std::UniquePtr<ClientNetworkStunSocketHandler> Stun(std::StringView token, u8 family);
+	static std::UniquePtr<ClientNetworkStunSocketHandler> Stun(std::StringView token, u8 family)
+	{
+		auto stun_handler = std::makeUnique<ClientNetworkStunSocketHandler>();
+
+		stun_handler->Connect(token, family);
+
+		auto p = std::makeUnique<Packet>(stun_handler.get(), PacketStunType::ClientStun);
+		p->Send_uint8(NETWORK_COORDINATOR_VERSION);
+		p->Send_string(token);
+		p->Send_uint8(family);
+
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Stun::SendStun(", token, ", ", family, ")"));
+		stun_handler->SendPacket(std::move(p));
+
+		return stun_handler;
+	}
 };
 
 /*
@@ -149,22 +164,6 @@ public:
  * @param family What IP family this STUN request is for.
  * @return The handler for this STUN request.
  */
-std::UniquePtr<ClientNetworkStunSocketHandler> ClientNetworkStunSocketHandler::Stun(std::StringView token, u8 family)
-{
-	auto stun_handler = std::makeUnique<ClientNetworkStunSocketHandler>();
-
-	stun_handler->Connect(token, family);
-
-	auto p = std::makeUnique<Packet>(stun_handler.get(), PacketStunType::ClientStun);
-	p->Send_uint8(NETWORK_COORDINATOR_VERSION);
-	p->Send_string(token);
-	p->Send_uint8(family);
-
-	if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Stun::SendStun(", token, ", ", family, ")"));
-	stun_handler->SendPacket(std::move(p));
-
-	return stun_handler;
-}
 
 /** Stop the attempt to connect. */
 

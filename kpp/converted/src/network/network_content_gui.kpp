@@ -363,7 +363,7 @@ class NetworkContentListWindow : public Window, ContentCallback {
 
 				/* Escape special chars, such as &%,= */
 				if (static_cast<u8>(search) < 0x30) {
-					format_append(url, fmt::runtime("%{:02X}"), search);
+					format_append(url, "%", std::hexUpper(u8(search), 2));
 				} else {
 					url.push_back(search);
 				}

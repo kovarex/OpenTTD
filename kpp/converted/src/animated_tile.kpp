@@ -26,7 +26,7 @@ void DeleteAnimatedTile(TileIndex tile, bool immediate = false)
 
 		/* To avoid having to move everything after this tile in the animated tile list, look for this tile
 		 * in the animated tile list and replace with last entry if not last. */
-		auto it = std::find(_animated_tiles, tile);
+		auto it = std::ranges::find(_animated_tiles, tile);
 		if (it == std::end(_animated_tiles)) return;
 
 		if (std::next(it) != std::end(_animated_tiles)) *it = _animated_tiles.back();

@@ -285,7 +285,7 @@ void GetStringWithArgs(StringBuilder &builder, StringID string, StringParameters
 				try {
 					GenerateTownNameString(builder, (string - SPECSTR_TOWNNAME_START).base(), args.GetNextParameter<u32>());
 				} catch (const std::RuntimeError &e) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetStringWithArgs: ", e.what()));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetStringWithArgs: ", fmtText(e.what())));
 					builder += "(invalid string parameter)";
 				}
 				return;
@@ -296,7 +296,7 @@ void GetStringWithArgs(StringBuilder &builder, StringID string, StringParameters
 				try {
 					if (GetSpecialNameString(builder, string, args)) return;
 				} catch (const std::RuntimeError &e) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetStringWithArgs: ", e.what()));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetStringWithArgs: ", fmtText(e.what())));
 					builder += "(invalid string parameter)";
 					return;
 				}
@@ -480,16 +480,16 @@ private void FormatBytes(StringBuilder &builder, i64 number)
 		id = 0;
 		std::formatTo(builder.back_inserter(), number);
 	} else if (number < 1024 * 10) {
-		std::formatTo(builder.back_inserter(), number / 1024, GetDecimalSeparator(), std::zeroPadded((number % 1024) * 100 / 1024, 2));
+		std::formatTo(builder.back_inserter(), fmtText(number / 1024), GetDecimalSeparator(), std::zeroPadded(fmtText((number % 1024) * 100 / 1024), 2));
 	} else if (number < 1024 * 100) {
-		std::formatTo(builder.back_inserter(), number / 1024, GetDecimalSeparator(), std::zeroPadded((number % 1024) * 10 / 1024, 1));
+		std::formatTo(builder.back_inserter(), fmtText(number / 1024), GetDecimalSeparator(), std::zeroPadded(fmtText((number % 1024) * 10 / 1024), 1));
 	} else {
 		assert(number < 1024 * 1024);
-		std::formatTo(builder.back_inserter(), number / 1024);
+		std::formatTo(builder.back_inserter(), fmtText(number / 1024));
 	}
 
 	assert(id < (sizeof(ArraySizeHelper(iec_prefixes))));
-	fmt::format_to(builder.back_inserter(), "\u00a0" "{}B", iec_prefixes[id]);
+	std::formatTo(builder.back_inserter(), "\u00a0", iec_prefixes[id], "B");
 }
 
 private void FormatYmdString(StringBuilder &builder, TimerGameCalendar::Date date, uint case_index)
@@ -1717,7 +1717,7 @@ private void FormatString(StringBuilder &builder, std::StringView str_arg, Strin
 					builder.PutUtf8(b);
 			}
 		} catch (std::OutOfRange &e) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("FormatString: ", e.what()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("FormatString: ", fmtText(e.what())));
 			builder += "(invalid parameter)";
 		}
 	}
@@ -2068,7 +2068,7 @@ private void FillLanguageList(const std::String &path)
 		}
 	}
 	if (error_code) {
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("Unable to open directory ", path, ": ", error_code.message()));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("Unable to open directory ", path, ": ", fmtText(error_code.message())));
 	}
 }
 
@@ -2212,7 +2212,7 @@ void CheckForMissingGlyphs(FontSizes fontsizes = FONTSIZES_REQUIRED, MissingGlyp
 	bool bad_font = searcher->missing_fontsizes.Any();
 
 	if (bad_font) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Error))) DebugPrint(Facility::Fontcache, Severity::Error, std::toString("Missing ", searcher->missing_glyphs.size(), " glyph(s) in requested fonts"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Error))) DebugPrint(Facility::Fontcache, Severity::Error, std::toString("Missing ", fmtText(searcher->missing_glyphs.size()), " glyph(s) in requested fonts"));
 		if (IsVisibleSeverity(Facility::Fontcache, Severity::Notice)) {
 			for (char32_t c : searcher->missing_glyphs) {
 				if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Notice))) DebugPrint(Facility::Fontcache, Severity::Notice, std::toString("  U+", std::hexUpper(static_cast<u32>(c), 4)));

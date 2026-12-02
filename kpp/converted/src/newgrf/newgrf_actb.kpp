@@ -77,7 +77,7 @@ private void GRFLoadError(ByteReader &buf)
 	}
 
 	/* An error may be emitted multiple times in different loading stages. Re-use if so. */
-	auto it = std::find(_cur_gps.grfconfig->errors, _cur_gps.nfo_line, &GRFError::nfo_line);
+	auto it = std::ranges::find(_cur_gps.grfconfig->errors, _cur_gps.nfo_line, &GRFError::nfo_line);
 	if (it == std::end(_cur_gps.grfconfig->errors)) {
 		it = _cur_gps.grfconfig->errors.emplace(it, sevstr[severity], _cur_gps.nfo_line);
 	}

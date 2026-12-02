@@ -508,7 +508,7 @@ EngineID EngineOverrideManager::GetID(VehicleType type, u16 grf_local_id, GrfID 
 {
 	const auto &map = this.mappings[type];
 	const auto key = EngineIDMapping::Key(grfid, grf_local_id);
-	auto it = ranges::lower_bound(map, key, std::Less{}, EngineIDMappingKeyProjection{});
+	auto it = std::ranges::lowerBound(map, key, std::Less{}, EngineIDMappingKeyProjection{});
 	if (it == std::end(map) || it->Key() != key) return EngineID::Invalid();
 	return it->engine;
 }
@@ -527,7 +527,7 @@ EngineID EngineOverrideManager::UseUnreservedID(VehicleType type, u16 grf_local_
 {
 	auto &map = _engine_mngr.mappings[type];
 	const auto key = EngineIDMapping::Key(INVALID_GRFID, grf_local_id);
-	auto it = ranges::lower_bound(map, key, std::Less{}, EngineIDMappingKeyProjection{});
+	auto it = std::ranges::lowerBound(map, key, std::Less{}, EngineIDMappingKeyProjection{});
 	if (it == std::end(map) || it->Key() != key) return EngineID::Invalid();
 
 	if (!static_access && grfid != INVALID_GRFID) {
@@ -535,7 +535,7 @@ EngineID EngineOverrideManager::UseUnreservedID(VehicleType type, u16 grf_local_
 		it->grfid = grfid;
 
 		/* Relocate entry to its new position in the mapping list to keep it sorted. */
-		auto p = ranges::lower_bound(map, EngineIDMapping::Key(grfid, grf_local_id), std::Less{}, EngineIDMappingKeyProjection{});
+		auto p = std::ranges::lowerBound(map, EngineIDMapping::Key(grfid, grf_local_id), std::Less{}, EngineIDMappingKeyProjection{});
 		it = Slide(it, std::next(it), p).first;
 	}
 
@@ -554,7 +554,7 @@ void EngineOverrideManager::SetID(VehicleType type, u16 grf_local_id, GrfID grfi
 {
 	auto &map = this.mappings[type];
 	const auto key = EngineIDMapping::Key(grfid, grf_local_id);
-	auto it = ranges::lower_bound(map, key, std::Less{}, EngineIDMappingKeyProjection{});
+	auto it = std::ranges::lowerBound(map, key, std::Less{}, EngineIDMappingKeyProjection{});
 	if (it == std::end(map) || it->Key() != key) {
 		map.emplace(it, grfid, grf_local_id, type, substitute_id, engine);
 	} else {

@@ -105,7 +105,7 @@ public:
 		}
 
 		if (matching_chars < glyphs.size()) {
-			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Info))) DebugPrint(Facility::Fontcache, Severity::Info, std::toString("Font \"", name, "\" misses ", glyphs.size() - matching_chars, " glyph(s)"));
+			if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Fontcache), (Severity::Info))) DebugPrint(Facility::Fontcache, Severity::Info, std::toString("Font \"", name, "\" misses ", fmtText(glyphs.size() - matching_chars), " glyph(s)"));
 			return false;
 		}
 
@@ -196,7 +196,15 @@ public:
 		return FontCache::caches[fs].get();
 	}
 
-	static std::String GetName(FontSize fs);
+	static std::String GetName(FontSize fs)
+	{
+		FontCache *fc = FontCache::Get(fs);
+		if (fc != nullptr) {
+			return fc->GetFontName();
+		} else {
+			return "[NULL]";
+		}
+	}
 
 	/**
 	 * Check whether the font cache has a parent.
@@ -325,7 +333,7 @@ public:
 	}
 	static bool FindFallbackFont(const std::String &language_isocode, MissingGlyphSearcher *callback)
 	{
-		return ranges::any_of(FontProviderManager::GetProviders(),
+		return std::ranges::anyOf(FontProviderManager::GetProviders(),
 			[&](auto *provider) { return provider->FindFallbackFont(language_isocode, callback); });
 	}
 };
@@ -371,15 +379,6 @@ FontCacheSettings _fcsettings;
  * @param fs The font size to look up.
  * @return The font name.
  */
-std::String FontCache::GetName(FontSize fs)
-{
-	FontCache *fc = FontCache::Get(fs);
-	if (fc != nullptr) {
-		return fc->GetFontName();
-	} else {
-		return "[NULL]";
-	}
-}
 
 /**
  * Get height of a character for a given font size.

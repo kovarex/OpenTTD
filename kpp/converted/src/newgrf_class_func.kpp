@@ -27,7 +27,7 @@ void NewGRFClass<Tspec, Tindex>::Reset()
 template <typename Tspec, typename Tindex>
 Tindex NewGRFClass<Tspec, Tindex>::Allocate(GlobalID global_id)
 {
-	auto found = std::find(NewGRFClass::classes, global_id, &NewGRFClass::global_id);
+	auto found = std::ranges::find(NewGRFClass::classes, global_id, &NewGRFClass::global_id);
 
 	/* Id is already allocated, so reuse it. */
 	if (found != std::end(NewGRFClass::classes)) return found->Index();
@@ -39,7 +39,7 @@ Tindex NewGRFClass<Tspec, Tindex>::Allocate(GlobalID global_id)
 		return it->Index();
 	}
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ClassAllocate: already allocated ", Tindex::End().base(), " classes, using default"));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ClassAllocate: already allocated ", fmtText(Tindex::End().base()), " classes, using default"));
 	return static_cast<Tindex>(0);
 }
 
@@ -96,7 +96,7 @@ uint NewGRFClass<Tspec, Tindex>::GetClassCount() { return static_cast<uint>(NewG
 template <typename Tspec, typename Tindex>
 uint NewGRFClass<Tspec, Tindex>::GetUIClassCount()
 {
-	return ranges::count_if(NewGRFClass::classes, [](const auto &cls) { return cls.GetUISpecCount() > 0; });
+	return std::ranges::countIf(NewGRFClass::classes, [](const auto &cls) { return cls.GetUISpecCount() > 0; });
 }
 
 /**

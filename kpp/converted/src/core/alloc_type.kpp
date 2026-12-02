@@ -46,7 +46,7 @@ public:
 	T *ZeroAllocate(usize count)
 	{
 		this.buffer.clear();
-		this.buffer.resize(count, {});
+		this.buffer.resize(count, SpriteLoader::CommonPixel{});
 		return this.buffer.data();
 	}
 

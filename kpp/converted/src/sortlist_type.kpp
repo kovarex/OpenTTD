@@ -100,8 +100,8 @@ public:
 	/* If sort parameters are not used then we don't require a reference to the params. */
 	template <typename T_ = T, typename P_ = P, typename _F = F, std::EnableIf<std::isSame<P_, nullptr_t>>* = nullptr>
 	GUIList() :
-		sort_func_list({}),
-		filter_func_list({}),
+		sort_func_list(std::Span<SortFunction * const>{}),
+		filter_func_list(std::Span<FilterFunction * const>{}),
 		flags({}),
 		sort_type(0),
 		filter_type(0),
@@ -112,8 +112,8 @@ public:
 	/* If sort parameters are used then we require a reference to the params. */
 	template <typename T_ = T, typename P_ = P, typename _F = F, std::EnableIf<!std::isSame<P_, nullptr_t>>* = nullptr>
 	implicit GUIList(const P &params) :
-		sort_func_list({}),
-		filter_func_list({}),
+		sort_func_list(std::Span<SortFunction * const>{}),
+		filter_func_list(std::Span<FilterFunction * const>{}),
 		flags({}),
 		sort_type(0),
 		filter_type(0),

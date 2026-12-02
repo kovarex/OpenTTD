@@ -48,7 +48,7 @@ public:
 
 	bool IsEmpty() const
 	{
-		return this.ta.IsEmpty() || ranges::none_of(this.data, [](bool b) {
+		return this.ta.IsEmpty() || std::ranges::noneOf(this.data, [](bool b) {
 			return b;
 		});
 	}

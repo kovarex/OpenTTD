@@ -1017,7 +1017,7 @@ void ConPrintFramerate()
 	for (const auto &e : { PerformanceElement::GameLoop, PerformanceElement::Drawing, PerformanceElement::Video }) {
 		auto &pf = _pf_data[e];
 		if (pf.num_valid == 0) continue;
-		IConsolePrint(TextColour::Green, MEASUREMENT_NAMES[e], " rate: ", std::fixed(pf.GetRate(), 2), "fps  (expected: ", std::fixed(pf.expected_rate, 2), "fps)");
+		IConsolePrint(TextColour::Green, MEASUREMENT_NAMES[e], " rate: ", std::fixed(fmtText(pf.GetRate()), 2), "fps  (expected: ", std::fixed(fmtText(pf.expected_rate), 2), "fps)");
 		printed_anything = true;
 	}
 
@@ -1028,10 +1028,10 @@ void ConPrintFramerate()
 		if (e < PerformanceElement::AI0) {
 			name = MEASUREMENT_NAMES[e];
 		} else {
-			ai_name_buf = std::toString("AI ", GetAIIndex(e) + 1, " ", GetAIName(e));
+			ai_name_buf = std::toString("AI ", fmtText(GetAIIndex(e) + 1), " ", GetAIName(e));
 			name = ai_name_buf;
 		}
-		IConsolePrint(TextColour::LightBlue, name, " times: ", std::fixed(pf.GetAverageDurationMilliseconds(count1), 2), "ms  ", std::fixed(pf.GetAverageDurationMilliseconds(count2), 2), "ms  ", std::fixed(pf.GetAverageDurationMilliseconds(count3), 2), "ms");
+		IConsolePrint(TextColour::LightBlue, name, " times: ", std::fixed(fmtText(pf.GetAverageDurationMilliseconds(count1)), 2), "ms  ", std::fixed(fmtText(pf.GetAverageDurationMilliseconds(count2)), 2), "ms  ", std::fixed(fmtText(pf.GetAverageDurationMilliseconds(count3)), 2), "ms");
 		printed_anything = true;
 	}
 

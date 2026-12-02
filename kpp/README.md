@@ -53,32 +53,34 @@ pipeline needs clang, cmake, ninja, python3 and the libraries OpenTTD's CMake lo
 
 ## State
 
-Run of 2026-12-02: OpenTTD 5bf68af4, kpp a060b725 (kovarex/kpp#110), Linux dedicated server; `converted/` is its
-output.
+Run 4 (2026-12-02): OpenTTD 5bf68af4 with this branch at 062c0f48, kpp 9274d8d2 (kovarex/kpp master, with #145), Linux
+dedicated server; `converted/` is its output.
 
-- The converter read 1,530 files (405,377 lines) in 14.6 s; 11 of them have parse errors (199 in all), and it
-  wrote 1,151 kpp files (366,098 lines).
-- `kpp --check`: 1,095 errors before the fix passes, 280 after them, none of them a parse error.
-- The build of the IR: 598 errors, the front end's 280 among them.
+- The converter read 1,533 files (406,366 lines) in 10.8 s; 11 of them have parse errors (199 in all), and it
+  wrote 1,154 kpp files (367,075 lines after the fix passes).
+- `kpp --check`: 949 errors before the fix passes, 84 after them, none of them a parse error.
+- The build of the IR: 108 errors, the front end's 84 among them. The same kpp without the port of nlohmann json
+  gives 171: the port takes the 63 errors of its users (survey, crash log, the admin port's script JSON, town data,
+  signature files and their test) and adds none.
 
 | Cause, by the error's message | Errors |
 |---|---|
-| Standard library gaps (ranges 132, views 8, partition 3, std::Variant 2, std::bind 1) | 146 |
-| Other code generation gaps | 92 |
-| nlohmann json | 49 |
-| Uses of globals whose definition failed | 49 |
-| Calls that did not resolve, in code generation | 47 |
-| Other undeclared names (to_chars, FMT_STRING, png_jmpbuf, regex) | 43 |
-| fmt calls | 29 |
+| fmt calls (chrono, fmt::join, fmt::ptr, a precision of a string, ...) | 20 |
 | Explicit conversions (WindowNumber, Hotkey, ScaleGUITrad) | 20 |
-| Braces of a pack expansion naming their type (MakeParameters' `std::Array<StringParameter, N>{...}`) | 17 |
-| Calls whose template arguments are not deduced (CommandHelper::PostFromNet) | 7 |
-| Layouts with an unknown type | 2 |
-| Static assertions not evaluated | 1 |
-| Ranges code generation does not support | 1 |
-| Other | 95 |
+| Other undeclared names (regex 9, FMT_STRING 2, cin, char_traits, `__VERSION__`) | 14 |
+| Other code generation gaps (EndianBuffer 3, std::toString of 9 arguments 3, an `asm` statement) | 7 |
+| Uses of globals whose definition failed | 5 |
+| Standard library gaps (std::Variant 2, std::bind 1) | 3 |
+| Layouts with an unknown type (std::ranges::view_interface: kovarex/kpp#146) | 2 |
+| Calls that did not resolve, in code generation | 1 |
+| Other | 36 |
 
 Code generation reports a cause once for each function or instance it fails in, so a row can be a few causes.
+
+Run 3 (2026-12-02, kpp a060b725, kovarex/kpp#110): 598 errors, the front end's 280 among them: standard library gaps
+(146, ranges 132), other code generation gaps (92), nlohmann json (49), uses of globals whose definition failed (49),
+calls that did not resolve (47), other undeclared names (43) and fmt calls (29) the most. kovarex/kpp's pull requests
+since (std::ranges and views, {fmt}'s calls as text pieces, ...) took it to 171, and the port of nlohmann json to 108.
 
 Run 2 (2026-12-01, kpp f0089c00, a commit of the branch #110 was rebased from) was the first whose build reached
 code generation: 3,430 errors, the front end's 288 among them, the most calls that did not resolve (755),

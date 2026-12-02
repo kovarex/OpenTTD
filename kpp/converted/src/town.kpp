@@ -131,7 +131,7 @@ public:
 	inline SuppliedCargo &GetOrCreateCargoSupplied(CargoType cargo)
 	{
 		assert(IsValidCargoType(cargo));
-		auto it = ranges::lower_bound(this.supplied, cargo, std::Less{}, &SuppliedCargo::cargo);
+		auto it = std::ranges::lowerBound(this.supplied, cargo, std::Less{}, &SuppliedCargo::cargo);
 		if (it == std::end(this.supplied) || it->cargo != cargo) it = this.supplied.emplace(it, cargo);
 		return *it;
 	}
@@ -139,7 +139,7 @@ public:
 	inline SuppliedCargoes::const_iterator GetCargoSupplied(CargoType cargo) const
 	{
 		if (!IsValidCargoType(cargo)) return std::end(this.supplied);
-		auto it = ranges::lower_bound(this.supplied, cargo, std::Less{}, &SuppliedCargo::cargo);
+		auto it = std::ranges::lowerBound(this.supplied, cargo, std::Less{}, &SuppliedCargo::cargo);
 		if (it == std::end(this.supplied) || it->cargo != cargo) return std::end(this.supplied);
 		return it;
 	}
@@ -152,7 +152,7 @@ public:
 	inline AcceptedCargo &GetOrCreateCargoAccepted(CargoType cargo)
 	{
 		assert(IsValidCargoType(cargo));
-		auto it = ranges::lower_bound(this.accepted, cargo, std::Less{}, &AcceptedCargo::cargo);
+		auto it = std::ranges::lowerBound(this.accepted, cargo, std::Less{}, &AcceptedCargo::cargo);
 		if (it == std::end(this.accepted) || it->cargo != cargo) it = this.accepted.emplace(it, cargo);
 		return *it;
 	}
@@ -165,7 +165,7 @@ public:
 	inline AcceptedCargoes::const_iterator GetCargoAccepted(CargoType cargo) const
 	{
 		if (!IsValidCargoType(cargo)) return std::end(this.accepted);
-		auto it = ranges::lower_bound(this.accepted, cargo, std::Less{}, &AcceptedCargo::cargo);
+		auto it = std::ranges::lowerBound(this.accepted, cargo, std::Less{}, &AcceptedCargo::cargo);
 		if (it == std::end(this.accepted) || it->cargo != cargo) return std::end(this.accepted);
 		return it;
 	}

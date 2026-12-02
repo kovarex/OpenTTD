@@ -311,7 +311,7 @@ protected:
 	/** Set this->list_pos to match this->server */
 	void UpdateListPos()
 	{
-		auto it = std::find(this.servers, this.server);
+		auto it = std::ranges::find(this.servers, this.server);
 		if (it == std::end(this.servers)) {
 			this.list_pos = SLP_INVALID;
 		} else {

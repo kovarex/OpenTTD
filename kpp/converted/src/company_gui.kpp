@@ -478,7 +478,7 @@ public:
 			const Company *c = Company::Get(this.window_number);
 			const Expenses &expenses = c->yearly_expenses[This::NUM_PERIODS - period - 1];
 			/* Show expenses column if it has any non-zero value in it. */
-			if (ranges::any_of(expenses, [](const Money &value) { return value != 0; })) {
+			if (std::ranges::anyOf(expenses, [](const Money &value) { return value != 0; })) {
 				this.first_visible = period;
 				break;
 			}
@@ -1166,7 +1166,7 @@ class SelectCompanyManagerFaceWindow : public Window
 		for (auto var : SetBitIterator(active_vars)) {
 			this.face_vars.emplace_back(&vars[var]);
 		}
-		ranges::sort(this.face_vars, std::Less{}, &FaceVar::position);
+		std::ranges::sort(this.face_vars, std::Less{}, &FaceVar::position);
 
 		this.GetScrollbar(WID_SCMF_PARTS_SCROLLBAR)->SetCount(std::size(this.face_vars));
 	}

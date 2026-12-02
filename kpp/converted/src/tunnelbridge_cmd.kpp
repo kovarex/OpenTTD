@@ -57,7 +57,7 @@ void MarkBridgeDirty(TileIndex tile)
 }
 
 /** Reset the data been eventually changed by the grf loaded. */
-void ResetBridges() { ranges::copy(_orig_bridge, std::begin(_bridge)); }
+void ResetBridges() { std::ranges::copy(_orig_bridge, std::begin(_bridge)); }
 
 /**
  * Calculate the price factor for building a long bridge.

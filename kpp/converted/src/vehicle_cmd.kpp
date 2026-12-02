@@ -391,7 +391,7 @@ private std::Tuple<CommandCost, uint, u16, CargoArray> RefitVehicle(Vehicle *v, 
 		/* Reset actual_subtype for every new vehicle */
 		if (!v->IsArticulatedPart()) actual_subtype = new_subtype;
 
-		if (v->type == VehicleType::Train && std::find(vehicles_to_refit, v->index) == vehicles_to_refit.end() && !only_this) continue;
+		if (v->type == VehicleType::Train && std::ranges::find(vehicles_to_refit, v->index) == vehicles_to_refit.end() && !only_this) continue;
 
 		const Engine *e = v->GetEngine();
 		if (!e->CanCarryCargo()) continue;

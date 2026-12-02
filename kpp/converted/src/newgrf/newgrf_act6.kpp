@@ -73,7 +73,7 @@ private void CfgApply(ByteReader &buf)
 		/* If the parameter is a GRF parameter (not an internal variable) check
 		 * if it (and all further sequential parameters) has been defined. */
 		if (param_num < 0x80 && (param_num + (param_size - 1) / 4) >= std::size(_cur_gps.grffile->param)) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("CfgApply: Ignoring (param ", (param_num + (param_size - 1) / 4), " not set)"));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("CfgApply: Ignoring (param ", fmtText((param_num + (param_size - 1) / 4)), " not set)"));
 			break;
 		}
 

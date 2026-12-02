@@ -98,7 +98,7 @@ class Kdtree {
 			return this.AddNode(*begin);
 		} else if (count > 1) {
 			CoordT split_coord = this.SelectSplitCoord(begin, end, level);
-			It split = partition(begin, end, [&](T v) { return TxyFunc()(v, level % 2) < split_coord; });
+			It split = std::partition(begin, end, [&](T v) { return TxyFunc()(v, level % 2) < split_coord; });
 			usize newidx = this.AddNode(*split);
 			this.nodes[newidx].left = this.BuildSubtree(begin, split, level + 1);
 			this.nodes[newidx].right = this.BuildSubtree(split + 1, end, level + 1);

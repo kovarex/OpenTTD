@@ -15,7 +15,21 @@ private:
 	uint ticks = 0; ///< Amount of ticks to run.
 
 public:
-	std::Optional<std::StringView> Start(const StringList &param) override;
+	std::Optional<std::StringView> Start(const StringList &parm) override
+	{
+		this.UpdateAutoResolution();
+
+		this.ticks = GetDriverParamInt(parm, "ticks", 1000);
+		_screen.width  = _screen.pitch = _cur_resolution.width;
+		_screen.height = _cur_resolution.height;
+		_screen.dst_ptr = nullptr;
+		ScreenSizeChanged();
+
+		/* Do not render, nor blit */
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Forcing blitter 'null'..."));
+		BlitterFactory::SelectBlitter("null");
+		return std::nullopt;
+	}
 
 	void Stop() override { }
 	void MakeDirty(i32, i32, i32, i32) override {}
@@ -61,19 +75,3 @@ public:
 
 /** Factory for the null video driver. */
 private FVideoDriver_Null iFVideoDriver_Null;
-
-std::Optional<std::StringView> VideoDriver_Null::Start(const StringList &parm)
-{
-	this.UpdateAutoResolution();
-
-	this.ticks = GetDriverParamInt(parm, "ticks", 1000);
-	_screen.width  = _screen.pitch = _cur_resolution.width;
-	_screen.height = _cur_resolution.height;
-	_screen.dst_ptr = nullptr;
-	ScreenSizeChanged();
-
-	/* Do not render, nor blit */
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Forcing blitter 'null'..."));
-	BlitterFactory::SelectBlitter("null");
-	return std::nullopt;
-}

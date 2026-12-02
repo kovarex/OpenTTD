@@ -498,7 +498,7 @@ private void ReadTTDPatchFlags(LoadgameState &ls)
 
 	if (_savegame_type == SavegameType::TTDP2) if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Warning))) DebugPrint(Facility::Oldloader, Severity::Warning, std::toString("Found TTDPatch game"));
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Vehicle-multiplier is set to ", ls.vehicle_multiplier, " (", ls.vehicle_multiplier * 850, " vehicles)"));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Vehicle-multiplier is set to ", ls.vehicle_multiplier, " (", fmtText(ls.vehicle_multiplier * 850), " vehicles)"));
 }
 
 private std::Array<Town::SuppliedHistory, 2> _old_pass_supplied{};

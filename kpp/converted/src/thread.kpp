@@ -51,7 +51,7 @@ inline bool StartNewThread(std::Thread *thr, std::StringView name, TFn&& _Fx, TA
 					/* Call user function with the given arguments. */
 					F(A...);
 				} catch (std::Exception &e) {
-					FatalErrorI(std::toString("Unhandled exception in ", name, " thread: ", e.what()));
+					FatalErrorI(std::toString("Unhandled exception in ", name, " thread: ", fmtText(e.what())));
 				} catch (...) {
 					NOT_REACHED();
 				}
@@ -66,7 +66,7 @@ inline bool StartNewThread(std::Thread *thr, std::StringView name, TFn&& _Fx, TA
 		return true;
 	} catch (const std::SystemError &e) {
 		/* Something went wrong, the system we are running on might not support threads. */
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Can't create thread '", name, "': ", e.what()));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Can't create thread '", name, "': ", fmtText(e.what())));
 	}
 
 	return false;

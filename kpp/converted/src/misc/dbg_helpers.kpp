@@ -121,8 +121,20 @@ struct DumpTarget {
 		static usize last_type_id = 0;
 		return ++last_type_id;
 	}
-	std::String GetCurrentStructName();
-	std::Optional<std::String> FindKnownAsName(usize type_id, const void *ptr);
+	std::String GetCurrentStructName()
+	{
+		if (this.cur_struct.empty()) return {};
+
+		/* we are inside some named struct, return its name */
+		return this.cur_struct.top();
+	}
+	std::Optional<std::String> FindKnownAsName(usize type_id, const void *ptr)
+	{
+		KnownNamesMap::const_iterator it = this.known_names.find(KnownStructKey(type_id, ptr));
+		if (it == this.known_names.end()) return std::nullopt;
+
+		return std::toString("known_as.", fmtText(it->second));
+	}
 
 	void WriteIndent()
 	{
@@ -140,7 +152,7 @@ struct DumpTarget {
 	void WriteValue(std::StringView name, const auto &value)
 	{
 		this.WriteIndent();
-		format_append(this.output_buffer, name, " = ", value, "\n");
+		format_append(this.output_buffer, name, " = ", fmtText(value), "\n");
 	}
 
 	void WriteTile(std::StringView name, TileIndex tile)
@@ -237,7 +249,7 @@ private const std::StringView trackdir_names[] = {
  */
 std::String ValueStr(Trackdir td)
 {
-	return std::toString(to_underlying(td), " (", ItemAt(td, trackdir_names, "UNK", Trackdir::Invalid, "INV"), ")");
+	return std::toString(fmtText(to_underlying(td)), " (", ItemAt(td, trackdir_names, "UNK", Trackdir::Invalid, "INV"), ")");
 }
 
 /**
@@ -247,7 +259,7 @@ std::String ValueStr(Trackdir td)
  */
 std::String ValueStr(TrackdirBits td_bits)
 {
-	return std::toString(td_bits.base(), " (", ComposeName(td_bits, trackdir_names, "UNK", INVALID_TRACKDIR_BIT, "INV"), ")");
+	return std::toString(fmtText(td_bits.base()), " (", ComposeName(td_bits, trackdir_names, "UNK", INVALID_TRACKDIR_BIT, "INV"), ")");
 }
 
 /** DiagDirection short names. */
@@ -262,7 +274,7 @@ private const std::StringView diagdir_names[] = {
  */
 std::String ValueStr(DiagDirection dd)
 {
-	return std::toString(to_underlying(dd), " (", ItemAt(dd, diagdir_names, "UNK", DiagDirection::Invalid, "INV"), ")");
+	return std::toString(fmtText(to_underlying(dd)), " (", ItemAt(dd, diagdir_names, "UNK", DiagDirection::Invalid, "INV"), ")");
 }
 
 /** SignalType short names. */
@@ -275,7 +287,10 @@ private const std::StringView signal_type_names[] = {
  * @param t The signal type.
  * @return The string representation.
  */
-std::String ValueStr(SignalType t) { return std::toString(to_underlying(t), " (", ItemAt(t, signal_type_names, "UNK"), ")"); }
+std::String ValueStr(SignalType t)
+{
+	return std::toString(fmtText(to_underlying(t)), " (", ItemAt(t, signal_type_names, "UNK"), ")");
+}
 
 /**
  * Translate TileIndex into string.
@@ -284,7 +299,7 @@ std::String ValueStr(SignalType t) { return std::toString(to_underlying(t), " ("
  */
 std::String TileStr(TileIndex tile)
 {
-	return std::toString("0x", std::hexUpper(tile.base(), 4), " (", TileX(tile), ", ", TileY(tile), ")");
+	return std::toString("0x", std::hexUpper(fmtText(tile.base()), 4), " (", TileX(tile), ", ", TileY(tile), ")");
 }
 
 /**
@@ -296,13 +311,6 @@ std::String TileStr(TileIndex tile)
  * Return structured name of the current class/structure.
  * @return The name of the current string.
  */
-std::String DumpTarget::GetCurrentStructName()
-{
-	if (this.cur_struct.empty()) return {};
-
-	/* we are inside some named struct, return its name */
-	return this.cur_struct.top();
-}
 
 /**
  * Find the given instance in our anti-recursion repository.
@@ -310,13 +318,6 @@ std::String DumpTarget::GetCurrentStructName()
  * @param ptr The content of the struct.
  * @return The name or \c std::nullopt when the type was not found.
  */
-std::Optional<std::String> DumpTarget::FindKnownAsName(usize type_id, const void *ptr)
-{
-	KnownNamesMap::const_iterator it = this.known_names.find(KnownStructKey(type_id, ptr));
-	if (it == this.known_names.end()) return std::nullopt;
-
-	return std::toString("known_as.", it->second);
-}
 
 /** Write some leading spaces into the output. */
 

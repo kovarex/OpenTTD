@@ -336,7 +336,7 @@ void GrfMsgI(Severity severity, const std::String &msg)
  */
 GRFFile *GetFileByGRFID(GrfID grfid)
 {
-	auto it = std::find(_grf_files, grfid, &GRFFile::grfid);
+	auto it = std::ranges::find(_grf_files, grfid, &GRFFile::grfid);
 	if (it != std::end(_grf_files)) return &*it;
 	return nullptr;
 }
@@ -348,7 +348,7 @@ GRFFile *GetFileByGRFID(GrfID grfid)
  */
 private GRFFile *GetFileByFilename(const std::String &filename)
 {
-	auto it = std::find(_grf_files, filename, &GRFFile::filename);
+	auto it = std::ranges::find(_grf_files, filename, &GRFFile::filename);
 	if (it != std::end(_grf_files)) return &*it;
 	return nullptr;
 }
@@ -381,7 +381,7 @@ GRFError *DisableGrf(StringID message = {}, GRFConfig *config = nullptr)
 
 	if (message == STR_NULL) return nullptr;
 
-	auto it = std::find(config->errors, _cur_gps.nfo_line, &GRFError::nfo_line);
+	auto it = std::ranges::find(config->errors, _cur_gps.nfo_line, &GRFError::nfo_line);
 	if (it == std::end(config->errors)) {
 		it = config->errors.emplace(it, STR_NEWGRF_ERROR_MSG_FATAL, _cur_gps.nfo_line, message);
 	}
@@ -480,7 +480,7 @@ Engine *GetNewEngine(const GRFFile *file, VehicleType type, u16 internal_id, boo
 
 		if (!e->grf_prop.HasGrfFile()) {
 			e->grf_prop.SetGRFFile(file);
-			if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("Replaced engine at index ", e->index, " for GRFID ", FormatArrayAsHex(file->grfid), ", type ", u8(type), ", index ", internal_id));
+			if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("Replaced engine at index ", fmtText(e->index), " for GRFID ", FormatArrayAsHex(file->grfid), ", type ", u8(type), ", index ", internal_id));
 		}
 
 		return e;
@@ -511,7 +511,7 @@ Engine *GetNewEngine(const GRFFile *file, VehicleType type, u16 internal_id, boo
 		for (RailType rt : e->VehInfo<RailVehicleInfo>().railtypes) _gted[e->index].railtypelabels.push_back(GetRailTypeInfo(rt)->label);
 	}
 
-	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("Created new engine at index ", e->index, " for GRFID ", FormatArrayAsHex(file->grfid), ", type ", u8(type), ", index ", internal_id));
+	if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Debug1))) GrfMsgI(Severity::Debug1, std::toString("Created new engine at index ", fmtText(e->index), " for GRFID ", FormatArrayAsHex(file->grfid), ", type ", u8(type), ", index ", internal_id));
 
 	return e;
 }
@@ -1048,7 +1048,7 @@ private void FinaliseEngineArray()
 {
 	for (Engine *e : Engine::Iterate()) {
 		if (e->GetGRF() == nullptr) {
-			auto found = std::find(_engine_mngr.mappings[e->type], e->index, &EngineIDMapping::engine);
+			auto found = std::ranges::find(_engine_mngr.mappings[e->type], e->index, &EngineIDMapping::engine);
 			if (found == std::end(_engine_mngr.mappings[e->type]) || found->grfid != INVALID_GRFID || found->internal_id != found->substitute_id) {
 				e->info.string_id = STR_NEWGRF_INVALID_ENGINE;
 			}
@@ -1677,10 +1677,10 @@ private void FinalisePriceBaseMultipliers()
 		if (it == std::end(_grf_id_overrides)) continue;
 		GrfID override_grfid = it->second;
 
-		auto dest = std::find(_grf_files, override_grfid, &GRFFile::grfid);
+		auto dest = std::ranges::find(_grf_files, override_grfid, &GRFFile::grfid);
 		if (dest == std::end(_grf_files)) continue;
 
-		grf_overrides[i] = static_cast<i32>(ranges::distance(std::begin(_grf_files), dest));
+		grf_overrides[i] = static_cast<i32>(std::ranges::distance(std::begin(_grf_files), dest));
 		assert(grf_overrides[i] >= 0);
 	}
 
@@ -2017,7 +2017,7 @@ void LoadNewGRF(SpriteID load_index, uint num_baseset)
 
 			Subdirectory subdir = num_grfs < num_baseset ? Subdirectory::Baseset : Subdirectory::NewGrf;
 			if (!FioCheckFileExists(c->filename, subdir)) {
-				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("NewGRF file is missing '", c->filename, "'; disabling"));
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("NewGRF file is missing '", fmtText(c->filename), "'; disabling"));
 				c->status = GRFStatus::NotFound;
 				continue;
 			}
@@ -2026,7 +2026,7 @@ void LoadNewGRF(SpriteID load_index, uint num_baseset)
 
 			if (!c->flags.Test(GRFConfigFlag::Static) && !c->flags.Test(GRFConfigFlag::System)) {
 				if (num_non_static == NETWORK_MAX_GRF_COUNT) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("'", c->filename, "' is not loaded as the maximum number of non-static GRFs has been reached"));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("'", fmtText(c->filename), "' is not loaded as the maximum number of non-static GRFs has been reached"));
 					c->status = GRFStatus::Disabled;
 					c->errors.emplace_back(STR_NEWGRF_ERROR_MSG_FATAL, 0, STR_NEWGRF_ERROR_TOO_MANY_NEWGRFS_LOADED);
 					continue;

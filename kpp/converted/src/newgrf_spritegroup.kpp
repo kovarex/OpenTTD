@@ -41,6 +41,13 @@ union enum ResolverResult
   template<typename T, typename... Args>
   T& emplace(Args&&... args) { for constexpr (auto a : alternatives(ResolverResult)) if constexpr (std::isSame<a.type, T>) { this.~ResolverResult(); new (&this) ResolverResult(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
   usize index() const { return usize(this.tag()); }
+  static constexpr i32 size = 5;
+  template<i32 I>
+  std::VariantAlternative<I, ResolverResult>& get() & { for constexpr (auto a : alternatives(ResolverResult)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+  template<i32 I>
+  const std::VariantAlternative<I, ResolverResult>& get() const& { for constexpr (auto a : alternatives(ResolverResult)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+  template<i32 I>
+  std::VariantAlternative<I, ResolverResult>&& get() && { for constexpr (auto a : alternatives(ResolverResult)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 };
 
 /* SPRITE_WIDTH is 24. ECS has roughly 30 sprite groups per real sprite.
@@ -77,7 +84,7 @@ public:
 		if (group == nullptr) return std::Monostate{};
 
 		const GRFFile *grf = object.grffile;
-		auto profiler = std::find(_newgrf_profilers, grf, &NewGRFProfiler::grffile);
+		auto profiler = std::ranges::find(_newgrf_profilers, grf, &NewGRFProfiler::grffile);
 
 		if (profiler == _newgrf_profilers.end() || !profiler->active) {
 			return group->Resolve(object);

@@ -253,7 +253,7 @@ bool LoadChunk(LoadgameState &ls, void *base, const OldChunks *chunks)
 						if (!chunk->proc(ls, i)) return false;
 
 					case OC_ASSERT:
-						if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Info))) DebugPrint(Facility::Oldloader, Severity::Info, std::toString("Assert point: 0x", std::hexUpper(ls.total_read), " / 0x", std::hexUpper(reinterpret_cast<usize>(chunk->ptr) + _bump_assert_value)));
+						if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Info))) DebugPrint(Facility::Oldloader, Severity::Info, std::toString("Assert point: 0x", std::hexUpper(ls.total_read), " / 0x", std::hexUpper(fmtText(reinterpret_cast<usize>(chunk->ptr) + _bump_assert_value))));
 						if (ls.total_read != reinterpret_cast<usize>(chunk->ptr) + _bump_assert_value) throw std::Exception();
 						fallthrough;
 					default:

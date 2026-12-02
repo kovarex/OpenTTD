@@ -58,11 +58,11 @@ public:
 	void RegisterScript(std::UniquePtr<class ScriptInfo> &&info)
 	{
 		std::String script_original_name = this.GetScriptName(*info);
-		std::String script_name = std::toString(script_original_name, ".", info->GetVersion());
+		std::String script_name = std::toString(script_original_name, ".", fmtText(info->GetVersion()));
 
 		/* Check if GetShortName follows the rules */
 		if (info->GetShortName().size() != 4) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The script '", info->GetName(), "' returned a string from GetShortName() which is not four characters. Unable to load the script."));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The script '", fmtText(info->GetName()), "' returned a string from GetShortName() which is not four characters. Unable to load the script."));
 			return;
 		}
 
@@ -73,8 +73,8 @@ public:
 			}
 
 			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("Registering two scripts with the same name and version"));
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("  1: ", it->second->GetMainScript()));
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("  2: ", info->GetMainScript()));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("  1: ", fmtText(it->second->GetMainScript())));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("  2: ", fmtText(info->GetMainScript())));
 			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("The first is taking precedence."));
 
 			return;
@@ -106,7 +106,7 @@ public:
 		const ScriptInfoList &list = newest_only ? this.info_single_list : this.info_list;
 		for (const auto &item : list) {
 			ScriptInfo *i = item.second;
-			std::formatTo(output_iterator, std::alignRight(i->GetName(), 10), " (v", i->GetVersion(), "): ", i->GetDescription(), "\n");
+			std::formatTo(output_iterator, std::alignRight(fmtText(i->GetName()), 10), " (v", i->GetVersion(), "): ", fmtText(i->GetDescription()), "\n");
 		}
 		std::formatTo(output_iterator, "\n");
 	}
@@ -131,7 +131,13 @@ public:
 	 * @param md5sum Whether to check the MD5 checksum.
 	 * @return A filename of a file of the content, else \c nullptr.
 	 */
-	std::Optional<std::StringView> FindMainScript(const ContentInfo &ci, bool md5sum);
+	std::Optional<std::StringView> FindMainScript(const ContentInfo &ci, bool md5sum)
+	{
+		for (const auto &item : this.info_list) {
+			if (IsSameScript(ci, md5sum, *item.second, this.GetDirectory())) return item.second->GetMainScript();
+		}
+		return std::nullopt;
+	}
 
 	bool AddFile(const std::String &filename, usize, const std::String &tar_filename) override
 	{
@@ -336,12 +342,4 @@ private bool IsSameScript(const ContentInfo &ci, bool md5sum, const ScriptInfo &
 	}
 
 	return ci.md5sum == checksum.md5sum;
-}
-
-std::Optional<std::StringView> ScriptScanner::FindMainScript(const ContentInfo &ci, bool md5sum)
-{
-	for (const auto &item : this.info_list) {
-		if (IsSameScript(ci, md5sum, *item.second, this.GetDirectory())) return item.second->GetMainScript();
-	}
-	return std::nullopt;
 }

@@ -246,7 +246,7 @@ public:
 		}
 		sq_pushstring(vm, lib->GetInstanceName());
 		if ((sq_get(vm, -2)<0)) {
-			throw sq_throwerror(vm, std::toString("unable to find class '", lib->GetInstanceName(), "' in the library '", library, "' version ", version));
+			throw sq_throwerror(vm, std::toString("unable to find class '", fmtText(lib->GetInstanceName()), "' in the library '", library, "' version ", version));
 		}
 		HSQOBJECT obj;
 		sq_getstackobj(vm, -1, &obj);

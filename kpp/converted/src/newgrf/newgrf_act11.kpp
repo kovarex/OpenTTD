@@ -28,7 +28,7 @@ private void ImportGRFSound(SoundEntry *sound)
 		return;
 	}
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ImportGRFSound: Copying sound ", sound_id, " (", file->sound_offset + sound_id, ") from file ", FormatArrayAsHex(grfid)));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ImportGRFSound: Copying sound ", sound_id, " (", fmtText(file->sound_offset + sound_id), ") from file ", FormatArrayAsHex(grfid)));
 
 	*sound = *GetSound(file->sound_offset + sound_id);
 

@@ -1499,7 +1499,7 @@ protected:
 		 * because this is the one the player interested in, and that way it is not hidden in the 'n' more cargos */
 		const CargoType cargo_type = this.produced_cargo_filter_criteria;
 		if (cargo_type != CargoFilterCriteria::CF_ANY && cargo_type != CargoFilterCriteria::CF_NONE) {
-			auto filtered_ci = std::find(cargos, cargo_type, &CargoInfo::cargo_type);
+			auto filtered_ci = std::ranges::find(cargos, cargo_type, &CargoInfo::cargo_type);
 			if (filtered_ci != cargos.end()) {
 				std::rotate(cargos.begin(), filtered_ci, filtered_ci + 1);
 			}
@@ -1513,7 +1513,7 @@ protected:
 		*it++ = i->index;
 
 		/* Display first MAX_DISPLAYED_CARGOES cargoes */
-		for (CargoInfo &ci : cargos | views::take(MAX_DISPLAYED_CARGOES)) {
+		for (CargoInfo &ci : cargos | std::takeView(MAX_DISPLAYED_CARGOES)) {
 			*it++ = STR_INDUSTRY_DIRECTORY_ITEM_INFO;
 			*it++ = ci.cargo_type;
 			*it++ = ci.production;
@@ -1933,6 +1933,13 @@ public:
 	  template<typename T, typename... Args>
 	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(ClickedAtResult)) if constexpr (std::isSame<a.type, T>) { this.~ClickedAtResult(); new (&this) ClickedAtResult(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
 	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 4;
+	  template<i32 I>
+	  std::VariantAlternative<I, ClickedAtResult>& get() & { for constexpr (auto a : alternatives(ClickedAtResult)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, ClickedAtResult>& get() const& { for constexpr (auto a : alternatives(ClickedAtResult)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, ClickedAtResult>&& get() && { for constexpr (auto a : alternatives(ClickedAtResult)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 	};
 
 	/**
@@ -2108,7 +2115,7 @@ public:
 		assert(IsValidCargoType(cargo));
 
 		/* Find the vertical cargo column carrying the cargo. */
-		auto it = std::find(this.vertical_cargoes, cargo);
+		auto it = std::ranges::find(this.vertical_cargoes, cargo);
 		if (it == this.vertical_cargoes.end()) return -1;
 
 		i32 column = static_cast<i32>(std::distance(this.vertical_cargoes.begin(), it));
@@ -2325,7 +2332,7 @@ public:
 	{
 		assert(std::size(cargo_types) <= std::size(this.cargo_types));
 
-		auto r = ranges::copy(cargo_types, std::begin(this.cargo_types));
+		auto r = std::ranges::copy(cargo_types, std::begin(this.cargo_types));
 		std::fill(r.out, std::end(this.cargo_types), INVALID_CARGO);
 	}
 
@@ -2640,8 +2647,8 @@ public:
 		for (IndustryType it = 0; it < NUM_INDUSTRYTYPES; ++it) {
 			const IndustrySpec *indsp = GetIndustrySpec(it);
 			if (!indsp->enabled) continue;
-			max_cargoes = std::max<uint>(max_cargoes, ranges::count_if(indsp->accepts_cargo, IsValidCargoType));
-			max_cargoes = std::max<uint>(max_cargoes, ranges::count_if(indsp->produced_cargo, IsValidCargoType));
+			max_cargoes = std::max<uint>(max_cargoes, std::ranges::countIf(indsp->accepts_cargo, IsValidCargoType));
+			max_cargoes = std::max<uint>(max_cargoes, std::ranges::countIf(indsp->produced_cargo, IsValidCargoType));
 		}
 		return max_cargoes;
 	}
@@ -2677,12 +2684,12 @@ public:
 
 		/* Sort the eligible cargo types and limit to the maximum displayable number of cargoes. */
 		if (sorted_acceptance.size() >= ChainField::MAX_CARGOES) {
-			ranges::sort(sorted_acceptance, std::Greater{}, &std::Pair<CargoType, uint>::second);
+			std::ranges::sort(sorted_acceptance, std::Greater{}, &std::Pair<CargoType, uint>::second);
 			sorted_acceptance.resize(ChainField::MAX_CARGOES);
 		}
 
 		/* Convert to a cargo bitset. */
-		ranges::for_each(sorted_acceptance, [](const auto &p) { ChainField::town_accepts.Set(p.first); });
+		std::ranges::forEach(sorted_acceptance, [](const auto &p) { ChainField::town_accepts.Set(p.first); });
 
 		/* Count cargoes produced by town effects. */
 		for (const CargoSpec *cs : _sorted_cargo_specs) {

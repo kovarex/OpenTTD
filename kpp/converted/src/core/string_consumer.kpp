@@ -109,7 +109,11 @@ public:
 	 * Peek binary uint8.
 	 * @return Read integer, std::nullopt if not enough data.
 	 */
-	[[nodiscard]] std::Optional<u8> PeekUint8() const;
+	[[nodiscard]] std::Optional<u8> PeekUint8() const
+	{
+		if (this.GetBytesLeft() < 1) return std::nullopt;
+		return static_cast<u8>(this.src[this.position]);
+	}
 	/**
 	 * Try to read binary uint8, and then advance reader.
 	 * @return Read integer, std::nullopt if not enough data.
@@ -176,7 +180,12 @@ public:
 	 * Peek binary uint16 using little endian.
 	 * @return Read integer, std::nullopt if not enough data.
 	 */
-	[[nodiscard]] std::Optional<u16> PeekUint16LE() const;
+	[[nodiscard]] std::Optional<u16> PeekUint16LE() const
+	{
+		if (this.GetBytesLeft() < 2) return std::nullopt;
+		return static_cast<u8>(this.src[this.position]) |
+			static_cast<u8>(this.src[this.position + 1]) << 8;
+	}
 	/**
 	 * Try to read binary uint16, and then advance reader.
 	 * @return Read integer, std::nullopt if not enough data.
@@ -247,7 +256,14 @@ public:
 	 * Peek binary uint32 using little endian.
 	 * @return Read integer, std::nullopt if not enough data.
 	 */
-	[[nodiscard]] std::Optional<u32> PeekUint32LE() const;
+	[[nodiscard]] std::Optional<u32> PeekUint32LE() const
+	{
+		if (this.GetBytesLeft() < 4) return std::nullopt;
+		return static_cast<u8>(this.src[this.position]) |
+			static_cast<u8>(this.src[this.position + 1]) << 8 |
+			static_cast<u8>(this.src[this.position + 2]) << 16 |
+			static_cast<u8>(this.src[this.position + 3]) << 24;
+	}
 	/**
 	 * Try to read binary uint32, and then advance reader.
 	 * @return Read integer, std::nullopt if not enough data.
@@ -318,7 +334,18 @@ public:
 	 * Peek binary uint64 using little endian.
 	 * @return Read integer, std::nullopt if not enough data.
 	 */
-	[[nodiscard]] std::Optional<u64> PeekUint64LE() const;
+	[[nodiscard]] std::Optional<u64> PeekUint64LE() const
+	{
+		if (this.GetBytesLeft() < 8) return std::nullopt;
+		return static_cast<u64>(static_cast<u8>(this.src[this.position])) |
+			static_cast<u64>(static_cast<u8>(this.src[this.position + 1])) << 8 |
+			static_cast<u64>(static_cast<u8>(this.src[this.position + 2])) << 16 |
+			static_cast<u64>(static_cast<u8>(this.src[this.position + 3])) << 24 |
+			static_cast<u64>(static_cast<u8>(this.src[this.position + 4])) << 32 |
+			static_cast<u64>(static_cast<u8>(this.src[this.position + 5])) << 40 |
+			static_cast<u64>(static_cast<u8>(this.src[this.position + 6])) << 48 |
+			static_cast<u64>(static_cast<u8>(this.src[this.position + 7])) << 56;
+	}
 	/**
 	 * Try to read binary uint64, and then advance reader.
 	 * @return Read integer, std::nullopt if not enough data.
@@ -389,7 +416,12 @@ public:
 	 * Peek 8-bit character.
 	 * @return Read char, std::nullopt if not enough data.
 	 */
-	[[nodiscard]] std::Optional<char> PeekChar() const;
+	[[nodiscard]] std::Optional<char> PeekChar() const
+	{
+		auto result = this.PeekUint8();
+		if (!result.has_value()) return {};
+		return static_cast<char>(*result);
+	}
 	/**
 	 * Try to read a 8-bit character, and then advance reader.
 	 * @return Read character, std::nullopt if not enough data.
@@ -419,7 +451,11 @@ public:
 	 * Peek UTF-8 character.
 	 * @return Length and read char, {0, 0} if no valid data.
 	 */
-	[[nodiscard]] std::Pair<size_type, char32_t> PeekUtf8() const;
+	[[nodiscard]] std::Pair<size_type, char32_t> PeekUtf8() const
+	{
+		auto buf = this.src.substr(this.position);
+		return DecodeUtf8(buf);
+	}
 	/**
 	 * Try to read a UTF-8 character, and then advance reader.
 	 * @return Read character, std::nullopt if not enough data.
@@ -548,7 +584,16 @@ public:
 	 * @param len Bytes to read, 'npos' to read all.
 	 * @return Up to 'len' bytes.
 	 */
-	[[nodiscard]] std::StringView Peek(size_type len) const;
+	[[nodiscard]] std::StringView Peek(size_type len) const
+	{
+		auto buf = this.src.substr(this.position);
+		if (len == std::StringView::npos) {
+			len = buf.size();
+		} else if (len > buf.size()) {
+			len = buf.size();
+		}
+		return buf.substr(0, len);
+	}
 	/**
 	 * Read the next 'len' bytes, and advance reader.
 	 * @param len Bytes to read, 'npos' to read all.
@@ -558,7 +603,7 @@ public:
 	{
 		auto result = this.Peek(len);
 		if (len != This::npos && len != result.size()) {
-			This::LogError(std::toString("Source buffer too short: ", len, " > ", result.size()));
+			This::LogError(std::toString("Source buffer too short: ", fmtText(len), " > ", fmtText(result.size())));
 		}
 		this.Skip(result.size());
 		return result;
@@ -572,7 +617,7 @@ public:
 		if (len == std::StringView::npos) {
 			this.position = this.src.size();
 		} else if (size_type max_len = this.GetBytesLeft(); len > max_len) {
-			This::LogError(std::toString("Source buffer too short: ", len, " > ", max_len));
+			This::LogError(std::toString("Source buffer too short: ", fmtText(len), " > ", fmtText(max_len)));
 			this.position = this.src.size();
 		} else {
 			this.position += len;
@@ -776,7 +821,22 @@ public:
 	 * @param sep Whether to include/exclude 'str' from the result.
 	 * @return The string up to the separator.
 	 */
-	[[nodiscard]] std::StringView PeekUntil(std::StringView str, SeparatorUsage sep) const;
+	[[nodiscard]] std::StringView PeekUntil(std::StringView str, SeparatorUsage sep) const
+	{
+		assert(!str.empty());
+		auto buf = this.src.substr(this.position);
+		auto len = buf.find(str);
+		if (len != std::StringView::npos) {
+			switch (sep) {
+				case READ_ONE_SEPARATOR:
+					if (buf.compare(len, str.size(), str) == 0) len += str.size();
+				case READ_ALL_SEPARATORS:
+					while (buf.compare(len, str.size(), str) == 0) len += str.size();
+				default:
+			}
+		}
+		return buf.substr(0, len);
+	}
 	/**
 	 * Read data until the first occurrence of 'str', and advance reader.
 	 * @param str Separator string.
@@ -851,14 +911,22 @@ public:
 	 * @param sep Whether to include/exclude 'c' from the result.
 	 * @return The string up to the character.
 	 */
-	[[nodiscard]] std::StringView PeekUntilUtf8(char32_t c, SeparatorUsage sep) const;
+	[[nodiscard]] std::StringView PeekUntilUtf8(char32_t c, SeparatorUsage sep) const
+	{
+		auto [data, len] = EncodeUtf8(c);
+		return this.PeekUntil(std::StringView{data, len}, sep);
+	}
 	/**
 	 * Read data until the first occurrence of UTF-8 char 'c', and advance reader.
 	 * @param c Separator char.
 	 * @param sep Whether to include/exclude 'c' from the result, and/or skip it.
 	 * @return The string up to the character.
 	 */
-	[[nodiscard]] std::StringView ReadUntilUtf8(char32_t c, SeparatorUsage sep);
+	[[nodiscard]] std::StringView ReadUntilUtf8(char32_t c, SeparatorUsage sep)
+	{
+		auto [data, len] = EncodeUtf8(c);
+		return this.ReadUntil(std::StringView{data, len}, sep);
+	}
 	/**
 	 * Skip data until the first occurrence of UTF-8 char 'c'.
 	 * @param c Separator char.
@@ -899,7 +967,7 @@ private:
 				T value = static_cast<T>(0 - uvalue);
 				if (value > 0) {
 					if (!clamp) {
-						if (log_errors) This::LogError(std::toString("Integer out of range: '", src.substr(0, len + 3), "'"));
+						if (log_errors) This::LogError(std::toString("Integer out of range: '", fmtText(src.substr(0, len + 3)), "'"));
 						return {};
 					}
 					value = std::Limits<T>::lowest();
@@ -917,7 +985,7 @@ private:
 		auto len = result.ptr - src.data();
 		if (result.ec == std::Errc::result_out_of_range) {
 			if (!clamp) {
-				if (log_errors) This::LogError(std::toString("Integer out of range: '", src.substr(0, len), "'+'", src.substr(len, 4), "'"));
+				if (log_errors) This::LogError(std::toString("Integer out of range: '", fmtText(src.substr(0, len)), "'+'", fmtText(src.substr(len, 4)), "'"));
 				return {};
 			}
 			if (src.starts_with("-")) {
@@ -926,7 +994,7 @@ private:
 				value = std::Limits<T>::max();
 			}
 		} else if (result.ec != std::Errc{}) {
-			if (log_errors) This::LogError(std::toString("Cannot parse integer: '", src.substr(0, len), "'+'", src.substr(len, 4), "'"));
+			if (log_errors) This::LogError(std::toString("Cannot parse integer: '", fmtText(src.substr(0, len)), "'+'", fmtText(src.substr(len, 4)), "'"));
 			return {};
 		}
 		return {len, value};
@@ -1049,91 +1117,3 @@ static inline std::Optional<T> ParseInteger(std::StringView arg, i32 base = 10, 
  * Log an error in the processing (too small buffer, integer out of range, etc.).
  * @param msg The message to log.
  */
-
-std::Optional<u8> StringConsumer::PeekUint8() const
-{
-	if (this.GetBytesLeft() < 1) return std::nullopt;
-	return static_cast<u8>(this.src[this.position]);
-}
-
-std::Optional<u16> StringConsumer::PeekUint16LE() const
-{
-	if (this.GetBytesLeft() < 2) return std::nullopt;
-	return static_cast<u8>(this.src[this.position]) |
-		static_cast<u8>(this.src[this.position + 1]) << 8;
-}
-
-std::Optional<u32> StringConsumer::PeekUint32LE() const
-{
-	if (this.GetBytesLeft() < 4) return std::nullopt;
-	return static_cast<u8>(this.src[this.position]) |
-		static_cast<u8>(this.src[this.position + 1]) << 8 |
-		static_cast<u8>(this.src[this.position + 2]) << 16 |
-		static_cast<u8>(this.src[this.position + 3]) << 24;
-}
-
-std::Optional<u64> StringConsumer::PeekUint64LE() const
-{
-	if (this.GetBytesLeft() < 8) return std::nullopt;
-	return static_cast<u64>(static_cast<u8>(this.src[this.position])) |
-		static_cast<u64>(static_cast<u8>(this.src[this.position + 1])) << 8 |
-		static_cast<u64>(static_cast<u8>(this.src[this.position + 2])) << 16 |
-		static_cast<u64>(static_cast<u8>(this.src[this.position + 3])) << 24 |
-		static_cast<u64>(static_cast<u8>(this.src[this.position + 4])) << 32 |
-		static_cast<u64>(static_cast<u8>(this.src[this.position + 5])) << 40 |
-		static_cast<u64>(static_cast<u8>(this.src[this.position + 6])) << 48 |
-		static_cast<u64>(static_cast<u8>(this.src[this.position + 7])) << 56;
-}
-
-std::Optional<char> StringConsumer::PeekChar() const
-{
-	auto result = this.PeekUint8();
-	if (!result.has_value()) return {};
-	return static_cast<char>(*result);
-}
-
-std::Pair<StringConsumer::size_type, char32_t> StringConsumer::PeekUtf8() const
-{
-	auto buf = this.src.substr(this.position);
-	return DecodeUtf8(buf);
-}
-
-std::StringView StringConsumer::Peek(size_type len) const
-{
-	auto buf = this.src.substr(this.position);
-	if (len == std::StringView::npos) {
-		len = buf.size();
-	} else if (len > buf.size()) {
-		len = buf.size();
-	}
-	return buf.substr(0, len);
-}
-
-std::StringView StringConsumer::PeekUntil(std::StringView str, SeparatorUsage sep) const
-{
-	assert(!str.empty());
-	auto buf = this.src.substr(this.position);
-	auto len = buf.find(str);
-	if (len != std::StringView::npos) {
-		switch (sep) {
-			case READ_ONE_SEPARATOR:
-				if (buf.compare(len, str.size(), str) == 0) len += str.size();
-			case READ_ALL_SEPARATORS:
-				while (buf.compare(len, str.size(), str) == 0) len += str.size();
-			default:
-		}
-	}
-	return buf.substr(0, len);
-}
-
-std::StringView StringConsumer::PeekUntilUtf8(char32_t c, SeparatorUsage sep) const
-{
-	auto [data, len] = EncodeUtf8(c);
-	return this.PeekUntil(std::StringView{data, len}, sep);
-}
-
-std::StringView StringConsumer::ReadUntilUtf8(char32_t c, SeparatorUsage sep)
-{
-	auto [data, len] = EncodeUtf8(c);
-	return this.ReadUntil(std::StringView{data, len}, sep);
-}

@@ -67,7 +67,7 @@ i8 SaveHighScoreValue(const Company *c)
 	auto &highscores = _highscore_table[SP_CUSTOM];
 	u16 score = c->old_economy[0].performance_history;
 
-	auto it = std::findIf(highscores, [&score](auto &highscore) { return highscore.score <= score; });
+	auto it = std::ranges::findIf(highscores, [&score](auto &highscore) { return highscore.score <= score; });
 
 	/* If we cannot find it, our score is not high enough. */
 	if (it == highscores.end()) return -1;
@@ -100,7 +100,7 @@ i8 SaveHighScoreValueNetwork()
 	/* Sort all active companies with the highest score first */
 	for (const Company *c : Company::Iterate()) cl.push_back(c);
 
-	ranges::sort(cl, HighScoreSorter);
+	std::ranges::sort(cl, HighScoreSorter);
 
 	/* Clear the high scores from the previous network game. */
 	auto &highscores = _highscore_table[SP_MULTIPLAYER];

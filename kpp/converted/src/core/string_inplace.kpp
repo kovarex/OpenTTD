@@ -64,7 +64,7 @@ public:
 	{
 		auto unused = this.GetBytesUnused();
 		if (str.size() > unused) NOT_REACHED();
-		ranges::copy(str, this.dest.data() + this.position);
+		std::ranges::copy(str, this.dest.data() + this.position);
 		this.position += str.size();
 	}
 

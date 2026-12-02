@@ -224,7 +224,7 @@ void TCPConnecter::Resolve()
 	auto end = std::SteadyClock::now();
 	auto duration = std::durationCast<std::Seconds>(end - start);
 	if (!getaddrinfo_timeout_error_shown && duration >= std::Seconds(5)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo() for address \"", this.connection_string, "\" took ", duration.count(), " seconds"));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo() for address \"", this.connection_string, "\" took ", fmtText(duration.count()), " seconds"));
 		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("  This is likely an issue in the DNS name resolver's configuration causing it to time out"));
 		getaddrinfo_timeout_error_shown = true;
 	}

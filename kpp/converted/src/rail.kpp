@@ -671,10 +671,10 @@ RailType GetRailTypeByLabel(RailTypeLabel label, bool allow_alternate_labels = t
 	extern RailTypeInfo _railtypes[RAILTYPE_END];
 	if (label.Empty()) return INVALID_RAILTYPE;
 
-	auto it = std::find(_railtypes, label, &RailTypeInfo::label);
+	auto it = std::ranges::find(_railtypes, label, &RailTypeInfo::label);
 	if (it == std::end(_railtypes) && allow_alternate_labels) {
 		/* Test if any rail type defines the label as an alternate. */
-		it = std::findIf(_railtypes, [label](const RailTypeInfo &rti) { return rti.alternate_labels.contains(label); });
+		it = std::ranges::findIf(_railtypes, [label](const RailTypeInfo &rti) { return rti.alternate_labels.contains(label); });
 	}
 
 	if (it != std::end(_railtypes)) return it->Index();

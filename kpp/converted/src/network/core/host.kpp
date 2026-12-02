@@ -55,6 +55,6 @@ void NetworkFindBroadcastIPs(NetworkAddressList *broadcast)
 	i32 i = 0;
 	for (NetworkAddress &addr : *broadcast) {
 		addr.SetPort(NETWORK_DEFAULT_PORT);
-		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("  ", i++, ") ", addr.GetHostname()));
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("  ", fmtText(i++), ") ", addr.GetHostname()));
 	}
 }

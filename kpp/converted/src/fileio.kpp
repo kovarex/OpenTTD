@@ -297,7 +297,7 @@ bool FioRemove(const std::String &filename)
 	std::ErrorCode error_code;
 	if (!std::filesystem::remove(path, error_code)) {
 		if (error_code) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Removing ", filename, " failed: ", error_code.message()));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Removing ", filename, " failed: ", fmtText(error_code.message())));
 		} else {
 			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Removing ", filename, " failed: file does not exist"));
 		}
@@ -570,7 +570,7 @@ bool ExtractTar(const std::String &tar_filename, Subdirectory subdir)
 		/* it2.first is tarball + PATHSEPCHAR + name. */
 		std::StringView name = it2.first;
 		name.remove_prefix(name.find_last_of(PATHSEPCHAR) + 1);
-		std::String filename = std::toString(dirname, "/", name);
+		std::String filename = std::toString(dirname, fmtText("/"), name);
 
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("  extracting ", filename));
 
@@ -997,7 +997,7 @@ private uint ScanPath(FileScanner *fs, std::StringView extension, const std::fil
 		}
 	}
 	if (error_code) {
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("Unable to read directory ", path.string(), ": ", error_code.message()));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Trace3))) DebugPrint(Facility::Misc, Severity::Trace3, std::toString("Unable to read directory ", fmtText(path.string()), ": ", fmtText(error_code.message())));
 	}
 
 	return num;

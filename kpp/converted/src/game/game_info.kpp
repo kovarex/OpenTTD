@@ -74,7 +74,7 @@ public:
 		if (!info->CheckMethod("GetAPIVersion")) return SQ_ERROR;
 		if (!info->engine->CallStringMethod(info->SQ_instance, "GetAPIVersion", &info->api_version, MAX_GET_OPS)) return SQ_ERROR;
 		if (!CheckAPIVersion(info->api_version)) {
-			sq_throwerror(vm, std::toString("Loading info.nut from (", info->GetName(), ".", info->GetVersion(), "): GetAPIVersion returned invalid version"));
+			sq_throwerror(vm, std::toString("Loading info.nut from (", fmtText(info->GetName()), ".", info->GetVersion(), "): GetAPIVersion returned invalid version"));
 			return SQ_ERROR;
 		}
 
@@ -179,7 +179,7 @@ private:
  */
 private bool CheckAPIVersion(const std::String &api_version)
 {
-	return std::find(GameInfo::ApiVersions, api_version) != std::end(GameInfo::ApiVersions);
+	return std::ranges::find(GameInfo::ApiVersions, api_version) != std::end(GameInfo::ApiVersions);
 }
 
 template <> SQInteger PushClassName<GameInfo, ScriptType::GS>(HSQUIRRELVM vm) { sq_pushstring(vm, "GSInfo"); return 1; }

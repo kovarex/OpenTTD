@@ -110,7 +110,7 @@ public:
 		TrackFollower follower{this.Yapf().GetVehicle()};
 		if (follower.Follow(old_node.key.tile, old_node.key.td)) {
 			if (this.water_region_corridor.empty()
-					|| std::find(this.water_region_corridor, GetWaterRegionInfo(follower.new_tile)) != this.water_region_corridor.end()) {
+					|| std::ranges::find(this.water_region_corridor, GetWaterRegionInfo(follower.new_tile)) != this.water_region_corridor.end()) {
 				this.Yapf().AddMultipleNodes(&old_node, follower);
 			}
 		}
@@ -228,7 +228,7 @@ public:
 			while (node->parent) {
 				const WaterRegionPatchDesc node_water_patch = GetWaterRegionPatchInfo(node->GetTile());
 
-				const bool node_water_patch_on_high_level_path = std::find(high_level_path, node_water_patch) != high_level_path.end();
+				const bool node_water_patch_on_high_level_path = std::ranges::find(high_level_path, node_water_patch) != high_level_path.end();
 				const bool add_full_path = !is_intermediate_destination && node_water_patch != end_water_patch;
 
 				/* The cached path must always lead to a region patch that's on the high level path.
@@ -290,7 +290,7 @@ public:
 			/* This gets called when a ship suddenly can't move forward, e.g. due to terraforming. */
 			const DiagDirection entry = ReverseDiagDir(VehicleExitDir(v->direction, v->state));
 			const TrackdirBits reverse_dirs = DiagdirReachesTrackdirs(entry) & GetTileTrackStatus(v->tile, TransportType::Water, RoadTramType::Invalid, entry).trackdirs;
-			(void)This::ChooseShipTrack(v, v->tile, {}, reverse_dirs, path_found, dummy_cache, best_origin_dir);
+			(void)This::ChooseShipTrack(v, v->tile, TrackdirBits{}, reverse_dirs, path_found, dummy_cache, best_origin_dir);
 			*trackdir = path_found && best_origin_dir != Trackdir::Invalid ? best_origin_dir : This::GetRandomTrackdir(reverse_dirs);
 			return true;
 		}
@@ -352,7 +352,7 @@ public:
 
 		if (IsDockingTile(n.GetTile())) {
 			/* Check docking tile for occupancy. */
-			uint count = ranges::count_if(VehiclesOnTile(n.GetTile()), [](const Vehicle *v) {
+			uint count = std::ranges::countIf(VehiclesOnTile(n.GetTile()), [](const Vehicle *v) {
 				/* Ignore other vehicles (aircraft) and ships inside depot. */
 				return v->type == VehicleType::Ship && !v->vehstatus.Test(VehState::Hidden);
 			});

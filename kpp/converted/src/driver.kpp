@@ -139,7 +139,7 @@ private:
 					}
 
 					This::GetActiveDriver(type) = std::move(oldd);
-					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Probing ", This::GetDriverTypeName(type), " driver '", d->name, "' failed with error: ", *err));
+					if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Probing ", This::GetDriverTypeName(type), " driver '", d->name, "' failed with error: ", fmtText(*err)));
 
 					if (type == Driver::Type::Video && _video_hw_accel && d->UsesHardwareAcceleration()) {
 						_video_hw_accel = false;
@@ -175,7 +175,7 @@ private:
 				auto newd = d->CreateInstance();
 				auto err = newd->Start(parms);
 				if (err) {
-					UserErrorI(std::toString("Unable to load driver '", d->name, "'. The error was: ", *err));
+					UserErrorI(std::toString("Unable to load driver '", d->name, "'. The error was: ", fmtText(*err)));
 				}
 
 				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Successfully loaded ", This::GetDriverTypeName(type), " driver '", d->name, "'"));
@@ -341,7 +341,7 @@ i32 GetDriverParamInt(const StringList &parm, std::StringView name, i32 def)
 	if (!p.has_value()) return def;
 	auto value = ParseInteger<i32>(*p);
 	if (value.has_value()) return *value;
-	UserErrorI(std::toString("Invalid value for driver parameter ", name, ": ", *p));
+	UserErrorI(std::toString("Invalid value for driver parameter ", name, ": ", fmtText(*p)));
 }
 
 /**

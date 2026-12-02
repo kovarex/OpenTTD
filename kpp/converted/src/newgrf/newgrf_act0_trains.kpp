@@ -212,7 +212,7 @@ ChangeInfoResult RailVehicleChangeInfo(uint first, uint last, i32 prop, ByteRead
 				u8 weight = buf.ReadByte();
 
 				if (weight > 4) {
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("RailVehicleChangeInfo: Nonsensical weight of ", weight << 8, " tons, ignoring"));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("RailVehicleChangeInfo: Nonsensical weight of ", fmtText(weight << 8), " tons, ignoring"));
 				} else {
 					SB(rvi->weight, 8, 8, weight);
 				}

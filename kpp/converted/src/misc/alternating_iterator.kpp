@@ -113,7 +113,7 @@ template <typename Titer>
 class AlternatingView : public ranges::view_interface<AlternatingIterator<Titer>> {
 public:
 	AlternatingView(ranges::viewable_range auto &&range, Titer middle) :
-		first(ranges::begin(range)), last(ranges::end(range)), middle(middle)
+		first(std::begin(range)), last(std::end(range)), middle(middle)
 	{
 	}
 

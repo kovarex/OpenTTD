@@ -12,7 +12,22 @@
 /** The dedicated server video driver. */
 class VideoDriver_Dedicated : public VideoDriver {
 public:
-	std::Optional<std::StringView> Start(const StringList &param) override;
+	std::Optional<std::StringView> Start(const StringList &) override
+	{
+		this.UpdateAutoResolution();
+
+		i32 bpp = BlitterFactory::GetCurrentBlitter()->GetScreenDepth();
+		if (bpp != 0) _dedicated_video_mem = std::makeUniqueArray<u8>(static_cast<usize>(_cur_resolution.width) * _cur_resolution.height * (bpp / 8));
+
+		_screen.width  = _screen.pitch = _cur_resolution.width;
+		_screen.height = _cur_resolution.height;
+		_screen.dst_ptr = _dedicated_video_mem.get();
+		ScreenSizeChanged();
+		BlitterFactory::GetCurrentBlitter()->PostResize();
+
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Loading dedicated server"));
+		return std::nullopt;
+	}
 
 	void Stop() override { _dedicated_video_mem = nullptr; }
 	void MakeDirty(i32, i32, i32, i32) override {}
@@ -94,26 +109,7 @@ private std::UniqueArray<u8> _dedicated_video_mem;
 /** Whether a fork has been done. */
 bool _dedicated_forks;
 
-extern bool SafeLoad(const std::String &filename, SaveLoadOperation fop, DetailedFileType dft, GameMode newgm, Subdirectory subdir, struct LoadFilter *lf = nullptr);
-
 private FVideoDriver_Dedicated iFVideoDriver_Dedicated;
-
-std::Optional<std::StringView> VideoDriver_Dedicated::Start(const StringList &)
-{
-	this.UpdateAutoResolution();
-
-	i32 bpp = BlitterFactory::GetCurrentBlitter()->GetScreenDepth();
-	if (bpp != 0) _dedicated_video_mem = std::makeUniqueArray<u8>(static_cast<usize>(_cur_resolution.width) * _cur_resolution.height * (bpp / 8));
-
-	_screen.width  = _screen.pitch = _cur_resolution.width;
-	_screen.height = _cur_resolution.height;
-	_screen.dst_ptr = _dedicated_video_mem.get();
-	ScreenSizeChanged();
-	BlitterFactory::GetCurrentBlitter()->PostResize();
-
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Loading dedicated server"));
-	return std::nullopt;
-}
 
 private bool InputWaiting()
 {

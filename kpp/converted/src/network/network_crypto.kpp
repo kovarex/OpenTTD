@@ -311,7 +311,24 @@ public:
 	 */
 	virtual std::String GetPeerPublicKey() const = 0;
 
-	static std::UniquePtr<NetworkAuthenticationServerHandler> Create(const NetworkAuthenticationPasswordProvider *password_provider, const NetworkAuthenticationAuthorizedKeyHandler *authorized_key_handler, NetworkAuthenticationMethodMask client_supported_method_mask = {NetworkAuthenticationMethod::X25519_KeyExchangeOnly, NetworkAuthenticationMethod::X25519_PAKE, NetworkAuthenticationMethod::X25519_AuthorizedKey});
+	static std::UniquePtr<NetworkAuthenticationServerHandler> Create(const NetworkAuthenticationPasswordProvider *password_provider, const NetworkAuthenticationAuthorizedKeyHandler *authorized_key_handler, NetworkAuthenticationMethodMask client_supported_method_mask = {NetworkAuthenticationMethod::X25519_KeyExchangeOnly, NetworkAuthenticationMethod::X25519_PAKE, NetworkAuthenticationMethod::X25519_AuthorizedKey})
+	{
+		auto secret = X25519SecretKey::CreateRandom();
+		auto handler = std::makeUnique<CombinedAuthenticationServerHandler>();
+		if (password_provider != nullptr && client_supported_method_mask.Test(NetworkAuthenticationMethod::X25519_PAKE)) {
+			handler->Add(std::makeUnique<X25519PAKEServerHandler>(secret, password_provider));
+		}
+
+		if (authorized_key_handler != nullptr && client_supported_method_mask.Test(NetworkAuthenticationMethod::X25519_AuthorizedKey)) {
+			handler->Add(std::makeUnique<X25519AuthorizedKeyServerHandler>(secret, authorized_key_handler));
+		}
+
+		if (!handler->CanBeUsed() && client_supported_method_mask.Test(NetworkAuthenticationMethod::X25519_KeyExchangeOnly)) {
+			/* Fall back to the plain handler when neither password, nor authorized keys are configured. */
+			handler->Add(std::makeUnique<X25519KeyExchangeOnlyServerHandler>(secret));
+		}
+		return handler;
+	}
 };
 
 /*
@@ -638,7 +655,7 @@ NetworkAuthenticationServerHandler::ResponseResult X25519AuthenticationHandler::
 	NetworkAuthenticationMethod method = static_cast<NetworkAuthenticationMethod>(p.Recv_uint8());
 
 	auto is_of_method = [method](Handler &handler) { return handler->GetAuthenticationMethod() == method; };
-	auto it = std::findIf(this.handlers, is_of_method);
+	auto it = std::ranges::findIf(this.handlers, is_of_method);
 	if (it == this.handlers.end()) return RequestResult::Invalid;
 
 	this.current_handler = it->get();
@@ -731,21 +748,3 @@ void CombinedAuthenticationServerHandler::Add(CombinedAuthenticationServerHandle
  * @param client_supported_method_mask Bitmask of the methods that are supported by the client. Defaults to support of all methods.
  * @return A new server handler.
  */
-std::UniquePtr<NetworkAuthenticationServerHandler> NetworkAuthenticationServerHandler::Create(const NetworkAuthenticationPasswordProvider *password_provider, const NetworkAuthenticationAuthorizedKeyHandler *authorized_key_handler, NetworkAuthenticationMethodMask client_supported_method_mask)
-{
-	auto secret = X25519SecretKey::CreateRandom();
-	auto handler = std::makeUnique<CombinedAuthenticationServerHandler>();
-	if (password_provider != nullptr && client_supported_method_mask.Test(NetworkAuthenticationMethod::X25519_PAKE)) {
-		handler->Add(std::makeUnique<X25519PAKEServerHandler>(secret, password_provider));
-	}
-
-	if (authorized_key_handler != nullptr && client_supported_method_mask.Test(NetworkAuthenticationMethod::X25519_AuthorizedKey)) {
-		handler->Add(std::makeUnique<X25519AuthorizedKeyServerHandler>(secret, authorized_key_handler));
-	}
-
-	if (!handler->CanBeUsed() && client_supported_method_mask.Test(NetworkAuthenticationMethod::X25519_KeyExchangeOnly)) {
-		/* Fall back to the plain handler when neither password, nor authorized keys are configured. */
-		handler->Add(std::makeUnique<X25519KeyExchangeOnlyServerHandler>(secret));
-	}
-	return handler;
-}

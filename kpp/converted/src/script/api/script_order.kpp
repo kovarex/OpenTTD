@@ -1122,8 +1122,8 @@ private const Order *ResolveOrder(VehicleID vehicle_id, ScriptOrder::OrderPositi
 		if (order_position == ScriptOrder::ORDER_INVALID) return nullptr;
 	}
 
-	auto real_orders = v->Orders() | views::filter([](const Order &order) { return !order.IsType(OT_IMPLICIT); });
-	auto it = ranges::next(std::begin(real_orders), order_position, std::end(real_orders));
+	auto real_orders = v->Orders() | std::filterView([](const Order &order) { return !order.IsType(OT_IMPLICIT); });
+	auto it = std::ranges::next(std::begin(real_orders), order_position, std::end(real_orders));
 	if (it != std::end(real_orders)) return &*it;
 
 	return nullptr;
@@ -1143,8 +1143,8 @@ private i32 ScriptOrderPositionToRealOrderPosition(VehicleID vehicle_id, ScriptO
 	assert(ScriptOrder::IsValidVehicleOrder(vehicle_id, order_position));
 
 	auto orders = v->Orders();
-	auto real_orders = orders | views::filter([](const Order &order) { return !order.IsType(OT_IMPLICIT); });
-	auto it = ranges::next(std::begin(real_orders), order_position, std::end(real_orders));
+	auto real_orders = orders | std::filterView([](const Order &order) { return !order.IsType(OT_IMPLICIT); });
+	auto it = std::ranges::next(std::begin(real_orders), order_position, std::end(real_orders));
 	return static_cast<i32>(std::distance(std::begin(orders), it.base()));
 }
 
@@ -1159,7 +1159,7 @@ private ScriptOrder::OrderPosition RealOrderPositionToScriptOrderPosition(Vehicl
 
 	auto orders = v->Orders();
 	auto first = std::begin(orders);
-	auto last = ranges::next(first, order_position, std::end(orders));
+	auto last = std::ranges::next(first, order_position, std::end(orders));
 	i32 num_implicit = static_cast<i32>(std::countIf(first, last, [](const Order &order) { return order.IsType(OT_IMPLICIT); }));
 	return static_cast<ScriptOrder::OrderPosition>(order_position - num_implicit);
 }

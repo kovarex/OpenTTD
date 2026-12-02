@@ -28,7 +28,7 @@ public:
 	{
 		/* Insert according to comparator. */
 		auto &providers = This::GetProviders();
-		auto it = ranges::lower_bound(providers, &instance, TProviderType::ProviderSorter());
+		auto it = std::ranges::lowerBound(providers, &instance, TProviderType::ProviderSorter());
 		providers.insert(it, &instance);
 	}
 

@@ -31,7 +31,75 @@ private:
 	 */
 	typedef i32 (*LoopProc)(addrinfo *runp);
 
-	i32 Resolve(i32 family, i32 socktype, i32 flags, SocketList *sockets, LoopProc func);
+	i32 Resolve(i32 family, i32 socktype, i32 flags, SocketList *sockets, LoopProc func)
+	{
+		struct addrinfo *ai;
+		struct addrinfo hints{};
+		hints.ai_family   = family;
+		hints.ai_flags    = flags;
+		hints.ai_socktype = socktype;
+
+		/* The port needs to be a string. Six is enough to contain all characters + '\0'. */
+		std::String port_name = std::toString(this.GetPort());
+
+		bool reset_hostname = false;
+		/* Setting both hostname to nullptr and port to 0 is not allowed.
+		 * As port 0 means bind to any port, the other must mean that
+		 * we want to bind to 'all' IPs. */
+		if (this.hostname.empty() && this.address_length == 0 && this.GetPort() == 0) {
+			reset_hostname = true;
+			i32 fam = this.address.ss_family;
+			if (fam == AF_UNSPEC) fam = family;
+			this.hostname = fam == AF_INET ? "0.0.0.0" : "::";
+		}
+
+		static bool _resolve_timeout_error_message_shown = false;
+		auto start = std::SteadyClock::now();
+		i32 e = getaddrinfo(this.hostname.empty() ? nullptr : this.hostname.c_str(), port_name.c_str(), &hints, &ai);
+		auto end = std::SteadyClock::now();
+		std::Seconds duration = std::durationCast<std::Seconds>(end - start);
+		if (!_resolve_timeout_error_message_shown && duration >= std::Seconds(5)) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo for hostname \"", this.hostname, "\", port ", port_name, ", address family ", This::AddressFamilyAsString(family), " and socket type ", This::SocketTypeAsString(socktype), " took ", fmtText(duration.count()), " seconds"));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("  this is likely an issue in the DNS name resolver's configuration causing it to time out"));
+			_resolve_timeout_error_message_shown = true;
+		}
+
+		if (reset_hostname) this.hostname.clear();
+
+		if (e != 0) {
+			if (func != ResolveLoopProc) {
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo for hostname \"", this.hostname, "\", port ", port_name, ", address family ", This::AddressFamilyAsString(family), " and socket type ", This::SocketTypeAsString(socktype), " failed: ", FS2OTTD(gai_strerror(e))));
+			}
+			return INVALID_SOCKET;
+		}
+
+		i32 sock = INVALID_SOCKET;
+		for (struct addrinfo *runp = ai; runp != nullptr; runp = runp->ai_next) {
+			/* When we are binding to multiple sockets, make sure we do not
+			 * connect to one with exactly the same address twice. That's
+			 * of course totally unneeded ;) */
+			if (sockets != nullptr) {
+				NetworkAddress address(runp->ai_addr, (i32)runp->ai_addrlen);
+				if (std::anyOf(sockets->begin(), sockets->end(), [&address](const auto &p) { return p.second == address; })) continue;
+			}
+			sock = func(runp);
+			if (sock == INVALID_SOCKET) continue;
+
+			if (sockets == nullptr) {
+				this.address_length = (i32)runp->ai_addrlen;
+				assert(sizeof(this.address) >= runp->ai_addrlen);
+				std::copyN(reinterpret_cast<const u8 *>(runp->ai_addr), runp->ai_addrlen, reinterpret_cast<u8 *>(&this.address));
+				break;
+			}
+
+			NetworkAddress addr(runp->ai_addr, (i32)runp->ai_addrlen);
+			(*sockets)[sock] = std::move(addr);
+			sock = INVALID_SOCKET;
+		}
+		freeaddrinfo (ai);
+
+		return sock;
+	}
 public:
 	/**
 	 * Create a network address based on a resolved IP and port.
@@ -86,7 +154,10 @@ public:
 		}
 		return this.hostname;
 	}
-	std::String GetAddressAsString(bool with_family = true);
+	std::String GetAddressAsString(bool with_family = true)
+	{
+		return fmt::format(fmt::runtime(GetAddressFormatString(this.GetAddress()->ss_family, with_family)), this.GetHostname(), this.GetPort());
+	}
 	const sockaddr_storage *GetAddress()
 	{
 		if (!this.IsResolved()) {
@@ -376,10 +447,6 @@ private std::StringView GetAddressFormatString(u16 family, bool with_family)
  * @param with_family whether to add the family (e.g. IPvX).
  * @return the address
  */
-std::String NetworkAddress::GetAddressAsString(bool with_family)
-{
-	return fmt::format(fmt::runtime(GetAddressFormatString(this.GetAddress()->ss_family, with_family)), this.GetHostname(), this.GetPort());
-}
 
 /**
  * Helper function to resolve without opening a socket.
@@ -418,75 +485,6 @@ private i32 ResolveLoopProc(addrinfo *)
  * @param func the inner working while looping over the address info
  * @return the resolved socket or INVALID_SOCKET.
  */
-i32 NetworkAddress::Resolve(i32 family, i32 socktype, i32 flags, SocketList *sockets, LoopProc func)
-{
-	struct addrinfo *ai;
-	struct addrinfo hints{};
-	hints.ai_family   = family;
-	hints.ai_flags    = flags;
-	hints.ai_socktype = socktype;
-
-	/* The port needs to be a string. Six is enough to contain all characters + '\0'. */
-	std::String port_name = std::toString(this.GetPort());
-
-	bool reset_hostname = false;
-	/* Setting both hostname to nullptr and port to 0 is not allowed.
-	 * As port 0 means bind to any port, the other must mean that
-	 * we want to bind to 'all' IPs. */
-	if (this.hostname.empty() && this.address_length == 0 && this.GetPort() == 0) {
-		reset_hostname = true;
-		i32 fam = this.address.ss_family;
-		if (fam == AF_UNSPEC) fam = family;
-		this.hostname = fam == AF_INET ? "0.0.0.0" : "::";
-	}
-
-	static bool _resolve_timeout_error_message_shown = false;
-	auto start = std::SteadyClock::now();
-	i32 e = getaddrinfo(this.hostname.empty() ? nullptr : this.hostname.c_str(), port_name.c_str(), &hints, &ai);
-	auto end = std::SteadyClock::now();
-	std::Seconds duration = std::durationCast<std::Seconds>(end - start);
-	if (!_resolve_timeout_error_message_shown && duration >= std::Seconds(5)) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo for hostname \"", this.hostname, "\", port ", port_name, ", address family ", This::AddressFamilyAsString(family), " and socket type ", This::SocketTypeAsString(socktype), " took ", duration.count(), " seconds"));
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("  this is likely an issue in the DNS name resolver's configuration causing it to time out"));
-		_resolve_timeout_error_message_shown = true;
-	}
-
-	if (reset_hostname) this.hostname.clear();
-
-	if (e != 0) {
-		if (func != ResolveLoopProc) {
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("getaddrinfo for hostname \"", this.hostname, "\", port ", port_name, ", address family ", This::AddressFamilyAsString(family), " and socket type ", This::SocketTypeAsString(socktype), " failed: ", FS2OTTD(gai_strerror(e))));
-		}
-		return INVALID_SOCKET;
-	}
-
-	i32 sock = INVALID_SOCKET;
-	for (struct addrinfo *runp = ai; runp != nullptr; runp = runp->ai_next) {
-		/* When we are binding to multiple sockets, make sure we do not
-		 * connect to one with exactly the same address twice. That's
-		 * of course totally unneeded ;) */
-		if (sockets != nullptr) {
-			NetworkAddress address(runp->ai_addr, (i32)runp->ai_addrlen);
-			if (std::anyOf(sockets->begin(), sockets->end(), [&address](const auto &p) { return p.second == address; })) continue;
-		}
-		sock = func(runp);
-		if (sock == INVALID_SOCKET) continue;
-
-		if (sockets == nullptr) {
-			this.address_length = (i32)runp->ai_addrlen;
-			assert(sizeof(this.address) >= runp->ai_addrlen);
-			std::copyN(reinterpret_cast<const u8 *>(runp->ai_addr), runp->ai_addrlen, reinterpret_cast<u8 *>(&this.address));
-			break;
-		}
-
-		NetworkAddress addr(runp->ai_addr, (i32)runp->ai_addrlen);
-		(*sockets)[sock] = std::move(addr);
-		sock = INVALID_SOCKET;
-	}
-	freeaddrinfo (ai);
-
-	return sock;
-}
 
 /**
  * Helper function to resolve a listening.

@@ -257,7 +257,7 @@ private:
 			if (lte->table != this.table) continue;
 			elements.push_back(lte);
 		}
-		ranges::sort(elements, [](const LeagueTableElement *a, const LeagueTableElement *b) { return a->rating > b->rating; });
+		std::ranges::sort(elements, [](const LeagueTableElement *a, const LeagueTableElement *b) { return a->rating > b->rating; });
 
 		/* Calculate rank, companies with the same rating share the ranks */
 		uint rank = 0;

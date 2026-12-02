@@ -30,7 +30,7 @@ private std::Tuple<Packet, bool> CreatePacketForReading(Packet &source, MockNetw
 
 	auto transfer_in = [&source](std::Span<u8> dest_data) {
 		auto transfer_out = [&dest_data](std::Span<const u8> source_data) {
-			ranges::copy(source_data, dest_data.begin());
+			std::ranges::copy(source_data, dest_data.begin());
 			return source_data.size();
 		};
 		return source.TransferOutWithLimit(transfer_out, dest_data.size());

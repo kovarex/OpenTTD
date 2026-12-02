@@ -61,7 +61,7 @@ NetworkGame *NetworkGameListAddItem(std::StringView connection_string)
 	const std::String resolved_connection_string = ServerAddress::Parse(connection_string, NETWORK_DEFAULT_PORT).connection_string;
 
 	/* Check if it's already added. */
-	auto it = std::find(_network_game_list, resolved_connection_string, &NetworkGame::connection_string);
+	auto it = std::ranges::find(_network_game_list, resolved_connection_string, &NetworkGame::connection_string);
 	if (it != std::end(_network_game_list)) return it->get();
 
 	auto &item = _network_game_list.emplace_back(std::makeUnique<NetworkGame>(resolved_connection_string));
@@ -79,7 +79,7 @@ NetworkGame *NetworkGameListAddItem(std::StringView connection_string)
  */
 void NetworkGameListRemoveItem(NetworkGame *remove)
 {
-	auto it = std::findIf(_network_game_list, [&remove](const auto &item) { return item.get() == remove; });
+	auto it = std::ranges::findIf(_network_game_list, [&remove](const auto &item) { return item.get() == remove; });
 	if (it != std::end(_network_game_list)) {
 		_network_game_list.erase(it);
 

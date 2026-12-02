@@ -38,9 +38,9 @@ public:
 		}
 
 		/* Filter for AIs suitable as Random AI. */
-		auto random_ais = this.info_single_list | views::filter([](const auto &item) { return static_cast<AIInfo *>(item.second)->UseAsRandomAI(); });
+		auto random_ais = this.info_single_list | std::filterView([](const auto &item) { return static_cast<AIInfo *>(item.second)->UseAsRandomAI(); });
 
-		uint num_random_ais = ranges::distance(random_ais);
+		uint num_random_ais = std::ranges::distance(random_ais);
 		if (num_random_ais == 0) {
 			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("No suitable AI found, loading 'dummy' AI."));
 			return this.info_dummy.get();
@@ -48,7 +48,7 @@ public:
 
 		/* Pick a random AI */
 		uint pos = ScriptObject::GetRandomizer(OWNER_NONE).Next(num_random_ais);
-		auto it = ranges::next(std::begin(random_ais), pos, std::end(random_ais));
+		auto it = std::ranges::next(std::begin(random_ais), pos, std::end(random_ais));
 		assert(it != std::end(random_ais));
 
 		return static_cast<AIInfo *>(it->second);
@@ -104,7 +104,7 @@ public:
 	void SetDummyAI(std::UniquePtr<class AIInfo> &&info) { this.info_dummy = std::move(info); }
 
 protected:
-	std::String GetScriptName(ScriptInfo &info) override;
+	std::String GetScriptName(ScriptInfo &info) override { return info.GetName(); }
 	std::StringView GetFileName() const override { return "/" "info.nut"; }
 	Subdirectory GetDirectory() const override { return Subdirectory::Ai; }
 	std::StringView GetScannerName() const override { return "AIs"; }
@@ -138,7 +138,11 @@ public:
 	}
 
 protected:
-	std::String GetScriptName(ScriptInfo &info) override;
+	std::String GetScriptName(ScriptInfo &info) override
+	{
+		AILibrary &library = static_cast<AILibrary &>(info);
+		return std::toString(library.GetCategory(), ".", fmtText(library.GetInstanceName()));
+	}
 	std::StringView GetFileName() const override { return "/" "library.nut"; }
 	Subdirectory GetDirectory() const override { return Subdirectory::AiLibrary; }
 	std::StringView GetScannerName() const override { return "AI Libraries"; }
@@ -156,11 +160,3 @@ protected:
 
 AIScannerInfo::AIScannerInfo() = default;
 AIScannerInfo::~AIScannerInfo() = default;
-
-std::String AIScannerInfo::GetScriptName(ScriptInfo &info) { return info.GetName(); }
-
-std::String AIScannerLibrary::GetScriptName(ScriptInfo &info)
-{
-	AILibrary &library = static_cast<AILibrary &>(info);
-	return std::toString(library.GetCategory(), ".", library.GetInstanceName());
-}

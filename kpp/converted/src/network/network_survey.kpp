@@ -66,7 +66,42 @@ public:
 			}
 		}
 	}
-	std::String CreatePayload(Reason reason, bool for_preview = false);
+	std::String CreatePayload(Reason reason, bool for_preview = false)
+	{
+		nlohmann::json survey;
+
+		survey["schema"] = NETWORK_SURVEY_VERSION;
+		survey["reason"] = reason;
+		survey["date"] = fmt::format("{:%Y-%m-%d %H:%M:%S} (UTC)", fmt::gmtime(time(nullptr)));
+
+		survey["key"] = "";
+
+		SurveyGameSession(survey["session"]);
+
+		{
+			auto &info = survey["info"];
+			SurveyOS(info["os"]);
+			SurveyOpenTTD(info["openttd"]);
+			SurveyConfiguration(info["configuration"]);
+			SurveyFont(info["font"]);
+			SurveyCompiler(info["compiler"]);
+			SurveyLibraries(info["libraries"]);
+			SurveyPlugins(info["plugins"]);
+		}
+
+		{
+			auto &game = survey["game"];
+			SurveyTimers(game["timers"]);
+			SurveyCompanies(game["companies"]);
+			SurveySettings(game["settings"], false);
+			SurveyGrfs(game["grfs"]);
+			SurveyGameScript(game["game_script"]);
+		}
+
+		/* For preview, we indent with 4 whitespaces to make things more readable. */
+		i32 indent = for_preview ? 4 : -1;
+		return survey.dump(indent);
+	}
 
 	/**
 	 * Check whether a survey is possible.
@@ -114,42 +149,6 @@ NetworkSurveyHandler _survey = {};
  * @param for_preview Whether the payload is meant for preview. This indents the result, and filters out the id/key.
  * @return std::String The JSON payload as string for the survey.
  */
-std::String NetworkSurveyHandler::CreatePayload(Reason reason, bool for_preview)
-{
-	nlohmann::json survey;
-
-	survey["schema"] = NETWORK_SURVEY_VERSION;
-	survey["reason"] = reason;
-	survey["date"] = fmt::format("{:%Y-%m-%d %H:%M:%S} (UTC)", fmt::gmtime(time(nullptr)));
-
-	survey["key"] = "";
-
-	SurveyGameSession(survey["session"]);
-
-	{
-		auto &info = survey["info"];
-		SurveyOS(info["os"]);
-		SurveyOpenTTD(info["openttd"]);
-		SurveyConfiguration(info["configuration"]);
-		SurveyFont(info["font"]);
-		SurveyCompiler(info["compiler"]);
-		SurveyLibraries(info["libraries"]);
-		SurveyPlugins(info["plugins"]);
-	}
-
-	{
-		auto &game = survey["game"];
-		SurveyTimers(game["timers"]);
-		SurveyCompanies(game["companies"]);
-		SurveySettings(game["settings"], false);
-		SurveyGrfs(game["grfs"]);
-		SurveyGameScript(game["game_script"]);
-	}
-
-	/* For preview, we indent with 4 whitespaces to make things more readable. */
-	i32 indent = for_preview ? 4 : -1;
-	return survey.dump(indent);
-}
 
 /**
  * Transmit the survey.

@@ -883,7 +883,7 @@ public:
 				}
 				else {
 					SQObjectPtr oval = this.PrintObjVal(key);
-					this.Raise_Error(std::toString("the property '", (oval)._unVal.pString->View(), "' already exists"));
+					this.Raise_Error(std::toString("the property '", fmtText((oval)._unVal.pString->View()), "' already exists"));
 					return false;
 				}
 			}
@@ -1006,7 +1006,7 @@ public:
 		SQObjectPtr a, b;
 		this.ToString(str, a);
 		this.ToString(obj, b);
-		dest = SQString::Create((&this)->_sharedstate, std::toString((a)._unVal.pString->View(), (b)._unVal.pString->View()));
+		dest = SQString::Create((&this)->_sharedstate, std::toString(fmtText((a)._unVal.pString->View()), fmtText((b)._unVal.pString->View())));
 		return true;
 	}
 	bool IsEqual(SQObjectPtr &o1,SQObjectPtr &o2,bool &res)
@@ -1034,9 +1034,9 @@ public:
 			res = o;
 			return;
 		case OT_FLOAT:
-			str = std::toString(((o)._unVal.fFloat));
+			str = std::toString(fmtText(((o)._unVal.fFloat)));
 		case OT_INTEGER:
-			str = std::toString(((o)._unVal.nInteger));
+			str = std::toString(fmtText(((o)._unVal.nInteger)));
 		case OT_BOOL:
 			str = ((o)._unVal.nInteger)?"true":"false";
 		case OT_TABLE, OT_USERDATA, OT_INSTANCE:

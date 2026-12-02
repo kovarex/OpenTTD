@@ -28,10 +28,6 @@ struct CmdStruct {
 	CmdFlags flags;
 };
 
-extern void EmitSingleChar(StringBuilder &builder, std::StringView param, char32_t value);
-extern void EmitPlural(StringBuilder &builder, std::StringView param, char32_t value);
-extern void EmitGender(StringBuilder &builder, std::StringView param, char32_t value);
-
 const CmdStruct _cmd_structs[] = {
 	/* Font size */
 	{"NORMAL_FONT",       EmitSingleChar, SCC_NORMALFONT,         0, std::nullopt, {}},

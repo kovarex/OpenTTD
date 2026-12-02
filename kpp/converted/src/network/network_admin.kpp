@@ -290,7 +290,7 @@ protected:
 	{
 		this.status = AdminStatus::Authenticate;
 
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") authenticating using ", this.authentication_handler->GetName()));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug2))) DebugPrint(Facility::Net, Severity::Debug2, std::toString("[admin] '", this.admin_name, "' (", this.admin_version, ") authenticating using ", fmtText(this.authentication_handler->GetName())));
 
 		auto p = std::makeUnique<Packet>(&this, PacketAdminType::ServerAuthenticationRequest);
 		this.authentication_handler->SendRequest(*p);
@@ -650,7 +650,7 @@ public:
 	{
 		for (ServerNetworkAdminSocketHandler *as : ServerNetworkAdminSocketHandler::Iterate()) {
 			if (as->status <= AdminStatus::Authenticate && std::SteadyClock::now() > as->connect_time + ADMIN_AUTHORISATION_TIMEOUT) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Warning))) DebugPrint(Facility::Net, Severity::Warning, std::toString("[admin] Admin did not send its authorisation within ", std::durationCast<std::Seconds>(ADMIN_AUTHORISATION_TIMEOUT).count(), " seconds"));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Warning))) DebugPrint(Facility::Net, Severity::Warning, std::toString("[admin] Admin did not send its authorisation within ", fmtText(std::durationCast<std::Seconds>(ADMIN_AUTHORISATION_TIMEOUT).count()), " seconds"));
 				as->CloseConnection(true);
 				continue;
 			}

@@ -54,7 +54,7 @@ private bool ChangeGRFPalette(usize len, ByteReader &buf)
 			case 'W': pal = GRFP_GRF_WINDOWS;
 			case 'D': pal = GRFP_GRF_DOS;
 			default:
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: unexpected value '{:02X}' for 'INFO'->'PALS', ignoring this field"), data));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: unexpected value '", std::hexUpper(u8(data), 2), "' for 'INFO'->'PALS', ignoring this field"));
 		}
 		if (pal != GRFP_GRF_UNSET) {
 			_cur_gps.grfconfig->palette &= ~GRFP_GRF_MASK;
@@ -77,7 +77,7 @@ private bool ChangeGRFBlitter(usize len, ByteReader &buf)
 			case '8': pal = GRFP_BLT_UNSET;
 			case '3': pal = GRFP_BLT_32BPP;
 			default:
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, fmt::format(FMT_STRING("StaticGRFInfo: unexpected value '{:02X}' for 'INFO'->'BLTR', ignoring this field"), data));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: unexpected value '", std::hexUpper(u8(data), 2), "' for 'INFO'->'BLTR', ignoring this field"));
 				return true;
 		}
 		_cur_gps.grfconfig->palette &= ~GRFP_BLT_MASK;
@@ -271,6 +271,13 @@ struct AllowedSubtags {
 	  template<typename T, typename... Args>
 	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(HandlerVariant)) if constexpr (std::isSame<a.type, T>) { this.~HandlerVariant(); new (&this) HandlerVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
 	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 4;
+	  template<i32 I>
+	  std::VariantAlternative<I, HandlerVariant>& get() & { for constexpr (auto a : alternatives(HandlerVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, HandlerVariant>& get() const& { for constexpr (auto a : alternatives(HandlerVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, HandlerVariant>&& get() && { for constexpr (auto a : alternatives(HandlerVariant)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 	};
 	HandlerVariant handler; ///< The handler for this node.
 };
@@ -297,7 +304,7 @@ private bool ChangeGRFParamValueNames(ByteReader &buf)
 		GRFLanguage langid{buf.ReadByte()};
 		std::StringView name_string = buf.ReadString();
 
-		auto it = ranges::lower_bound(_cur_parameter->value_names, id, std::Less{}, &GRFParameterInfo::ValueName::first);
+		auto it = std::ranges::lowerBound(_cur_parameter->value_names, id, std::Less{}, &GRFParameterInfo::ValueName::first);
 		if (it == std::end(_cur_parameter->value_names) || it->first != id) {
 			it = _cur_parameter->value_names.emplace(it, id, GRFTextList{});
 		}
@@ -453,7 +460,7 @@ private bool HandleNode(u8 type, NodeIDOfnewgrf_act14 id, ByteReader &buf, std::
 		return std::visit(evaluate_visitor{buf}, tag.handler);
 	}
 
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: unknown type/id combination found, type=", char(type), ", id=", id.AsString()));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("StaticGRFInfo: unknown type/id combination found, type=", char(type), ", id=", fmtText(id.AsString())));
 	return SkipUnknownInfo(buf, type);
 }
 

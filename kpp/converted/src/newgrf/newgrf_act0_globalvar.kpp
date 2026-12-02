@@ -45,7 +45,7 @@ ChangeInfoResult LoadTranslationTable(uint first, uint last, ByteReader &buf, TG
 private ChangeInfoResult LoadBadgeTranslationTable(uint first, uint last, ByteReader &buf, std::Vector<BadgeID> &translation_table, std::StringView name)
 {
 	if (first != 0 && first != std::size(translation_table)) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("LoadBadgeTranslationTable: ", name, " translation table must start at zero or ", std::size(translation_table)));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("LoadBadgeTranslationTable: ", name, " translation table must start at zero or ", fmtText(std::size(translation_table))));
 		return ChangeInfoResult::InvalidId;
 	}
 

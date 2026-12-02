@@ -130,6 +130,6 @@ struct CargoArray : std::Array<uint, NUM_CARGO> {
 	 */
 	inline uint GetCount() const
 	{
-		return ranges::count_if(this, [](uint amount) { return amount != 0; });
+		return std::ranges::countIf(this, [](uint amount) { return amount != 0; });
 	}
 };

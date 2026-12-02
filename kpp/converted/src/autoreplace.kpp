@@ -16,7 +16,7 @@
 const EngineRenew *GetEngineRenew(const EngineRenewList &erl, EngineID engine)
 {
 	/* Linear scan until it reaches or passes engine, instead of binary search (lower_bound) */
-	auto it = std::findIf(erl, [engine](const auto &er) { return er.from >= engine; });
+	auto it = std::ranges::findIf(erl, [engine](const auto &er) { return er.from >= engine; });
 	if (it == erl.end() || it->from != engine) return nullptr;
 	return &*it;
 }
@@ -98,7 +98,7 @@ CommandCost AddEngineReplacement(DoCommandFlags flags, CompanyID company, GroupI
 
 		/* Check if the old vehicle is already in the list. */
 		EngineRenewList &erl = GetEngineRenewList(company, group);
-		auto it = ranges::lower_bound(erl, engine, std::Less{}, &EngineRenew::from);
+		auto it = std::ranges::lowerBound(erl, engine, std::Less{}, &EngineRenew::from);
 		if (it == erl.end() || it->from != engine) {
 			/* Not present, create new entry. */
 			erl.emplace(it, engine, new_engine, replace_when_old);
@@ -123,7 +123,7 @@ CommandCost AddEngineReplacement(DoCommandFlags flags, CompanyID company, GroupI
 CommandCost RemoveEngineReplacement(DoCommandFlags flags, CompanyID company, GroupID group, EngineID engine)
 {
 	EngineRenewList &erl = GetEngineRenewList(company, group);
-	auto it = ranges::lower_bound(erl, engine, std::Less{}, &EngineRenew::from);
+	auto it = std::ranges::lowerBound(erl, engine, std::Less{}, &EngineRenew::from);
 	if (it == erl.end() || it->from != engine) return CMD_ERROR;
 
 	if (flags.Test(DoCommandFlag::Execute)) {

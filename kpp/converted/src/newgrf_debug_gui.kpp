@@ -82,6 +82,13 @@ struct NICallback {
 	  template<typename T, typename... Args>
 	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(Cb_bitVariant)) if constexpr (std::isSame<a.type, T>) { this.~Cb_bitVariant(); new (&this) Cb_bitVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
 	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 11;
+	  template<i32 I>
+	  std::VariantAlternative<I, Cb_bitVariant>& get() & { for constexpr (auto a : alternatives(Cb_bitVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, Cb_bitVariant>& get() const& { for constexpr (auto a : alternatives(Cb_bitVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, Cb_bitVariant>&& get() && { for constexpr (auto a : alternatives(Cb_bitVariant)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 	};
 	Cb_bitVariant cb_bit; ///< The bit that needs to be set for this callback to be enabled
 	u16 cb_id;              ///< The number of the callback
@@ -437,7 +444,7 @@ public:
 			}
 			assert(psa.size() % 4 == 0);
 			for (usize j = 0; j < psa.size(); j += 4) {
-				this.DrawString(r, i++, std::toString("  ", j, ": ", psa[j], " ", psa[j + 1], " ", psa[j + 2], " ", psa[j + 3]));
+				this.DrawString(r, i++, std::toString("  ", j, ": ", fmtText(psa[j]), " ", fmtText(psa[j + 1]), " ", fmtText(psa[j + 2]), " ", fmtText(psa[j + 3])));
 			}
 		}
 

@@ -224,7 +224,7 @@ public:
 	{
 		if (par_info.type == GRFParameterType::Bool) return {value != 0 ? STR_CONFIG_SETTING_ON : STR_CONFIG_SETTING_OFF, {}};
 
-		auto it = ranges::lower_bound(par_info.value_names, value, std::Less{}, &GRFParameterInfo::ValueName::first);
+		auto it = std::ranges::lowerBound(par_info.value_names, value, std::Less{}, &GRFParameterInfo::ValueName::first);
 		if (it != std::end(par_info.value_names) && it->first == value) {
 			if (auto label = GetGRFStringFromGRFText(it->second); label.has_value()) return {STR_JUST_RAW_STRING, *label};
 		}
@@ -630,7 +630,7 @@ public:
 	i32 GetCurrentActivePosition() const
 	{
 		if (this.active_sel != nullptr) {
-			auto it = std::findIf(this.actives, [&this](const auto &c) { return c.get() == this.active_sel; });
+			auto it = std::ranges::findIf(this.actives, [&this](const auto &c) { return c.get() == this.active_sel; });
 			if (it != std::end(this.actives)) return static_cast<i32>(std::distance(std::begin(this.actives), it));
 		}
 		return -1;
@@ -662,7 +662,7 @@ public:
 			GrfIdMap::iterator iter = grfid_map.find(a->ident.grfid);
 			if (iter == grfid_map.end() || iter->second->version >= a->version) continue;
 
-			auto c = std::findIf(this.actives, [&iter](const auto &grfconfig) { return grfconfig.get() == iter->second; });
+			auto c = std::ranges::findIf(this.actives, [&iter](const auto &grfconfig) { return grfconfig.get() == iter->second; });
 			assert(c != std::end(this.actives));
 			auto d = std::makeUnique<GRFConfig>(*a);
 			if (d->IsCompatible((*c)->version)) {
@@ -1335,7 +1335,7 @@ private:
 		this.avails.clear();
 
 		for (const auto &c : _all_grfs) {
-			if (ranges::any_of(this.actives, [&c](const auto &gc) { return gc->ident.HasGrfIdentifier(c->ident.grfid, &c->ident.md5sum); })) continue;
+			if (std::ranges::anyOf(this.actives, [&c](const auto &gc) { return gc->ident.HasGrfIdentifier(c->ident.grfid, &c->ident.md5sum); })) continue;
 
 			if (_settings_client.gui.newgrf_show_old_versions) {
 				this.avails.push_back(c.get());
@@ -1383,14 +1383,14 @@ private:
 		this.CloseChildWindows(WindowClass::Textfile);
 
 		/* Get number of non-static NewGRFs. */
-		usize count = ranges::count_if(this.actives, [](const auto &gc) { return !gc->flags.Test(GRFConfigFlag::Static); });
+		usize count = std::ranges::countIf(this.actives, [](const auto &gc) { return !gc->flags.Test(GRFConfigFlag::Static); });
 		if (count >= NETWORK_MAX_GRF_COUNT) {
 			ShowErrorMessage(GetEncodedString(STR_NEWGRF_TOO_MANY_NEWGRFS), EncodedString{}, WarningLevel::Info);
 			return false;
 		}
 
 		/* Check for duplicate GRF ID. */
-		if (ranges::any_of(this.actives, [&grfid = this.avail_sel->ident.grfid](const auto &gc)  { return gc->ident.grfid == grfid; })) {
+		if (std::ranges::anyOf(this.actives, [&grfid = this.avail_sel->ident.grfid](const auto &gc)  { return gc->ident.grfid == grfid; })) {
 			ShowErrorMessage(GetEncodedString(STR_NEWGRF_DUPLICATE_GRFID), EncodedString{}, WarningLevel::Info);
 			return false;
 		}

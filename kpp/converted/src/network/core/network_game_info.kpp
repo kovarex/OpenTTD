@@ -160,7 +160,7 @@ std::StringView GetNetworkRevisionString()
 		} else {
 			/* Not tagged; add the githash suffix while ensuring the string does not become too long. */
 			assert(_openttd_revision_modified < 3);
-			std::String githash_suffix = std::toString("-", "gum"[_openttd_revision_modified], _openttd_revision_hash);
+			std::String githash_suffix = std::toString("-", fmtText("gum"[_openttd_revision_modified]), _openttd_revision_hash);
 			if (githash_suffix.size() > GITHASH_SUFFIX_LEN) githash_suffix.resize(GITHASH_SUFFIX_LEN);
 
 			/* Where did the hash start in the original string? Overwrite from that position, unless that would create a too long string. */
@@ -328,7 +328,7 @@ void SerializeNetworkGameInfo(Packet &p, const NetworkServerGameInfo &info, bool
 		 * the GRFs that are needed, i.e. the ones that the server has
 		 * selected in the NewGRF GUI and not the ones that are used due
 		 * to the fact that they are in [newgrf-static] in openttd.cfg */
-		uint count = ranges::count_if(info.grfconfig, [](const auto &c) { return !c->flags.Test(GRFConfigFlag::Static); });
+		uint count = std::ranges::countIf(info.grfconfig, [](const auto &c) { return !c->flags.Test(GRFConfigFlag::Static); });
 		p.Send_uint8 (count); // Send number of GRFs
 
 		/* Send actual GRF Identifications */

@@ -373,7 +373,7 @@ protected:
 		switch (ClassifyHyperlink(link.destination, this.trusted)) {
 			case HyperlinkType::Internal:
 			{
-				auto it = std::find(this.link_anchors, link.destination, &Hyperlink::destination);
+				auto it = std::ranges::find(this.link_anchors, link.destination, &Hyperlink::destination);
 				if (it != this.link_anchors.cend()) {
 					this.AppendHistory(this.filepath);
 					this.ScrollToLine(it->line);
@@ -459,7 +459,7 @@ protected:
 		if (anchor.empty() || line != 0) {
 			this.ScrollToLine(line);
 		} else {
-			auto anchor_dest = std::find(this.link_anchors, anchor, &Hyperlink::destination);
+			auto anchor_dest = std::ranges::find(this.link_anchors, anchor, &Hyperlink::destination);
 			if (anchor_dest != this.link_anchors.cend()) {
 				this.ScrollToLine(anchor_dest->line);
 				this.UpdateHistoryScrollpos();
@@ -523,7 +523,14 @@ private:
 		VisibleReflowed, ///< Visible content has been reflowed.
 	};
 
-	std::Vector<TextfileWindow::Line>::iterator GetIteratorFromPosition(i32 pos);
+	std::Vector<TextfileWindow::Line>::iterator GetIteratorFromPosition(i32 pos)
+	{
+		for (auto it = std::begin(this.lines); it != std::end(this.lines); ++it) {
+			pos -= it->num_lines;
+			if (pos <= 0) return it;
+		}
+		return std::end(this.lines);
+	}
 	void UpdateVisibleIterators()
 	{
 		i32 pos = this.vscroll->GetPosition();
@@ -531,7 +538,7 @@ private:
 		this.visible_first = this.GetIteratorFromPosition(pos);
 
 		/* The last visible iterator ignores line wrapping so that it does not need to change when line heights change. */
-		this.visible_last = ranges::next(this.visible_first, cap + 1, std::end(this.lines));
+		this.visible_last = std::ranges::next(this.visible_first, cap + 1, std::end(this.lines));
 	}
 	void ReflowContent()
 	{
@@ -606,7 +613,7 @@ private:
 		const i32 clicked_row = this.GetRowFromWidget(pt.y, WID_TF_BACKGROUND, WidgetDimensions::scaled.frametext.top, GetCharacterHeight(FontSize::Monospace)) + this.GetScrollbar(WID_TF_VSCROLLBAR)->GetPosition();
 
 		i32 visible_line = 0;
-		auto it = std::findIf(this.lines, [&visible_line, clicked_row](const Line &l) {
+		auto it = std::ranges::findIf(this.lines, [&visible_line, clicked_row](const Line &l) {
 			visible_line += l.num_lines;
 			return (visible_line - l.num_lines) <= clicked_row && visible_line > clicked_row;
 		});
@@ -614,7 +621,7 @@ private:
 
 		usize line_index = it - this.lines.cbegin();
 		usize subline = clicked_row - (visible_line - it->num_lines);
-		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("TextfileWindow check hyperlink: clicked_row=", clicked_row, ", line_index=", line_index, ", line.top=", visible_line - it->num_lines, ", subline=", subline));
+		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("TextfileWindow check hyperlink: clicked_row=", clicked_row, ", line_index=", line_index, ", line.top=", fmtText(visible_line - it->num_lines), ", subline=", subline));
 
 		/* Find hyperlinks in this line. */
 		std::Vector<const Hyperlink *> found_links;
@@ -629,7 +636,7 @@ private:
 		assert(subline < layout.size());
 		i64 char_index = layout.GetCharAtPosition(pt.x - WidgetDimensions::scaled.frametext.left, subline);
 		if (char_index < 0) return nullptr;
-		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("TextfileWindow check hyperlink click: line=", line_index, ", subline=", subline, ", char_index=", char_index));
+		if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Info))) DebugPrint(Facility::Misc, Severity::Info, std::toString("TextfileWindow check hyperlink click: line=", line_index, ", subline=", subline, ", char_index=", fmtText(char_index)));
 
 		/* Found character index in line, check if any links are at that position. */
 		for (const Hyperlink *link : found_links) {
@@ -832,15 +839,6 @@ private std::String MakeAnchorSlug(const std::String &line)
  * Post-processing of markdown files.
  */
 
-std::Vector<TextfileWindow::Line>::iterator TextfileWindow::GetIteratorFromPosition(i32 pos)
-{
-	for (auto it = std::begin(this.lines); it != std::end(this.lines); ++it) {
-		pos -= it->num_lines;
-		if (pos <= 0) return it;
-	}
-	return std::end(this.lines);
-}
-
 /**
  * Do an in-memory gunzip operation. This works on a raw deflate stream,
  * or a file with gzip or zlib header.
@@ -963,13 +961,13 @@ std::Optional<std::String> GetTextfile(TextfileType type, Subdirectory dir, std:
 	};
 
 	for (auto &extension : extensions) {
-		std::String file_path = std::toString(base_path, prefix, "_", GetCurrentLanguageIsoCode(), ".", extension);
+		std::String file_path = std::toString(base_path, prefix, "_", GetCurrentLanguageIsoCode(), ".", fmtText(extension));
 		if (FioCheckFileExists(file_path, dir)) return file_path;
 
 		file_path = fmt::format("{}{}_{:.2s}.{}", base_path, prefix, GetCurrentLanguageIsoCode(), extension);
 		if (FioCheckFileExists(file_path, dir)) return file_path;
 
-		file_path = std::toString(base_path, prefix, ".", extension);
+		file_path = std::toString(base_path, prefix, ".", fmtText(extension));
 		if (FioCheckFileExists(file_path, dir)) return file_path;
 	}
 	return std::nullopt;

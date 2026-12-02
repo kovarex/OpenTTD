@@ -267,7 +267,7 @@ public:
 	 */
 	void AddEngineToPreview(EngineID engine)
 	{
-		if (std::findIf(this.engines, [engine](const EngineID &e) { return e == engine; }) != std::end(this.engines)) return;
+		if (std::ranges::findIf(this.engines, [engine](const EngineID &e) { return e == engine; }) != std::end(this.engines)) return;
 
 		this.engines.push_back(engine);
 

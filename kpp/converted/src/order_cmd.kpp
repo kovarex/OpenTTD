@@ -418,7 +418,7 @@ void OrderList::GetNextStoppingStation(std::Vector<StationID> &next_station, con
  */
 void OrderList::InsertOrderAt(Order &&order, VehicleOrderID index)
 {
-	auto it = ranges::next(std::begin(this.orders), index, std::end(this.orders));
+	auto it = std::ranges::next(std::begin(this.orders), index, std::end(this.orders));
 	auto new_order = this.orders.emplace(it, std::move(order));
 
 	if (!new_order->IsType(OT_IMPLICIT)) ++this.num_manual_orders;
@@ -439,7 +439,7 @@ void OrderList::InsertOrderAt(Order &&order, VehicleOrderID index)
  */
 void OrderList::DeleteOrderAt(VehicleOrderID index)
 {
-	auto to_remove = ranges::next(std::begin(this.orders), index, std::end(this.orders));
+	auto to_remove = std::ranges::next(std::begin(this.orders), index, std::end(this.orders));
 	if (to_remove == std::end(this.orders)) return;
 
 	if (!to_remove->IsType(OT_IMPLICIT)) --this.num_manual_orders;
@@ -505,7 +505,7 @@ void OrderList::DebugCheckSanity() const
 	TimerGameTick::Ticks check_timetable_duration = 0;
 	TimerGameTick::Ticks check_total_duration = 0;
 
-	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Checking OrderList ", this.index, " for sanity..."));
+	if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Debug2))) DebugPrint(Facility::Misc, Severity::Debug2, std::toString("Checking OrderList ", fmtText(this.index), " for sanity..."));
 
 	for (const Order &o : this.orders) {
 		++check_num_orders;
@@ -1736,7 +1736,7 @@ void RemoveOrderFromAllVehicles(OrderType type, DestinationID destination, bool 
  */
 bool Vehicle::HasDepotOrder() const
 {
-	return ranges::any_of(this.Orders(), [](const Order &order) { return order.IsType(OT_GOTO_DEPOT); });
+	return std::ranges::anyOf(this.Orders(), [](const Order &order) { return order.IsType(OT_GOTO_DEPOT); });
 }
 
 /**
@@ -1803,7 +1803,7 @@ private bool CheckForValidOrders(const Vehicle *v)
 {
 	/* Check if vehicle has any valid orders.
 	 * Function is only called for aircraft, no type check needed. */
-	return ranges::any_of(v->Orders(), [](const Order &order) {
+	return std::ranges::anyOf(v->Orders(), [](const Order &order) {
 		return order.IsGotoOrder() && (!order.IsType(OT_GOTO_DEPOT) || !order.GetDepotActionType().Test(OrderDepotActionFlag::NearestDepot));
 	});
 }

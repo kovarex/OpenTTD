@@ -95,7 +95,7 @@ protected:
 		ci->client_name = std::move(client_name);
 		ci->client_playas = playas;
 		ci->public_key = this.peer_public_key;
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("client: ", std::hex(TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(ci->client_playas.base(), 2), "; ", std::hex(ci->index, 2)));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("client: ", std::hex(TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(ci->client_playas.base(), 2), "; ", std::hex(fmtText(ci->index), 2)));
 
 		/* Make sure companies to which people try to join are not autocleaned */
 		Company *c = Company::GetIfValid(playas);
@@ -280,7 +280,7 @@ protected:
 		NetworkClientInfo *ci = this.GetInfo();
 
 		if (err.has_value()) {
-			IConsolePrint(CC_WARNING, "Dropping client #", u32(ci->client_id), " (IP: ", this.GetClientIP(), ") due to ", *err, ".");
+			IConsolePrint(CC_WARNING, "Dropping client #", u32(ci->client_id), " (IP: ", this.GetClientIP(), ") due to ", fmtText(*err), ".");
 			return this.SendError(NetworkErrorCode::NotExpected);
 		}
 
@@ -301,7 +301,7 @@ protected:
 		 */
 		CompanyCtrlAction cca = cp.cmd == Commands::CompanyControl ? std::get<0>(EndianBufferReader::ToValue<CommandTraits<Commands::CompanyControl>::Args>(cp.data)) : CompanyCtrlAction::New;
 		if (!(cp.cmd == Commands::CompanyControl && cca == CompanyCtrlAction::New && ci->client_playas == COMPANY_NEW_COMPANY) && ci->client_playas != cp.company) {
-			IConsolePrint(CC_WARNING, "Kicking client #", ci->client_playas + 1, " (IP: ", this.GetClientIP(), ") due to calling a command as another company ", cp.company + 1, ".");
+			IConsolePrint(CC_WARNING, "Kicking client #", fmtText(ci->client_playas + 1), " (IP: ", this.GetClientIP(), ") due to calling a command as another company ", fmtText(cp.company + 1), ".");
 			return this.SendError(NetworkErrorCode::CompanyMismatch);
 		}
 
@@ -505,7 +505,7 @@ protected:
 
 			const Company *c = Company::Get(company_id);
 			if (!c->allow_any && !c->allow_list.Contains(this.peer_public_key)) {
-				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Warning))) DebugPrint(Facility::Net, Severity::Warning, std::toString("Wrong public key from client-id #", u32(this.client_id), " for company #", company_id + 1));
+				if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Warning))) DebugPrint(Facility::Net, Severity::Warning, std::toString("Wrong public key from client-id #", u32(this.client_id), " for company #", fmtText(company_id + 1)));
 				return NetworkRecvStatus::Okay;
 			}
 		}
@@ -543,7 +543,7 @@ protected:
 
 		auto p = std::makeUnique<Packet>(&this, PacketGameType::ServerCheckNewGRFs, TCP_MTU);
 
-		uint grf_count = ranges::count_if(_grfconfig, [](const auto &c){ return !c->flags.Test(GRFConfigFlag::Static); });
+		uint grf_count = std::ranges::countIf(_grfconfig, [](const auto &c){ return !c->flags.Test(GRFConfigFlag::Static); });
 		p->Send_uint8 (grf_count);
 
 		for (const auto &c : _grfconfig) {
@@ -671,7 +671,18 @@ public:
 		InvalidateWindowData(WindowClass::NetworkClientList, 0);
 	}
 
-	std::UniquePtr<Packet> ReceivePacket() override;
+	std::UniquePtr<Packet> ReceivePacket() override
+	{
+		/* Only allow receiving when we have some buffer free; this value
+		 * can go negative, but eventually it will become positive again. */
+		if (this.receive_limit <= 0) return nullptr;
+
+		/* We can receive a packet, so try that and if needed account for
+		 * the amount of received data. */
+		std::UniquePtr<Packet> p = this.NetworkTCPSocketHandler::ReceivePacket();
+		if (p != nullptr) this.receive_limit -= p->Size();
+		return p;
+	}
 	NetworkRecvStatus CloseConnection(NetworkRecvStatus status) override
 	{
 		assert(status != NetworkRecvStatus::Okay);
@@ -722,7 +733,13 @@ public:
 
 		return status;
 	}
-	std::String GetClientName() const;
+	std::String GetClientName() const
+	{
+		const NetworkClientInfo *ci = this.GetInfo();
+		if (ci != nullptr && !ci->client_name.empty()) return ci->client_name;
+
+		return std::toString("Client #", u32(this.client_id));
+	}
 
 	void CheckNextClientToSendMap(NetworkClientSocket *ignore_cs = nullptr)
 	{
@@ -1062,8 +1079,7 @@ public:
 	 * @return the name to show in debug logs and the like.
 	 */
 	static std::StringView GetName() { return "server"; }
-
-	std::StringView GetClientIP();
+	std::StringView GetClientIP() { return this.client_address.GetHostname(); }
 
 	/**
 	 * Get the public key of our peer.
@@ -1236,19 +1252,6 @@ public:
 /**
  * Clear everything related to this client.
  */
-
-std::UniquePtr<Packet> ServerNetworkGameSocketHandler::ReceivePacket()
-{
-	/* Only allow receiving when we have some buffer free; this value
-	 * can go negative, but eventually it will become positive again. */
-	if (this.receive_limit <= 0) return nullptr;
-
-	/* We can receive a packet, so try that and if needed account for
-	 * the amount of received data. */
-	std::UniquePtr<Packet> p = this.NetworkTCPSocketHandler::ReceivePacket();
-	if (p != nullptr) this.receive_limit -= p->Size();
-	return p;
-}
 
 /**
  * Whether an connection is allowed or not at this moment.
@@ -1652,13 +1655,13 @@ private void NetworkAutoCleanCompanies()
 			if (_settings_client.network.autoclean_protected != 0 && c->months_empty > _settings_client.network.autoclean_protected) {
 				/* Shut the company down */
 				Command<Commands::CompanyControl>::Post(CompanyCtrlAction::Delete, c->index, CompanyRemoveReason::Autoclean, ClientID::Invalid);
-				IConsolePrint(CC_INFO, "Auto-cleaned company #", c->index + 1, ".");
+				IConsolePrint(CC_INFO, "Auto-cleaned company #", fmtText(c->index + 1), ".");
 			}
 			/* Is the company empty for autoclean_novehicles-months, and has no vehicles? */
 			if (_settings_client.network.autoclean_novehicles != 0 && c->months_empty > _settings_client.network.autoclean_novehicles && !has_vehicles.Test(c->index)) {
 				/* Shut the company down */
 				Command<Commands::CompanyControl>::Post(CompanyCtrlAction::Delete, c->index, CompanyRemoveReason::Autoclean, ClientID::Invalid);
-				IConsolePrint(CC_INFO, "Auto-cleaned company #", c->index + 1, " with no vehicles.");
+				IConsolePrint(CC_INFO, "Auto-cleaned company #", fmtText(c->index + 1), " with no vehicles.");
 			}
 		} else {
 			/* It is not empty, reset the date */
@@ -1964,7 +1967,6 @@ private const IntervalTimer<TimerGameEconomy> _economy_network_daily{{TimerGameE
  * Get the IP address/hostname of the connected client.
  * @return The IP address.
  */
-std::StringView ServerNetworkGameSocketHandler::GetClientIP() { return this.client_address.GetHostname(); }
 
 /** Show the status message of all clients on the console. */
 void NetworkServerShowStatusToConsole()
@@ -1988,7 +1990,7 @@ void NetworkServerShowStatusToConsole()
 		uint lag = NetworkCalculateLag(cs);
 
 		std::StringView status = (to_underlying(cs->status) < std::size(stat_str) ? stat_str[cs->status] : "unknown");
-		IConsolePrint(CC_INFO, "Client #", u32(cs->client_id), "  name: '", ci->client_name, "'  status: '", status, "'  frame-lag: ", lag, "  company: ", ci->client_playas + (Company::IsValidID(ci->client_playas) ? 1 : 0), "  IP: ", cs->GetClientIP());
+		IConsolePrint(CC_INFO, "Client #", u32(cs->client_id), "  name: '", ci->client_name, "'  status: '", status, "'  frame-lag: ", lag, "  company: ", fmtText(ci->client_playas + (Company::IsValidID(ci->client_playas) ? 1 : 0)), "  IP: ", cs->GetClientIP());
 	}
 }
 
@@ -2142,13 +2144,6 @@ bool NetworkCompanyHasClients(CompanyID company)
  * Get the name of the client, if the user did not send it yet, Client ID is used.
  * @return The name of a the client.
  */
-std::String ServerNetworkGameSocketHandler::GetClientName() const
-{
-	const NetworkClientInfo *ci = this.GetInfo();
-	if (ci != nullptr && !ci->client_name.empty()) return ci->client_name;
-
-	return std::toString("Client #", u32(this.client_id));
-}
 
 /**
  * Print all the clients to the console
@@ -2157,9 +2152,9 @@ void NetworkPrintClients()
 {
 	for (NetworkClientInfo *ci : NetworkClientInfo::Iterate()) {
 		if (_network_server) {
-			IConsolePrint(CC_INFO, "Client #", u32(ci->client_id), "  name: '", ci->client_name, "'  company: ", ci->client_playas + (Company::IsValidID(ci->client_playas) ? 1 : 0), "  IP: ", ci->client_id == ClientID::Server ? "server" : NetworkClientSocket::GetByClientID(ci->client_id)->GetClientIP());
+			IConsolePrint(CC_INFO, "Client #", u32(ci->client_id), "  name: '", ci->client_name, "'  company: ", fmtText(ci->client_playas + (Company::IsValidID(ci->client_playas) ? 1 : 0)), "  IP: ", ci->client_id == ClientID::Server ? "server" : NetworkClientSocket::GetByClientID(ci->client_id)->GetClientIP());
 		} else {
-			IConsolePrint(CC_INFO, "Client #", u32(ci->client_id), "  name: '", ci->client_name, "'  company: ", ci->client_playas + (Company::IsValidID(ci->client_playas) ? 1 : 0));
+			IConsolePrint(CC_INFO, "Client #", u32(ci->client_id), "  name: '", ci->client_name, "'  company: ", fmtText(ci->client_playas + (Company::IsValidID(ci->client_playas) ? 1 : 0)));
 		}
 	}
 }

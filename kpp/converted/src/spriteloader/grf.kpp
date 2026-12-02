@@ -194,7 +194,7 @@ bool DecodeSingleSprite(SpriteLoader::Sprite *sprite, SpriteFile &file, usize fi
 
 		if (dest_size > sprite_size) {
 			static Severity severity = Severity::Critical;
-			if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (severity))) DebugPrint(Facility::Sprite, severity, std::toString("Ignoring ", dest_size - sprite_size, " unused extra bytes from the sprite from ", file.GetSimplifiedFilename(), " at position ", file_pos));
+			if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Sprite), (severity))) DebugPrint(Facility::Sprite, severity, std::toString("Ignoring ", fmtText(dest_size - sprite_size), " unused extra bytes from the sprite from ", file.GetSimplifiedFilename(), " at position ", file_pos));
 			severity = Severity::Debug2;
 		}
 

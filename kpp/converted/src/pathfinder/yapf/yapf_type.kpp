@@ -70,5 +70,5 @@ inline std::String ValueStr(EndSegmentReasons flags)
 		"PATH_TOO_LONG", "FIRST_TWO_WAY_RED", "LOOK_AHEAD_END", "TARGET_REACHED"
 	};
 
-	return std::toString("0x", std::hexUpper(flags.base(), 4), " (", ComposeName(flags, end_segment_reason_names, "UNK"), ")");
+	return std::toString("0x", std::hexUpper(fmtText(flags.base()), 4), " (", ComposeName(flags, end_segment_reason_names, "UNK"), ")");
 }

@@ -24,16 +24,8 @@
  */
 void Script_CreateDummyInfo(HSQUIRRELVM vm, std::StringView type, std::StringView dir)
 {
-	std::String dummy_script = fmt::format(
-			"class Dummy{0} extends {0}Info {{\n"
-			"function GetAuthor()      {{ return \"OpenTTD Developers Team\"; }}\n"
-			"function GetName()        {{ return \"Dummy{0}\"; }}\n"
-			"function GetShortName()   {{ return \"DUMM\"; }}\n"
-			"function GetDescription() {{ return \"A Dummy {0} that is loaded when your {1}/ dir is empty\"; }}\n"
-			"function GetVersion()     {{ return 1; }}\n"
-			"function GetDate()        {{ return \"2008-07-26\"; }}\n"
-			"function CreateInstance() {{ return \"Dummy{0}\"; }}\n"
-			"}} RegisterDummy{0}(Dummy{0}());\n", type, dir);
+	std::String dummy_script = std::toString(
+			"class Dummy", type, " extends ", type, "Info {\nfunction GetAuthor()      { return \"OpenTTD Developers Team\"; }\nfunction GetName()        { return \"Dummy", type, "\"; }\nfunction GetShortName()   { return \"DUMM\"; }\nfunction GetDescription() { return \"A Dummy ", type, " that is loaded when your ", dir, "/ dir is empty\"; }\nfunction GetVersion()     { return 1; }\nfunction GetDate()        { return \"2008-07-26\"; }\nfunction CreateInstance() { return \"Dummy", type, "\"; }\n} RegisterDummy", type, "(Dummy", type, "());\n");
 
 	sq_pushroottable(vm);
 
@@ -94,7 +86,7 @@ void Script_CreateDummy(HSQUIRRELVM vm, StringID string, std::StringView type)
 	/* Just a rough ballpark estimate. */
 	dummy_script.reserve(error_message.size() + 128 + 64 * messages.size());
 
-	format_append(dummy_script, fmt::runtime("class Dummy{0} extends {0}Controller {{\n  function Start()\n  {{\n"), type);
+	format_append(dummy_script, "class Dummy", type, " extends ", type, "Controller {\n  function Start()\n  {\n");
 	for (std::String &message : messages) {
 		format_append(dummy_script, "    ", type, "Log.Error(\"", message, "\");\n");
 	}

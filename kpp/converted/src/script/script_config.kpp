@@ -37,7 +37,13 @@ struct ScriptConfigItem {
 	LabelMapping labels;          ///< Text labels for the integer values.
 	bool complete_labels = false; ///< True if all values have a label.
 
-	std::String GetString(i32 value) const;
+	std::String GetString(i32 value) const
+	{
+		auto [param1, param2] = GetValueParams(this, value);
+		return this.description.empty()
+			? ::GetString(STR_JUST_STRING1, param1, param2)
+			: ::GetString(STR_AI_SETTINGS_SETTING, this.description, param1, param2);
+	}
 	TextColour GetColour() const { return this.description.empty() ? TextColour::Orange : TextColour::LightBlue; }
 };
 
@@ -254,7 +260,19 @@ public:
 	 *  file or savegames.
 	 * @return The string-encoded version of the settings in this configuration.
 	 */
-	std::String SettingsToString() const;
+	std::String SettingsToString() const
+	{
+		if (this.settings.empty()) return {};
+
+		std::String result;
+		for (const auto &item : this.settings) {
+			format_append(result, item.first, "=", item.second, ",");
+		}
+
+		/* Remove the last ','. */
+		result.resize(result.size() - 1);
+		return result;
+	}
 
 	/**
 	 * Search a textfile file next to this script.
@@ -262,7 +280,12 @@ public:
 	 * @param slot #CompanyID to check status of.
 	 * @return The filename for the textfile.
 	 */
-	std::Optional<std::String> GetTextfile(TextfileType type, CompanyID slot) const;
+	std::Optional<std::String> GetTextfile(TextfileType type, CompanyID slot) const
+	{
+		if (slot == CompanyID::Invalid() || this.GetInfo() == nullptr) return std::nullopt;
+
+		return ::GetTextfile(type, (slot == OWNER_DEITY) ? Subdirectory::Gs : Subdirectory::Ai, this.GetInfo()->GetMainScript());
+	}
 
 	void SetToLoadData(ScriptInstance::ScriptData *data) { this.to_load_data.reset(data); }
 	ScriptInstance::ScriptData *GetToLoadData() { return this.to_load_data.get(); }
@@ -299,27 +322,6 @@ protected:
 
 /** @file script_config.cpp Implementation of ScriptConfig. */
 
-std::String ScriptConfig::SettingsToString() const
-{
-	if (this.settings.empty()) return {};
-
-	std::String result;
-	for (const auto &item : this.settings) {
-		format_append(result, item.first, "=", item.second, ",");
-	}
-
-	/* Remove the last ','. */
-	result.resize(result.size() - 1);
-	return result;
-}
-
-std::Optional<std::String> ScriptConfig::GetTextfile(TextfileType type, CompanyID slot) const
-{
-	if (slot == CompanyID::Invalid() || this.GetInfo() == nullptr) return std::nullopt;
-
-	return ::GetTextfile(type, (slot == OWNER_DEITY) ? Subdirectory::Gs : Subdirectory::Ai, this.GetInfo()->GetMainScript());
-}
-
 private std::Pair<StringParameter, StringParameter> GetValueParams(const ScriptConfigItem &config_item, i32 value)
 {
 	if (config_item.flags.Test(ScriptConfigFlag::Boolean)) return {value != 0 ? STR_CONFIG_SETTING_ON : STR_CONFIG_SETTING_OFF, {}};
@@ -335,13 +337,6 @@ private std::Pair<StringParameter, StringParameter> GetValueParams(const ScriptC
  * @param value Current value.
  * @returns String to display.
  */
-std::String ScriptConfigItem::GetString(i32 value) const
-{
-	auto [param1, param2] = GetValueParams(this, value);
-	return this.description.empty()
-		? ::GetString(STR_JUST_STRING1, param1, param2)
-		: ::GetString(STR_AI_SETTINGS_SETTING, this.description, param1, param2);
-}
 
 /**
  * Get text colour to display this setting in the configuration interface.

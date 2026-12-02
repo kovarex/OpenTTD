@@ -1244,7 +1244,7 @@ public:
 
 		/* Select the first unshaded engine in the list as default when opening the window */
 		EngineID engine = EngineID::Invalid();
-		auto it = std::findIf(this.eng_list, [](const GUIEngineListItem &item) { return !item.flags.Test(EngineDisplayFlag::Shaded); });
+		auto it = std::ranges::findIf(this.eng_list, [](const GUIEngineListItem &item) { return !item.flags.Test(EngineDisplayFlag::Shaded); });
 		if (it != this.eng_list.end()) engine = it->engine_id;
 		this.SelectEngine(engine);
 	}
@@ -1344,7 +1344,7 @@ public:
 		this.eng_list.Filter(this.cargo_filter_criteria);
 		if (0 == this.eng_list.size()) { // no engine passed through the filter, invalidate the previously selected engine
 			this.SelectEngine(EngineID::Invalid());
-		} else if (std::find(this.eng_list, this.sel_engine, &GUIEngineListItem::engine_id) == this.eng_list.end()) { // previously selected engine didn't pass the filter, select the first engine of the list
+		} else if (std::ranges::find(this.eng_list, this.sel_engine, &GUIEngineListItem::engine_id) == this.eng_list.end()) { // previously selected engine didn't pass the filter, select the first engine of the list
 			this.SelectEngine(this.eng_list[0].engine_id);
 		}
 	}
@@ -1428,7 +1428,7 @@ public:
 
 		/* ensure primary engine of variant group is in list */
 		for (const auto &variant : variants) {
-			if (std::find(list, variant, &GUIEngineListItem::engine_id) == list.end()) {
+			if (std::ranges::find(list, variant, &GUIEngineListItem::engine_id) == list.end()) {
 				const Engine *e = Engine::Get(variant);
 				list.emplace_back(variant, e->info.variant_id, e->display_flags | EngineDisplayFlag::Shaded, 0);
 				if (e->VehInfo<RailVehicleInfo>().railveh_type != RailVehicleType::Wagon) num_engines++;
@@ -1579,7 +1579,7 @@ public:
 		}
 
 		for (const auto &variant : variants) {
-			if (std::find(this.eng_list, variant, &GUIEngineListItem::engine_id) == this.eng_list.end()) {
+			if (std::ranges::find(this.eng_list, variant, &GUIEngineListItem::engine_id) == this.eng_list.end()) {
 				const Engine *e = Engine::Get(variant);
 				this.eng_list.emplace_back(variant, e->info.variant_id, e->display_flags | EngineDisplayFlag::Shaded, 0);
 			}

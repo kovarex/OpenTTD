@@ -90,7 +90,7 @@ private ChangeInfoResult ObjectChangeInfo(uint first, uint last, i32 prop, ByteR
 			case 0x0C: // Size
 				spec->size = buf.ReadByte();
 				if (GB(spec->size, 0, 4) == 0 || GB(spec->size, 4, 4) == 0) {
-					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("ObjectChangeInfo: Invalid object size requested (0x", std::hexUpper(spec->size), ") for object id ", id, ". Ignoring."));
+					if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Critical))) GrfMsgI(Severity::Critical, std::toString("ObjectChangeInfo: Invalid object size requested (0x", std::hexUpper(fmtText(spec->size)), ") for object id ", id, ". Ignoring."));
 					spec->size = OBJECT_SIZE_1X1;
 				}
 
@@ -130,7 +130,7 @@ private ChangeInfoResult ObjectChangeInfo(uint first, uint last, i32 prop, ByteR
 			case 0x17: // Views
 				spec->views = buf.ReadByte();
 				if (spec->views != 1 && spec->views != 2 && spec->views != 4) {
-					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ObjectChangeInfo: Invalid number of views (", spec->views, ") for object id ", id, ". Ignoring."));
+					if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("ObjectChangeInfo: Invalid number of views (", fmtText(spec->views), ") for object id ", id, ". Ignoring."));
 					spec->views = 1;
 				}
 

@@ -71,14 +71,14 @@ std::Vector<BadgeID> ReadBadgeList(ByteReader &buf, GrfSpecFeature feature)
 	while (count-- > 0) {
 		u16 local_index = buf.ReadWord();
 		if (local_index >= std::size(_cur_gps.grffile->badge_list)) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ReadBadgeList: Badge label ", local_index, " out of range (max ", std::size(_cur_gps.grffile->badge_list) - 1, "), skipping."));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("ReadBadgeList: Badge label ", local_index, " out of range (max ", fmtText(std::size(_cur_gps.grffile->badge_list) - 1), "), skipping."));
 			continue;
 		}
 
 		BadgeID index = _cur_gps.grffile->badge_list[local_index];
 
 		/* Is badge already present? */
-		if (std::find(badges, index) != std::end(badges)) continue;
+		if (std::ranges::find(badges, index) != std::end(badges)) continue;
 
 		badges.push_back(index);
 		MarkBadgeSeen(index, feature);

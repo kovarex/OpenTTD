@@ -57,7 +57,7 @@ TextEffectID AddTextEffect(EncodedString &&msg, i32 center, i32 y, u8 duration, 
 {
 	if (_game_mode == GameMode::Menu) return INVALID_TE_ID;
 
-	auto it = std::findIf(_text_effects, [](const TextEffect &te) { return !te.IsValid(); });
+	auto it = std::ranges::findIf(_text_effects, [](const TextEffect &te) { return !te.IsValid(); });
 	if (it == std::end(_text_effects)) {
 		/* _text_effects.size() is the maximum ID + 1 that has been allocated. We should not allocate INVALID_TE_ID or beyond. */
 		if (_text_effects.size() >= INVALID_TE_ID) return INVALID_TE_ID;

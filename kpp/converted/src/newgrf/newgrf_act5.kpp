@@ -135,7 +135,7 @@ private void GraphicsNew(ByteReader &buf)
 	SpriteID replace = action5_type->sprite_base + offset;
 
 	/* Load <num> sprites starting from <replace>, then skip <skip_num> sprites. */
-	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("GraphicsNew: Replacing sprites ", offset, " to ", offset + num - 1, " of ", action5_type->name, " (type 0x", std::hexUpper(type, 2), ") at SpriteID 0x", std::hexUpper(replace, 4)));
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Warning))) GrfMsgI(Severity::Warning, std::toString("GraphicsNew: Replacing sprites ", offset, " to ", fmtText(offset + num - 1), " of ", action5_type->name, " (type 0x", std::hexUpper(type, 2), ") at SpriteID 0x", std::hexUpper(replace, 4)));
 
 	if (type == 0x0D) _loaded_newgrf_features.shore = ShoreReplacement::Action5;
 

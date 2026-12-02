@@ -44,7 +44,7 @@ private void NewSpriteSet(ByteReader &buf)
 
 	_cur_gps.AddSpriteSets(feature, _cur_gps.spriteid, first_set, num_sets, num_ents);
 
-	if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("New sprite set at ", _cur_gps.spriteid, " of feature 0x", std::hexUpper(u8(feature), 2), ", consisting of ", num_sets, " sets with ", num_ents, " views each (total ", num_sets * num_ents, ")"));
+	if ((Severity::Trace1) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Trace1))) GrfMsgI(Severity::Trace1, std::toString("New sprite set at ", _cur_gps.spriteid, " of feature 0x", std::hexUpper(u8(feature), 2), ", consisting of ", num_sets, " sets with ", num_ents, " views each (total ", fmtText(num_sets * num_ents), ")"));
 
 	for (i32 i = 0; i < num_sets * num_ents; i++) {
 		_cur_gps.nfo_line++;

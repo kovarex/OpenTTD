@@ -71,7 +71,7 @@ struct TicToc {
 
 		void OutputAndReset(const std::StringView prefix = "")
 		{
-			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[", prefix, "] [", this.name, "] ", this.count, " calls in ", this.chrono_sum, " us [avg: ", std::fixed(this.chrono_sum / static_cast<f64>(this.count), 1), " us]"));
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[", prefix, "] [", this.name, "] ", this.count, " calls in ", this.chrono_sum, " us [avg: ", std::fixed(fmtText(this.chrono_sum / static_cast<f64>(this.count)), 1), " us]"));
 			this.count = 0;
 			this.chrono_sum = 0;
 		}
@@ -218,7 +218,7 @@ void SetDebugString(std::StringView s, SetDebugStringErrorFunc error_func)
 
 		/* Find the level by name. */
 		std::StringView key = consumer.ReadUntilCharNotIn(lowercase_letters);
-		auto it = std::find(_debug_facilities, key);
+		auto it = std::ranges::find(_debug_facilities, key);
 		if (it == std::end(_debug_facilities)) {
 			error_func(std::toString("Unknown debug level '", key, "'"));
 			return;

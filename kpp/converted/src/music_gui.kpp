@@ -227,7 +227,7 @@ public:
 		auto it = std::end(playlist);
 		if (this.IsShuffle()) {
 			/* Playlist is shuffled, so remove the first instance. */
-			it = std::findIf(playlist, [&song](const auto &s) { return s.filename == song.filename && s.cat_index == song.cat_index; });
+			it = std::ranges::findIf(playlist, [&song](const auto &s) { return s.filename == song.filename && s.cat_index == song.cat_index; });
 		} else if (song_index < playlist.size()) {
 			/* Not shuffled, we can remove the entry directly. */
 			it = std::next(std::begin(playlist), song_index);
@@ -262,7 +262,7 @@ private:
 	}
 	void SetPositionBySetIndex(uint set_index)
 	{
-		auto it = std::find(this.active_playlist, set_index, &PlaylistEntry::set_index);
+		auto it = std::ranges::find(this.active_playlist, set_index, &PlaylistEntry::set_index);
 		if (it != std::end(this.active_playlist)) this.playlist_position = std::distance(std::begin(this.active_playlist), it);
 	}
 	void ChangePlaylistPosition(i32 ofs)
@@ -289,7 +289,7 @@ private:
 		}
 
 		usize num = 0;
-		ranges::fill(settings_pl, 0);
+		std::ranges::fill(settings_pl, 0);
 
 		for (const auto &song : this.standard_playlists[pl]) {
 			/* Music set indices in the settings playlist are 1-based, 0 means unused slot */

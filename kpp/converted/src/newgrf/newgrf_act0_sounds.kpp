@@ -26,7 +26,7 @@ private ChangeInfoResult SoundEffectChangeInfo(uint first, uint last, i32 prop, 
 	}
 
 	if (last - ORIGINAL_SAMPLE_COUNT > _cur_gps.grffile->num_sounds) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("SoundEffectChangeInfo: Attempting to change undefined sound effect (", last, "), max (", ORIGINAL_SAMPLE_COUNT + _cur_gps.grffile->num_sounds, "). Ignoring."));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("SoundEffectChangeInfo: Attempting to change undefined sound effect (", last, "), max (", fmtText(ORIGINAL_SAMPLE_COUNT + _cur_gps.grffile->num_sounds), "). Ignoring."));
 		return ChangeInfoResult::InvalidId;
 	}
 

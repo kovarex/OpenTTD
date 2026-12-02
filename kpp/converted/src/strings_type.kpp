@@ -91,6 +91,13 @@ union enum StringParameterData
   template<typename T, typename... Args>
   T& emplace(Args&&... args) { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (std::isSame<a.type, T>) { this.~StringParameterData(); new (&this) StringParameterData(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
   usize index() const { return usize(this.tag()); }
+  static constexpr i32 size = 3;
+  template<i32 I>
+  std::VariantAlternative<I, StringParameterData>& get() & { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+  template<i32 I>
+  const std::VariantAlternative<I, StringParameterData>& get() const& { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+  template<i32 I>
+  std::VariantAlternative<I, StringParameterData>&& get() && { for constexpr (auto a : alternatives(StringParameterData)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 };
 
 /** The data required to format and validate a single parameter of a string. */

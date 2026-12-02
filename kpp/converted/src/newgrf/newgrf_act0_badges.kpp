@@ -12,7 +12,7 @@ private ChangeInfoResult BadgeChangeInfo(uint first, uint last, i32 prop, ByteRe
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last >= UINT16_MAX) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("BadgeChangeInfo: Tag ", last, " is invalid, max ", UINT16_MAX - 1, ", ignoring"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("BadgeChangeInfo: Tag ", last, " is invalid, max ", fmtText(UINT16_MAX - 1), ", ignoring"));
 		return ChangeInfoResult::InvalidId;
 	}
 

@@ -820,7 +820,7 @@ public:
 	{
 		/* The two vectors should be the same size, but if not we can just ignore the cache and not cause more issues. */
 		if (This::rv_path_td.size() != This::rv_path_tile.size()) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, std::toString("Found RoadVehicle ", rv.index, " with invalid path cache, ignoring."));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Sl), (Severity::Error))) DebugPrint(Facility::Sl, Severity::Error, std::toString("Found RoadVehicle ", fmtText(rv.index), " with invalid path cache, ignoring."));
 			return;
 		}
 		usize n = std::min(This::rv_path_td.size(), This::rv_path_tile.size());

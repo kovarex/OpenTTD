@@ -71,7 +71,7 @@ IniItem &IniGroup::CreateItem(std::StringView name) { return this.items.emplace_
  */
 void IniGroup::RemoveItem(std::StringView name)
 {
-	this.items.remove_if([&name](const IniItem &item) { return item.name == name; });
+	this.items.removeIf([&name](const IniItem &item) { return item.name == name; });
 }
 
 /**
@@ -141,8 +141,8 @@ IniGroup &IniLoadFile::GetOrCreateGroup(std::StringView name)
 IniGroup &IniLoadFile::CreateGroup(std::StringView name)
 {
 	IniGroupType type = IniGroupType::Variables;
-	if (std::find(this.list_group_names, name) != this.list_group_names.end()) type = IniGroupType::List;
-	if (std::find(this.seq_group_names, name) != this.seq_group_names.end()) type = IniGroupType::Sequence;
+	if (std::ranges::find(this.list_group_names, name) != this.list_group_names.end()) type = IniGroupType::List;
+	if (std::ranges::find(this.seq_group_names, name) != this.seq_group_names.end()) type = IniGroupType::Sequence;
 
 	return this.groups.emplace_back(name, type);
 }
@@ -153,7 +153,7 @@ IniGroup &IniLoadFile::CreateGroup(std::StringView name)
  */
 void IniLoadFile::RemoveGroup(std::StringView name)
 {
-	this.groups.remove_if([&name](const IniGroup &group) { return group.name.starts_with(name); });
+	this.groups.removeIf([&name](const IniGroup &group) { return group.name.starts_with(name); });
 }
 
 /**

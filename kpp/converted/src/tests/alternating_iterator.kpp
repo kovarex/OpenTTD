@@ -10,7 +10,7 @@
 test AlternatingIteratorTests
 {
 	auto test_case = [&](auto input, std::InitializerList<i32> expected) {
-		return ranges::equal(input, expected);
+		return std::ranges::equal(input, expected);
 	};
 
 	/* Sequence includes sentinel markers to detect out-of-bounds reads without relying on UB. */

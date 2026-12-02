@@ -1769,7 +1769,7 @@ private bool AirportMove(Aircraft *v, const AirportFTAClass *apc)
 {
 	/* error handling */
 	if (v->pos >= apc->nofelements) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Ap] position ", v->pos, " is not valid for current airport. Max position is ", apc->nofelements - 1));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Ap] position ", v->pos, " is not valid for current airport. Max position is ", fmtText(apc->nofelements - 1)));
 		assert(v->pos < apc->nofelements);
 	}
 
@@ -1808,7 +1808,7 @@ private bool AirportMove(Aircraft *v, const AirportFTAClass *apc)
 		current = current->next.get();
 	} while (current != nullptr);
 
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Ap] cannot move further on Airport! (pos ", v->pos, " state ", v->state, ") for vehicle ", v->index));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Ap] cannot move further on Airport! (pos ", v->pos, " state ", v->state, ") for vehicle ", fmtText(v->index)));
 	NOT_REACHED();
 }
 

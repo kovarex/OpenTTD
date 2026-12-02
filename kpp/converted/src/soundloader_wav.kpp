@@ -83,7 +83,7 @@ public:
 				data.reserve(size + align);
 				data.resize(size);
 
-				file.ReadBlock(::data(data), size);
+				file.ReadBlock(std::data(data), size);
 
 				switch (sound.bits_per_sample) {
 					case 8:

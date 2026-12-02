@@ -708,7 +708,7 @@ struct VariableGRFFileProps : GRFFilePropsBase {
 	 */
 	const SpriteGroup *GetSpriteGroup(Tkey index) const
 	{
-		auto it = ranges::lower_bound(this.spritegroups, index, std::Less{}, &ValueType::first);
+		auto it = std::ranges::lowerBound(this.spritegroups, index, std::Less{}, &ValueType::first);
 		if (it == std::end(this.spritegroups) || it->first != index) return nullptr;
 		return it->second;
 	}
@@ -734,7 +734,7 @@ struct VariableGRFFileProps : GRFFilePropsBase {
 	 */
 	void SetSpriteGroup(Tkey index, const SpriteGroup *spritegroup)
 	{
-		auto it = ranges::lower_bound(this.spritegroups, index, std::Less{}, &ValueType::first);
+		auto it = std::ranges::lowerBound(this.spritegroups, index, std::Less{}, &ValueType::first);
 		if (it == std::end(this.spritegroups) || it->first != index) {
 			this.spritegroups.emplace(it, index, spritegroup);
 		} else {

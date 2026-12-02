@@ -711,7 +711,7 @@ private void MoveToNextTickerItem()
 	if (FindWindowById(WindowClass::Statusbar, 0) == nullptr) return;
 
 	/* No news to move to. */
-	if (empty(_news)) return;
+	if (std::empty(_news)) return;
 
 	/* if we're not at the latest item, then move on */
 	while (_statusbar_news != std::begin(_news)) {
@@ -750,7 +750,7 @@ private void MoveToNextNewsItem()
 	_forced_news = std::end(_news);
 
 	/* No news to move to. */
-	if (empty(_news)) return;
+	if (std::empty(_news)) return;
 
 	/* if we're not at the latest item, then move on */
 	while (_current_news != std::begin(_news)) {
@@ -1051,7 +1051,7 @@ void ChangeVehicleNews(VehicleID from_index, VehicleID to_index)
 void NewsLoop()
 {
 	/* no news item yet */
-	if (empty(_news)) return;
+	if (std::empty(_news)) return;
 
 	static TimerGameEconomy::Month _last_clean_month = 0;
 
@@ -1070,7 +1070,7 @@ void NewsLoop()
  */
 private void ShowNewsMessage(NewsIterator ni)
 {
-	assert(!empty(_news));
+	assert(!std::empty(_news));
 
 	/* Delete the news window */
 	CloseWindowById(WindowClass::News, 0);
@@ -1099,7 +1099,7 @@ bool HideActiveNewsMessage()
 /** Show previous news item */
 void ShowLastNewsMessage()
 {
-	if (empty(_news)) return;
+	if (std::empty(_news)) return;
 
 	NewsIterator ni;
 	if (_forced_news == std::end(_news)) {
@@ -1187,7 +1187,7 @@ public:
 
 	void DrawWidget(const Rect &r, WidgetID widget) const override
 	{
-		if (widget != WID_MH_BACKGROUND || empty(_news)) return;
+		if (widget != WID_MH_BACKGROUND || std::empty(_news)) return;
 
 		/* Fill the widget with news items. */
 		bool rtl = _current_text_dir == TD_RTL;

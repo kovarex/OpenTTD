@@ -106,7 +106,7 @@ private void SortGUIGroupList(std::Vector<GUIGroupListItem> &list)
 	/* Sort the groups by their name */
 	std::Array<std::Pair<const Group *, std::String>, 2> last_group{};
 
-	ranges::sort(list, [&last_group](const GUIGroupListItem &a, const GUIGroupListItem &b) -> bool {
+	std::ranges::sort(list, [&last_group](const GUIGroupListItem &a, const GUIGroupListItem &b) -> bool {
 		if (a.group != last_group[0].first) {
 			last_group[0] = {a.group, GetString(STR_GROUP_NAME, a.group->index)};
 		}
@@ -606,7 +606,7 @@ public:
 		this.GetWidget<NWidgetCore>(WID_GL_REPLACE_PROTECTION)->SetSprite(protect_sprite + to_underlying(this.vli.vtype));
 
 		/* Set text of "group by" dropdown widget. */
-		this.GetWidget<NWidgetCore>(WID_GL_GROUP_BY_DROPDOWN)->SetString(data(this.vehicle_group_by_names)[this.grouping]);
+		this.GetWidget<NWidgetCore>(WID_GL_GROUP_BY_DROPDOWN)->SetString(std::data(this.vehicle_group_by_names)[this.grouping]);
 
 		/* Set text of "sort by" dropdown widget. */
 		this.GetWidget<NWidgetCore>(WID_GL_SORT_BY_DROPDOWN)->SetString(this.GetVehicleSorterNames()[this.vehgroups.SortType()]);
@@ -1105,7 +1105,7 @@ public:
 		if (g_id != ALL_GROUP && g_id != DEFAULT_GROUP) {
 			const Group *g = Group::Get(g_id);
 
-			auto found = std::find(this.groups, g, &GUIGroupListItem::group);
+			auto found = std::ranges::find(this.groups, g, &GUIGroupListItem::group);
 			if (found == std::end(this.groups)) {
 				/* The group's branch is maybe collapsed, so try to expand it. */
 				for (auto pg = Group::GetIfValid(g->parent); pg != nullptr; pg = Group::GetIfValid(pg->parent)) {
@@ -1114,7 +1114,7 @@ public:
 				this.groups.ForceRebuild();
 				this.BuildGroupList(this.owner);
 				this.group_sb->SetCount(this.groups.size());
-				found = std::find(this.groups, g, &GUIGroupListItem::group);
+				found = std::ranges::find(this.groups, g, &GUIGroupListItem::group);
 			}
 			if (found != std::end(this.groups)) this.group_sb->ScrollTowards(std::distance(std::begin(this.groups), found));
 		}

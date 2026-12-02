@@ -47,6 +47,13 @@ struct FaceVar {
 	  template<typename T, typename... Args>
 	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(DataVariant)) if constexpr (std::isSame<a.type, T>) { this.~DataVariant(); new (&this) DataVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
 	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 3;
+	  template<i32 I>
+	  std::VariantAlternative<I, DataVariant>& get() & { for constexpr (auto a : alternatives(DataVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, DataVariant>& get() const& { for constexpr (auto a : alternatives(DataVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, DataVariant>&& get() && { for constexpr (auto a : alternatives(DataVariant)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 	};
 	DataVariant data; ///< The first sprite
 	StringID name{}; ///< Name of the configurable component of the face.
@@ -147,6 +154,13 @@ struct FaceSpec {
 	  template<typename T, typename... Args>
 	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(Face_varsVariant)) if constexpr (std::isSame<a.type, T>) { this.~Face_varsVariant(); new (&this) Face_varsVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
 	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 2;
+	  template<i32 I>
+	  std::VariantAlternative<I, Face_varsVariant>& get() & { for constexpr (auto a : alternatives(Face_varsVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, Face_varsVariant>& get() const& { for constexpr (auto a : alternatives(Face_varsVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, Face_varsVariant>&& get() && { for constexpr (auto a : alternatives(Face_varsVariant)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
 	};
 	Face_varsVariant face_vars;
 

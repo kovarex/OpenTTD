@@ -56,7 +56,7 @@ public:
 		if (_hotkey_lists == nullptr) _hotkey_lists = new std::Vector<HotkeyList*>();
 		_hotkey_lists->push_back(&this);
 	}
-	~HotkeyList() { _hotkey_lists->erase(std::find(*_hotkey_lists, &this)); }
+	~HotkeyList() { _hotkey_lists->erase(std::ranges::find(*_hotkey_lists, &this)); }
 
 	void Load(const IniFile &ini)
 	{
@@ -139,7 +139,7 @@ std::Tuple<usize, usize> GetListIndexStep(SpecialListHotkeys hotkey, const ListT
 	/* Don't use -1, because how % is implemented for negative numbers. */
 	usize step_back = list.size() - 1;
 	auto get_relative_index_step = [list, current_item](usize step) -> std::Tuple<usize, usize> {
-		usize index = std::distance(list.begin(), std::find(list, current_item));
+		usize index = std::distance(list.begin(), std::ranges::find(list, current_item));
 		return {(index + step) % list.size(), step};
 	};
 

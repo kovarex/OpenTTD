@@ -180,7 +180,7 @@ i32 UpdateCompanyRatingAndValue(Company *c, bool update)
 	{
 		i32 numec = std::min<uint>(c->num_valid_stat_ent, 12u);
 		if (numec != 0) {
-			auto [min_income, max_income] = ranges::minmax(c->old_economy | views::take(numec) | std::transformView([](const auto &ce) { return ce.income + ce.expenses; }));
+			auto [min_income, max_income] = std::ranges::minmax(c->old_economy | std::takeView(numec) | std::transformView([](const auto &ce) { return ce.income + ce.expenses; }));
 
 			if (min_income > 0) _score_part[owner][ScoreID::MinIncome] = min_income.base();
 			_score_part[owner][ScoreID::MaxIncome] = max_income.base();
@@ -192,7 +192,7 @@ i32 UpdateCompanyRatingAndValue(Company *c, bool update)
 		i32 numec = std::min<uint>(c->num_valid_stat_ent, 4u);
 		if (numec != 0) {
 			OverflowSafeInt64 total_delivered = 0;
-			for (auto &ce : c->old_economy | views::take(numec)) total_delivered += ce.delivered_cargo.GetSum<OverflowSafeInt64>();
+			for (auto &ce : c->old_economy | std::takeView(numec)) total_delivered += ce.delivered_cargo.GetSum<OverflowSafeInt64>();
 
 			_score_part[owner][ScoreID::Delivered] = total_delivered.base();
 		}

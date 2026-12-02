@@ -1278,7 +1278,7 @@ template <VarFileType file_type, typename T>
 inline void SlCopy(T &collection)
 {
 	std::Span span{collection}; // Let std::Span worry about what is passed being a contiguous container.
-	SlCopy(span.data(), span.size(), {file_type, SaveLoad::DetermineMemType<std::RemoveConst<T::value_type>, file_type>()});
+	SlCopy(span.data(), span.size(), VarType{file_type, SaveLoad::DetermineMemType<std::RemoveConst<T::value_type>, file_type>()});
 }
 
 /**
@@ -1998,7 +1998,7 @@ i32 SlIterateArray()
 	/* After reading in the whole array inside the loop
 	 * we must have read in all the data, so we must be at end of current block. */
 	if (_next_offs != 0 && _sl.reader->GetSize() != _next_offs) {
-		SlErrorCorruptFmt("Invalid chunk size iterating array - expected to be at position ", _next_offs, ", actually at ", _sl.reader->GetSize());
+		SlErrorCorruptFmt("Invalid chunk size iterating array - expected to be at position ", _next_offs, ", actually at ", fmtText(_sl.reader->GetSize()));
 	}
 
 	for (;;) {
@@ -3346,7 +3346,7 @@ void SlAutolength(AutolengthProc *proc, i32 arg)
 	proc(arg);
 
 	if (expected_offs != _sl.dumper->GetSize()) {
-		SlErrorCorruptFmt("Invalid chunk size when writing autolength block, expected ", _sl.obj_len, ", got ", _sl.dumper->GetSize() - start_pos);
+		SlErrorCorruptFmt("Invalid chunk size when writing autolength block, expected ", _sl.obj_len, ", got ", fmtText(_sl.dumper->GetSize() - start_pos));
 	}
 }
 
@@ -3386,7 +3386,7 @@ private void SlLoadChunk(const ChunkHandler &ch)
 			ch.Load();
 
 			if (_sl.reader->GetSize() != endoffs) {
-				SlErrorCorruptFmt("Invalid chunk size in RIFF in ", ch.GetName(), " - expected ", len, ", got ", _sl.reader->GetSize() - start_pos);
+				SlErrorCorruptFmt("Invalid chunk size in RIFF in ", ch.GetName(), " - expected ", len, ", got ", fmtText(_sl.reader->GetSize() - start_pos));
 			}
 		}
 		default:
@@ -3431,7 +3431,7 @@ private void SlLoadCheckChunk(const ChunkHandler &ch)
 			ch.LoadCheck(len);
 
 			if (_sl.reader->GetSize() != endoffs) {
-				SlErrorCorruptFmt("Invalid chunk size in RIFF in ", ch.GetName(), " - expected ", len, ", got ", _sl.reader->GetSize() - start_pos);
+				SlErrorCorruptFmt("Invalid chunk size in RIFF in ", ch.GetName(), " - expected ", len, ", got ", fmtText(_sl.reader->GetSize() - start_pos));
 			}
 		}
 		default:
@@ -4154,7 +4154,7 @@ SaveLoadResult SaveWithFilter(std::SharedPtr<SaveFilter> writer, bool threaded)
  */
 private const SaveLoadFormat *DetermineSaveLoadFormat(SaveLoadFormatTag tag, u32 raw_version)
 {
-	auto fmt = std::find(_saveload_formats, tag, &SaveLoadFormat::tag);
+	auto fmt = std::ranges::find(_saveload_formats, tag, &SaveLoadFormat::tag);
 	if (fmt != std::end(_saveload_formats)) {
 		/* Check version number */
 		_sl_version = (SaveLoadVersion)(TO_BE32(raw_version) >> 16);
@@ -4177,7 +4177,7 @@ private const SaveLoadFormat *DetermineSaveLoadFormat(SaveLoadFormatTag tag, u32
 	_sl_minor_version = 0;
 
 	/* Try to find the LZO savegame format; it uses 'OTTD' as tag. */
-	fmt = std::find(_saveload_formats, SAVEGAME_TAG_LZO, &SaveLoadFormat::tag);
+	fmt = std::ranges::find(_saveload_formats, SAVEGAME_TAG_LZO, &SaveLoadFormat::tag);
 	if (fmt == std::end(_saveload_formats)) {
 		/* Who removed the LZO savegame format definition? When built without LZO support,
 		 * the formats must still list it just without a method to read the file.

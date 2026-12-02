@@ -743,7 +743,7 @@ public:
 
 		if (_settings_client.gui.quick_goto && v->owner == _local_company) {
 			/* If there are less than 2 station, make Go To active. */
-			i32 station_orders = ranges::count_if(v->Orders(), [](const Order &order) { return order.IsType(OT_GOTO_STATION); });
+			i32 station_orders = std::ranges::countIf(v->Orders(), [](const Order &order) { return order.IsType(OT_GOTO_STATION); });
 
 			if (station_orders < 2) this.OrderClick_Goto(OPOS_GOTO);
 		}

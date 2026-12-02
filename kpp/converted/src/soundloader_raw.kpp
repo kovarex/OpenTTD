@@ -31,7 +31,7 @@ public:
 		/* Allocate an extra sample to ensure the runtime resampler doesn't go out of bounds.*/
 		data.reserve(sound.file_size + 1);
 		data.resize(sound.file_size);
-		sound.file->ReadBlock(::data(data), std::size(data));
+		sound.file->ReadBlock(std::data(data), std::size(data));
 
 		/* Convert 8-bit samples from unsigned to signed. */
 		for (auto &sample : data) {

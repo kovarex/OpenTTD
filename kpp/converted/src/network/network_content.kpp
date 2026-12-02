@@ -61,7 +61,7 @@ protected:
 	ContentIDList requested; ///< ContentIDs we already requested (so we don't do it again)
 	ContentIDList queued; ///< ContentID queue to be requested.
 	ContentVector infos; ///< All content info we received
-	unordered_multimap<ContentID, ContentID> reverse_dependency_map; ///< Content reverse dependency map
+	std::HashMultiMap<ContentID, ContentID> reverse_dependency_map; ///< Content reverse dependency map
 	std::Vector<char> http_response; ///< The HTTP response to the requests we've been doing
 	i32 http_response_index = -2; ///< Where we are, in the response, with handling it
 
@@ -171,7 +171,7 @@ protected:
 			if (this.cur_info->filename.find("..") != std::String::npos ||
 					this.cur_info->filename.find('/') != std::String::npos ||
 					this.cur_info->filename.find('\\') != std::String::npos) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Invalid filename received [", this.cur_info->filename, "]"));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Invalid filename received [", fmtText(this.cur_info->filename), "]"));
 				this.CloseConnection();
 				return false;
 			}
@@ -216,7 +216,7 @@ protected:
 	void DownloadContentInfo(ContentID cid)
 	{
 		/* When we tried to download it already, don't try again */
-		if (std::find(this.requested, cid) != this.requested.end()) return;
+		if (std::ranges::find(this.requested, cid) != this.requested.end()) return;
 
 		this.requested.push_back(cid);
 		this.queued.push_back(cid);
@@ -600,7 +600,7 @@ public:
 		this.Connect();
 
 		for (auto it = std::begin(content_ids); it != std::end(content_ids); /* nothing */) {
-			auto last = ranges::next(it, MAX_CONTENT_IDS_PER_PACKET, std::end(content_ids));
+			auto last = std::ranges::next(it, MAX_CONTENT_IDS_PER_PACKET, std::end(content_ids));
 
 			auto p = std::makeUnique<Packet>(&this, PacketContentType::ClientInfoID, TCP_MTU);
 			p->Send_uint16(std::distance(it, last));
@@ -690,7 +690,7 @@ public:
 
 		/* Remove ids that have since been received since the request was queued. */
 		queue.erase(std::removeIf(std::begin(queue), std::end(queue), [&this](ContentID content_id) {
-			return std::find(this.infos, content_id, &ContentInfo::id) != std::end(this.infos);
+			return std::ranges::find(this.infos, content_id, &ContentInfo::id) != std::end(this.infos);
 		}), std::end(queue));
 
 		this.RequestContentList(queue);
@@ -885,7 +885,7 @@ public:
 	 * Remove a callback.
 	 * @param cb The callback to remove.
 	 */
-	void RemoveCallback(ContentCallback *cb) { this.callbacks.erase(std::find(this.callbacks, cb)); }
+	void RemoveCallback(ContentCallback *cb) { this.callbacks.erase(std::ranges::find(this.callbacks, cb)); }
 };
 
 extern ClientNetworkContentSocketHandler _network_content_client;

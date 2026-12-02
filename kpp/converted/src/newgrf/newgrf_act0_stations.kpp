@@ -140,7 +140,7 @@ private ChangeInfoResult StationChangeInfo(uint first, uint last, i32 prop, Byte
 					/* Ensure the first bit, axis, is zero. The rest of the value is validated during rendering, as we don't know the range yet. */
 					for (auto &tile : layout) {
 						if ((tile & ~1U) != tile) {
-							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("StationChangeInfo: Invalid tile ", tile, " in layout ", length, "x", number));
+							if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("StationChangeInfo: Invalid tile ", fmtText(tile), " in layout ", length, "x", number));
 							tile &= ~1U;
 						}
 					}
