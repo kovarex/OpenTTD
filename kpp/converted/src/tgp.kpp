@@ -750,8 +750,8 @@ private void HeightMapCoastLines(BorderFlags water_borders)
 	auto get_depth = [&](i32 x, i32 p1, i32 p2, i32 p3) {
 		return 2 // we ensure a margin of two water tiles at the edge of the map
 			+ smooth_distance * (1 + PerlinCoastNoise2D(x, x, 0.2, p1)) // +1 rather than abs reduces the number of V shaped inlets
-			+ jagged_distance * std::abs(PerlinCoastNoise2D(x, x, 0.5, p2))
-			+ 8 * std::abs(PerlinCoastNoise2D(x, x, 0.8, p3)); // Some unscaled jaggedness to breakup anything smoothed by scaling
+			+ jagged_distance * abs(PerlinCoastNoise2D(x, x, 0.5, p2))
+			+ 8 * abs(PerlinCoastNoise2D(x, x, 0.8, p3)); // Some unscaled jaggedness to breakup anything smoothed by scaling
 	};
 
 	i32 y, x;

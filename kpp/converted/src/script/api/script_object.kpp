@@ -211,7 +211,7 @@ protected:
 	static void SetLastCommand(const CommandDataBuffer &data, Commands cmd)
 	{
 		ScriptStorage &s = GetStorage();
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Debug2))) DebugPrint(Facility::Script, Severity::Debug2, std::toString("SetLastCommand company=", std::zeroPadded(s.root_company, 2), " cmd=", u8(cmd), " data=", FormatArrayAsHex(data)));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Debug2))) DebugPrint(Facility::Script, Severity::Debug2, std::toString("SetLastCommand company=", std::zeroPadded(s.root_company.base(), 2), " cmd=", u8(cmd), " data=", FormatArrayAsHex(data)));
 		s.last_data = data;
 		s.last_cmd = cmd;
 	}
@@ -222,7 +222,7 @@ protected:
 	static bool CheckLastCommand(const CommandDataBuffer &data, Commands cmd)
 	{
 		ScriptStorage &s = GetStorage();
-		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Debug2))) DebugPrint(Facility::Script, Severity::Debug2, std::toString("CheckLastCommand company=", std::zeroPadded(s.root_company, 2), " cmd=", u8(cmd), " data=", FormatArrayAsHex(data)));
+		if ((Severity::Debug2) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Debug2))) DebugPrint(Facility::Script, Severity::Debug2, std::toString("CheckLastCommand company=", std::zeroPadded(s.root_company.base(), 2), " cmd=", u8(cmd), " data=", FormatArrayAsHex(data)));
 		if (s.last_cmd != cmd) return false;
 		if (s.last_data != data) return false;
 		return true;

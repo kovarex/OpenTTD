@@ -234,7 +234,7 @@ public:
 		 * use the actual distance between source and destination.
 		 */
 
-		uint distance_travelled = std::abs(local_travelled.x) + std::abs(local_travelled.y);
+		uint distance_travelled = abs(local_travelled.x) + abs(local_travelled.y);
 		uint distance_source_dest = DistanceManhattan(this.source_xy, current_tile);
 		return std::min(distance_travelled, distance_source_dest);
 	}

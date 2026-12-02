@@ -4,7 +4,7 @@ private SQInteger math_abs(HSQUIRRELVM v)
 {
 	SQInteger n;
 	sq_getinteger(v,2,&n);
-	sq_pushinteger(v,(SQInteger)std::abs((i32)n));
+	sq_pushinteger(v,(SQInteger)abs((i32)n));
 	return 1;
 }
 

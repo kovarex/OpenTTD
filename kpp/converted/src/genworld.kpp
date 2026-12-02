@@ -241,7 +241,7 @@ private void _GenerateWorld()
 		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("new_map: ", std::hex(_settings_game.game_creation.generation_seed, 8)));
 
 		if (IsVisibleSeverity(Facility::Desync, Severity::Error)) {
-			std::String name = std::toString("dmp_cmds_", std::hex(_settings_game.game_creation.generation_seed, 8), "_", std::hex(TimerGameEconomy::date, 8), ".sav");
+			std::String name = std::toString("dmp_cmds_", std::hex(_settings_game.game_creation.generation_seed, 8), "_", std::hex(TimerGameEconomy::date.base(), 8), ".sav");
 			SaveOrLoad(name, SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Autosave, false);
 		}
 	} catch (AbortGenerateWorldSignal&) {

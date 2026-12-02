@@ -2778,7 +2778,7 @@ private void ReportNewsProductionChangeIndustry(Industry *ind, CargoType cargo, 
 	}
 	AddIndustryNewsItem(
 		GetEncodedString(percent >= 0 ? STR_NEWS_INDUSTRY_PRODUCTION_INCREASE_SMOOTH : STR_NEWS_INDUSTRY_PRODUCTION_DECREASE_SMOOTH,
-			CargoSpec::Get(cargo)->name, ind->index, std::abs(percent)
+			CargoSpec::Get(cargo)->name, ind->index, abs(percent)
 		),
 		nt,
 		ind->index
@@ -2900,7 +2900,7 @@ private void ChangeIndustryProduction(Industry *i, bool monthly)
 				/* Close the industry when it has the lowest possible production rate */
 				if (new_prod > 1) closeit = false;
 
-				if (std::abs(percent) >= 10) {
+				if (abs(percent) >= 10) {
 					ReportNewsProductionChangeIndustry(i, p.cargo, percent);
 				}
 			}

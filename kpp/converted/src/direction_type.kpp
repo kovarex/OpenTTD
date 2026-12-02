@@ -86,11 +86,11 @@ enum class DiagDirection : u8 {
 	Invalid = 0xFF, ///< Flag for an invalid DiagDirection
 };
 template <> struct is_enum_incrementable<DiagDirection> { static const bool value = true; };
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator +(OtherEnumType m1, DiagDirection m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator +(OtherEnumType m1, DiagDirection m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) + to_underlying(m2));
 }
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator -(OtherEnumType m1, DiagDirection m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator -(OtherEnumType m1, DiagDirection m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) - to_underlying(m2));
 }
@@ -139,11 +139,11 @@ enum class Axis : u8 {
 	End, ///< End marker.
 	Invalid = 0xFF, ///< Flag for an invalid Axis
 };
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator +(OtherEnumType m1, Axis m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator +(OtherEnumType m1, Axis m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) + to_underlying(m2));
 }
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator -(OtherEnumType m1, Axis m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator -(OtherEnumType m1, Axis m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) - to_underlying(m2));
 }

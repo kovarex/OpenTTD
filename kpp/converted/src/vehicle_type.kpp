@@ -32,11 +32,11 @@ enum class VehicleType : u8 {
 	Invalid = 0xFF, ///< Non-existing type of vehicle.
 };
 template <> struct is_enum_incrementable<VehicleType> { static const bool value = true; };
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator +(OtherEnumType m1, VehicleType m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator +(OtherEnumType m1, VehicleType m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) + to_underlying(m2));
 }
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator -(OtherEnumType m1, VehicleType m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator -(OtherEnumType m1, VehicleType m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) - to_underlying(m2));
 }

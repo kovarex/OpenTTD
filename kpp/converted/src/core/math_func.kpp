@@ -193,7 +193,7 @@ constexpr To ClampTo(From value)
 		}
 
 		/* The output type is smaller than the input type. */
-		using BiggerSignedType = make_signed<BiggerType>::type;
+		using BiggerSignedType = std::MakeSigned<BiggerType>;
 		return static_cast<To>(std::clamp<BiggerSignedType>(value,
 				std::Limits<To>::lowest(), std::Limits<To>::max()));
 	}
@@ -381,7 +381,7 @@ i32 DivideApprox(i32 a, i32 b)
 	i32 remainder = a % b;
 
 	i32 ret = a / b;
-	if (std::abs(random_like) < std::abs(remainder)) {
+	if (abs(random_like) < abs(remainder)) {
 		ret += ((a < 0) ^ (b < 0)) ? -1 : 1;
 	}
 

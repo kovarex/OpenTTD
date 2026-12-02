@@ -1170,8 +1170,8 @@ Vehicle *CheckClickOnVehicle(const Viewport &vp, i32 x, i32 y)
 					x >= v->coord.left && x <= v->coord.right &&
 					y >= v->coord.top && y <= v->coord.bottom) {
 					dist = std::max(
-						std::abs(((v->coord.left + v->coord.right) >> 1) - x),
-						std::abs(((v->coord.top + v->coord.bottom) >> 1) - y)
+						abs(((v->coord.left + v->coord.right) >> 1) - x),
+						abs(((v->coord.top + v->coord.bottom) >> 1) - y)
 					);
 
 					if (dist < best_dist) {

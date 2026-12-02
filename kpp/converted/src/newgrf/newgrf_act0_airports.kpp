@@ -42,7 +42,7 @@ private ChangeInfoResult AirportChangeInfo(uint first, uint last, i32 prop, Byte
 	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_AIRPORTS_PER_GRF) {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("AirportChangeInfo: Too many airports, trying id (", last, "), max (", NUM_AIRPORTS_PER_GRF, "). Ignoring."));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("AirportChangeInfo: Too many airports, trying id (", last, "), max (", u8(NUM_AIRPORTS_PER_GRF), "). Ignoring."));
 		return ChangeInfoResult::InvalidId;
 	}
 

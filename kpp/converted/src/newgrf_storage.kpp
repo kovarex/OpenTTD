@@ -67,7 +67,7 @@ public:
 
 		/* Discard all temporary changes */
 		for (auto &it : *_changed_storage_arrays) {
-			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: discarding persistent storage changes: Feature ", it->feature, ", GrfID ", FormatArrayAsHex(it->grfid), ", Tile ", it->tile));
+			if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: discarding persistent storage changes: Feature ", u8(it->feature), ", GrfID ", FormatArrayAsHex(it->grfid), ", Tile ", it->tile));
 			it->ClearChanges();
 		}
 		_changed_storage_arrays->clear();

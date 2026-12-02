@@ -4378,7 +4378,7 @@ SaveLoadResult SaveOrLoad(std::StringView filename, SaveLoadOperation fop, Detai
 		}
 
 		if (fop == SaveLoadOperation::Save) { // SAVE game
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("save: ", std::hex(TimerGameEconomy::date, 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", filename));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("save: ", std::hex(TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", filename));
 			if (!_settings_client.gui.threaded_saves) threaded = false;
 
 			return DoSave(std::makeShared<FileWriter>(std::move(*fh)), threaded);

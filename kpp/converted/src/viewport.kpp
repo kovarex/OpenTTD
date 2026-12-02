@@ -269,7 +269,7 @@ private void DoSetViewportPosition(Window::IteratorToFront it, i32 left, i32 top
 		i32 xo = _vp_move_offs.x;
 		i32 yo = _vp_move_offs.y;
 
-		if (std::abs(xo) >= width || std::abs(yo) >= height) {
+		if (abs(xo) >= width || abs(yo) >= height) {
 			/* fully_outside */
 			RedrawScreenRect(left, top, left + width, top + height);
 			return;
@@ -1954,7 +1954,7 @@ void UpdateViewportPosition(Window *w, u32 delta_ms)
 				i32 delta_x_clamped;
 				i32 delta_y_clamped;
 
-				if (std::abs(delta_x) > std::abs(delta_y)) {
+				if (abs(delta_x) > abs(delta_y)) {
 					ClampSmoothScroll(delta_ms, delta_x, delta_y, delta_x_clamped, delta_y_clamped);
 				} else {
 					ClampSmoothScroll(delta_ms, delta_y, delta_x, delta_y_clamped, delta_x_clamped);
@@ -3002,8 +3002,8 @@ private void CalcRaildirsDrawstyle(i32 x, i32 y, i32 method)
 
 	i32 dx = _thd.selstart.x - (_thd.selend.x & ~TILE_UNIT_MASK);
 	i32 dy = _thd.selstart.y - (_thd.selend.y & ~TILE_UNIT_MASK);
-	uint w = std::abs(dx) + TILE_SIZE;
-	uint h = std::abs(dy) + TILE_SIZE;
+	uint w = abs(dx) + TILE_SIZE;
+	uint h = abs(dy) + TILE_SIZE;
 
 	if (method & ~(VPM_RAILDIRS | VPM_SIGNALDIRS)) {
 		/* We 'force' a selection direction; first four rail buttons. */
@@ -3244,7 +3244,7 @@ void VpSelectTilesWithMethod(i32 x, i32 y, ViewportPlaceMethod method)
 
 	switch (method) {
 		case VPM_X_OR_Y: // drag in X or Y direction
-			if (std::abs(sy - y) < std::abs(sx - x)) {
+			if (abs(sy - y) < abs(sx - x)) {
 				y = sy;
 				style = HT_DIR_X;
 			} else {
@@ -3332,8 +3332,8 @@ calc_heightdiff_single_direction:;
 
 					/* Now determine the size along the edge, but due to the
 					 * chess board principle this counts double. */
-					a_max = std::abs(a_max + (a_max > 0 ? 2 : -2)) / 2;
-					b_max = std::abs(b_max + (b_max > 0 ? 2 : -2)) / 2;
+					a_max = abs(a_max + (a_max > 0 ? 2 : -2)) / 2;
+					b_max = abs(b_max + (b_max > 0 ? 2 : -2)) / 2;
 
 					/* We get a 1x1 on normal 2x1 rectangles, due to it being
 					 * a seen as two sides. As the result for actual building

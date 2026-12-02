@@ -653,7 +653,7 @@ public:
 		if (!(::DistanceManhattan(from, tile) == 1)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 		if (!(::DistanceManhattan(tile, to) >= 1)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 		if (!(This::IsRailTypeAvailable(This::GetCurrentRailType()))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
-		i32 diag_offset = std::abs(std::abs((i32)::TileX(to) - (i32)::TileX(tile)) - std::abs((i32)::TileY(to) - (i32)::TileY(tile)));
+		i32 diag_offset = abs(abs((i32)::TileX(to) - (i32)::TileX(tile)) - abs((i32)::TileY(to) - (i32)::TileY(tile)));
 		if (!(diag_offset <= 1 ||
 				(::TileX(from) == ::TileX(tile) && ::TileX(tile) == ::TileX(to)) ||
 				(::TileY(from) == ::TileY(tile) && ::TileY(tile) == ::TileY(to)))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
@@ -686,7 +686,7 @@ public:
 		if (!(::IsValidTile(to))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 		if (!(::DistanceManhattan(from, tile) == 1)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
 		if (!(::DistanceManhattan(tile, to) >= 1)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
-		i32 diag_offset = std::abs(std::abs((i32)::TileX(to) - (i32)::TileX(tile)) - std::abs((i32)::TileY(to) - (i32)::TileY(tile)));
+		i32 diag_offset = abs(abs((i32)::TileX(to) - (i32)::TileX(tile)) - abs((i32)::TileY(to) - (i32)::TileY(tile)));
 		if (!(diag_offset <= 1 ||
 				(::TileX(from) == ::TileX(tile) && ::TileX(tile) == ::TileX(to)) ||
 				(::TileY(from) == ::TileY(tile) && ::TileY(tile) == ::TileY(to)))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
@@ -859,7 +859,7 @@ public:
  */
 private Track SimulateDrag(TileIndex from, TileIndex tile, TileIndex *to)
 {
-	i32 diag_offset = std::abs(std::abs((i32)::TileX(*to) - (i32)::TileX(tile)) - std::abs((i32)::TileY(*to) - (i32)::TileY(tile)));
+	i32 diag_offset = abs(abs((i32)::TileX(*to) - (i32)::TileX(tile)) - abs((i32)::TileY(*to) - (i32)::TileY(tile)));
 	Track track = Track::Begin;
 	if (::TileY(from) == ::TileY(*to)) {
 		track = Track::X;

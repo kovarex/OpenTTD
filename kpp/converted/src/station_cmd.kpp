@@ -4633,7 +4633,7 @@ void UpdateStationDockingTiles(Station *st)
 void BuildOilRig(TileIndex tile)
 {
 	if (!Station::CanAllocateItem()) {
-		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Can't allocate station for oilrig at 0x", std::hexUpper(tile), ", reverting to oilrig only"));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Can't allocate station for oilrig at 0x", std::hexUpper(tile.base()), ", reverting to oilrig only"));
 		return;
 	}
 

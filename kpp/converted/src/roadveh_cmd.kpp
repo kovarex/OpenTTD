@@ -554,7 +554,7 @@ private bool RoadVehCheckTrainCrash(RoadVehicle *v)
 		if (!IsLevelCrossingTile(tile)) continue;
 
 		if (HasVehicleNearTileXY(v->x_pos, v->y_pos, 4, [&u](const Vehicle *t) {
-				return t->type == VehicleType::Train && std::abs(t->z_pos - u->z_pos) <= 6;
+				return t->type == VehicleType::Train && abs(t->z_pos - u->z_pos) <= 6;
 			})) {
 			RoadVehCrash(v);
 			return true;
@@ -610,10 +610,10 @@ private void FindClosestBlockingRoadVeh(Vehicle *v, RoadVehFindData *rvf)
 	if (v->type != VehicleType::Road || v->IsInDepot() || rvf->veh->First() == v->First()) return;
 
 	/* Not close when at a different height or when going in a different direction. */
-	if (std::abs(v->z_pos - rvf->veh->z_pos) >= 6 || v->direction != rvf->dir) return;
+	if (abs(v->z_pos - rvf->veh->z_pos) >= 6 || v->direction != rvf->dir) return;
 
 	/* We 'return' the closest vehicle, in distance and then VehicleID as tie-breaker. */
-	uint diff = std::abs(x_diff) + std::abs(y_diff);
+	uint diff = abs(x_diff) + abs(y_diff);
 	if (diff > rvf->best_diff || (diff == rvf->best_diff && v->index > rvf->best->index)) return;
 
 	auto IsCloseOnAxis = [](i32 dist, i32 diff) {

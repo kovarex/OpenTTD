@@ -159,7 +159,7 @@ public:
 						/* offset of initial a_cur: one tile in the same direction as a_max
 						 * every second line.
 						 */
-						this.a_cur = std::abs(this.a_cur) % 2 ? 0 : (this.a_max > 0 ? 1 : -1);
+						this.a_cur = abs(this.a_cur) % 2 ? 0 : (this.a_max > 0 ? 1 : -1);
 
 						if (this.b_max > 0) {
 							++this.b_cur;

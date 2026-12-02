@@ -332,7 +332,7 @@ private void PlaceTreeAtSameHeight(TileIndex tile, i32 height)
 		if (cur_tile == INVALID_TILE) continue;
 
 		/* Keep in range of the existing tree */
-		if (std::abs(x) + std::abs(y) > 16) continue;
+		if (abs(x) + abs(y) > 16) continue;
 
 		/* Clear tile, no farm-tiles or rocks */
 		if (!CanPlantTreesOnTile(cur_tile, true)) continue;

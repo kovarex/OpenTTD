@@ -1913,7 +1913,7 @@ private VehicleEnterTileStates VehicleEnterTile_TunnelBridge(Vehicle *v, TileInd
 {
 	i32 z = GetSlopePixelZ(x, y, true) - v->z_pos;
 
-	if (std::abs(z) > 2) return VehicleEnterTileState::CannotEnter;
+	if (abs(z) > 2) return VehicleEnterTileState::CannotEnter;
 	/* Direction into the wormhole */
 	const DiagDirection dir = GetTunnelBridgeDirection(tile);
 	/* Direction of the vehicle */

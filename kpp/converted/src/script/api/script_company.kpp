@@ -297,7 +297,7 @@ public:
 
 		if (loan == This::GetLoanAmount()) return true;
 
-		Money amount = std::abs(loan - This::GetLoanAmount());
+		Money amount = abs(loan - This::GetLoanAmount());
 
 		if (loan > This::GetLoanAmount()) {
 			return ScriptObject::Command<Commands::IncreaseLoan>::Do(LoanCommand::Amount, amount);

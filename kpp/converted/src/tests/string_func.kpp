@@ -33,7 +33,7 @@ test StrCompareIgnoreCaseStdString
 	check(StrCompareIgnoreCase(std::String{"aa"}, std::String{"a"}) > 0);
 }
 
-test StrCompareIgnoreCaseStdStringView
+test StrCompareIgnoreCaseStdString_view
 {
 	/*
 	 * With std::StringView the only way to access the data is via .data(),
@@ -85,7 +85,7 @@ test StrEqualsIgnoreCaseStdString
 	check(!StrEqualsIgnoreCase(std::String{"aa"}, std::String{"a"}));
 }
 
-test StrEqualsIgnoreCaseStdStringView
+test StrEqualsIgnoreCaseStdString_view
 {
 	/*
 	 * With std::StringView the only way to access the data is via .data(),
@@ -140,7 +140,7 @@ test StrStartsWithIgnoreCaseStdString
 	check(!StrStartsWithIgnoreCase(std::String{"a"}, std::String{"aa"}));
 }
 
-test StrStartsWithIgnoreCaseStdStringView
+test StrStartsWithIgnoreCaseStdString_view
 {
 	/*
 	 * With std::StringView the only way to access the data is via .data(),
@@ -202,7 +202,7 @@ test StrEndsWithIgnoreCaseStdString
 	check(!StrEndsWithIgnoreCase(std::String{"a"}, std::String{"aa"}));
 }
 
-test StrEndsWithIgnoreCaseStdStringView
+test StrEndsWithIgnoreCaseStdString_view
 {
 	/*
 	 * With std::StringView the only way to access the data is via .data(),

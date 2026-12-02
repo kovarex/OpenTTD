@@ -237,7 +237,7 @@ void NetworkTextMessage(NetworkAction action, ExtendedTextColour colour, bool se
 		default: builder += GetString(STR_NETWORK_CHAT_ALL, name, str);
 	}
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("msg: ", std::hex(TimerGameEconomy::date, 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", message));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("msg: ", std::hex(TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", message));
 	IConsolePrint(colour, message);
 	NetworkAddChatMessage(colour, _settings_client.gui.network_chat_timeout, message);
 }
@@ -1083,7 +1083,7 @@ void NetworkGameLoop()
 			/* We don't want to log multiple times if paused. */
 			static TimerGameEconomy::Date last_log;
 			if (last_log != TimerGameEconomy::date) {
-				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("sync: ", std::hex(TimerGameEconomy::date, 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(_random.state[0], 8), "; ", std::hex(_random.state[1], 8)));
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("sync: ", std::hex(TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(_random.state[0], 8), "; ", std::hex(_random.state[1], 8)));
 				last_log = TimerGameEconomy::date;
 			}
 		}

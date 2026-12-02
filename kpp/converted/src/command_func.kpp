@@ -316,13 +316,13 @@ protected:
 					callback(Tcmd, ExtractCommandCost(res), EndianBufferWriter<CommandDataBuffer>::FromValue(args), EndianBufferWriter<CommandDataBuffer>::FromValue(This::RemoveFirstTupleElement(res)));
 				}
 			} else if constexpr (!std::isSame<Tret, CommandCost> && std::isSame<Tcallback *, typename CommandTraits<Tcmd>::RetCallbackProc>) {
-				std::apply(callback, tuple_cat(std::makeTuple(Tcmd), res));
+				std::apply(callback, std::tupleCat(std::makeTuple(Tcmd), res));
 			} else {
 				/* Callback with arguments. We assume that the tile is only interesting if it actually is in the command arguments. */
 				if constexpr (std::isSame<Tret, CommandCost>) {
-					std::apply(callback, tuple_cat(std::makeTuple(Tcmd, res), args));
+					std::apply(callback, std::tupleCat(std::makeTuple(Tcmd, res), args));
 				} else {
-					std::apply(callback, tuple_cat(std::makeTuple(Tcmd), res, args));
+					std::apply(callback, std::tupleCat(std::makeTuple(Tcmd), res, args));
 				}
 			}
 		}
@@ -388,7 +388,7 @@ protected:
 
 		/* Test the command. */
 		DoCommandFlags flags = CommandFlagsToDCFlags(cmd_flags);
-		Tret res = std::apply(CommandTraits<Tcmd>::proc, tuple_cat(std::makeTuple(flags), args));
+		Tret res = std::apply(CommandTraits<Tcmd>::proc, std::tupleCat(std::makeTuple(flags), args));
 
 		auto [exit_test, desync_log, send_net] = This::InternalExecuteValidateTestAndPrepExec(ExtractCommandCost(res), cmd_flags, estimate_only, network_command, cur_company);
 		if (exit_test) {
@@ -413,7 +413,7 @@ protected:
 		if (desync_log) This::LogCommandExecution(Tcmd, err_message, EndianBufferWriter<CommandDataBuffer>::FromValue(args), false);
 
 		/* Actually try and execute the command. */
-		Tret res2 = std::apply(CommandTraits<Tcmd>::proc, tuple_cat(std::makeTuple(flags | DoCommandFlag::Execute), args));
+		Tret res2 = std::apply(CommandTraits<Tcmd>::proc, std::tupleCat(std::makeTuple(flags | DoCommandFlag::Execute), args));
 
 		/* Convention: If the second result element is of type Money,
 		 * this is the additional cash required for the command. */

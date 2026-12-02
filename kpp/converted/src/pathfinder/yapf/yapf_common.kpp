@@ -111,10 +111,10 @@ inline i32 OctileDistanceCost(TileIndex start_tile, Trackdir start_td, TileIndex
 	const i32 y1 = 2 * TileY(start_tile) + dg_dir_to_y_offs[static_cast<i32>(exitdir)];
 	const i32 x2 = 2 * TileX(destination_tile);
 	const i32 y2 = 2 * TileY(destination_tile);
-	const i32 dx = std::abs(x1 - x2);
-	const i32 dy = std::abs(y1 - y2);
+	const i32 dx = abs(x1 - x2);
+	const i32 dy = abs(y1 - y2);
 	const i32 dmin = std::min(dx, dy);
-	const i32 dxy = std::abs(dx - dy);
+	const i32 dxy = abs(dx - dy);
 
 	return dmin * YAPF_TILE_CORNER_LENGTH + (dxy - 1) * (YAPF_TILE_LENGTH / 2);
 }

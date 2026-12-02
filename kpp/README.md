@@ -32,38 +32,40 @@ pipeline needs clang, cmake, ninja, python3 and the libraries OpenTTD's CMake lo
 
 ## State
 
-Run of 2026-12-01: OpenTTD 5bf68af4, kpp f0089c00, Linux dedicated server; `converted/` is its output.
+Run of 2026-12-02: OpenTTD 5bf68af4, kpp a060b725 (kovarex/kpp#110), Linux dedicated server; `converted/` is its
+output.
 
-- The converter read 1,530 files (405,377 lines) in 10.6 s; 11 of them have parse errors (199 in all), and it
+- The converter read 1,530 files (405,377 lines) in 14.6 s; 11 of them have parse errors (199 in all), and it
   wrote 1,151 kpp files (366,098 lines).
-- `kpp --check`: 1,103 errors before the fix passes, 288 after them, none of them a parse error.
-- The build of the IR: 3,430 errors, the front end's 288 among them. Code generation ran on OpenTTD for the first
-  time in this run: `kpp --check`, which the pipeline ran alone before, does not reach it after a front-end error,
-  and a build did not either while a parse error or a name declared twice stopped it (eleven parse errors, the
-  program's own `namespace std` and INADDR_NONE, until kpp f0089c00 and this pipeline), so every earlier count, down
-  to 315, was the front end's alone.
+- `kpp --check`: 1,095 errors before the fix passes, 280 after them, none of them a parse error.
+- The build of the IR: 598 errors, the front end's 280 among them.
 
 | Cause, by the error's message | Errors |
 |---|---|
-| Calls that did not resolve, in code generation | 755 |
-| Calls whose template arguments are not deduced (CommandHelper::PostFromNet) | 610 |
-| Tuples converted to tuples of references (the commands' arguments) | 483 |
-| Ranges code generation does not support | 357 |
-| Braces of a pack expansion naming their type (MakeParameters' `std::Array<StringParameter, N>{...}`) | 289 |
-| Other code generation gaps | 181 |
-| Standard library gaps (ranges 131, std::apply 13, views 8) | 158 |
-| Uses of globals whose definition failed | 140 |
-| Layouts with an unknown type | 137 |
+| Standard library gaps (ranges 132, views 8, partition 3, std::Variant 2, std::bind 1) | 146 |
+| Other code generation gaps | 92 |
 | nlohmann json | 49 |
-| Other undeclared names (to_chars, FMT_STRING, make_signed, png_jmpbuf, regex) | 47 |
+| Uses of globals whose definition failed | 49 |
+| Calls that did not resolve, in code generation | 47 |
+| Other undeclared names (to_chars, FMT_STRING, png_jmpbuf, regex) | 43 |
 | fmt calls | 29 |
 | Explicit conversions (WindowNumber, Hotkey, ScaleGUITrad) | 20 |
-| Static assertions not evaluated | 15 |
-| Other | 160 |
+| Braces of a pack expansion naming their type (MakeParameters' `std::Array<StringParameter, N>{...}`) | 17 |
+| Calls whose template arguments are not deduced (CommandHelper::PostFromNet) | 7 |
+| Layouts with an unknown type | 2 |
+| Static assertions not evaluated | 1 |
+| Ranges code generation does not support | 1 |
+| Other | 95 |
 
-Code generation reports a cause once for each function or instance it fails in, so its first rows are a few causes
-each: CommandHelper's template arguments and the commands' tuples are OpenTTD's command system, the braces are one
-function template, MakeParameters, in every instance.
+Code generation reports a cause once for each function or instance it fails in, so a row can be a few causes.
+
+Run 2 (2026-12-01, kpp f0089c00, a commit of the branch #110 was rebased from) was the first whose build reached
+code generation: 3,430 errors, the front end's 288 among them, the most calls that did not resolve (755),
+CommandHelper's template arguments (610), the commands' tuples converted to tuples of references (483), ranges
+(357) and MakeParameters' braces (289). `kpp --check`, which the pipeline ran alone before, does not reach code
+generation after a front-end error, and a build did not either while a parse error or a name declared twice stopped
+it (eleven parse errors, the program's own `namespace std` and INADDR_NONE), so every earlier count, down to 315, was
+the front end's alone.
 
 Run 1 (2026-11-30, kpp 6207f397) had 5,634 errors before the fix passes and 4,874 after them, the front end's alone:
 macros left unexpanded (1,239), `__VA_OPT__` (941), standard library gaps (782) and fmt calls (464) the most.

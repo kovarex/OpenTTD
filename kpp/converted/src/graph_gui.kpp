@@ -22,7 +22,7 @@
 private CompanyMask _legend_excluded_companies;
 
 /* Apparently these don't play well with enums. */
-static const OverflowSafeInt64 INVALID_DATAPOINT(INT64_MAX); ///< Value used for a datapoint that shouldn't be drawn.
+static const OverflowSafeInt64 INVALID_DATAPOINT = OverflowSafeInt64(INT64_MAX); ///< Value used for a datapoint that shouldn't be drawn.
 private const uint INVALID_DATAPOINT_POS = UINT_MAX; ///< Used to determine if the previous point was drawn.
 
 constexpr f64 INT64_MAX_IN_DOUBLE = static_cast<f64>(INT64_MAX - 512); ///< The biggest double that when cast to int64_t still fits in a int64_t.
@@ -303,7 +303,7 @@ protected:
 		}
 
 		/* Always include zero in the shown range. */
-		f64 abs_lower = (current_interval.lowest > 0) ? 0 : static_cast<f64>(std::abs(current_interval.lowest).base());
+		f64 abs_lower = (current_interval.lowest > 0) ? 0 : static_cast<f64>(abs(current_interval.lowest).base());
 		f64 abs_higher = (current_interval.highest < 0) ? 0 : static_cast<f64>(current_interval.highest.base());
 
 		/* Prevent showing values too close to the graph limits. */
@@ -423,7 +423,7 @@ protected:
 		}
 		r.bottom = r.top + y_sep * num_hori_lines;
 
-		OverflowSafeInt64 interval_size = interval.highest + std::abs(interval.lowest);
+		OverflowSafeInt64 interval_size = interval.highest + abs(interval.lowest);
 		/* Where to draw the X axis. Use floating point to avoid overflowing and results of zero. */
 		x_axis_offset = static_cast<i32>((r.bottom - r.top) * static_cast<f64>(interval.highest.base()) / static_cast<f64>(interval_size.base()));
 
@@ -478,7 +478,7 @@ protected:
 
 		/* draw text strings on the y axis */
 		i64 y_label = interval.highest.base();
-		i64 y_label_separation = std::abs(interval.highest - interval.lowest).base() / num_hori_lines;
+		i64 y_label_separation = abs(interval.highest - interval.lowest).base() / num_hori_lines;
 
 		y = r.top - GetCharacterHeight(FontSize::Small) / 2;
 
@@ -589,12 +589,12 @@ protected:
 					 * integer, so at about 31 bits because of the sign bit, the
 					 * least significant bits are removed.
 					 */
-					i32 mult_range = FindLastBit<u32>(x_axis_offset) + FindLastBit<u64>(std::abs(datapoint).base());
+					i32 mult_range = FindLastBit<u32>(x_axis_offset) + FindLastBit<u64>(abs(datapoint).base());
 					i32 reduce_range = std::max(mult_range - 31, 0);
 
 					/* Handle negative values differently (don't shift sign) */
 					if (datapoint < 0) {
-						datapoint = -(std::abs(datapoint) >> reduce_range);
+						datapoint = -(abs(datapoint) >> reduce_range);
 					} else {
 						datapoint >>= reduce_range;
 					}

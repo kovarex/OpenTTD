@@ -60,7 +60,7 @@ private ChangeInfoResult BridgeChangeInfo(uint first, uint last, i32 prop, ByteR
 
 				for (; numtables-- != 0; tableid++) {
 					if (tableid >= NUM_BRIDGE_PIECES) { // skip invalid data
-						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("BridgeChangeInfo: Table ", tableid, " >= ", NUM_BRIDGE_PIECES, ", skipping"));
+						if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("BridgeChangeInfo: Table ", tableid, " >= ", u8(NUM_BRIDGE_PIECES), ", skipping"));
 						for (u8 sprite = 0; sprite < SPRITES_PER_BRIDGE_PIECE; sprite++) buf.ReadDWord();
 						continue;
 					}

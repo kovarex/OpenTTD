@@ -93,12 +93,12 @@ extern NetworkSurveyHandler _survey;
 /** @file network_survey.cpp Opt-in survey part of the network protocol. */
 
 /* Mapping to a string representation of the Reason enumeration. */
-template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const NetworkSurveyHandler::Reason& e) { static_assert(std::IsEnum<NetworkSurveyHandler::Reason>::value, "NetworkSurveyHandler::Reason" " must be an enum!"); static const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType> m[] = {
+template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const NetworkSurveyHandler::Reason& e) { static_assert(std::isEnum<NetworkSurveyHandler::Reason>, "NetworkSurveyHandler::Reason" " must be an enum!"); static const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType> m[] = {
 	{NetworkSurveyHandler::Reason::Preview, "preview"},
 	{NetworkSurveyHandler::Reason::Leave, "leave"},
 	{NetworkSurveyHandler::Reason::Exit, "exit"},
 	{NetworkSurveyHandler::Reason::Crash, "crash"},
-}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, NetworkSurveyHandler::Reason& e) { static_assert(std::IsEnum<NetworkSurveyHandler::Reason>::value, "NetworkSurveyHandler::Reason" " must be an enum!"); static const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType> m[] = {
+}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, NetworkSurveyHandler::Reason& e) { static_assert(std::isEnum<NetworkSurveyHandler::Reason>, "NetworkSurveyHandler::Reason" " must be an enum!"); static const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType> m[] = {
 	{NetworkSurveyHandler::Reason::Preview, "preview"},
 	{NetworkSurveyHandler::Reason::Leave, "leave"},
 	{NetworkSurveyHandler::Reason::Exit, "exit"},

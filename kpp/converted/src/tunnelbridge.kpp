@@ -22,7 +22,7 @@ inline uint GetTunnelBridgeLength(TileIndex begin, TileIndex end)
 	i32 x2 = TileX(end);
 	i32 y2 = TileY(end);
 
-	return std::abs(x2 + y2 - x1 - y1) - 1;
+	return abs(x2 + y2 - x1 - y1) - 1;
 }
 
 /**

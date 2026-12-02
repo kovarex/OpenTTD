@@ -835,7 +835,7 @@ private CommandCost ValidateAutoDrag(Trackdir *trackdir, TileIndex start, TileIn
 	if (!IsDiagonalTrackdir(*trackdir)) {
 		trdx = _trackdelta[*trackdir].x;
 		trdy = _trackdelta[*trackdir].y;
-		if (std::abs(dx) != std::abs(dy) && std::abs(dx) + std::abs(trdy) != std::abs(dy) + std::abs(trdx)) return CMD_ERROR;
+		if (abs(dx) != abs(dy) && abs(dx) + abs(trdy) != abs(dy) + abs(trdx)) return CMD_ERROR;
 	}
 
 	return CommandCost();

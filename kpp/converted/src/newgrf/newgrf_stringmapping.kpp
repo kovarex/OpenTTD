@@ -105,7 +105,7 @@ private StringID TTDPStringIDToOTTDStringIDMapping(GRFStringID str)
 
 	if (str.base() == 0) return STR_EMPTY;
 
-	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("Unknown StringID 0x", std::hexUpper(str, 4), " remapped to STR_EMPTY. Please open a Feature Request if you need it"));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("Unknown StringID 0x", std::hexUpper(str.base(), 4), " remapped to STR_EMPTY. Please open a Feature Request if you need it"));
 
 	return STR_EMPTY;
 }

@@ -545,12 +545,12 @@ public:
 		} else if (!v->vehicle_flags.Test(VehicleFlag::TimetableStarted)) {
 			/* We aren't running on a timetable yet. */
 			DrawString(tr, STR_TIMETABLE_STATUS_NOT_STARTED);
-		} else if (!VehicleIsAboveLatenessThreshold(std::abs(v->lateness_counter), false)) {
+		} else if (!VehicleIsAboveLatenessThreshold(abs(v->lateness_counter), false)) {
 			/* We are on time. */
 			DrawString(tr, STR_TIMETABLE_STATUS_ON_TIME);
 		} else {
 			/* We are late. */
-			auto [str, value] = GetTimetableParameters(std::abs(v->lateness_counter));
+			auto [str, value] = GetTimetableParameters(abs(v->lateness_counter));
 			DrawString(tr, GetString(v->lateness_counter < 0 ? STR_TIMETABLE_STATUS_EARLY : STR_TIMETABLE_STATUS_LATE, str, value));
 		}
 	}

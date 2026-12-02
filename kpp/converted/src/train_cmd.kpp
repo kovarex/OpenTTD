@@ -57,7 +57,7 @@ void CheckTrainsLengths()
 			for (const Train *u = v->GetMovingFront(), *w = v->GetMovingNext(); w != nullptr; u = w, w = w->GetMovingNext()) {
 				if (u->track != Track::Depot) {
 					if ((w->track != Track::Depot &&
-							std::max(std::abs(u->x_pos - w->x_pos), std::abs(u->y_pos - w->y_pos)) != u->CalcNextVehicleOffset()) ||
+							std::max(abs(u->x_pos - w->x_pos), abs(u->y_pos - w->y_pos)) != u->CalcNextVehicleOffset()) ||
 							(w->track == Track::Depot && TicksToLeaveDepot(u) <= 0)) {
 						ShowErrorMessage(GetEncodedString(STR_BROKEN_VEHICLE_LENGTH, v->index, v->owner), EncodedString{}, WarningLevel::Critical);
 
@@ -3253,7 +3253,7 @@ private uint CheckTrainCollision(Vehicle *v, Train *moving_front)
 	if (x_diff * x_diff + y_diff * y_diff > min_diff * min_diff) return 0;
 
 	/* Happens when there is a train under bridge next to bridge head */
-	if (std::abs(v->z_pos - moving_front->z_pos) > 5) return 0;
+	if (abs(v->z_pos - moving_front->z_pos) > 5) return 0;
 
 	return TrainsCrashed(moving_front->First(), Train::From(v)->First());
 }

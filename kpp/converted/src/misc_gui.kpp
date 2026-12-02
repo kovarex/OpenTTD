@@ -71,7 +71,7 @@ public:
 		this.InitNested();
 
 		static constexpr Severity severity = Severity::Critical;
-		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("TILE: ", (TileIndex)tile, " (0x", std::hex((TileIndex)tile), ") (", TileX(tile), ",", TileY(tile), ")"));
+		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("TILE: ", (TileIndex)tile, " (0x", std::hex(((TileIndex)tile).base()), ") (", TileX(tile), ",", TileY(tile), ")"));
 		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("type   = 0x", std::hex(tile.type())));
 		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("height = 0x", std::hex(tile.height())));
 		if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("m1     = 0x", std::hex(tile.m1())));

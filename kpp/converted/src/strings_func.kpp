@@ -85,7 +85,7 @@ extern TextDirection _current_text_dir; ///< Text direction of the currently sel
 template <typename... Args>
 auto MakeParameters(Args &&... args)
 {
-	return std::Array<StringParameter, sizeof...(args)>({std::forward<StringParameter>(args)...});
+	return std::Array<StringParameter, sizeof...(args)>{{std::forward<StringParameter>(args)...}};
 }
 
 /**

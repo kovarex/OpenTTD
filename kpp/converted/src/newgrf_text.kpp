@@ -494,7 +494,7 @@ private StringID AddGRFString(GrfID grfid, GRFStringID stringid, GRFLanguage lan
 	std::String newtext = TranslateTTDPatchCodes(grfid, langid_to_add, allow_newlines, text_to_add);
 	AddGRFTextToList(it->textholder, langid_to_add, newtext);
 
-	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("Added 0x", std::hexUpper(id), " grfid ", FormatArrayAsHex(grfid), " string 0x", std::hexUpper(stringid), " lang 0x", std::hexUpper(u8(langid_to_add)), " string '", newtext, "' (", std::hexUpper(MakeStringID(TEXT_TAB_NEWGRF_START, id)), ")"));
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Notice))) GrfMsgI(Severity::Notice, std::toString("Added 0x", std::hexUpper(id.base()), " grfid ", FormatArrayAsHex(grfid), " string 0x", std::hexUpper(stringid.base()), " lang 0x", std::hexUpper(u8(langid_to_add)), " string '", newtext, "' (", std::hexUpper(MakeStringID(TEXT_TAB_NEWGRF_START, id).base()), ")"));
 
 	return MakeStringID(TEXT_TAB_NEWGRF_START, id);
 }

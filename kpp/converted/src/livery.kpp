@@ -53,11 +53,11 @@ enum class LiveryScheme : u8 {
 	End, ///< End marker.
 };
 
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator +(OtherEnumType m1, LiveryScheme m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator +(OtherEnumType m1, LiveryScheme m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) + to_underlying(m2));
 }
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator -(OtherEnumType m1, LiveryScheme m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator -(OtherEnumType m1, LiveryScheme m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) - to_underlying(m2));
 }
@@ -78,11 +78,11 @@ enum class LiveryClass : u8 {
 	GroupAircraft, ///< Aircraft group.
 };
 
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator +(OtherEnumType m1, LiveryClass m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator +(OtherEnumType m1, LiveryClass m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) + to_underlying(m2));
 }
-template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>::type> constexpr OtherEnumType operator -(OtherEnumType m1, LiveryClass m2)
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator -(OtherEnumType m1, LiveryClass m2)
 {
   return static_cast<OtherEnumType>(to_underlying(m1) - to_underlying(m2));
 }

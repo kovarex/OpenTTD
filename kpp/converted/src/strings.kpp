@@ -329,7 +329,7 @@ void GetStringWithArgs(StringBuilder &builder, StringID string, StringParameters
 		if (game_script) {
 			return GetStringWithArgs(builder, STR_UNDEFINED, args);
 		}
-		FatalErrorI(std::toString("String 0x", std::hexUpper(string), " is invalid. You are probably using an old version of the .lng file.\n"));
+		FatalErrorI(std::toString("String 0x", std::hexUpper(string.base()), " is invalid. You are probably using an old version of the .lng file.\n"));
 	}
 
 	FormatString(builder, GetStringPtr(string), args, case_index);
@@ -582,7 +582,7 @@ private void FormatGenericCurrency(StringBuilder &builder, const CurrencySpec *s
 private i32 DeterminePluralForm(i64 count, uint plural_form)
 {
 	/* The absolute value determines plurality */
-	u64 n = std::abs(count);
+	u64 n = abs(count);
 
 	switch (plural_form) {
 		default:

@@ -250,7 +250,7 @@ std::String GetDebugString()
 	std::String result;
 	for (Facility facility : EnumRange(Facility::End)) {
 		if (!result.empty()) result << ", ";
-		format_append(result, _debug_facilities[facility], "=", _debug_level[facility]);
+		format_append(result, _debug_facilities[facility], "=", u8(_debug_level[facility]));
 	}
 	return result;
 }

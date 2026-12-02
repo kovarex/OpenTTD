@@ -150,7 +150,7 @@ private ChangeInfoResult TownHouseChangeInfo(uint first, uint last, i32 prop, By
 
 				housespec->accepts_cargo[2] = cargo_type;
 				housespec->accepts_cargo_label[2] = CT_INVALID;
-				housespec->cargo_acceptance[2] = std::abs(goods); // but we do need positive value here
+				housespec->cargo_acceptance[2] = abs(goods); // but we do need positive value here
 			}
 
 			case 0x10: // Local authority rating decrease on removal

@@ -23,13 +23,13 @@
 	/* pngconf.h, included by png.h doesn't like something in the
 	 * freetype headers. As such it's not alphabetically sorted. */
 
-template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const GRFStatus& e) { static_assert(std::IsEnum<GRFStatus>::value, "GRFStatus" " must be an enum!"); static const std::Pair<GRFStatus, BasicJsonType> m[] = {
+template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const GRFStatus& e) { static_assert(std::isEnum<GRFStatus>, "GRFStatus" " must be an enum!"); static const std::Pair<GRFStatus, BasicJsonType> m[] = {
 	{GRFStatus::Unknown, "unknown"},
 	{GRFStatus::Disabled, "disabled"},
 	{GRFStatus::NotFound, "not found"},
 	{GRFStatus::Initialised, "initialised"},
 	{GRFStatus::Activated, "activated"},
-}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<GRFStatus, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, GRFStatus& e) { static_assert(std::IsEnum<GRFStatus>::value, "GRFStatus" " must be an enum!"); static const std::Pair<GRFStatus, BasicJsonType> m[] = {
+}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<GRFStatus, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, GRFStatus& e) { static_assert(std::isEnum<GRFStatus>, "GRFStatus" " must be an enum!"); static const std::Pair<GRFStatus, BasicJsonType> m[] = {
 	{GRFStatus::Unknown, "unknown"},
 	{GRFStatus::Disabled, "disabled"},
 	{GRFStatus::NotFound, "not found"},
@@ -37,7 +37,7 @@ template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const GRF
 	{GRFStatus::Activated, "activated"},
 }; auto it = std::findIf(std::begin(m), std::end(m), [&j](const std::Pair<GRFStatus, BasicJsonType>& ej_pair) -> bool { return ej_pair.second == j; }); e = ((it != std::end(m)) ? it : std::begin(m))->first; }
 
-template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const SocialIntegrationPlugin::State& e) { static_assert(std::IsEnum<SocialIntegrationPlugin::State>::value, "SocialIntegrationPlugin::State" " must be an enum!"); static const std::Pair<SocialIntegrationPlugin::State, BasicJsonType> m[] = {
+template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const SocialIntegrationPlugin::State& e) { static_assert(std::isEnum<SocialIntegrationPlugin::State>, "SocialIntegrationPlugin::State" " must be an enum!"); static const std::Pair<SocialIntegrationPlugin::State, BasicJsonType> m[] = {
 	{SocialIntegrationPlugin::State::RUNNING, "running"},
 	{SocialIntegrationPlugin::State::FAILED, "failed"},
 	{SocialIntegrationPlugin::State::PLATFORM_NOT_RUNNING, "platform_not_running"},
@@ -45,7 +45,7 @@ template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const Soc
 	{SocialIntegrationPlugin::State::DUPLICATE, "duplicate"},
 	{SocialIntegrationPlugin::State::UNSUPPORTED_API, "unsupported_api"},
 	{SocialIntegrationPlugin::State::INVALID_SIGNATURE, "invalid_signature"},
-}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<SocialIntegrationPlugin::State, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, SocialIntegrationPlugin::State& e) { static_assert(std::IsEnum<SocialIntegrationPlugin::State>::value, "SocialIntegrationPlugin::State" " must be an enum!"); static const std::Pair<SocialIntegrationPlugin::State, BasicJsonType> m[] = {
+}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<SocialIntegrationPlugin::State, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, SocialIntegrationPlugin::State& e) { static_assert(std::isEnum<SocialIntegrationPlugin::State>, "SocialIntegrationPlugin::State" " must be an enum!"); static const std::Pair<SocialIntegrationPlugin::State, BasicJsonType> m[] = {
 	{SocialIntegrationPlugin::State::RUNNING, "running"},
 	{SocialIntegrationPlugin::State::FAILED, "failed"},
 	{SocialIntegrationPlugin::State::PLATFORM_NOT_RUNNING, "platform_not_running"},
@@ -278,10 +278,10 @@ void SurveyTimers(nlohmann::json &survey)
 	survey["ticks"] = TimerGameTick::counter;
 
 	TimerGameEconomy::YearMonthDay economy_ymd = TimerGameEconomy::ConvertDateToYMD(TimerGameEconomy::date);
-	survey["economy"] = std::toString(std::zeroPadded(economy_ymd.year, 4), "-", std::zeroPadded(economy_ymd.month + 1, 2), "-", std::zeroPadded(economy_ymd.day, 2), " (", TimerGameEconomy::date_fract, ")");
+	survey["economy"] = std::toString(std::zeroPadded(economy_ymd.year.base(), 4), "-", std::zeroPadded(economy_ymd.month + 1, 2), "-", std::zeroPadded(economy_ymd.day, 2), " (", TimerGameEconomy::date_fract, ")");
 
 	TimerGameCalendar::YearMonthDay ymd = TimerGameCalendar::ConvertDateToYMD(TimerGameCalendar::date);
-	survey["calendar"] = std::toString(std::zeroPadded(ymd.year, 4), "-", std::zeroPadded(ymd.month + 1, 2), "-", std::zeroPadded(ymd.day, 2), " (", TimerGameCalendar::date_fract, ")");
+	survey["calendar"] = std::toString(std::zeroPadded(ymd.year.base(), 4), "-", std::zeroPadded(ymd.month + 1, 2), "-", std::zeroPadded(ymd.day, 2), " (", TimerGameCalendar::date_fract, ")");
 }
 
 /**

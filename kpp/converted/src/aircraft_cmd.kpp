@@ -794,7 +794,7 @@ private u8 AircraftGetEntryPoint(const Aircraft *v, const AirportFTAClass *apc, 
 	i32 delta_y = v->y_pos - TileY(tile) * TILE_SIZE;
 
 	DiagDirection dir;
-	if (std::abs(delta_y) < std::abs(delta_x)) {
+	if (abs(delta_y) < abs(delta_x)) {
 		/* We are northeast or southwest of the airport */
 		dir = delta_x < 0 ? DiagDirection::NE : DiagDirection::SW;
 	} else {
@@ -938,7 +938,7 @@ private bool AircraftController(Aircraft *v)
 	}
 
 	/* Get distance from destination pos to current pos. */
-	uint dist = std::abs(x + amd.x - v->x_pos) + std::abs(y + amd.y - v->y_pos);
+	uint dist = abs(x + amd.x - v->x_pos) + abs(y + amd.y - v->y_pos);
 
 	/* Need exact position? */
 	if (!amd.flags.Test(AirportMovingDataFlag::ExactPosition) && dist <= (amd.flags.Test(AirportMovingDataFlag::SlowTurn) ? 8U : 4U)) return true;

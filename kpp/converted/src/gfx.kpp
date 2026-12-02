@@ -297,7 +297,7 @@ private inline void GfxDoDrawLine(void *video, i32 x, i32 y, i32 x2, i32 y2, i32
 
 	/* prevent integer overflows. */
 	i32 margin = 1;
-	while (INT_MAX / std::abs(grade_y) < std::max(std::abs(clip.left - x), std::abs(clip.right - x))) {
+	while (INT_MAX / abs(grade_y) < std::max(abs(clip.left - x), abs(clip.right - x))) {
 		grade_y /= 2;
 		grade_x /= 2;
 		margin  *= 2; // account for rounding errors

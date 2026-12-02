@@ -2140,14 +2140,14 @@ private EventState HandleWindowDragging()
 
 					if (y + w->height > v->top && y < v->top + v->height) {
 						/* Your left border <-> other right border */
-						delta = std::abs(v->left + v->width - x);
+						delta = abs(v->left + v->width - x);
 						if (delta <= hsnap) {
 							nx = v->left + v->width;
 							hsnap = delta;
 						}
 
 						/* Your right border <-> other left border */
-						delta = std::abs(v->left - x - w->width);
+						delta = abs(v->left - x - w->width);
 						if (delta <= hsnap) {
 							nx = v->left - w->width;
 							hsnap = delta;
@@ -2156,14 +2156,14 @@ private EventState HandleWindowDragging()
 
 					if (w->top + w->height >= v->top && w->top <= v->top + v->height) {
 						/* Your left border <-> other left border */
-						delta = std::abs(v->left - x);
+						delta = abs(v->left - x);
 						if (delta <= hsnap) {
 							nx = v->left;
 							hsnap = delta;
 						}
 
 						/* Your right border <-> other right border */
-						delta = std::abs(v->left + v->width - x - w->width);
+						delta = abs(v->left + v->width - x - w->width);
 						if (delta <= hsnap) {
 							nx = v->left + v->width - w->width;
 							hsnap = delta;
@@ -2172,14 +2172,14 @@ private EventState HandleWindowDragging()
 
 					if (x + w->width > v->left && x < v->left + v->width) {
 						/* Your top border <-> other bottom border */
-						delta = std::abs(v->top + v->height - y);
+						delta = abs(v->top + v->height - y);
 						if (delta <= vsnap) {
 							ny = v->top + v->height;
 							vsnap = delta;
 						}
 
 						/* Your bottom border <-> other top border */
-						delta = std::abs(v->top - y - w->height);
+						delta = abs(v->top - y - w->height);
 						if (delta <= vsnap) {
 							ny = v->top - w->height;
 							vsnap = delta;
@@ -2188,14 +2188,14 @@ private EventState HandleWindowDragging()
 
 					if (w->left + w->width >= v->left && w->left <= v->left + v->width) {
 						/* Your top border <-> other top border */
-						delta = std::abs(v->top - y);
+						delta = abs(v->top - y);
 						if (delta <= vsnap) {
 							ny = v->top;
 							vsnap = delta;
 						}
 
 						/* Your bottom border <-> other bottom border */
-						delta = std::abs(v->top + v->height - y - w->height);
+						delta = abs(v->top + v->height - y - w->height);
 						if (delta <= vsnap) {
 							ny = v->top + v->height - w->height;
 							vsnap = delta;
@@ -2925,8 +2925,8 @@ void HandleMouseEvents()
 	if (IsLeftButtonDown() && !_input_clicked.Test(ControlInput::Left)) {
 		click = MouseClick::Left;
 		if (std::SteadyClock::now() <= double_click_time + TIME_BETWEEN_DOUBLE_CLICK &&
-				double_click_pos.x != 0 && std::abs(_cursor.pos.x - double_click_pos.x) < MAX_OFFSET_DOUBLE_CLICK  &&
-				double_click_pos.y != 0 && std::abs(_cursor.pos.y - double_click_pos.y) < MAX_OFFSET_DOUBLE_CLICK) {
+				double_click_pos.x != 0 && abs(_cursor.pos.x - double_click_pos.x) < MAX_OFFSET_DOUBLE_CLICK  &&
+				double_click_pos.y != 0 && abs(_cursor.pos.y - double_click_pos.y) < MAX_OFFSET_DOUBLE_CLICK) {
 			click = MouseClick::DoubleLeft;
 		}
 		double_click_time = std::SteadyClock::now();
@@ -2957,8 +2957,8 @@ void HandleMouseEvents()
 
 	if (_settings_client.gui.hover_delay_ms > 0) {
 		if (!_cursor.in_window || click != MouseClick::None || mousewheel != 0 || IsLeftButtonDown() || IsRightButtonDown() ||
-				hover_pos.x == 0 || std::abs(_cursor.pos.x - hover_pos.x) >= MAX_OFFSET_HOVER  ||
-				hover_pos.y == 0 || std::abs(_cursor.pos.y - hover_pos.y) >= MAX_OFFSET_HOVER) {
+				hover_pos.x == 0 || abs(_cursor.pos.x - hover_pos.x) >= MAX_OFFSET_HOVER  ||
+				hover_pos.y == 0 || abs(_cursor.pos.y - hover_pos.y) >= MAX_OFFSET_HOVER) {
 			hover_pos = _cursor.pos;
 			hover_time = std::SteadyClock::now();
 			_mouse_hovering = false;

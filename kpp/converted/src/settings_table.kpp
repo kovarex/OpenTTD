@@ -94,7 +94,7 @@ std::Pair<StringParameter, StringParameter> SettingsValueVelocityUnit([[maybe_un
 /** A negative value has another string (the one after "strval"). @copydoc IntSettingDesc::GetValueParamsCallback */
 std::Pair<StringParameter, StringParameter> SettingsValueAbsolute(const IntSettingDesc &sd, i32 value)
 {
-	return {sd.str_val + ((value >= 0) ? 1 : 0), std::abs(value)};
+	return {sd.str_val + ((value >= 0) ? 1 : 0), abs(value)};
 }
 
 /** Service Interval Settings Default Value displays the correct units or as a percentage. @copydoc IntSettingDesc::GetValueParamsCallback */

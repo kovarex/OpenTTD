@@ -137,7 +137,7 @@ private std::Tuple<CommandCost, TileIndex> TerraformTileHeight(TerraformerState 
 		i32 height_diff = height - r;
 
 		/* Is the height difference to the neighboured corner greater than 1? */
-		if (std::abs(height_diff) > 1) {
+		if (abs(height_diff) > 1) {
 			/* Terraform the neighboured corner. The resulting height difference should be 1. */
 			height_diff += (height_diff < 0 ? 1 : -1);
 			auto [cost, err_tile] = TerraformTileHeight(ts, neighbour_tile, r + height_diff);

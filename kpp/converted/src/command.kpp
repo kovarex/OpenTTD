@@ -197,7 +197,7 @@ void CommandHelperBase::InternalPostResult(CommandCost &res, TileIndex tile, boo
  */
 void CommandHelperBase::LogCommandExecution(Commands cmd, StringID err_message, const CommandDataBuffer &args, bool failed)
 {
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString(failed ? "cmdf" : "cmd", ": ", std::hex((u32)TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(_current_company, 2), "; ", std::hex(u8(cmd), 8), "; ", std::hex(err_message, 8), "; ", FormatArrayAsHex(args), " (", GetCommandName(cmd), ")"));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString(failed ? "cmdf" : "cmd", ": ", std::hex((u32)TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(_current_company.base(), 2), "; ", std::hex(u8(cmd), 8), "; ", std::hex(err_message.base(), 8), "; ", FormatArrayAsHex(args), " (", GetCommandName(cmd), ")"));
 }
 
 /**

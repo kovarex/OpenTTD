@@ -95,7 +95,7 @@ protected:
 		ci->client_name = std::move(client_name);
 		ci->client_playas = playas;
 		ci->public_key = this.peer_public_key;
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("client: ", std::hex(TimerGameEconomy::date, 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(ci->client_playas, 2), "; ", std::hex(ci->index, 2)));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("client: ", std::hex(TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(ci->client_playas.base(), 2), "; ", std::hex(ci->index, 2)));
 
 		/* Make sure companies to which people try to join are not autocleaned */
 		Company *c = Company::GetIfValid(playas);
@@ -1599,7 +1599,7 @@ void NetworkUpdateClientInfo(ClientID client_id)
 
 	if (ci == nullptr) return;
 
-	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("client: ", std::hex(TimerGameEconomy::date, 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(ci->client_playas, 2), "; ", std::hex(u32(client_id), 4)));
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Error))) DebugPrint(Facility::Desync, Severity::Error, std::toString("client: ", std::hex(TimerGameEconomy::date.base(), 8), "; ", std::hex(TimerGameEconomy::date_fract, 2), "; ", std::hex(ci->client_playas.base(), 2), "; ", std::hex(u32(client_id), 4)));
 
 	for (NetworkClientSocket *cs : NetworkClientSocket::Iterate()) {
 		if (cs->status >= ServerNetworkGameSocketHandler::ClientStatus::Authorized) {
