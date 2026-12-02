@@ -80,6 +80,8 @@ status=$?
 seconds=$(( ($(date +%s%N) - start) / 1000000 ))
 echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000))) s; $(grep -E 'parse errors|[Ff]iles written' "$L/convert.log" | tr '\n' ' ')"
 [ $status -eq 0 ] || exit 1
+# (and kpp/added: what the converted code needs that no C++ file of OpenTTD has, written in kpp; C libraries' macros)
+cp -r "$HERE/added/src/." "$W/out/src/"
 "$K" --this-pointer --tests --check --errors 0 "$W/out/src" > "$L/check-raw.log" 2>&1
 raw=$(grep -c ': error: ' "$L/check-raw.log")
 echo "check before the fix passes: $raw errors"

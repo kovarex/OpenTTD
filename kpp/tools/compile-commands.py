@@ -10,10 +10,13 @@ sources = []
 defineSets = collections.Counter()
 for entry in json.load(open(commands)):
     path = os.path.realpath(os.path.join(entry['directory'], entry['file']))
-    if '/3rdparty/' in path or '/strgen/' in path or '/settingsgen/' in path:
-        continue
     arguments = entry.get('arguments') or shlex.split(entry['command'])
-    defineSets[tuple(a[2:] for a in arguments if a.startswith('-D'))] += 1
+    defines = tuple(a[2:] for a in arguments if a.startswith('-D'))
+    # The host tools by the define their targets add, not by directory: the game builds strgen_base.cpp too (game_text.cpp's
+    # StringReader and LanguageWriter).
+    if '/3rdparty/' in path or 'STRGEN' in defines or 'SETTINGSGEN' in defines:
+        continue
+    defineSets[defines] += 1
     if path.startswith(checkout + '/src/'):
         sources.append(os.path.relpath(path, checkout))
 with open(sourcesOut, 'w') as out:

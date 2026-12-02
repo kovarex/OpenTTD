@@ -12,7 +12,8 @@ everything here is GPL-2.0, as OpenTTD is.
 
 1. OpenTTD's own CMake, configured as the dedicated server in Debug, writes the generated files (strings, settings
    tables, the script API, rev.cpp) and compile_commands.json, from which `tools/compile-commands.py` takes the
-   game's sources and its -D flags.
+   game's sources and its -D flags (not the host tools strgen and settingsgen, whose targets it knows by their -D
+   STRGEN and SETTINGSGEN: the game itself builds strgen/strgen_base.cpp, for game_text.cpp's script strings).
 2. The tree: every header of src/ but 3rdparty's and other platforms', those sources, the generated files at the
    paths their includes reach, and Squirrel (src/3rdparty/squirrel), converted with the game as Lua is for
    Factorio, its `<...>` includes rewritten to the tree's paths, md5 and Monocypher, and the social integration
@@ -23,6 +24,9 @@ everything here is GPL-2.0, as OpenTTD is.
    (C++'s `__DATE__ " " __TIME__`) is the date of OpenTTD's last commit, so that the tree is the same from run to run.
 3. `kpp --convert` of the tree, with clang's predefined macros, the build's -D flags, the macros of stdafx.h that a
    header's #if reads, and <netinet/in.h>'s INADDR_NONE (os_abstraction.h defines it where the system does not).
+   Then `added/` is copied into the converted tree: kpp code that no C++ file of OpenTTD has, zlib's and liblzma's
+   macros that OpenTTD calls (`deflateInit`, `inflateInit2`, `LZMA_STREAM_INIT`), each what its macro expands to,
+   since kpp's C import takes no function-like macro (the game in kpp does the same for glibc's).
 4. The fix passes of the Factorio and Unreal conversions (`tools/fixpasses.sh`: explicit by default, nullptr,
    `this` as a reference, unused names, static members, overrides), then `kpp --check`, then a build of the IR
    (`--emit-llvm`), whose errors `tools/classify.py` groups by their message. `kpp --check` generates no code once
