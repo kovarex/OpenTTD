@@ -1,0 +1,320 @@
+// check.cpp in kpp, with the port of nlohmann json (kpp/ported/src/3rdparty/nlohmann/json.kpp): its output must be
+// check.cpp's, nlohmann json 3.11.3's, byte for byte (run.sh). Mood's to_json and from_json are written as kpp's
+// converter writes NLOHMANN_JSON_SERIALIZE_ENUM.
+enum class Mood { Happy, Sad, Unknown };
+
+template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const Mood& e) { static_assert(std::isEnum<Mood>, "Mood" " must be an enum!"); static const std::Pair<Mood, BasicJsonType> m[] = {
+  {Mood::Unknown, nullptr},
+  {Mood::Happy, "happy"},
+  {Mood::Sad, "sad"},
+}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<Mood, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, Mood& e) { static_assert(std::isEnum<Mood>, "Mood" " must be an enum!"); static const std::Pair<Mood, BasicJsonType> m[] = {
+  {Mood::Unknown, nullptr},
+  {Mood::Happy, "happy"},
+  {Mood::Sad, "sad"},
+}; auto it = std::findIf(std::begin(m), std::end(m), [&j](const std::Pair<Mood, BasicJsonType>& ej_pair) -> bool { return ej_pair.second == j; }); e = ((it != std::end(m)) ? it : std::begin(m))->first; }
+
+private void show(const std::String& label, const nlohmann::json& j)
+{
+  std::println(label, ": ", j.dump(), " | ", j.type_name(), " ", j.size(), " ", i32(j.empty()));
+}
+
+private template<typename F> void attempt(const std::String& label, F f)
+{
+  try
+  {
+    f();
+    std::println(label, ": no exception");
+  }
+  catch (const nlohmann::json::exception& e)
+  {
+    std::println(label, ": ", e.id, " ", e.what());
+  }
+}
+
+private u64 rng = 0x9E3779B97F4A7C15ull;
+
+private u64 nextRandom()
+{
+  rng ^= rng << 13;
+  rng ^= rng >> 7;
+  rng ^= rng << 17;
+  return rng;
+}
+
+private u64 belowRandom(u64 n) { return nextRandom() % n; }
+
+private const f64 POW10[] = {1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, 10000000.0, 100000000.0, 1000000000.0};
+private const u8 STRING_BYTES[] = {
+  97, 98, 34, 92, 47, 10, 9, 1, 31, 127, 195, 169, 226, 130, 172, 240, 159, 152, 128, 255, 237, 160, 32, 122,
+};
+private const u8 PARSE_BYTES[] = {
+  123, 125, 91, 93, 58, 44, 34, 92, 47, 110, 116, 114, 117, 102, 97, 108, 115, 101, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57,
+  46, 101, 69, 43, 45, 32, 10, 120, 117, 100, 56, 97, 98, 1, 195, 169, 255,
+};
+private const char* const PIECES[] = {"a", "é", "€", "😀", "\"", "\\", "\n", "\x01", " ", "/"};
+private const char* const KEYS[] = {"a", "b", "name", "", "é", "list"};
+private const char* const SEEDS[] = {
+  R"({"name": "x", "population": 120, "city": true, "x": 1.5, "y": -2, "list": [1, 2]})",
+  R"([1, -2.5e3, "aé😀", null, false, {"k": []}])",
+  R"({"files": [{"filename": "a.dll", "signature": "0011"}], "n": 18446744073709551615})",
+  R"("text with \"escapes\" \\ \/ \b\f\n\r\t")",
+  R"(-0.000123e-4)",
+  R"({"a":{"b":{"c":[[], {}, [1, [2, [3]]]]}}})",
+  R"( true )",
+  R"([0.1, 1e308, -1e-308, 123456789012345678901234567890])"
+};
+
+private nlohmann::json randomValue(i32 depth)
+{
+  switch (belowRandom(depth > 2 ? 6 : 8))
+  {
+    case 0:
+      return nullptr;
+    case 1:
+      return belowRandom(2) == 1;
+    case 2:
+      return i64(nextRandom());
+    case 3:
+      return nextRandom();
+    case 4:
+      u64 a = belowRandom(2000001);
+      u64 b = belowRandom(10);
+      return f64(i64(a) - 1000000) / POW10[b];
+    case 5:
+      std::String s;
+      u64 n = belowRandom(5);
+      for (u64 i = 0; i < n; i++)
+        s << PIECES[belowRandom(10)];
+      return s;
+    case 6:
+      nlohmann::json array = nlohmann::json::array();
+      u64 count = belowRandom(4);
+      for (u64 i = 0; i < count; i++)
+        array.push_back(randomValue(depth + 1));
+      return array;
+    default:
+      nlohmann::json object = nlohmann::json::object();
+      u64 members = belowRandom(4);
+      for (u64 i = 0; i < members; i++)
+      {
+        std::String key = KEYS[belowRandom(6)];
+        object[key] = randomValue(depth + 1);
+      }
+      return object;
+  }
+}
+
+// Random values, strings, mutated documents and random documents, from one xorshift sequence that check.cpp repeats.
+private void randomChecks()
+{
+  for (i32 i = 0; i < 20000; i++)
+  {
+    u64 bits = nextRandom();
+    std::print(nlohmann::json(std::bitCast<f64>(bits)).dump(), i % 8 == 7 ? "\n" : " ");
+  }
+  for (i32 i = 0; i < 5000; i++)
+  {
+    u64 a = belowRandom(2000001);
+    u64 b = belowRandom(10);
+    f64 d = f64(i64(a) - 1000000) / POW10[b];
+    std::print(nlohmann::json(d).dump(), i % 8 == 7 ? "\n" : " ");
+  }
+  for (i32 i = 0; i < 5000; i++)
+  {
+    u32 bits = u32(nextRandom());
+    std::print(nlohmann::json(std::bitCast<f32>(bits)).dump(), i % 8 == 7 ? "\n" : " ");
+  }
+  for (i32 i = 0; i < 2000; i++)
+  {
+    u64 bits = nextRandom();
+    u64 shift = belowRandom(64);
+    std::print(nlohmann::json(i64(bits) >> shift).dump(), " ", nlohmann::json(bits >> shift).dump(), i % 4 == 3 ? "\n" : " ");
+  }
+  for (i32 i = 0; i < 3000; i++)
+  {
+    std::String s;
+    u64 n = belowRandom(10);
+    for (u64 k = 0; k < n; k++)
+      s.push_back(char(STRING_BYTES[belowRandom(24)]));
+    nlohmann::json j = s;
+    attempt(std::toString("string ", i), [&j] { std::println(j.dump(), " ", j.dump(-1, ' ', true)); });
+  }
+  for (i32 i = 0; i < 6000; i++)
+  {
+    std::String text = SEEDS[belowRandom(8)];
+    u64 mutations = 1 + belowRandom(3);
+    for (u64 m = 0; m < mutations; m++)
+    {
+      u64 kind = belowRandom(3);
+      u64 where = nextRandom();
+      char what = char(PARSE_BYTES[belowRandom(45)]);
+      if (kind == 2)
+        text.insert(where % (text.size() + 1), 1, what);
+      else if (text.empty())
+        continue;
+      else if (kind == 1)
+        text.erase(where % text.size(), 1);
+      else
+        text[where % text.size()] = what;
+    }
+    attempt(std::toString("parse ", text), [&text] { std::println(nlohmann::json::parse(text).dump(2)); });
+    auto quiet = nlohmann::json::parse(text, nullptr, false);
+    std::println("  quiet: ", i32(quiet.is_discarded()), " ", quiet.is_discarded() ? std::String("-") : quiet.dump());
+  }
+  nlohmann::json previous;
+  for (i32 i = 0; i < 400; i++)
+  {
+    nlohmann::json j = randomValue(0);
+    i32 indent = i32(belowRandom(5)) - 1;
+    char indentChar = belowRandom(2) == 1 ? '\t' : ' ';
+    std::println(j.dump());
+    std::println(j.dump(indent, indentChar));
+    std::print(i32(nlohmann::json::parse(j.dump()) == j), i32(j == previous), " ", j.type_name(), " ", j.size(), i32(j.empty()),
+               j.count("a"), i32(j.contains("b")), ":");
+    for (auto& [key, value] : j.items())
+      std::print(" ", key, "=", value.type_name());
+    std::println();
+    attempt(std::toString("at ", i), [&j] { std::println(j.at("name").dump()); });
+    attempt(std::toString("index ", i), [&j] { std::println(j.at(1).dump()); });
+    previous = j;
+  }
+}
+
+i32 main()
+{
+  nlohmann::json survey;
+  show("null", survey);
+  survey["name"] = "GCC";
+  survey["version"] = 13;
+  survey["negative"] = -5;
+  survey["unsigned"] = 5u;
+  survey["big"] = std::Limits<u64>::max();
+  survey["least"] = std::Limits<i64>::min();
+  survey["half"] = 1.5;
+  survey["whole"] = 100.0;
+  survey["yes"] = true;
+  survey["nothing"] = nullptr;
+  survey["nested"]["a"]["b"] = std::String("c");
+  survey["view"] = std::StringView("sv");
+  survey["mood"] = Mood::Sad;
+  survey["Zebra"] = 1;
+  survey["apple"] = 2;
+  std::println(survey.dump());
+  std::println(survey.dump(4));
+  std::println(survey.dump(2, '\t'));
+  std::println(survey.dump(0));
+
+  nlohmann::json list = nlohmann::json::array();
+  show("array", list);
+  list.push_back(1);
+  list.push_back("two");
+  list.push_back(nlohmann::json::object());
+  list.push_back(nlohmann::json::array());
+  list.emplace_back(3.25);
+  list.push_back({{"name", "x"}, {"version", 2}, {"state", Mood::Happy}});
+  list.push_back({1, 2, 3});
+  show("list", list);
+  std::println(list.dump(4));
+  nlohmann::json empties = {{"a", nlohmann::json::array()}, {"o", nlohmann::json::object()}};
+  std::println(empties.dump(4));
+
+  f64 doubles[] = {0.0, -0.0, 1.0, -1.0, 0.1, 0.5, 1.0 / 3.0, 2.0 / 3.0, 100.0, 1e15, 1e16, 1e17, 1e20, 1e21, 1e22, 1.5e300, 1e-4,
+                   1e-5, 1e-6, 1e-7, 123.456, 9007199254740993.0, 5e-324, 1.7976931348623157e308, 0.30000000000000004, 1234567.0,
+                   12345678.9, std::Limits<f64>::quiet_NaN(), std::Limits<f64>::infinity(), -std::Limits<f64>::infinity()};
+  for (f64 d : doubles)
+    std::print(nlohmann::json(d).dump(), " ");
+  std::println();
+  f32 floats[] = {1.1f, 0.1f, 3.0f, 16777217.0f, 1e-10f};
+  for (f32 f : floats)
+    std::print(nlohmann::json(f).dump(), " ");
+  std::println();
+  i64 integers[] = {0, -1, 9, 10, -10, 1234567890123, std::Limits<i64>::max()};
+  for (i64 i : integers)
+    std::print(nlohmann::json(i).dump(), " ");
+  std::println();
+
+  nlohmann::json text = std::String("q\"b\\s/n\nt\tr\rb\bf\fc\x01\x1f\x7f é € 😀");
+  std::println(text.dump());
+  std::println(text.dump(-1, ' ', true));
+  attempt("bad utf-8", [] { (void)nlohmann::json(std::String("ab\xff")).dump(); });
+  attempt("bad utf-8 2", [] { (void)nlohmann::json(std::String("\xc3")).dump(); });
+  attempt("bad utf-8 3", [] { (void)nlohmann::json(std::String("x\xe2\x82y")).dump(); });
+
+  const char* inputs[] = {
+    R"({"b": 1, "a": [true, false, null, -0, 0.5, 1e2, 1E-2, -12.5e+3, 18446744073709551615, 18446744073709551616, -9223372036854775808, -9223372036854775809, "xé😀\n\/"]})",
+    R"([])", R"({})", R"( 7 )", R"("s")", R"([1, 2,])", R"({"a" 1})", R"([1 2])", R"(01)", R"(1.)", R"(-)", R"(tru)", R"("\x")",
+    R"("\ud800")", "\"a\x01\"", R"({"a":1}x)", "", R"([[[]]])", R"({"a":{"b":[1,{"c":null}]}})", R"(1e400)", R"(-1e400)",
+    R"("\u0000")",
+  };
+  for (const char* input : inputs)
+  {
+    attempt(std::toString("parse ", input), [input] { std::println(nlohmann::json::parse(input).dump()); });
+    auto quiet = nlohmann::json::parse(input, nullptr, false);
+    std::println("  quiet: ", i32(quiet.is_discarded()), " ", i32(quiet.is_object()), " ", quiet.type_name(), " ",
+                 quiet.is_discarded() ? std::String("-") : quiet.dump());
+  }
+
+  nlohmann::json parsed =
+    nlohmann::json::parse(R"({"name": "x", "population": 120, "city": true, "x": 1.5, "y": -2, "list": [1, 2]})");
+  std::String name;
+  parsed.at("name").get_to(name);
+  i32 population = 0;
+  parsed.at("population").get_to(population);
+  bool city = false;
+  parsed.at("city").get_to(city);
+  std::println(name, " ", population, " ", i32(city), " ", parsed.at("x").get<f32>(), " ", parsed.at("y").get<f32>(), " ",
+               parsed["population"].get<i64>());
+  std::println(i32(parsed.contains("name")), i32(parsed.contains("nope")), parsed.count("x"), parsed.count("z"), " ",
+               i32(parsed.is_object()), i32(parsed.is_array()), i32(parsed["x"].is_number()),
+               i32(parsed["population"].is_number()), i32(parsed["name"].is_string()), i32(parsed["city"].is_boolean()),
+               i32(parsed["list"].is_array()));
+  attempt("at missing", [&parsed] { (void)parsed.at("missing"); });
+  attempt("get string of number", [&parsed] { (void)parsed.at("population").get<std::String>(); });
+  attempt("get bool of string", [&parsed] { (void)parsed.at("name").get<bool>(); });
+  attempt("get int of string", [&parsed] { (void)parsed.at("name").get<i64>(); });
+  attempt("index a string", [&parsed] { parsed["name"]["x"] = 1; });
+  attempt("push to object", [&parsed] { parsed.push_back(1); });
+  attempt("at of array", [&parsed] { (void)parsed["list"].at("k"); });
+  std::println(parsed["x"].get<i64>(), " ", parsed["y"].get<f64>(), " ", parsed["population"].get<f64>(), " ",
+               parsed["city"].get<i32>());
+  for (auto& [key, value] : parsed.items())
+    std::print(key, "=", value.dump(), " ");
+  std::println();
+  for (auto& value : parsed)
+    std::print(value.dump(), ";");
+  std::println();
+  for (auto& value : parsed["list"])
+    std::print(value.dump(), ";");
+  std::println();
+  nlohmann::json number = 5;
+  for (auto& value : number)
+    std::print(value.dump(), ";");
+  for (auto& value : nlohmann::json())
+    std::print(value.dump(), ";");
+  std::println();
+  std::print(parsed.erase("x"));
+  std::println(parsed.erase("x"), " ", parsed.dump());
+  auto it = parsed.find("name");
+  std::println(i32(it != parsed.end()), " ", it.key(), " ", it.value().dump(), " ", (*it).dump(), " ",
+               i32(parsed.find("zz") == parsed.end()));
+  const std::String fromJson = parsed["name"];
+  std::println(fromJson, " ", parsed.value("name", std::String("none")), " ", parsed.value("zz", std::String("none")), " ",
+               parsed.value("population", 0));
+  const nlohmann::json& constant = parsed;
+  std::println(constant["name"].dump(), " ", constant["list"][1].dump());
+
+  nlohmann::json a = 1;
+  nlohmann::json b = 1u;
+  nlohmann::json c = 1.0;
+  nlohmann::json d = "1";
+  nlohmann::json e = nullptr;
+  nlohmann::json f = nlohmann::json::array();
+  std::println(i32(a == b), i32(a == c), i32(b == c), i32(a == d), i32(e == nullptr), i32(f == nlohmann::json::array()),
+               i32(a != d));
+  std::println(i32(nlohmann::json("sad") == nlohmann::json(Mood::Sad)), " ", nlohmann::json(Mood::Unknown).dump(), " ",
+               i32(nlohmann::json("happy").get<Mood>()), " ", i32(nlohmann::json("other").get<Mood>()));
+  std::println(i32(parsed.type()), i32(nlohmann::json().type()), i32(nlohmann::json(1u).type()), i32(nlohmann::json(-1).type()),
+               i32(nlohmann::json(1.0).type()));
+  randomChecks();
+  return 0;
+}

@@ -90,14 +90,17 @@ echo "check before the fix passes: $raw errors"
 #    found an error (no kept session to follow it), so a build of the IR, which generates code beside the front end's
 #    errors (a parse error or a name declared twice still stops it), gives code generation's errors too. Its log has
 #    all of them, and the count is its.
-bash "$HERE/tools/fixpasses.sh" "$K" "$KROOT" "$W/out/src" "$L"
+bash "$HERE/tools/fixpasses.sh" "$K" "$KROOT" "$W/out/src" "$L" "$HERE/ported/src"
 "$K" --tests --errors 0 --emit-llvm "$W/openttd.ll" "$W/out/src" > "$L/codegen.log" 2>&1
 rm -f "$W/openttd.ll"
 python3 -I "$HERE/tools/classify.py" "$L/codegen.log" | tee "$W/summary.txt"
 echo "OpenTTD $(git -C "$O" rev-parse --short=8 HEAD), $("$K" --version 2>&1 | head -1): $raw errors before the fix passes," \
   "$(grep -c ': error: ' "$L/check-final.log") after them, $(grep -c ': error: ' "$L/codegen.log") with code generation's"
 
-# 5. --keep: the converted tree and the converter's report replace kpp/converted/.
+# 5. The ported libraries against the originals: nlohmann json's port prints what nlohmann json does.
+bash "$HERE/tests/json/run.sh" "$K" "$W/json"
+
+# 6. --keep: the converted tree and the converter's report replace kpp/converted/.
 if [ "$KEEP" = "--keep" ]; then
   rm -rf "$HERE/converted"; mkdir -p "$HERE/converted"
   cp -r "$W/out/src" "$HERE/converted/src"

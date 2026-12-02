@@ -4,11 +4,12 @@ Work on converting OpenTTD to [kpp](https://github.com/kovarex/kpp), a C++-like 
 designed for much faster builds ([what kpp changes from C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)).
 The first target is the dedicated server on Linux, headless, checked against OpenTTD's regression tests; the
 Windows game comes after it. This branch adds only this `kpp/` directory: OpenTTD's sources are untouched, and
-everything here is GPL-2.0, as OpenTTD is.
+everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json, `ported/src/3rdparty/nlohmann/json.kpp`, keeps
+nlohmann json's MIT notice too).
 
 ## Pipeline
 
-`kpp/run.sh KPP WORKDIR [--keep]` runs all of it, in about a minute on 4 cores:
+`kpp/run.sh KPP WORKDIR [--keep]` runs all of it, in about three minutes on 4 cores:
 
 1. OpenTTD's own CMake, configured as the dedicated server in Debug, writes the generated files (strings, settings
    tables, the script API, rev.cpp) and compile_commands.json, from which `tools/compile-commands.py` takes the
@@ -19,8 +20,9 @@ everything here is GPL-2.0, as OpenTTD is.
    Factorio, its `<...>` includes rewritten to the tree's paths, md5 and Monocypher, and the social integration
    plugins' API (headers of structs of C function pointers, converted with social_integration.cpp, which includes
    them: a kpp struct's layout is C++'s, and no function of the API takes a struct by value). fmt, nlohmann json and
-   Catch2 are not converted; of nlohmann json, NLOHMANN_JSON_SERIALIZE_ENUM alone, which survey.cpp and
-   network_survey.cpp use at namespace scope, is written into the tree at its header's path. rev.cpp's build date
+   Catch2 are not converted (the converter writes fmt's calls as kpp's text pieces, and nlohmann json is ported, step
+   4); of nlohmann json, NLOHMANN_JSON_SERIALIZE_ENUM alone, which survey.cpp and network_survey.cpp use at namespace
+   scope, is written into the tree at its header's path, for the converter to write out its uses. rev.cpp's build date
    (C++'s `__DATE__ " " __TIME__`) is the date of OpenTTD's last commit, so that the tree is the same from run to run.
 3. `kpp --convert` of the tree, with clang's predefined macros, the build's -D flags, the macros of stdafx.h that a
    header's #if reads, and <netinet/in.h>'s INADDR_NONE (os_abstraction.h defines it where the system does not).
@@ -32,8 +34,19 @@ everything here is GPL-2.0, as OpenTTD is.
    `this` as a reference, unused names, static members, overrides, then explicit by default once more from a build of
    the IR), then `kpp --check`, then a build of the IR (`--emit-llvm`), whose errors `tools/classify.py` groups by
    their message. `kpp --check` generates no code once the front end has found an error, so only a build gives code
-   generation's errors, and those of the instances that only code generation asks for.
-5. With `--keep`, the converted tree and the converter's report (CONVERSION.md) replace `converted/`.
+   generation's errors, and those of the instances that only code generation asks for. Once `this` is a reference in
+   the tree, `ported/` is copied into it: OpenTTD's third-party code ported to kpp by hand, nlohmann json's
+   `nlohmann::json` (`src/3rdparty/nlohmann/json.kpp`, over the converted header), with nlohmann's names, so that its
+   users compile as they were converted. It is written in kpp, and the passes before would read its `this` as C++'s
+   pointer and rewrite it as one.
+5. `tests/json/run.sh` checks the port against nlohmann json itself: `check.cpp`, built with OpenTTD's
+   src/3rdparty/nlohmann/json.hpp (3.11.3), and `check.kpp`, the same calls in kpp built with the port, must print the
+   same, byte for byte (29,295 lines): what OpenTTD calls (dump()'s layouts, numbers and escapes, parse errors, get,
+   at, value, items, iteration, the enum macro's to_json and from_json), then 20,000 doubles from random bits, 5,000
+   decimals, 5,000 floats, 4,000 integers, 3,000 strings of random bytes, UTF-8 or not, 6,000 documents with random
+   edits (4,789 parse errors, their messages and positions) and 400 random documents. What the port does not have of
+   nlohmann json (binary values, JSON pointer and patch, a parser callback, other formats) is a compile error.
+6. With `--keep`, the converted tree and the converter's report (CONVERSION.md) replace `converted/`.
 
 KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scripts the fix passes run. The
 pipeline needs clang, cmake, ninja, python3 and the libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).

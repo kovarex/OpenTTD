@@ -3,8 +3,11 @@
 # by default twice, null, this, this-reference, unused, static members and overrides twice), then explicit by default
 # once more from a build of the IR, then the final check. Each check is a test build's (--tests): the converted Catch2
 # tests and their helpers are checked and fixed too.
-# usage: fixpasses.sh KPP KPP_CHECKOUT OUT_SRC_DIR LOGDIR   (the tree is changed in place)
-K=$1; F=$2/programs/factorio; U=$2/tools/unused/fix.py; OUT=$3; L=$4; mkdir -p "$L"
+# usage: fixpasses.sh KPP KPP_CHECKOUT OUT_SRC_DIR LOGDIR [PORTED_SRC_DIR]   (the tree is changed in place)
+#   PORTED_SRC_DIR  code written in kpp (kpp/ported/src: OpenTTD's libraries ported by hand), copied into the tree once
+#                   `this` is a reference there: the passes before read the tree's `this` as C++'s pointer, and would
+#                   read and rewrite its `this` as one
+K=$1; F=$2/programs/factorio; U=$2/tools/unused/fix.py; OUT=$3; L=$4; PORTED=$5; mkdir -p "$L"
 for r in 1 2; do
   "$K" --this-pointer --diagnostic-columns --errors 0 --unresolved 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-ebd-$r.txt"
   python3 -I "$F/apply-fixes.py" "$L/fix-ebd-$r.txt" | tail -1
@@ -14,6 +17,7 @@ python3 -I "$F/fix-null.py" "$L/fix-null.txt" "$OUT" | tail -1
 "$K" --this-pointer --this-warnings --diagnostic-columns --errors 0 --unresolved 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-this.txt"
 python3 -I "$F/apply-fixes.py" --this "$L/fix-this.txt" | tail -1
 "$K" --convert-this-reference "$OUT" | tail -1
+[ -z "$PORTED" ] || cp -r "$PORTED/." "$OUT/"
 "$K" --unused-checks --diagnostic-columns --errors 0 --unresolved 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-unused.txt"
 python3 -I "$U" "$OUT" "$L/fix-unused.txt" | tail -1
 for r in 1 2; do
