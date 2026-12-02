@@ -15,7 +15,9 @@ everything here is GPL-2.0, as OpenTTD is.
    game's sources and its -D flags.
 2. The tree: every header of src/ but 3rdparty's and other platforms', those sources, the generated files at the
    paths their includes reach, and Squirrel (src/3rdparty/squirrel), converted with the game as Lua is for
-   Factorio, its `<...>` includes rewritten to the tree's paths, and md5 and Monocypher. fmt, nlohmann json and
+   Factorio, its `<...>` includes rewritten to the tree's paths, md5 and Monocypher, and the social integration
+   plugins' API (headers of structs of C function pointers, converted with social_integration.cpp, which includes
+   them: a kpp struct's layout is C++'s, and no function of the API takes a struct by value). fmt, nlohmann json and
    Catch2 are not converted; of nlohmann json, NLOHMANN_JSON_SERIALIZE_ENUM alone, which survey.cpp and
    network_survey.cpp use at namespace scope, is written into the tree at its header's path. rev.cpp's build date
    (C++'s `__DATE__ " " __TIME__`) is the date of OpenTTD's last commit, so that the tree is the same from run to run.

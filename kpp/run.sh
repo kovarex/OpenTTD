@@ -44,6 +44,10 @@ if grep -q '__DATE__\|__TIME__' "$T/src/rev.cpp"; then echo "rev.cpp: __DATE__ o
 cp "$G/script/api/script_window.hpp" "$T/src/script/api/"
 for d in ai game template; do mkdir -p "$T/src/script/api/$d"; cp "$G/script/api/$d/"* "$T/src/script/api/$d/"; done
 for d in md5 monocypher; do mkdir -p "$T/src/3rdparty/$d"; cp "$O/src/3rdparty/$d/"*.cpp "$O/src/3rdparty/$d/"*.h "$T/src/3rdparty/$d/"; done
+# (and the social integration plugins' API, headers of structs of C function pointers that social_integration.cpp
+# includes: converted with it, a struct's layout is C++'s in kpp, and no function of the API takes a struct by value)
+mkdir -p "$T/src/3rdparty/openttd_social_integration_api"
+cp "$O/src/3rdparty/openttd_social_integration_api/"*.h "$T/src/3rdparty/openttd_social_integration_api/"
 # (nlohmann json is not converted, but survey.cpp and network_survey.cpp use its NLOHMANN_JSON_SERIALIZE_ENUM at
 # namespace scope, where a call left as written is no declaration: the macro, alone, at the header's path)
 mkdir -p "$T/src/3rdparty/nlohmann"
