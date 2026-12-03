@@ -8,12 +8,14 @@
 #                   `this` is a reference there: the passes before read the tree's `this` as C++'s pointer, and would
 #                   read and rewrite its `this` as one
 K=$1; F=$2/programs/factorio; U=$2/tools/unused/fix.py; OUT=$3; L=$4; PORTED=$5; mkdir -p "$L"
+# (the nullptr pass is kpp's tools/ports/fix-null.py since kpp d55cdc54, 2026-12-03; programs/factorio/ before)
+NULLS=$2/tools/ports/fix-null.py; [ -f "$NULLS" ] || NULLS=$F/fix-null.py
 for r in 1 2; do
   "$K" --this-pointer --diagnostic-columns --errors 0 --unresolved 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-ebd-$r.txt"
   python3 -I "$F/apply-fixes.py" "$L/fix-ebd-$r.txt" | tail -1
 done
 "$K" --this-pointer --zero-null-warnings --diagnostic-columns --errors 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-null.txt"
-python3 -I "$F/fix-null.py" "$L/fix-null.txt" "$OUT" | tail -1
+python3 -I "$NULLS" "$L/fix-null.txt" "$OUT" | tail -1
 "$K" --this-pointer --this-warnings --diagnostic-columns --errors 0 --unresolved 0 --tests --check "$OUT" > /dev/null 2> "$L/fix-this.txt"
 python3 -I "$F/apply-fixes.py" --this "$L/fix-this.txt" | tail -1
 "$K" --convert-this-reference "$OUT" | tail -1
