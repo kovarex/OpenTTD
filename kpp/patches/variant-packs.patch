@@ -1,0 +1,49 @@
+--- a/src/tilearea_wrapper.h
++++ b/src/tilearea_wrapper.h
+@@ -23,9 +23,12 @@
+ 
+ /**
+  * Tile iterator wrapper.
+- * @tparam Titer Tile iterator types this wrapper supports.
++ * @tparam Titer1 The first tile iterator type this wrapper supports.
++ * @tparam Titer2 The second tile iterator type this wrapper supports.
++ * kpp: two types, where OpenTTD takes any number: kpp's typed unions (its std::variant) list their alternatives, so none
++ * is made of a pack (kpp's docs/differences-from-cpp.md, "Typed unions"); OpenTTD's wrappers all have two.
+  */
+-template <TileIterator... Titer>
++template <TileIterator Titer1, TileIterator Titer2>
+ class TileIteratorWrapper {
+ public:
+ 	using value_type = TileIndex; ///< value_type iterator trait
+@@ -85,7 +88,7 @@
+ 	}
+ 
+ private:
+-	std::variant<Titer...> iter; ///< The underlying iterator.
++	std::variant<Titer1, Titer2> iter; ///< The underlying iterator.
+ 
+ 	/** Visitor to call the underlying tile iterator's dereference operator. */
+ 	struct dereference_visitor {
+@@ -116,9 +119,11 @@
+ /**
+  * Tile area wrapper.
+  * @tparam Titer Tile iterator types this wrapper supports.
+- * @tparam Tarea Tile area types this wrapper supports.
++ * @tparam Tarea1 The first tile area type this wrapper supports.
++ * @tparam Tarea2 The second tile area type this wrapper supports.
++ * kpp: two tile area types, as TileIteratorWrapper has two iterator types.
+  */
+-template <TileIterator Titer, typename... Tarea>
++template <TileIterator Titer, typename Tarea1, typename Tarea2>
+ class TileAreaWrapper {
+ public:
+ 	using iterator = Titer; ///< The iterator type.
+@@ -170,7 +175,7 @@
+ 	}
+ 
+ private:
+-	std::variant<Tarea...> area; ///< The underlying tile area.
++	std::variant<Tarea1, Tarea2> area; ///< The underlying tile area.
+ 
+ 	/** Visitor to call the underlying tile area's begin method. */
+ 	struct begin_visitor {

@@ -60,6 +60,12 @@ rm -f "$T/src/3rdparty/squirrel/"*/CMakeLists.txt
 grep -rl -E '#include <(squirrel|sqstdaux|sqstdmath)\.h>|#include <\.\./squirrel/' "$T" | while read -r f; do
   sed -i -E 's@#include <(squirrel|sqstdaux|sqstdmath)\.h>@#include "3rdparty/squirrel/include/\1.h"@; s@#include <\.\./squirrel/([a-z]+\.h)>@#include "3rdparty/squirrel/squirrel/\1"@' "$f"
 done
+# patches/: OpenTTD's C++ changed in the tree's copy where it uses what kpp decided not to have (each patch says which
+# rule), so that the converter reads the changed code; OpenTTD's sources stay as they are. A patch that no longer
+# applies exactly stops the run.
+for p in "$HERE"/patches/*.patch; do
+  patch -d "$T" -p1 --fuzz=0 --batch --forward --quiet < "$p" || { echo "kpp/patches/$(basename "$p") does not apply"; exit 1; }
+done
 
 # 3. The predefined macros: clang's for x86-64, the build's -D flags, and those of stdafx.h's macros that a header's
 #    #if reads (every source includes stdafx.h first; the converter reads a header on its own).

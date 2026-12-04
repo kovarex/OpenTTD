@@ -1,0 +1,13 @@
+--- a/src/gfx_layout.cpp
++++ b/src/gfx_layout.cpp
+@@ -362,7 +362,9 @@
+ 		linecache = std::make_unique<LineCache>(4096);
+ 	}
+ 
+-	if (auto match = linecache->GetIfValid(LineCacheQuery{state, str});
++	/* kpp: looked up by a key, where OpenTTD looks up by a query: kpp's std::unordered_map has no lookup through a
++	 * transparent hasher (kpp's docs/stdlib/hashmap.md). A key hashes and compares as the query of its state and string. */
++	if (auto match = linecache->GetIfValid(LineCacheKey{state, std::string{str}});
+ 		match != nullptr) {
+ 		return *match;
+ 	}

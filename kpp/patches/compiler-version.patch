@@ -1,0 +1,14 @@
+--- a/src/survey.cpp
++++ b/src/survey.cpp
+@@ -196,9 +196,8 @@
+ 	survey["name"] = "unknown";
+ #endif
+ 
+-#if defined(__VERSION__)
+-	survey["extra"] = __VERSION__;
+-#endif
++	/* kpp: no "extra", the C++ compiler's __VERSION__: kpp is not that compiler (kpp's converter leaves a use of the
++	 * implementation's string macros an error). */
+ }
+ 
+ /**

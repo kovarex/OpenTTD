@@ -1,0 +1,15 @@
+--- a/src/video/dedicated_v.cpp
++++ b/src/video/dedicated_v.cpp
+@@ -180,7 +180,11 @@
+ 
+ 	std::string input_line;
+ #if defined(UNIX)
+-	if (!std::getline(std::cin, input_line)) return;
++	/* kpp: a line of C's stdin, as std::getline reads one from std::cin, which kpp's standard library does not have:
++	 * up to a newline, which is not kept, or the end of the input, and nothing at all is a failure. */
++	int c;
++	while ((c = getchar()) != EOF && c != '\n') input_line += static_cast<char>(c);
++	if (c == EOF && input_line.empty()) return;
+ #else
+ 	/* Handle console input, and signal console thread, it can accept input again */
+ 	std::swap(input_line, _win_console_thread_buffer);

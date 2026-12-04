@@ -1,0 +1,35 @@
+--- a/src/gfx_layout.h
++++ b/src/gfx_layout.h
+@@ -293,8 +293,30 @@
+ public:
+ 	/** Item in the linecache */
+ 	struct LineCacheItem {
+-		/** Due to the type of data in the buffer differing depending on the Layouter, we need to pass our own deleter routine. */
+-		using Buffer = std::unique_ptr<void, void(*)(void *)>;
++		/**
++		 * Due to the type of data in the buffer differing depending on the Layouter, we need to pass our own deleter routine.
++		 * kpp: the buffer and its deleter, as the std::unique_ptr<void, void(*)(void *)> OpenTTD has here holds them: kpp's
++		 * std::unique_ptr takes no deleter with state (kpp's docs/stdlib/uniqueptr.md).
++		 */
++		class Buffer {
++		public:
++			Buffer(void *data, void (*deleter)(void *)) : data(data), deleter(deleter) {}
++			Buffer(Buffer &&other) noexcept : data(std::exchange(other.data, nullptr)), deleter(other.deleter) {}
++			~Buffer() { if (this->data != nullptr) this->deleter(this->data); }
++
++			/** Take the other's buffer and deleter; this one's buffer goes to this one's deleter, as std::unique_ptr's move assignment does. */
++			Buffer &operator=(Buffer &&other) noexcept
++			{
++				void *old = std::exchange(this->data, std::exchange(other.data, nullptr));
++				if (old != nullptr) this->deleter(old);
++				this->deleter = other.deleter;
++				return *this;
++			}
++
++		private:
++			void *data; ///< The buffer, or nullptr.
++			void (*deleter)(void *); ///< What frees the buffer.
++		};
+ 		/* Stuff that cannot be freed until the ParagraphLayout is freed */
+ 		Buffer buffer{nullptr, [](void *){}}; ///< Accessed by our ParagraphLayout::nextLine.
+ 		FontMap runs;              ///< Accessed by our ParagraphLayout::nextLine.
