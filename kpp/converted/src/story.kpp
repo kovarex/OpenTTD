@@ -190,9 +190,9 @@ bool StoryPageButtonData::ValidateFlags() const
 {
 	StoryPageButtonFlags flags = static_cast<StoryPageButtonFlags>(GB(this.referenced_id, 24, 8));
 	/* Don't allow float left and right together */
-	if (flags.All(EnumBitSet<StoryPageButtonFlag, u8, 8>{StoryPageButtonFlag::FloatLeft, StoryPageButtonFlag::FloatRight})) return false;
+	if (flags.All(EnumBitSet<StoryPageButtonFlag, u8>{StoryPageButtonFlag::FloatLeft, StoryPageButtonFlag::FloatRight})) return false;
 	/* Don't allow undefined flags */
-	if (flags.Reset(EnumBitSet<StoryPageButtonFlag, u8, 8>{StoryPageButtonFlag::FloatLeft, StoryPageButtonFlag::FloatRight}).Any()) return false;
+	if (flags.Reset(EnumBitSet<StoryPageButtonFlag, u8>{StoryPageButtonFlag::FloatLeft, StoryPageButtonFlag::FloatRight}).Any()) return false;
 	return true;
 }
 

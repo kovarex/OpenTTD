@@ -1126,15 +1126,15 @@ CommandCost CmdSetCompanyColour(DoCommandFlags flags, LiveryScheme scheme, bool 
 			}
 		}
 
-		if (c->livery[scheme].in_use.Any(EnumBitSet<Livery::Flag, u8, 8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
+		if (c->livery[scheme].in_use.Any(EnumBitSet<Livery::Flag, u8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
 			/* If enabling a scheme, set the default scheme to be in use too */
 			c->livery[LiveryScheme::Default].in_use.Set(Livery::Flag::Primary);
 		} else {
 			/* Else loop through all schemes to see if any are left enabled.
 			 * If not, disable the default scheme too. */
-			c->livery[LiveryScheme::Default].in_use.Reset(EnumBitSet<Livery::Flag, u8, 8>{Livery::Flag::Primary, Livery::Flag::Secondary});
+			c->livery[LiveryScheme::Default].in_use.Reset(EnumBitSet<Livery::Flag, u8>{Livery::Flag::Primary, Livery::Flag::Secondary});
 			for (LiveryScheme other_scheme : EnumRange(LiveryScheme::End)) {
-				if (c->livery[other_scheme].in_use.Any(EnumBitSet<Livery::Flag, u8, 8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
+				if (c->livery[other_scheme].in_use.Any(EnumBitSet<Livery::Flag, u8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
 					c->livery[LiveryScheme::Default].in_use.Set(Livery::Flag::Primary);
 					break;
 				}

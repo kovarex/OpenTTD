@@ -132,7 +132,7 @@ void ConnectRoadToStructure(TileIndex tile, DiagDirection direction)
 	/* if there is a roadpiece just outside of the station entrance, build a connecting route */
 	if (IsNormalRoadTile(tile)) {
 		if (GetRoadBits(tile, GetRoadTramType(_cur_roadtype)).Any()) {
-			Command<Commands::BuildRoad>::Post(tile, DiagDirToRoadBits(ReverseDiagDir(direction)), _cur_roadtype, EnumBitSet<DisallowedRoadDirection, u8, 8>{}, TownID::Invalid());
+			Command<Commands::BuildRoad>::Post(tile, DiagDirToRoadBits(ReverseDiagDir(direction)), _cur_roadtype, EnumBitSet<DisallowedRoadDirection, u8>{}, TownID::Invalid());
 		}
 	}
 }

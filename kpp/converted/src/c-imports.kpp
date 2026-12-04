@@ -36,3 +36,4 @@ extern "C" import "string.h";
 extern "C" import "stdlib.h";
 extern "C" import "wchar.h";
 extern "C" import "sys/types.h";
+extern "C" import "intrin.h";

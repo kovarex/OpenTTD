@@ -1365,11 +1365,11 @@ private TrackStatus GetTileTrackStatus_Water(TileIndex tile, TransportType mode,
 	}
 	if (TileX(tile) == 0) {
 		/* NE border: remove tracks that connects NE tile edge */
-		ts.Reset(EnumBitSet<Track, u8, 8>{Track::X, Track::Upper, Track::Right});
+		ts.Reset(EnumBitSet<Track, u8>{Track::X, Track::Upper, Track::Right});
 	}
 	if (TileY(tile) == 0) {
 		/* NW border: remove tracks that connects NW tile edge */
-		ts.Reset(EnumBitSet<Track, u8, 8>{Track::Y, Track::Left, Track::Upper});
+		ts.Reset(EnumBitSet<Track, u8>{Track::Y, Track::Left, Track::Upper});
 	}
 	return {TrackBitsToTrackdirBits(ts), {}};
 }

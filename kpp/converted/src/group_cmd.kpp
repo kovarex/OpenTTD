@@ -511,7 +511,7 @@ CommandCost CmdAlterGroup(DoCommandFlags flags, AlterGroupMode mode, GroupID gro
 
 			GroupStatistics::UpdateAutoreplace(g->owner);
 
-			if (!g->livery.in_use.All(EnumBitSet<Livery::Flag, u8, 8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
+			if (!g->livery.in_use.All(EnumBitSet<Livery::Flag, u8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
 				/* Update livery with new parent's colours if either colour is default. */
 				const Livery *livery = GetParentLivery(g);
 				if (!g->livery.in_use.Test(Livery::Flag::Primary)) g->livery.colour1 = livery->colour1;

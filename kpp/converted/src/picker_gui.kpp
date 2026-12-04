@@ -687,7 +687,7 @@ public:
 				this.callbacks.rm_collections.emplace(this.callbacks.edit_collection);
 				this.callbacks.edit_collection.clear();
 			} else {
-				this.callbacks.saved.insert(std::Pair<std::String, std::Set<PickerItem, std::Less<PickerItem>>>{*str, {}});
+				this.callbacks.saved.insert(std::Pair<std::String, std::Set<PickerItem>>{*str, {}});
 			}
 		}
 

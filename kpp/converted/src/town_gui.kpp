@@ -436,13 +436,13 @@ public:
 				SndClickBeep();
 
 			case WID_TV_EXPAND: // expand town - only available on Scenario editor
-				Command<Commands::ExpandTown>::Post(STR_ERROR_CAN_T_EXPAND_TOWN, static_cast<TownID>(this.window_number), 0, EnumBitSet<TownExpandMode, u8, 8>{TownExpandMode::Buildings, TownExpandMode::Roads});
+				Command<Commands::ExpandTown>::Post(STR_ERROR_CAN_T_EXPAND_TOWN, static_cast<TownID>(this.window_number), 0, EnumBitSet<TownExpandMode, u8>{TownExpandMode::Buildings, TownExpandMode::Roads});
 
 			case WID_TV_EXPAND_BUILDINGS: // expand buildings of town - only available on Scenario editor
-				Command<Commands::ExpandTown>::Post(STR_ERROR_CAN_T_EXPAND_TOWN, static_cast<TownID>(this.window_number), 0, EnumBitSet<TownExpandMode, u8, 8>{TownExpandMode::Buildings});
+				Command<Commands::ExpandTown>::Post(STR_ERROR_CAN_T_EXPAND_TOWN, static_cast<TownID>(this.window_number), 0, EnumBitSet<TownExpandMode, u8>{TownExpandMode::Buildings});
 
 			case WID_TV_EXPAND_ROADS: // expand roads of town - only available on Scenario editor
-				Command<Commands::ExpandTown>::Post(STR_ERROR_CAN_T_EXPAND_TOWN, static_cast<TownID>(this.window_number), 0, EnumBitSet<TownExpandMode, u8, 8>{TownExpandMode::Roads});
+				Command<Commands::ExpandTown>::Post(STR_ERROR_CAN_T_EXPAND_TOWN, static_cast<TownID>(this.window_number), 0, EnumBitSet<TownExpandMode, u8>{TownExpandMode::Roads});
 
 			case WID_TV_DELETE: // delete town - only available on Scenario editor
 				Command<Commands::DeleteTown>::Post(STR_ERROR_TOWN_CAN_T_DELETE, static_cast<TownID>(this.window_number));
@@ -1569,7 +1569,7 @@ private CargoTypes GetProducedCargoOfHouse(const HouseSpec *hs)
 	CargoTypes produced{};
 	if (hs->callback_mask.Test(HouseCallbackMask::ProduceCargo)) {
 		for (uint i = 0; i < 256; i++) {
-			u16 callback = GetHouseCallback(CBID_HOUSE_PRODUCE_CARGO, i, 0, hs->Index(), nullptr, INVALID_TILE, std::Span<i32, -1>{}, true);
+			u16 callback = GetHouseCallback(CBID_HOUSE_PRODUCE_CARGO, i, 0, hs->Index(), nullptr, INVALID_TILE, std::Span<i32>{}, true);
 
 			if (callback == CALLBACK_FAILED || callback == CALLBACK_HOUSEPRODCARGO_END) break;
 

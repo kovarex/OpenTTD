@@ -69,14 +69,14 @@ public:
 
 		/* Regular expression matching the commands: T, spaces, integer, spaces, flags, spaces, integer */
 		static const std::String sign_language = "^T\\s*([0-9]+)\\s*([-+A-Z0-9]+)\\s*([0-9]+)";
-		regex re(sign_language, regex_constants::icase);
+		std::Regex re(sign_language, std::regexConstants::icase);
 
 		/* List of signs successfully parsed to delete afterwards. */
 		std::Vector<SignID> signs_to_delete;
 
 		for (const Sign *sign : Sign::Iterate()) {
-			smatch match;
-			if (!regex_search(sign->name, match, re)) continue;
+			std::SMatch match;
+			if (!std::regexSearch(sign->name, match, re)) continue;
 
 			IntroGameViewportCommand vc;
 			/* Sequence index from the first matching group. */

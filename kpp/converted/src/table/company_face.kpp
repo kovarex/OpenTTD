@@ -31,10 +31,15 @@ constexpr FaceVar _face_style_1[] = {
 	{FaceVarType::Sprite, 12, 31, 1, 2, SpriteID{0x347}, STR_FACE_GLASSES},
 };
 
-/** Variables of first feminine face. */
+/**
+ * Variables of first feminine face.
+ * kpp: its pairs of 0ULL, as the other faces write them: a typed union (kpp's std::Variant) is set by a value of one of
+ * its alternatives' types, and `std::Pair{x, 0}` is a pair of uint64_t and int (kpp's docs/differences-from-cpp.md,
+ * "Typed unions"), which C++'s variant converts to its pair of two uint64_t.
+ */
 constexpr FaceVar _face_style_2[] = {
-	{FaceVarType::Toggle, 9, 3, 1, 2, std::Pair{1ULL << 11, 0}, STR_FACE_EARRING},
-	{FaceVarType::Toggle, 7, 4, 1, 2, std::Pair{1ULL << 12, 0}, STR_FACE_GLASSES},
+	{FaceVarType::Toggle, 9, 3, 1, 2, std::Pair{1ULL << 11, 0ULL}, STR_FACE_EARRING},
+	{FaceVarType::Toggle, 7, 4, 1, 2, std::Pair{1ULL << 12, 0ULL}, STR_FACE_GLASSES},
 	{FaceVarType::Palette, 2, 5, 2, 3, u64{1ULL << 5}, STR_FACE_EYECOLOUR},
 	{FaceVarType::Sprite, 0, 0, 0, 1, SpriteID{0x326}},
 	{FaceVarType::Sprite, 0, 0, 0, 1, SpriteID{0x327}},
@@ -81,10 +86,13 @@ constexpr FaceVar _face_style_4[] = {
 	{FaceVarType::Sprite, 8, 31, 1, 2, SpriteID{0x3AE}, STR_FACE_GLASSES},
 };
 
-/** Original face styles. */
+/**
+ * Original face styles.
+ * kpp: each array as the span of FaceVars it is, which C++'s variant makes of it (see _face_style_2).
+ */
 FaceSpec _original_faces[] = {
-	{"default/face1", _face_style_1},
-	{"default/face2", _face_style_2},
-	{"default/face3", _face_style_3},
-	{"default/face4", _face_style_4},
+	{"default/face1", FaceVars{_face_style_1}},
+	{"default/face2", FaceVars{_face_style_2}},
+	{"default/face3", FaceVars{_face_style_3}},
+	{"default/face4", FaceVars{_face_style_4}},
 };

@@ -404,7 +404,7 @@ public:
 			Livery &livery = c->livery[static_cast<LiveryScheme>(i)];
 			SlObject(&livery, this.GetLoadDescription());
 			if (update_in_use && i != 0) {
-				if (!livery.in_use.Any(EnumBitSet<Livery::Flag, u8, 8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
+				if (!livery.in_use.Any(EnumBitSet<Livery::Flag, u8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
 					livery.colour1 = c->livery[LiveryScheme::Default].colour1;
 					livery.colour2 = c->livery[LiveryScheme::Default].colour2;
 				} else {

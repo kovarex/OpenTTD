@@ -2000,8 +2000,8 @@ private void ReverseTrainDirection(Train *consist)
 
 		for (Train *u = consist; u != nullptr; u = u->Next()) {
 			/* Invert going up/down */
-			if (u->gv_flags.Any(EnumBitSet<GroundVehicleFlag, u16, 16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown})) {
-				u->gv_flags.Flip(EnumBitSet<GroundVehicleFlag, u16, 16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
+			if (u->gv_flags.Any(EnumBitSet<GroundVehicleFlag, u16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown})) {
+				u->gv_flags.Flip(EnumBitSet<GroundVehicleFlag, u16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
 			}
 			UpdateStatusAfterSwap(u, false);
 		}
@@ -3421,7 +3421,7 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse = true)
 										const Train *t = Train::From(u);
 
 										/* not front engine of a train, inside wormhole or depot, crashed */
-										if (!t->IsFrontEngine() || t->track.Any(EnumBitSet<Track, u8, 8>{Track::Wormhole, Track::Depot})) return false;
+										if (!t->IsFrontEngine() || t->track.Any(EnumBitSet<Track, u8>{Track::Wormhole, Track::Depot})) return false;
 
 										if (t->cur_speed > 5 || VehicleExitDir(t->direction, t->track) != exitdir) return false;
 

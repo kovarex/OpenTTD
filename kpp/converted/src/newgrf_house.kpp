@@ -591,7 +591,7 @@ void DrawNewHouseTileInGUI(i32 x, i32 y, const HouseSpec *spec, HouseID house_id
 
 	PaletteID palette = GetColourPalette(spec->random_colour[0]);
 	if (spec->callback_mask.Test(HouseCallbackMask::Colour)) {
-		u16 callback = GetHouseCallback(CBID_HOUSE_COLOUR, 0, 0, house_id, nullptr, INVALID_TILE, std::Span<i32, -1>{}, true, view);
+		u16 callback = GetHouseCallback(CBID_HOUSE_COLOUR, 0, 0, house_id, nullptr, INVALID_TILE, std::Span<i32>{}, true, view);
 		if (callback != CALLBACK_FAILED) {
 			/* If bit 14 is set, we should use a 2cc colour map, else use the callback value. */
 			palette = HasBit(callback, 14) ? GB(callback, 0, 8) + SPR_2CCMAP_BASE : callback;
@@ -614,7 +614,7 @@ void DrawNewHouseTileInGUI(i32 x, i32 y, const HouseSpec *spec, HouseID house_id
 /* Simple wrapper for GetHouseCallback to keep the animation unified. */
 private u16 GetSimpleHouseCallback(CallbackID callback, u32 param1, u32 param2, const HouseSpec *spec, Town *town, TileIndex tile, CargoTypes extra_data)
 {
-	return GetHouseCallback(callback, param1, param2, spec - HouseSpec::Get(0), town, tile, std::Span<i32, -1>{}, false, 0, extra_data);
+	return GetHouseCallback(callback, param1, param2, spec - HouseSpec::Get(0), town, tile, std::Span<i32>{}, false, 0, extra_data);
 }
 
 /** Helper class for animation control. */

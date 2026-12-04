@@ -319,9 +319,9 @@ protected:
 		std::String fixed_line;
 		StringBuilder builder(fixed_line);
 
-		sregex_iterator matcher{ line.text.cbegin(), line.text.cend(), _markdown_link_regex};
-		while (matcher != sregex_iterator()) {
-			smatch match = *matcher;
+		std::SRegexIterator matcher{ line.text.cbegin(), line.text.cend(), _markdown_link_regex};
+		while (matcher != std::SRegexIterator()) {
+			std::SMatch match = *matcher;
 
 			Hyperlink &link = this.links.emplace_back(line_index, 0, 0, match[2].str());
 
@@ -728,7 +728,7 @@ private WindowDesc _textfile_desc{
 /** Set scrollbars to the right lengths. */
 
 /** Regular expression that searches for Markdown links. */
-private const regex _markdown_link_regex{"\\[(.+?)\\]\\((.+?)\\)", regex_constants::ECMAScript | regex_constants::optimize};
+private const std::Regex _markdown_link_regex{"\\[(.+?)\\]\\((.+?)\\)", std::regexConstants::ECMAScript | std::regexConstants::optimize};
 
 /** Types of link we support in markdown files. */
 enum class HyperlinkType : u8 {

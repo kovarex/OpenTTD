@@ -1418,7 +1418,7 @@ private CommandCost CheckIfIndustryTilesAreFree(TileIndex tile, const IndustryTi
 			/* Perform land/water check if not disabled */
 			if (!HasBit(its->slopes_refused, 5) && ((HasTileWaterClass(cur_tile) && IsTileOnWater(cur_tile)) != ind_behav.Test(IndustryBehaviour::BuiltOnWater))) return CommandCost(STR_ERROR_SITE_UNSUITABLE);
 
-			if (ind_behav.Any(EnumBitSet<IndustryBehaviour, u32, 32>{IndustryBehaviour::OnlyInTown, IndustryBehaviour::Town1200More}) || // Tile must be a house
+			if (ind_behav.Any(EnumBitSet<IndustryBehaviour, u32>{IndustryBehaviour::OnlyInTown, IndustryBehaviour::Town1200More}) || // Tile must be a house
 					(ind_behav.Test(IndustryBehaviour::OnlyNearTown) && IsTileType(cur_tile, TileType::House))) { // Tile is allowed to be a house (and it is a house)
 				if (!IsTileType(cur_tile, TileType::House)) {
 					return CommandCost(STR_ERROR_CAN_ONLY_BE_BUILT_IN_TOWNS);
@@ -2842,7 +2842,7 @@ private void ChangeIndustryProduction(Industry *i, bool monthly)
 		if (indspec->life_type == INDUSTRYLIFE_BLACK_HOLE) return;
 	}
 
-	if (standard || (!callback_enabled && indspec->life_type.Any(EnumBitSet<IndustryLifeType, u8, 8>{IndustryLifeType::Organic, IndustryLifeType::Extractive}))) {
+	if (standard || (!callback_enabled && indspec->life_type.Any(EnumBitSet<IndustryLifeType, u8>{IndustryLifeType::Organic, IndustryLifeType::Extractive}))) {
 		/* decrease or increase */
 		bool only_decrease = indspec->behaviour.Test(IndustryBehaviour::DontIncrProd) && _settings_game.game_creation.landscape == LandscapeType::Temperate;
 
@@ -3071,7 +3071,7 @@ private const IntervalTimer<TimerGameEconomy> _economy_industries_monthly{{Timer
 
 void InitializeIndustries()
 {
-	Industry::industries.fill(FlatSet<PoolID<u16, IndustryIDTag, 64000, 65535>, std::Less<void>>{});
+	Industry::industries.fill(FlatSet<PoolID<u16, IndustryIDTag, 64000, 65535>>{});
 	_industry_sound_tile = TileIndex{};
 
 	_industry_builder.Reset();
@@ -3103,7 +3103,7 @@ void CheckIndustries()
  */
 bool IndustrySpec::IsRawIndustry() const
 {
-	return this.life_type.Any(EnumBitSet<IndustryLifeType, u8, 8>{IndustryLifeType::Extractive, IndustryLifeType::Organic});
+	return this.life_type.Any(EnumBitSet<IndustryLifeType, u8>{IndustryLifeType::Extractive, IndustryLifeType::Organic});
 }
 
 /**
@@ -3143,7 +3143,7 @@ Money IndustrySpec::GetRemovalCost() const { return (_price[Price::ClearIndustry
 bool IndustrySpec::UsesOriginalEconomy() const
 {
 	return _settings_game.economy.type == EconomyType::Original ||
-		this.callback_mask.Any(EnumBitSet<IndustryCallbackMask, u16, 16>{
+		this.callback_mask.Any(EnumBitSet<IndustryCallbackMask, u16>{
 			IndustryCallbackMask::Production256Ticks,
 			IndustryCallbackMask::ProductionCargoArrival, // production callbacks
 			IndustryCallbackMask::MonthlyProdChange,

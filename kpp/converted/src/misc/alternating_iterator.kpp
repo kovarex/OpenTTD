@@ -16,11 +16,11 @@
 template <typename Titer>
 class AlternatingIterator {
 public:
-	using value_type = Titer::value_type;
+	using value_type = std::IteratorTraits<Titer>::value_type;
 	using difference_type = i64;
 	using iterator_category = std::ForwardIteratorTag;
-	using pointer = Titer::pointer;
-	using reference = Titer::reference;
+	using pointer = std::IteratorTraits<Titer>::pointer;
+	using reference = std::IteratorTraits<Titer>::reference;
 
 	AlternatingIterator() = default;
 
@@ -110,9 +110,9 @@ private:
 };
 
 template <typename Titer>
-class AlternatingView : public ranges::view_interface<AlternatingIterator<Titer>> {
+class AlternatingView : public std::ViewInterface<AlternatingIterator<Titer>> {
 public:
-	AlternatingView(ranges::viewable_range auto &&range, Titer middle) :
+	AlternatingView(std::ViewableRange auto &&range, Titer middle) :
 		first(std::begin(range)), last(std::end(range)), middle(middle)
 	{
 	}

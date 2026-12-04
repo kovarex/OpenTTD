@@ -334,7 +334,7 @@ public:
 		if (!This::IsPrimaryVehicle(vehicle_id)) return -1;
 
 		const ::Vehicle *v = ::Vehicle::Get(vehicle_id);
-		return !v->vehstatus.Any(EnumBitSet<VehState, u8, 8>{::VehState::Stopped, ::VehState::Crashed}) ? v->GetDisplaySpeed() : 0; // km-ish/h
+		return !v->vehstatus.Any(EnumBitSet<VehState, u8>{::VehState::Stopped, ::VehState::Crashed}) ? v->GetDisplaySpeed() : 0; // km-ish/h
 	}
 
 	/**

@@ -246,9 +246,9 @@ test FormatArrayAsHex
 
 test ConvertHexToBytes
 {
-	check(ConvertHexToBytes("", std::Span<u8, -1>{}) == true);
-	check(ConvertHexToBytes("1", std::Span<u8, -1>{}) == false);
-	check(ConvertHexToBytes("12", std::Span<u8, -1>{}) == false);
+	check(ConvertHexToBytes("", std::Span<u8>{}) == true);
+	check(ConvertHexToBytes("1", std::Span<u8>{}) == false);
+	check(ConvertHexToBytes("12", std::Span<u8>{}) == false);
 
 	std::Array<u8, 1> bytes1;
 	check(ConvertHexToBytes("1", bytes1) == false);

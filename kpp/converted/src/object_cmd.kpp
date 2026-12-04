@@ -212,7 +212,7 @@ CommandCost CmdBuildObject(DoCommandFlags flags, TileIndex tile, ObjectType type
 		/* Check the surface to build on. At this time we can't actually execute the
 		 * the CLEAR_TILE commands since the newgrf callback later on can check
 		 * some information about the tiles. */
-		bool allow_water = spec->flags.Any(EnumBitSet<ObjectFlag, u16, 16>{ObjectFlag::BuiltOnWater, ObjectFlag::NotOnLand});
+		bool allow_water = spec->flags.Any(EnumBitSet<ObjectFlag, u16>{ObjectFlag::BuiltOnWater, ObjectFlag::NotOnLand});
 		bool allow_ground = !spec->flags.Test(ObjectFlag::NotOnLand);
 		for (TileIndex t : ta) {
 			if (HasTileWaterGround(t)) {
@@ -220,7 +220,7 @@ CommandCost CmdBuildObject(DoCommandFlags flags, TileIndex tile, ObjectType type
 				if (!IsWaterTile(t)) {
 					/* Normal water tiles don't have to be cleared. For all other tile types clear
 					 * the tile but leave the water. */
-					cost.AddCost(Command<Commands::LandscapeClear>::Do(DoCommandFlags{flags}.Reset(EnumBitSet<DoCommandFlag, u16, 16>{DoCommandFlag::NoWater, DoCommandFlag::Execute}), t));
+					cost.AddCost(Command<Commands::LandscapeClear>::Do(DoCommandFlags{flags}.Reset(EnumBitSet<DoCommandFlag, u16>{DoCommandFlag::NoWater, DoCommandFlag::Execute}), t));
 				} else {
 					/* Can't build on water owned by another company. */
 					Owner o = GetTileOwner(t);
@@ -551,7 +551,7 @@ private CommandCost ClearTile_Object(TileIndex tile, DoCommandFlags flags)
 			/* Removing with the cheat costs more in TTDPatch / the specs. */
 			cost.MultiplyCost(25);
 		}
-	} else if (spec->flags.Any(EnumBitSet<ObjectFlag, u16, 16>{ObjectFlag::BuiltOnWater, ObjectFlag::NotOnLand})) {
+	} else if (spec->flags.Any(EnumBitSet<ObjectFlag, u16>{ObjectFlag::BuiltOnWater, ObjectFlag::NotOnLand})) {
 		/* Water can't remove objects that are buildable on water. */
 		return CMD_ERROR;
 	}

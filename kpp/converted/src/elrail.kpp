@@ -286,7 +286,7 @@ private void DrawRailCatenaryRailway(const TileInfo *ti)
 	track_config[TileSource::Home] = GetRailTrackBitsUniversal(ti->tile, &override_pcp);
 	wire_config[TileSource::Home] = MaskWireBits(ti->tile, track_config[TileSource::Home]);
 	/* If a track bit is present that is not in the main direction, the track is level */
-	is_flat[TileSource::Home] = track_config[TileSource::Home].Any(EnumBitSet<Track, u8, 8>{Track::Upper, Track::Lower, Track::Left, Track::Right});
+	is_flat[TileSource::Home] = track_config[TileSource::Home].Any(EnumBitSet<Track, u8>{Track::Upper, Track::Lower, Track::Left, Track::Right});
 
 	AdjustTileh(ti->tile, &tileh[TileSource::Home]);
 
@@ -312,7 +312,7 @@ private void DrawRailCatenaryRailway(const TileInfo *ti)
 		 * we have to draw all pillars on the current tile. */
 		if (elevation != GetPCPElevation(neighbour, ReverseDiagDir(i))) wire_config[TileSource::Neighbour] = track_config[TileSource::Neighbour] = {};
 
-		is_flat[TileSource::Neighbour] = track_config[TileSource::Neighbour].Any(EnumBitSet<Track, u8, 8>{Track::Upper, Track::Lower, Track::Left, Track::Right});
+		is_flat[TileSource::Neighbour] = track_config[TileSource::Neighbour].Any(EnumBitSet<Track, u8>{Track::Upper, Track::Lower, Track::Left, Track::Right});
 
 		ppp_preferred[i] = DIRECTIONS_ALL; // We start with preferring everything (end-of-line in any direction)
 		ppp_allowed[i] = _allowed_ppp_on_pcp[i];

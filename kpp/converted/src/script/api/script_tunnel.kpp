@@ -99,7 +99,7 @@ public:
 		DiagDirection dir_1 = ::DiagdirBetweenTiles(end, start);
 		DiagDirection dir_2 = ::ReverseDiagDir(dir_1);
 
-		return ScriptObject::Command<Commands::BuildRoad>::Do(&::_DoCommandReturnBuildTunnel2, start + ::TileOffsByDiagDir(dir_1), ::DiagDirToRoadBits(dir_2), ScriptRoad::GetRoadType(), EnumBitSet<DisallowedRoadDirection, u8, 8>{}, TownID::Invalid());
+		return ScriptObject::Command<Commands::BuildRoad>::Do(&::_DoCommandReturnBuildTunnel2, start + ::TileOffsByDiagDir(dir_1), ::DiagDirToRoadBits(dir_2), ScriptRoad::GetRoadType(), EnumBitSet<DisallowedRoadDirection, u8>{}, TownID::Invalid());
 	}
 
 	/**
@@ -117,7 +117,7 @@ public:
 		DiagDirection dir_1 = ::DiagdirBetweenTiles(end, start);
 		DiagDirection dir_2 = ::ReverseDiagDir(dir_1);
 
-		return ScriptObject::Command<Commands::BuildRoad>::Do(end + ::TileOffsByDiagDir(dir_2), ::DiagDirToRoadBits(dir_1), ScriptRoad::GetRoadType(), EnumBitSet<DisallowedRoadDirection, u8, 8>{}, TownID::Invalid());
+		return ScriptObject::Command<Commands::BuildRoad>::Do(end + ::TileOffsByDiagDir(dir_2), ::DiagDirToRoadBits(dir_1), ScriptRoad::GetRoadType(), EnumBitSet<DisallowedRoadDirection, u8>{}, TownID::Invalid());
 	}
 
 	/**

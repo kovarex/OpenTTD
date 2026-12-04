@@ -400,7 +400,7 @@ private void UpdateSignalsAroundSegment(SigFlags flags)
 		if (flags.Test(SigFlag::Train)) {
 			/* train in the segment */
 			newstate = SignalState::Red;
-		} else if (IsPbsSignal(sig) && flags.Any(EnumBitSet<SigFlag, u16, 16>{SigFlag::Split, SigFlag::MultiEnter})) {
+		} else if (IsPbsSignal(sig) && flags.Any(EnumBitSet<SigFlag, u16>{SigFlag::Split, SigFlag::MultiEnter})) {
 			/* Turn path signals red if the segment has a junction or more than one way in. */
 			newstate = SignalState::Red;
 		} else {

@@ -284,7 +284,7 @@ public:
 
 		DisallowedRoadDirections drd2 = IsNormalRoadTile(t2) ? GetDisallowedRoadDirections(t2) : DisallowedRoadDirections{};
 
-		return r1.Test(dir_1) && r2.Test(dir_2) && !drd2.All(EnumBitSet<DisallowedRoadDirection, u8, 8>{DisallowedRoadDirection::Northbound, DisallowedRoadDirection::Southbound}) && drd2 != (dir_1 > dir_2 ? DisallowedRoadDirection::Southbound : DisallowedRoadDirection::Northbound);
+		return r1.Test(dir_1) && r2.Test(dir_2) && !drd2.All(EnumBitSet<DisallowedRoadDirection, u8>{DisallowedRoadDirection::Northbound, DisallowedRoadDirection::Southbound}) && drd2 != (dir_1 > dir_2 ? DisallowedRoadDirection::Southbound : DisallowedRoadDirection::Northbound);
 	}
 
 	/**

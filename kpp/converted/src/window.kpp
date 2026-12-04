@@ -1856,8 +1856,8 @@ private void DecreaseWindowCounters()
 				NWidgetBase *nwid = pair.second;
 				if (nwid->type == NWID_HSCROLLBAR || nwid->type == NWID_VSCROLLBAR) {
 					NWidgetScrollbar *sb = static_cast<NWidgetScrollbar*>(nwid);
-					if (sb->disp_flags.Any(EnumBitSet<NWidgetDisplayFlag, u16, 16>{NWidgetDisplayFlag::ScrollbarUp, NWidgetDisplayFlag::ScrollbarDown})) {
-						sb->disp_flags.Reset(EnumBitSet<NWidgetDisplayFlag, u16, 16>{NWidgetDisplayFlag::ScrollbarUp, NWidgetDisplayFlag::ScrollbarDown});
+					if (sb->disp_flags.Any(EnumBitSet<NWidgetDisplayFlag, u16>{NWidgetDisplayFlag::ScrollbarUp, NWidgetDisplayFlag::ScrollbarDown})) {
+						sb->disp_flags.Reset(EnumBitSet<NWidgetDisplayFlag, u16>{NWidgetDisplayFlag::ScrollbarUp, NWidgetDisplayFlag::ScrollbarDown});
 						w->mouse_capture_widget = INVALID_WIDGET;
 						sb->SetDirty(w);
 					}
@@ -2324,7 +2324,7 @@ private void HandleScrollbarScrolling(Window *w)
 		i = _cursor.pos.y - _cursorpos_drag_start.y;
 	}
 
-	if (sb->disp_flags.Any(EnumBitSet<NWidgetDisplayFlag, u16, 16>{NWidgetDisplayFlag::ScrollbarUp, NWidgetDisplayFlag::ScrollbarDown})) {
+	if (sb->disp_flags.Any(EnumBitSet<NWidgetDisplayFlag, u16>{NWidgetDisplayFlag::ScrollbarUp, NWidgetDisplayFlag::ScrollbarDown})) {
 		if (_scroller_click_timeout == 1) {
 			_scroller_click_timeout = 3;
 			if (sb->UpdatePosition(rtl == sb->disp_flags.Test(NWidgetDisplayFlag::ScrollbarUp) ? 1 : -1)) {

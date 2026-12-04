@@ -107,7 +107,7 @@ public:
 		i32 index = 0;
 
 		for (const auto &c : _grfconfig) {
-			if (c->flags.Any(EnumBitSet<GRFConfigFlag, u8, 8>{GRFConfigFlag::Static, GRFConfigFlag::InitOnly})) continue;
+			if (c->flags.Any(EnumBitSet<GRFConfigFlag, u8>{GRFConfigFlag::Static, GRFConfigFlag::InitOnly})) continue;
 			this.SaveParameters(*c);
 			SlSetArrayIndex(index++);
 			SlObject(c.get(), This::description);

@@ -84,7 +84,7 @@ public:
 		switch (variable) {
 			case 0x40, 0x41, 0x42: { // waiting cargo, but only if those two callback flags are set
 				IndustryCallbackMasks callback = indspec->callback_mask;
-				if (callback.Any(EnumBitSet<IndustryCallbackMask, u16, 16>{IndustryCallbackMask::ProductionCargoArrival, IndustryCallbackMask::Production256Ticks})) {
+				if (callback.Any(EnumBitSet<IndustryCallbackMask, u16>{IndustryCallbackMask::ProductionCargoArrival, IndustryCallbackMask::Production256Ticks})) {
 					if (indspec->behaviour.Test(IndustryBehaviour::ProdMultiHandling)) {
 						if (this.industry->prod_level == 0) return 0;
 						return ClampTo<u16>(this.industry->GetAccepted(variable - 0x40).waiting / this.industry->prod_level);

@@ -79,7 +79,7 @@ public:
 	 */
 	inline bool HasFreeBay() const
 	{
-		return this.status.Any(EnumBitSet<RoadStop::RoadStopStatusFlag, u8, 8>{RoadStopStatusFlag::Bay0Free, RoadStopStatusFlag::Bay1Free});
+		return this.status.Any(EnumBitSet<RoadStop::RoadStopStatusFlag, u8>{RoadStopStatusFlag::Bay0Free, RoadStopStatusFlag::Bay1Free});
 	}
 
 	/**

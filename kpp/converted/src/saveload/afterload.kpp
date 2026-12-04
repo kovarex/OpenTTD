@@ -513,7 +513,7 @@ bool AfterLoadGame()
 		 * active clients. Note that resetting these values for a network
 		 * client are very bad because then the client is going to execute
 		 * the game loop when the server is not, i.e. it desyncs. */
-		_pause_mode.Reset(EnumBitSet<PauseMode, u8, 8>{PauseMode::ActiveClients, PauseMode::Join});
+		_pause_mode.Reset(EnumBitSet<PauseMode, u8>{PauseMode::ActiveClients, PauseMode::Join});
 	}
 
 	/* In very old versions, size of train stations was stored differently.
@@ -1542,7 +1542,7 @@ bool AfterLoadGame()
 		/* Added a FIFO queue of vehicles loading at stations */
 		for (Vehicle *v : Vehicle::Iterate()) {
 			if ((v->type != VehicleType::Train || Train::From(v)->IsFrontEngine()) &&  // for all locs
-					!v->vehstatus.Any(EnumBitSet<VehState, u8, 8>{VehState::Stopped, VehState::Crashed}) && // not stopped or crashed
+					!v->vehstatus.Any(EnumBitSet<VehState, u8>{VehState::Stopped, VehState::Crashed}) && // not stopped or crashed
 					v->current_order.IsType(OT_LOADING)) {         // loading
 				Station::Get(v->last_station_visited)->loading_vehicles.push_back(v);
 
@@ -2591,7 +2591,7 @@ bool AfterLoadGame()
 					t->flags.Reset(VehicleRailFlag{2});
 
 					/* Clear both bits first. */
-					t->gv_flags.Reset(EnumBitSet<GroundVehicleFlag, u16, 16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
+					t->gv_flags.Reset(EnumBitSet<GroundVehicleFlag, u16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
 
 					/* Crashed vehicles can't be going up/down. */
 					if (t->vehstatus.Test(VehState::Crashed)) break;
@@ -2603,7 +2603,7 @@ bool AfterLoadGame()
 				}
 				case VehicleType::Road: {
 					RoadVehicle *rv = RoadVehicle::From(v);
-					rv->gv_flags.Reset(EnumBitSet<GroundVehicleFlag, u16, 16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
+					rv->gv_flags.Reset(EnumBitSet<GroundVehicleFlag, u16>{GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
 
 					/* Crashed vehicles can't be going up/down. */
 					if (rv->vehstatus.Test(VehState::Crashed)) break;

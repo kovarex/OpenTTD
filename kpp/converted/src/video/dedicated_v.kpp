@@ -133,7 +133,11 @@ private void DedicatedHandleKeyInput()
 	if (_exit_game) return;
 
 	std::String input_line;
-	if (!std::getline(cin, input_line)) return;
+	/* kpp: a line of C's stdin, as std::getline reads one from std::cin, which kpp's standard library does not have:
+	 * up to a newline, which is not kept, or the end of the input, and nothing at all is a failure. */
+	i32 c;
+	while ((c = getchar()) != EOF && c != '\n') input_line << static_cast<char>(c);
+	if (c == EOF && input_line.empty()) return;
 
 	/* Remove any trailing \r or \n, and ensure the string is valid. */
 	auto p = input_line.find_last_not_of("\r\n");

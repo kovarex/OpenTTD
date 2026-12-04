@@ -230,8 +230,8 @@ public:
 		if ((station_type & ScriptStation::STATION_TRAIN) != 0)      station_types.Set(::StationType::Rail);
 		if ((station_type & ScriptStation::STATION_TRUCK_STOP) != 0) station_types.Set(::StationType::Truck);
 		if ((station_type & ScriptStation::STATION_BUS_STOP) != 0)   station_types.Set(::StationType::Bus);
-		if ((station_type & ScriptStation::STATION_AIRPORT) != 0)    station_types.Set(EnumBitSet<StationType, u8, 8>{::StationType::Airport, ::StationType::Oilrig});
-		if ((station_type & ScriptStation::STATION_DOCK) != 0)       station_types.Set(EnumBitSet<StationType, u8, 8>{::StationType::Dock, ::StationType::Oilrig});
+		if ((station_type & ScriptStation::STATION_AIRPORT) != 0)    station_types.Set(EnumBitSet<StationType, u8>{::StationType::Airport, ::StationType::Oilrig});
+		if ((station_type & ScriptStation::STATION_DOCK) != 0)       station_types.Set(EnumBitSet<StationType, u8>{::StationType::Dock, ::StationType::Oilrig});
 
 		for (TileIndex cur_tile : ::Station::Get(station_id)->spread) {
 			if (!::IsTileType(cur_tile, TileType::Station)) continue;

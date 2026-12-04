@@ -348,7 +348,7 @@ SQInteger ScriptInfo::AddSetting(HSQUIRRELVM vm)
 
 	/* Make sure all required properties are defined */
 	ScriptConfigItemKeys required = {ScriptConfigItemKey::Name, ScriptConfigItemKey::Description, ScriptConfigItemKey::DefaultValue, ScriptConfigItemKey::Flags};
-	if (!config.flags.Test(ScriptConfigFlag::Boolean)) required.Set(EnumBitSet<ScriptConfigItemKey, u8, 8>{ScriptConfigItemKey::MinValue, ScriptConfigItemKey::MaxValue});
+	if (!config.flags.Test(ScriptConfigFlag::Boolean)) required.Set(EnumBitSet<ScriptConfigItemKey, u8>{ScriptConfigItemKey::MinValue, ScriptConfigItemKey::MaxValue});
 
 	if (!present.All(required)) {
 		this.engine->ThrowError("please define all properties of a setting (min/max not allowed for booleans)");

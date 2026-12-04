@@ -271,7 +271,7 @@ private bool DisasterTick_Zeppeliner(DisasterVehicle *v)
 	}
 
 	if (IsValidTile(v->tile) && IsAirportTile(v->tile)) {
-		Station::GetByTile(v->tile)->airport.blocks.Set(EnumBitSet<AirportBlock, u64, 64>{AirportBlock::Zeppeliner, AirportBlock::RunwayIn});
+		Station::GetByTile(v->tile)->airport.blocks.Set(EnumBitSet<AirportBlock, u64>{AirportBlock::Zeppeliner, AirportBlock::RunwayIn});
 	}
 
 	if (v->state > 2) {
@@ -279,7 +279,7 @@ private bool DisasterTick_Zeppeliner(DisasterVehicle *v)
 
 		if (IsValidTile(v->tile) && IsAirportTile(v->tile)) {
 			Station *st = Station::GetByTile(v->tile);
-			st->airport.blocks.Reset(EnumBitSet<AirportBlock, u64, 64>{AirportBlock::Zeppeliner, AirportBlock::RunwayIn});
+			st->airport.blocks.Reset(EnumBitSet<AirportBlock, u64>{AirportBlock::Zeppeliner, AirportBlock::RunwayIn});
 			AI::NewEvent(GetTileOwner(v->tile), new ScriptEventDisasterZeppelinerCleared(st->index));
 		}
 

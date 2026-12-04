@@ -262,7 +262,7 @@ protected: // These functions should not be called outside acceleration code.
 	 */
 	inline AccelStatus GetAccelerationStatus() const
 	{
-		return this.vehstatus.Test(VehState::Stopped) || this.flags.Any(EnumBitSet<VehicleRailFlag, u16, 16>{VehicleRailFlag::Reversing, VehicleRailFlag::Stuck}) ? AS_BRAKE : AS_ACCEL;
+		return this.vehstatus.Test(VehState::Stopped) || this.flags.Any(EnumBitSet<VehicleRailFlag, u16>{VehicleRailFlag::Reversing, VehicleRailFlag::Stuck}) ? AS_BRAKE : AS_ACCEL;
 	}
 
 	/**

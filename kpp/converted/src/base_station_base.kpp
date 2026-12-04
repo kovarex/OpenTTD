@@ -146,7 +146,7 @@ public:
 	 */
 	inline bool IsInUse() const
 	{
-		return this.facilities.Any(EnumBitSet<StationFacility, u8, 8>{StationFacility::Train, StationFacility::TruckStop, StationFacility::BusStop, StationFacility::Airport, StationFacility::Dock});
+		return this.facilities.Any(EnumBitSet<StationFacility, u8>{StationFacility::Train, StationFacility::TruckStop, StationFacility::BusStop, StationFacility::Airport, StationFacility::Dock});
 	}
 
 	inline u8 GetRoadStopRandomBits(TileIndex tile) const

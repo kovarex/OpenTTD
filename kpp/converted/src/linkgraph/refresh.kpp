@@ -312,7 +312,7 @@ protected:
 
 			if (flags.Test(RefreshFlag::ResetRefit)) {
 				this.ResetRefit();
-				flags.Reset(EnumBitSet<LinkRefresher::RefreshFlag, u8, 8>{RefreshFlag::ResetRefit, RefreshFlag::WasRefit});
+				flags.Reset(EnumBitSet<LinkRefresher::RefreshFlag, u8>{RefreshFlag::ResetRefit, RefreshFlag::WasRefit});
 			}
 
 			const Order *cur_order = orderlist.GetOrderAt(cur);

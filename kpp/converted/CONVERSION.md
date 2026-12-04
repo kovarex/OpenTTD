@@ -2,22 +2,22 @@
 
 Files written: 1154
 
-- #if: 1229
+- #if: 1228
 - #undef removed: 77
 - #warning removed: 1
-- C imports written (c-imports.kpp): 34
+- C imports written (c-imports.kpp): 35
 - C member macros expanded: 6
 - C type names kept: long: 10
 - C type names kept: unsigned long: 1
 - C type names written as kpp's: double as f64: 88
 - C type names written as kpp's: float as f32: 54
-- C type names written as kpp's: int as i32: 6438
+- C type names written as kpp's: int as i32: 6445
 - C type names written as kpp's: int16_t as i16: 138
 - C type names written as kpp's: int32_t as i32: 600
 - C type names written as kpp's: int64_t as i64: 260
 - C type names written as kpp's: int8_t as i8: 168
-- C type names written as kpp's: ptrdiff_t as i64: 39
-- C type names written as kpp's: size_t as usize: 2786
+- C type names written as kpp's: ptrdiff_t as i64: 42
+- C type names written as kpp's: size_t as usize: 2790
 - C type names written as kpp's: uint16_t as u16: 1225
 - C type names written as kpp's: uint32_t as u32: 1696
 - C type names written as kpp's: uint64_t as u64: 273
@@ -29,7 +29,7 @@ Files written: 1154
 - C type names written as kpp's: unsigned short as u16: 7
 - C++ anonymous namespaces unwrapped, their declarations private: 1
 - C++ functions overloading a private one of their file written private: 2
-- C++ names kept to their file written private: 3241
+- C++ names kept to their file written private: 3243
 - C++ names of a source file that a header only it includes names kept global: 44
 - Catch2 CAPTUREs written as their checks' messages: 3
 - Catch2 GENERATEs written as a loop over the values: 3
@@ -50,7 +50,7 @@ Files written: 1154
 - appendTo written from the program's {fmt} formatter of its class (`out << this->base()`): 5
 - argument macro expanded: 19
 - bare <cmath> calls written std::: 12
-- blank lines removed (runs, at the start and end, inside braces): 4739
+- blank lines removed (runs, at the start and end, inside braces): 4735
 - calls of the program's {fmt} format functions left as they are (the field {:%Y-%m-%d %H:%M:%S}): 1
 - calls of the program's {fmt} format functions left as they are, their format written fmt::runtime(format): an error: 1
 - calls of the program's {fmt} format functions written with pieces: 161
@@ -58,7 +58,7 @@ Files written: 1154
 - comparisons before a conditional that shifts written in parentheses: 1
 - comparisons with a shift in a macro's expansion written in parentheses (`i < (n >> 7)`): 2
 - const keys of map entries dropped: 3
-- continuation lines moved to keep their alignment: 164
+- continuation lines moved to keep their alignment: 162
 - declarations in a source file of functions defined nowhere with their parameters, never named in the file, removed: 2
 - declarations of classes defined nowhere kept: 8
 - default arguments carried from declarations: 303
@@ -98,8 +98,9 @@ Files written: 1154
 - headers no file includes left out: 72
 - hidden friends kept: 25
 - implicit added: 435
-- includes removed: 8966
-- includes to imports: 65
+- includes removed: 8965
+- includes to imports: 66
+- iterator member types through IteratorTraits: 3
 - labels joined into one label listing their values: 1180
 - labels joined into one label listing their values, C++'s [[fallthrough]] between them gone: 4
 - labels not joined: a default: 27
@@ -133,13 +134,12 @@ Files written: 1154
 - spliced macros: 808
 - spliced macros written out: 179
 - static dropped from a header declaration: 7398
-- std renamed: 16191
+- std renamed: 16220
 - std static member renamed: 1
 - std::array<T, N>({...}) written as the array's braces, std::Array<T, N>{{...}}: 1
-- std::char_traits (no mapping): 1
+- std::bind written as a lambda: 1
 - std::chrono names after using namespace std::chrono renamed: 9
 - std::chrono renamed: 196
-- std::cin (no mapping): 1
 - std::get of a template's type on a union enum: 4
 - std::get on a union enum: 31
 - std::get_if on a union enum: 8
@@ -147,21 +147,13 @@ Files written: 1154
 - std::holds_alternative on a union enum: 20
 - std::isgraph (no mapping): 1
 - std::literals (no mapping): 1
-- std::ranges (no mapping): 2
 - std::ranges algorithms renamed: 245
-- std::ranges::view_interface (no mapping): 1
-- std::ranges::viewable_range (no mapping): 1
-- std::regex (no mapping): 2
-- std::regex_constants (no mapping): 3
-- std::regex_search (no mapping): 1
-- std::smatch (no mapping): 2
-- std::sregex_iterator (no mapping): 2
 - std::string += of C text written << StringView(x): 1
-- std::string += written <<: 100
+- std::string += written <<: 101
 - std::variant constructions in an alternative written U(U::Tag, ...) in a macro's expansion: 427
-- std::variant to union enum: 14
-- std::views renamed: 15
-- std::visit on a union enum: 16
+- std::variant to union enum: 16
+- std::views renamed: 17
+- std::visit on a union enum: 20
 - string macros written out: 117
 - struct bases written public (structs written as classes): 229
 - structs written as classes (design.md "struct and class"): a polymorphic base: 26
@@ -169,8 +161,8 @@ Files written: 1154
 - structs written as classes (design.md "struct and class"): a virtual function: 316
 - template keyword dropped: 3
 - test functions and classes marked: 6
-- this-> added: 2987
-- todo: 351
+- this-> added: 2990
+- todo: 347
 - trailing break removed: 4726
 - trait class to its type: 18
 - trait class to its value: 8
@@ -263,7 +255,7 @@ Files written: 1154
 ## src/3rdparty/squirrel/squirrel/sqobject.kpp
 - sqobject.h: #if 2; C type names written as kpp's: size_t as usize 3; forward declarations removed 5; implicit added 18; includes removed 2; lines dropped by #if 1; local function-like macro 33; local macro expanded 45; macro naming a type to alias 1; macro to constant 23; spliced macros 1; std renamed 11; struct bases written public (structs written as classes) 1; structs written as classes (design.md "struct and class"): a private or protected member 1; structs written as classes (design.md "struct and class"): a virtual function 4; this-> added 104; todo 1;
   - TODO 370: #ifndef NO_GARBAGE_COLLECTOR: NO_GARBAGE_COLLECTOR defined by no build flag and no converted file it includes, so undefined
-- sqobject.cpp: #if 1; C type names written as kpp's: unsigned short as u16 2; fmt::format calls written toString(pieces) 2; includes removed 12; labels joined into one label listing their values 2; local function-like macro 1; local macro expanded 118; std renamed 8; this-> added 124; todo 1; trailing break removed 9;
+- sqobject.cpp: #if 1; C type names written as kpp's: unsigned short as u16 2; fmt::format calls written toString(pieces) 2; includes removed 12; labels joined into one label listing their values 2; local function-like macro 1; local macro expanded 118; std renamed 8; this-> added 127; todo 1; trailing break removed 9;
   - TODO 489: #ifndef NO_GARBAGE_COLLECTOR: NO_GARBAGE_COLLECTOR defined by no build flag and no converted file it includes, so undefined
 ## src/3rdparty/squirrel/squirrel/sqopcodes.kpp
 - sqopcodes.h: #if 1; C type names written as kpp's: unsigned char as u8 7; implicit added 1; includes removed 1; macro to constant 4; spliced macros 1; std renamed 1; this-> added 5;
@@ -297,7 +289,7 @@ Files written: 1154
   - TODO 110: #ifdef _DEBUG_DUMP: _DEBUG_DUMP defined by no build flag and no converted file it includes, so undefined
   - TODO 114: #ifndef NO_GARBAGE_COLLECTOR: NO_GARBAGE_COLLECTOR defined by no build flag and no converted file it includes, so undefined
   - TODO 201: #ifndef NO_GARBAGE_COLLECTOR: NO_GARBAGE_COLLECTOR defined by no build flag and no converted file it includes, so undefined
-- sqvm.cpp: #if 4; C type names written as kpp's: double as f64 2; C type names written as kpp's: int as i32 6; C type names written as kpp's: size_t as usize 1; [[fallthrough]] written as fallthrough 5; bare <cmath> calls written std:: 1; continuation lines moved to keep their alignment 1; fallthrough added 11; fallthrough after a macro's use withdrawn: its expansion ends the case 9; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 5; fmt::format calls written toString(pieces) 27; implicit added 1; includes removed 15; includes to imports 1; labels joined into one label listing their values 17; lines dropped by #if 45; local function-like macro 7; local macro expanded 457; macros reading a member or an element written out 219; spliced macros 7; std renamed 18; this-> added 523; todo 3; trailing break removed 54;
+- sqvm.cpp: #if 4; C type names written as kpp's: double as f64 2; C type names written as kpp's: int as i32 6; C type names written as kpp's: size_t as usize 1; [[fallthrough]] written as fallthrough 5; bare <cmath> calls written std:: 1; fallthrough added 11; fallthrough after a macro's use withdrawn: its expansion ends the case 9; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 5; fmt::format calls written toString(pieces) 27; implicit added 1; includes removed 15; includes to imports 1; labels joined into one label listing their values 17; lines dropped by #if 45; local function-like macro 7; local macro expanded 457; macros reading a member or an element written out 219; spliced macros 7; std renamed 18; this-> added 523; todo 3; trailing break removed 54;
   - TODO 750: #ifdef _DEBUG_DUMP: _DEBUG_DUMP defined by no build flag and no converted file it includes, so undefined
   - TODO 1058: #ifdef _DEBUG_DUMP: _DEBUG_DUMP defined by no build flag and no converted file it includes, so undefined
   - TODO 1561: #ifdef _DEBUG_DUMP: _DEBUG_DUMP defined by no build flag and no converted file it includes, so undefined
@@ -329,7 +321,7 @@ Files written: 1154
 - aircraft_gui.cpp: C type names written as kpp's: int as i32 7; includes removed 10;
 ## src/airport.kpp
 - airport.h: #if 1; C type names written as kpp's: int16_t as i16 2; C type names written as kpp's: uint16_t as u16 1; C type names written as kpp's: uint64_t as u64 1; C type names written as kpp's: uint8_t as u8 19; forward declarations removed 4; implicit added 1; includes removed 2; spliced macros 1; static dropped from a header declaration 7; std renamed 2; this-> added 2;
-- airport.cpp: #undef removed 3; C type names written as kpp's: int as i32 1; C type names written as kpp's: uint16_t as u16 3; C type names written as kpp's: uint8_t as u8 7; C++ names kept to their file written private 2; continuation lines moved to keep their alignment 1; forward declarations removed 2; implicit added 1; includes removed 7; local function-like macro 3; local macro expanded 11; std renamed 3; trailing break removed 4;
+- airport.cpp: #undef removed 3; C type names written as kpp's: int as i32 1; C type names written as kpp's: uint16_t as u16 3; C type names written as kpp's: uint8_t as u8 7; C++ names kept to their file written private 2; forward declarations removed 2; implicit added 1; includes removed 7; local function-like macro 3; local macro expanded 11; std renamed 3; trailing break removed 4;
 ## src/airport_cmd.kpp
 - airport_cmd.h: #if 1; forward declarations removed 1; includes removed 1; spliced macros 1;
 ## src/airport_gui.kpp
@@ -722,8 +714,8 @@ Files written: 1154
 ## src/gfx_func.kpp
 - gfx_func.h: #if 1; C type names written as kpp's: int as i32 4; C type names written as kpp's: uint16_t as u16 1; anonymous std::variant types written as their union 3; forward declarations removed 65; includes removed 2; spliced macros 1; std renamed 29; unique_ptr<T[]> to UniqueArray 1;
 ## src/gfx_layout.kpp
-- gfx_layout.h: #if 1; C type names written as kpp's: int as i32 10; C type names written as kpp's: int16_t as i16 6; C type names written as kpp's: ptrdiff_t as i64 1; C type names written as kpp's: size_t as usize 22; C type names written as kpp's: uint8_t as u8 1; forward declarations removed 2; friend declarations kept 1; implicit added 2; includes removed 3; spliced macros 1; std renamed 55; this-> added 5;
-- gfx_layout.cpp: #if 8; C type names written as kpp's: int as i32 5; C type names written as kpp's: ptrdiff_t as i64 2; C type names written as kpp's: size_t as usize 12; C++ names kept to their file written private 2; default arguments carried from declarations 2; includes removed 9; lines dropped by #if 20; std renamed 13; todo 8; typename dropped 4;
+- gfx_layout.h: #if 1; C type names written as kpp's: int as i32 10; C type names written as kpp's: int16_t as i16 6; C type names written as kpp's: ptrdiff_t as i64 1; C type names written as kpp's: size_t as usize 22; C type names written as kpp's: uint8_t as u8 1; forward declarations removed 2; friend declarations kept 1; implicit added 2; includes removed 3; spliced macros 1; std renamed 63; this-> added 5;
+- gfx_layout.cpp: #if 8; C type names written as kpp's: int as i32 5; C type names written as kpp's: ptrdiff_t as i64 2; C type names written as kpp's: size_t as usize 12; C++ names kept to their file written private 2; default arguments carried from declarations 2; includes removed 9; lines dropped by #if 20; std renamed 15; todo 8; typename dropped 4;
   - TODO 21: #if defined(WITH_ICU_I18N) && defined(WITH_HARFBUZZ): WITH_HARFBUZZ, WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
   - TODO 25: #ifdef WITH_UNISCRIBE: WITH_UNISCRIBE defined by no build flag and no converted file it includes, so undefined
   - TODO 29: #ifdef WITH_COCOA: WITH_COCOA defined by no build flag and no converted file it includes, so undefined
@@ -740,7 +732,7 @@ Files written: 1154
   - TODO 239: #if defined(__EMSCRIPTEN__): __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
 ## src/gfxinit.kpp
 - gfxinit.h: #if 1; forward declarations removed 1; spliced macros 1;
-- gfxinit.cpp: #if 2; C type names written as kpp's: size_t as usize 5; C type names written as kpp's: uint8_t as u8 6; C++ names kept to their file written private 9; __VA_OPT__ of a variadic macro's arguments written out 10; __VA_OPT__ of no variadic arguments dropped 5; do/while statement macros written without the wrapper 9; explicit instantiations of classes kept: a static data member runs code at startup, or the class is not known here 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)) 1; fmt::format calls in macro expansions written toString(pieces) 15; fmt::format_to calls written formatTo(iterator, pieces) 5; includes removed 18; local macro expanded 15; std renamed 44; trailing break removed 3;
+- gfxinit.cpp: #if 2; C type names written as kpp's: size_t as usize 5; C type names written as kpp's: uint8_t as u8 6; C++ names kept to their file written private 9; __VA_OPT__ of a variadic macro's arguments written out 10; __VA_OPT__ of no variadic arguments dropped 5; do/while statement macros written without the wrapper 9; explicit instantiations of classes kept: a static data member runs code at startup, or the class is not known here 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)) 1; fmt::format calls in macro expansions written toString(pieces) 15; fmt::format_to calls written formatTo(iterator, pieces) 5; includes removed 18; local macro expanded 15; std renamed 44; std::bind written as a lambda 1; trailing break removed 3;
 ## src/goal.kpp
 - goal.cpp: C type names written as kpp's: size_t as usize 5; C type names written as kpp's: uint16_t as u16 2; C type names written as kpp's: uint32_t as u32 3; includes removed 18; local macro expanded 1; namespace- and class-scope objects initialized by parentheses written `= T(args)` (a library class, an alias, a class with an InitializerList constructor) 1; std renamed 1; trailing break removed 6;
 ## src/goal_base.kpp
@@ -814,7 +806,7 @@ Files written: 1154
 ## src/ini_type.kpp
 - ini_type.h: #if 1; C type names written as kpp's: size_t as usize 2; C type names written as kpp's: uint8_t as u8 1; implicit added 3; includes removed 1; spliced macros 1; std renamed 32; struct bases written public (structs written as classes) 1; structs written as classes (design.md "struct and class"): a virtual function 2;
 ## src/intro_gui.kpp
-- intro_gui.cpp: C type names written as kpp's: double as f64 2; C type names written as kpp's: int as i32 6; C type names written as kpp's: size_t as usize 2; C type names written as kpp's: uint32_t as u32 1; C++ names kept to their file written private 4; implicit added 1; includes removed 28; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 8; std::regex (no mapping) 1; std::regex_constants (no mapping) 1; std::regex_search (no mapping) 1; std::smatch (no mapping) 1; structs written as classes (design.md "struct and class"): a virtual function 1; this-> added 13; trailing break removed 29;
+- intro_gui.cpp: C type names written as kpp's: double as f64 2; C type names written as kpp's: int as i32 6; C type names written as kpp's: size_t as usize 2; C type names written as kpp's: uint32_t as u32 1; C++ names kept to their file written private 4; implicit added 1; includes removed 28; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 12; structs written as classes (design.md "struct and class"): a virtual function 1; this-> added 13; trailing break removed 29;
 ## src/landscape.kpp
 - landscape.h: #if 1; C type names written as kpp's: int as i32 9; C type names written as kpp's: uint8_t as u8 3; forward declarations removed 21; includes removed 2; spliced macros 1; static dropped from a header declaration 2; std renamed 4;
 - landscape.cpp: C type names written as kpp's: int as i32 55; C type names written as kpp's: int32_t as i32 1; C type names written as kpp's: int8_t as i8 4; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint32_t as u32 7; C type names written as kpp's: uint8_t as u8 13; C++ names kept to their file written private 19; __VA_OPT__ of no variadic arguments dropped 1; comparisons before a conditional that shifts written in parentheses 1; default arguments carried from declarations 4; fallthrough added 2; fmt::format calls in macro expansions written toString(pieces) 1; forward declarations removed 6; includes removed 38; local macro expanded 4; std renamed 65; trailing break removed 22;
@@ -883,7 +875,7 @@ Files written: 1154
 ## src/misc.kpp
 - misc.cpp: C type names written as kpp's: uint8_t as u8 3; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt::format calls written toString(pieces) 1; forward declarations removed 17; includes removed 25; std renamed 5; std::chrono renamed 3;
 ## src/misc/alternating_iterator.kpp
-- alternating_iterator.hpp: #if 1; C type names written as kpp's: int as i32 1; C type names written as kpp's: ptrdiff_t as i64 1; C type names written as kpp's: size_t as usize 3; includes removed 1; spliced macros 1; std renamed 12; std::ranges (no mapping) 2; std::ranges algorithms renamed 2; std::ranges::view_interface (no mapping) 1; std::ranges::viewable_range (no mapping) 1; this-> added 6; typename dropped 3;
+- alternating_iterator.hpp: #if 1; C type names written as kpp's: int as i32 1; C type names written as kpp's: ptrdiff_t as i64 1; C type names written as kpp's: size_t as usize 3; includes removed 1; iterator member types through IteratorTraits 3; spliced macros 1; std renamed 12; std::ranges algorithms renamed 2; std::views renamed 2; this-> added 6; typename dropped 3;
 ## src/misc/autorelease.kpp
 - autorelease.hpp: #if 1; spliced macros 1; std renamed 3;
 ## src/misc/binaryheap.kpp
@@ -2549,25 +2541,25 @@ Files written: 1154
 ## src/strgen/strgen_base.kpp
 - strgen_base.cpp: C type names written as kpp's: size_t as usize 37; C type names written as kpp's: uint16_t as u16 3; C type names written as kpp's: uint32_t as u32 7; C type names written as kpp's: uint8_t as u8 12; C++ names kept to their file written private 14; __VA_OPT__ of a variadic macro's arguments written out 30; __VA_OPT__ of no variadic arguments dropped 10; default arguments carried from declarations 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 9; fmt::format calls in macro expansions written toString(pieces) 40; forward declarations removed 2; implicit added 1; includes removed 10; local macro expanded 41; std renamed 60; std::ranges algorithms renamed 2; this-> added 1;
 ## src/string.kpp
-- string.cpp: #if 17; C type names written as kpp's: int as i32 4; C type names written as kpp's: size_t as usize 12; C type names written as kpp's: uint8_t as u8 2; C type names written as kpp's: unsigned char as u8 1; C++ names kept to their file written private 5; __VA_OPT__ of no variadic arguments dropped 1; calls of the program's {fmt} format functions written with pieces 1; default arguments carried from declarations 5; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; includes removed 9; labels joined into one label listing their values 4; lines dropped by #if 213; local macro expanded 1; std renamed 80; std::char_traits (no mapping) 1; todo 18;
+- string.cpp: #if 17; C type names written as kpp's: int as i32 10; C type names written as kpp's: ptrdiff_t as i64 3; C type names written as kpp's: size_t as usize 12; C type names written as kpp's: uint8_t as u8 2; C type names written as kpp's: unsigned char as u8 1; C++ names kept to their file written private 7; __VA_OPT__ of no variadic arguments dropped 1; calls of the program's {fmt} format functions written with pieces 1; default arguments carried from declarations 5; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; includes removed 9; labels joined into one label listing their values 4; lines dropped by #if 213; local macro expanded 1; std renamed 87; todo 18;
   - TODO 20: #ifdef _WIN32: _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 24: #ifdef WITH_UNISCRIBE: WITH_UNISCRIBE defined by no build flag and no converted file it includes, so undefined
   - TODO 28: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
   - TODO 37: #if defined(WITH_COCOA): WITH_COCOA defined by no build flag and no converted file it includes, so undefined
   - TODO 59: #if defined(STRGEN) || defined(SETTINGSGEN): SETTINGSGEN, STRGEN defined by no build flag and no converted file it includes, so undefined
-  - TODO 435: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
-  - TODO 443: #if defined(_WIN32) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, _WIN32 defined by no build flag and no converted file it includes, so undefined
-  - TODO 448: #if defined(WITH_COCOA) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, WITH_COCOA defined by no build flag and no converted file it includes, so undefined
-  - TODO 457: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
-  - TODO 499: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
-  - TODO 504: #if defined(_WIN32) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, _WIN32 defined by no build flag and no converted file it includes, so undefined
-  - TODO 509: #if defined(WITH_COCOA) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, WITH_COCOA defined by no build flag and no converted file it includes, so undefined
-  - TODO 526: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
-  - TODO 531: #if defined(_WIN32) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, _WIN32 defined by no build flag and no converted file it includes, so undefined
-  - TODO 536: #if defined(WITH_COCOA) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, WITH_COCOA defined by no build flag and no converted file it includes, so undefined
-  - TODO 596: #ifdef WITH_UNISCRIBE: WITH_UNISCRIBE defined by no build flag and no converted file it includes, so undefined
-  - TODO 603: #elif defined(WITH_ICU_I18N): WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
-  - TODO 833: #if defined(WITH_COCOA) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, WITH_COCOA defined by no build flag and no converted file it includes, so undefined
+  - TODO 444: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
+  - TODO 452: #if defined(_WIN32) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, _WIN32 defined by no build flag and no converted file it includes, so undefined
+  - TODO 457: #if defined(WITH_COCOA) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, WITH_COCOA defined by no build flag and no converted file it includes, so undefined
+  - TODO 466: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
+  - TODO 508: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
+  - TODO 513: #if defined(_WIN32) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, _WIN32 defined by no build flag and no converted file it includes, so undefined
+  - TODO 518: #if defined(WITH_COCOA) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, WITH_COCOA defined by no build flag and no converted file it includes, so undefined
+  - TODO 535: #ifdef WITH_ICU_I18N: WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
+  - TODO 540: #if defined(_WIN32) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, _WIN32 defined by no build flag and no converted file it includes, so undefined
+  - TODO 545: #if defined(WITH_COCOA) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, WITH_COCOA defined by no build flag and no converted file it includes, so undefined
+  - TODO 603: #ifdef WITH_UNISCRIBE: WITH_UNISCRIBE defined by no build flag and no converted file it includes, so undefined
+  - TODO 610: #elif defined(WITH_ICU_I18N): WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
+  - TODO 840: #if defined(WITH_COCOA) && !defined(STRGEN) && !defined(SETTINGSGEN): SETTINGSGEN, STRGEN, WITH_COCOA defined by no build flag and no converted file it includes, so undefined
 ## src/string_base.kpp
 - string_base.h: #if 1; C type names written as kpp's: size_t as usize 5; C type names written as kpp's: uint8_t as u8 1; spliced macros 1; std renamed 2;
 ## src/string_func.kpp
@@ -2608,7 +2600,7 @@ Files written: 1154
 - subsidy_type.h: #if 1; C type names written as kpp's: uint16_t as u16 1; C type names written as kpp's: uint8_t as u8 2; forward declarations removed 1; includes removed 2; spliced macros 1;
 ## src/survey.kpp
 - survey.h: #if 1; forward declarations removed 14; includes removed 1; spliced macros 1; std renamed 1;
-- survey.cpp: #if 28; C type names written as kpp's: uint32_t as u32 3; C type names written as kpp's: uint64_t as u64 1; C++ names kept to their file written private 3; a path's native() given to a narrow string parameter written string() (kpp's path is wide on every target) 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 11; fmt fields with options of a class whose formatter writes a member's value written that value's (`{:x}` of a TileIndex: hex(tile.base())) 2; fmt::format calls written toString(pieces) 14; includes removed 26; includes to imports 3; lines dropped by #if 28; local macro expanded 2; std renamed 48; std::chrono renamed 3; todo 19; trait class to its value 4;
+- survey.cpp: #if 27; C type names written as kpp's: uint32_t as u32 3; C type names written as kpp's: uint64_t as u64 1; C++ names kept to their file written private 3; a path's native() given to a narrow string parameter written string() (kpp's path is wide on every target) 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 11; fmt fields with options of a class whose formatter writes a member's value written that value's (`{:x}` of a TileIndex: hex(tile.base())) 2; fmt::format calls written toString(pieces) 14; includes removed 26; includes to imports 3; lines dropped by #if 28; local macro expanded 2; std renamed 48; std::chrono renamed 3; todo 19; trait class to its value 4;
   - TODO 43: #ifdef WITH_ALLEGRO: WITH_ALLEGRO defined by no build flag and no converted file it includes, so undefined
   - TODO 46: #ifdef WITH_FONTCONFIG: WITH_FONTCONFIG defined by no build flag and no converted file it includes, so undefined
   - TODO 54: #ifdef WITH_FREETYPE: WITH_FREETYPE defined by no build flag and no converted file it includes, so undefined
@@ -2620,14 +2612,14 @@ Files written: 1154
   - TODO 82: #ifndef DOXYGEN_API: DOXYGEN_API defined by no build flag and no converted file it includes, so undefined
   - TODO 172: #if defined(_WIN32) && !defined(DEDICATED): _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 189: #if defined(_MSC_VER): _MSC_VER defined by no build flag and no converted file it includes, so undefined
-  - TODO 399: #ifdef WITH_ALLEGRO: WITH_ALLEGRO defined by no build flag and no converted file it includes, so undefined
-  - TODO 403: #ifdef WITH_FONTCONFIG: WITH_FONTCONFIG defined by no build flag and no converted file it includes, so undefined
-  - TODO 408: #ifdef WITH_FREETYPE: WITH_FREETYPE defined by no build flag and no converted file it includes, so undefined
-  - TODO 417: #if defined(WITH_HARFBUZZ): WITH_HARFBUZZ defined by no build flag and no converted file it includes, so undefined
-  - TODO 421: #if defined(WITH_ICU_I18N): WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
-  - TODO 434: #ifdef WITH_LZO: WITH_LZO defined by no build flag and no converted file it includes, so undefined
-  - TODO 442: #ifdef WITH_SDL3: WITH_SDL3 defined by no build flag and no converted file it includes, so undefined
-  - TODO 451: #ifdef WITH_CURL: WITH_CURL defined by no build flag and no converted file it includes, so undefined
+  - TODO 398: #ifdef WITH_ALLEGRO: WITH_ALLEGRO defined by no build flag and no converted file it includes, so undefined
+  - TODO 402: #ifdef WITH_FONTCONFIG: WITH_FONTCONFIG defined by no build flag and no converted file it includes, so undefined
+  - TODO 407: #ifdef WITH_FREETYPE: WITH_FREETYPE defined by no build flag and no converted file it includes, so undefined
+  - TODO 416: #if defined(WITH_HARFBUZZ): WITH_HARFBUZZ defined by no build flag and no converted file it includes, so undefined
+  - TODO 420: #if defined(WITH_ICU_I18N): WITH_ICU_I18N defined by no build flag and no converted file it includes, so undefined
+  - TODO 433: #ifdef WITH_LZO: WITH_LZO defined by no build flag and no converted file it includes, so undefined
+  - TODO 441: #ifdef WITH_SDL3: WITH_SDL3 defined by no build flag and no converted file it includes, so undefined
+  - TODO 450: #ifdef WITH_CURL: WITH_CURL defined by no build flag and no converted file it includes, so undefined
 ## src/table/airport_defaults.kpp
 - airport_defaults.h: #if 1; #undef removed 3; includes removed 1; local function-like macro 3; local macro expanded 12; spliced macros 1; static dropped from a header declaration 18; std renamed 18;
 ## src/table/airport_movement.kpp
@@ -2650,7 +2642,7 @@ Files written: 1154
 ## src/table/clear_land.kpp
 - clear_land.h: C type names written as kpp's: uint8_t as u8 4; includes removed 1; static dropped from a header declaration 10;
 ## src/table/company_face.kpp
-- company_face.h: #if 1; C type names written as kpp's: uint64_t as u64 2; includes removed 2; spliced macros 1; static dropped from a header declaration 5; std renamed 8;
+- company_face.h: #if 1; C type names written as kpp's: uint64_t as u64 2; includes removed 2; spliced macros 1; static dropped from a header declaration 5; std renamed 10;
 ## src/table/control_codes.kpp
 - control_codes.h: #if 1; C type names written as kpp's: uint16_t as u16 1; spliced macros 1;
 ## src/table/elrail_data.kpp
@@ -2801,7 +2793,7 @@ Files written: 1154
 - texteff.cpp: C type names written as kpp's: int as i32 2; C type names written as kpp's: uint8_t as u8 2; C++ names kept to their file written private 1; includes removed 9; std renamed 12; std::chrono renamed 1; std::ranges algorithms renamed 1;
 ## src/textfile_gui.kpp
 - textfile_gui.h: #if 1; C type names written as kpp's: int as i32 11; C type names written as kpp's: size_t as usize 9; C type names written as kpp's: uint8_t as u8 1; forward declarations removed 1; implicit added 1; includes removed 5; spliced macros 1; std renamed 22; struct bases written public (structs written as classes) 1; structs written as classes (design.md "struct and class"): a virtual function 1;
-- textfile_gui.cpp: #if 10; C type names written as kpp's: int as i32 27; C type names written as kpp's: ptrdiff_t as i64 1; C type names written as kpp's: size_t as usize 14; C type names written as kpp's: uint8_t as u8 3; C++ names kept to their file written private 7; __VA_OPT__ of a variadic macro's arguments written out 4; do/while statement macros written without the wrapper 4; fmt calls left as they are (a text's precision) 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 4; fmt::format calls in macro expansions written toString(pieces) 4; fmt::format calls written toString(pieces) 2; forward declarations removed 1; includes removed 18; includes to imports 2; local macro expanded 4; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 84; std::ranges algorithms renamed 4; std::regex (no mapping) 1; std::regex_constants (no mapping) 2; std::smatch (no mapping) 1; std::sregex_iterator (no mapping) 2; std::string += written << 3; string macros written out 3; trailing break removed 14;
+- textfile_gui.cpp: #if 10; C type names written as kpp's: int as i32 27; C type names written as kpp's: ptrdiff_t as i64 1; C type names written as kpp's: size_t as usize 14; C type names written as kpp's: uint8_t as u8 3; C++ names kept to their file written private 7; __VA_OPT__ of a variadic macro's arguments written out 4; do/while statement macros written without the wrapper 4; fmt calls left as they are (a text's precision) 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 4; fmt::format calls in macro expansions written toString(pieces) 4; fmt::format calls written toString(pieces) 2; forward declarations removed 1; includes removed 18; includes to imports 2; local macro expanded 4; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 90; std::ranges algorithms renamed 4; std::string += written << 3; string macros written out 3; trailing break removed 14;
 ## src/textfile_type.kpp
 - textfile_type.h: #if 1; C type names written as kpp's: uint8_t as u8 1; includes removed 1; local macro expanded 1; spliced macros 1; std renamed 4; trait class to its type 2;
 ## src/tgp.kpp
@@ -2837,11 +2829,7 @@ Files written: 1154
 ## src/tilearea_type.kpp
 - tilearea_type.h: #if 1; forward declarations removed 1; includes removed 4; spliced macros 1;
 ## src/tilearea_wrapper.kpp
-- tilearea_wrapper.h: #if 1; C type names written as kpp's: ptrdiff_t as i64 1; implicit added 4; includes removed 1; spliced macros 1; std renamed 20; todo 4;
-  - TODO 74: std::visit on a variant the converter could not tell: left as written
-  - TODO 83: std::visit on a variant the converter could not tell: left as written
-  - TODO 150: std::visit on a variant the converter could not tell: left as written
-  - TODO 169: std::visit on a variant the converter could not tell: left as written
+- tilearea_wrapper.h: #if 1; C type names written as kpp's: ptrdiff_t as i64 1; C type names written as kpp's: size_t as usize 4; implicit added 4; includes removed 1; spliced macros 1; std renamed 21; std::variant to union enum 2; std::visit on a union enum 4;
 ## src/tilehighlight_func.kpp
 - tilehighlight_func.h: #if 1; forward declarations removed 12; includes removed 2; spliced macros 1;
 ## src/tilehighlight_type.kpp
@@ -2957,7 +2945,7 @@ Files written: 1154
 - vehiclelist_func.h: #if 1; includes removed 2; spliced macros 1;
 ## src/video/dedicated_v.kpp
 - dedicated_v.h: #if 2; C type names written as kpp's: int as i32 7; includes removed 1; lines dropped by #if 1; spliced macros 1; std renamed 5;
-- dedicated_v.cpp: #if 9; C type names written as kpp's: int as i32 8; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint8_t as u8 2; C++ names kept to their file written private 5; __VA_OPT__ of no variadic arguments dropped 1; argument macro expanded 2; declarations in a source file of functions defined nowhere with their parameters, never named in the file, removed 1; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; includes removed 17; includes to imports 4; lines dropped by #if 58; local macro expanded 1; macro constants of a source file written private 1; macro to constant 1; std renamed 12; std::cin (no mapping) 1; todo 4; unique_ptr<T[]> to UniqueArray 2;
+- dedicated_v.cpp: #if 9; C type names written as kpp's: int as i32 9; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint8_t as u8 2; C++ names kept to their file written private 5; __VA_OPT__ of no variadic arguments dropped 1; argument macro expanded 2; declarations in a source file of functions defined nowhere with their parameters, never named in the file, removed 1; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; includes removed 17; includes to imports 4; lines dropped by #if 58; local macro expanded 1; macro constants of a source file written private 1; macro to constant 1; std renamed 11; std::string += written << 1; todo 4; unique_ptr<T[]> to UniqueArray 2;
   - TODO 46: #if defined(_WIN32): _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 120: #if defined(_WIN32): _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 127: #ifdef _MSC_VER: _MSC_VER defined by no build flag and no converted file it includes, so undefined
@@ -2982,7 +2970,7 @@ Files written: 1154
 ## src/viewport_sprite_sorter.kpp
 - viewport_sprite_sorter.h: #if 2; C type names written as kpp's: int32_t as i32 11; C type names written as kpp's: uint32_t as u32 1; forward declarations removed 3; includes removed 1; spliced macros 1; std renamed 1;
 ## src/viewport_sprite_sorter_sse4.kpp
-- viewport_sprite_sorter_sse4.cpp: #if 2; C type names written as kpp's: int64_t as i64 1; C type names written as kpp's: uint32_t as u32 3; includes removed 7; local macro expanded 1; macro constants of a source file written private 1; macro to constant 1; std renamed 10;
+- viewport_sprite_sorter_sse4.cpp: #if 2; C type names written as kpp's: int64_t as i64 1; C type names written as kpp's: uint32_t as u32 3; includes removed 6; includes to imports 1; local macro expanded 1; macro constants of a source file written private 1; macro to constant 1; std renamed 10;
 ## src/viewport_type.kpp
 - viewport_type.h: #if 1; C type names written as kpp's: int as i32 14; C type names written as kpp's: int32_t as i32 2; C type names written as kpp's: uint16_t as u16 2; C type names written as kpp's: uint8_t as u8 6; forward declarations removed 1; includes removed 2; local macro expanded 1; spliced macros 1; static dropped from a header declaration 2; std renamed 5;
 ## src/void_cmd.kpp
@@ -3146,4 +3134,4 @@ Files written: 1154
 ## src/zoom_type.kpp
 - zoom_type.h: #if 1; C type names written as kpp's: int as i32 4; C type names written as kpp's: int8_t as i8 1; C type names written as kpp's: uint8_t as u8 1; includes removed 1; local macro expanded 2; spliced macros 1; static dropped from a header declaration 4;
 ## src/c-imports.kpp
-- the library's C imports: 34
+- the library's C imports: 35

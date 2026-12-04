@@ -134,7 +134,7 @@ private bool CMSAMine(TileIndex tile)
 		/* The industry extracts something non-liquid, i.e. no oil or plastic, so it is a mine.
 		 * Also the production of passengers and mail is ignored. */
 		if (IsValidCargoType(p.cargo) &&
-				!CargoSpec::Get(p.cargo)->classes.Any(EnumBitSet<CargoClass, u16, 16>{CargoClass::Liquid, CargoClass::Passengers, CargoClass::Mail})) {
+				!CargoSpec::Get(p.cargo)->classes.Any(EnumBitSet<CargoClass, u16>{CargoClass::Liquid, CargoClass::Passengers, CargoClass::Mail})) {
 			return true;
 		}
 	}
@@ -576,8 +576,8 @@ void UpdateStationAcceptance(Station *st, bool show_msg)
 
 		/* Make sure the station can accept the goods type. */
 		bool is_passengers = IsCargoInClass(cargo, CargoClass::Passengers);
-		if ((!is_passengers && !st->facilities.Any(EnumBitSet<StationFacility, u8, 8>{StationFacility::Train, StationFacility::TruckStop, StationFacility::Airport, StationFacility::Dock})) ||
-				(is_passengers && !st->facilities.Any(EnumBitSet<StationFacility, u8, 8>{StationFacility::Train, StationFacility::BusStop, StationFacility::Airport, StationFacility::Dock}))) {
+		if ((!is_passengers && !st->facilities.Any(EnumBitSet<StationFacility, u8>{StationFacility::Train, StationFacility::TruckStop, StationFacility::Airport, StationFacility::Dock})) ||
+				(is_passengers && !st->facilities.Any(EnumBitSet<StationFacility, u8>{StationFacility::Train, StationFacility::BusStop, StationFacility::Airport, StationFacility::Dock}))) {
 			amt = 0;
 		}
 
@@ -2310,7 +2310,7 @@ CommandCost RemoveRoadWaypointStop(TileIndex tile, DoCommandFlags flags, i32 rep
 
 			/* if we deleted the whole waypoint, delete the road facility. */
 			if (wp->road_waypoint_area.IsEmpty()) {
-				wp->facilities.Reset(EnumBitSet<StationFacility, u8, 8>{StationFacility::BusStop, StationFacility::TruckStop});
+				wp->facilities.Reset(EnumBitSet<StationFacility, u8>{StationFacility::BusStop, StationFacility::TruckStop});
 				SetWindowWidgetDirty(WindowClass::StationView, wp->index, WID_SV_ROADVEHS);
 				wp->UpdateVirtCoord();
 				DeleteStationIfEmpty(wp);
@@ -3582,7 +3582,7 @@ private TrackStatus GetTileTrackStatus_Station(TileIndex tile, TransportType mod
 				/* remove tracks that connect NE map edge */
 				if (TileX(tile) == 0) trackbits.Reset(TRACK_BIT_3WAY_NE);
 				/* remove tracks that connect NW map edge */
-				if (TileY(tile) == 0) trackbits.Reset(EnumBitSet<Track, u8, 8>{Track::Y, Track::Left, Track::Upper});
+				if (TileY(tile) == 0) trackbits.Reset(EnumBitSet<Track, u8>{Track::Y, Track::Left, Track::Upper});
 			}
 
 		case TransportType::Road:

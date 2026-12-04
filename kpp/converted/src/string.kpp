@@ -219,33 +219,40 @@ bool StrStartsWithIgnoreCase(std::StringView str, std::StringView prefix)
 	return StrEqualsIgnoreCase(str.substr(0, prefix.size()), prefix);
 }
 
-/** Case insensitive implementation of the standard character type traits. */
-struct CaseInsensitiveCharTraits : public char_traits<char> {
-	static bool eq(char c1, char c2) { return toupper(c1) == toupper(c2); }
-	static bool ne(char c1, char c2) { return toupper(c1) != toupper(c2); }
-	static bool lt(char c1, char c2) { return toupper(c1) <  toupper(c2); }
+/*
+ * kpp: its standard library's string views have no character traits (kpp's docs/differences-from-cpp.md, "A standard
+ * library of kpp's own"), so the case insensitive comparisons are written out here as the string view of
+ * CaseInsensitiveCharTraits made them: its compare(), and its find() for StrContainsIgnoreCase.
+ */
 
-	static i32 compare(const char *s1, const char *s2, usize n)
-	{
-		while (n-- != 0) {
-			if (toupper(*s1) < toupper(*s2)) return -1;
-			if (toupper(*s1) > toupper(*s2)) return 1;
-			++s1; ++s2;
-		}
-		return 0;
+/**
+ * Compare n characters of two strings, ignoring case (CaseInsensitiveCharTraits::compare).
+ * @return -1, 0 or 1 as s1 is less, equal or greater, ignoring case.
+ */
+private i32 CaseInsensitiveCompare(const char *s1, const char *s2, usize n)
+{
+	while (n-- != 0) {
+		if (toupper(*s1) < toupper(*s2)) return -1;
+		if (toupper(*s1) > toupper(*s2)) return 1;
+		++s1; ++s2;
 	}
+	return 0;
+}
 
-	static const char *find(const char *s, usize n, char a)
-	{
-		for (; n > 0; --n, ++s) {
-			if (toupper(*s) == toupper(a)) return s;
-		}
-		return nullptr;
+/**
+ * Whether a string holds another, ignoring case: the string view's find() with CaseInsensitiveCharTraits.
+ * @param str The string to search in.
+ * @param value The string to search for; an empty one is in every string.
+ * @return True if a match was found.
+ */
+private bool CaseInsensitiveContains(std::StringView str, std::StringView value)
+{
+	if (value.size() > str.size()) return false;
+	for (usize i = 0; i + value.size() <= str.size(); ++i) {
+		if (CaseInsensitiveCompare(str.data() + i, value.data(), value.size()) == 0) return true;
 	}
-};
-
-/** Case insensitive string view. */
-typedef std::StringView<char, CaseInsensitiveCharTraits> CaseInsensitiveStringView;
+	return false;
+}
 
 /**
  * Check whether the given string ends with the given suffix, ignoring case.
@@ -268,9 +275,13 @@ bool StrEndsWithIgnoreCase(std::StringView str, std::StringView suffix)
  */
 i32 StrCompareIgnoreCase(std::StringView str1, std::StringView str2)
 {
-	CaseInsensitiveStringView ci_str1{ str1.data(), str1.size() };
-	CaseInsensitiveStringView ci_str2{ str2.data(), str2.size() };
-	return ci_str1.compare(ci_str2);
+	/* the string view's compare(): the common length's characters, then the lengths (libstdc++'s difference, in an int) */
+	i32 result = CaseInsensitiveCompare(str1.data(), str2.data(), std::min(str1.size(), str2.size()));
+	if (result != 0) return result;
+	const i64 difference = static_cast<i64>(str1.size()) - static_cast<i64>(str2.size());
+	if (difference > std::Limits<i32>::max()) return std::Limits<i32>::max();
+	if (difference < std::Limits<i32>::min()) return std::Limits<i32>::min();
+	return static_cast<i32>(difference);
 }
 
 /**
@@ -292,12 +303,7 @@ bool StrEqualsIgnoreCase(std::StringView str1, std::StringView str2)
  * @param value The string to search for.
  * @return True if a match was found.
  */
-bool StrContainsIgnoreCase(std::StringView str, std::StringView value)
-{
-	CaseInsensitiveStringView ci_str{ str.data(), str.size() };
-	CaseInsensitiveStringView ci_value{ value.data(), value.size() };
-	return ci_str.find(ci_value) != ci_str.npos;
-}
+bool StrContainsIgnoreCase(std::StringView str, std::StringView value) { return CaseInsensitiveContains(str, value); }
 
 /**
  * Get the length of an UTF-8 encoded string in number of characters
@@ -415,9 +421,7 @@ i32 StrNaturalCompare(std::StringView s1, std::StringView s2, bool ignore_garbag
  */
 [[nodiscard]] bool StrNaturalContainsIgnoreCase(std::StringView str, std::StringView value)
 {
-	CaseInsensitiveStringView ci_str{ str.data(), str.size() };
-	CaseInsensitiveStringView ci_value{ value.data(), value.size() };
-	return ci_str.find(ci_value) != CaseInsensitiveStringView::npos;
+	return CaseInsensitiveContains(str, value);
 }
 
 /**

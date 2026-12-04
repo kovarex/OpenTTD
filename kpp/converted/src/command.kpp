@@ -209,7 +209,7 @@ void CommandHelperBase::LogCommandExecution(Commands cmd, StringID err_message, 
 bool CommandHelperBase::InternalExecutePrepTest(CommandFlags cmd_flags, Backup<CompanyID> &cur_company)
 {
 	/* Always execute server and spectator commands as spectator */
-	bool exec_as_spectator = cmd_flags.Any(EnumBitSet<CommandFlag, u16, 16>{CommandFlag::Spectator, CommandFlag::Server});
+	bool exec_as_spectator = cmd_flags.Any(EnumBitSet<CommandFlag, u16>{CommandFlag::Spectator, CommandFlag::Server});
 
 	/* If the company isn't valid it may only do server command or start a new company!
 	 * The server will ditch any server commands a client sends to it, so effectively
@@ -242,7 +242,7 @@ std::Tuple<bool, bool, bool> CommandHelperBase::InternalExecuteValidateTestAndPr
 	SetTownRatingTestMode(false);
 
 	/* Make sure we're not messing things up here. */
-	assert(cmd_flags.Any(EnumBitSet<CommandFlag, u16, 16>{CommandFlag::Spectator, CommandFlag::Server}) ? _current_company == COMPANY_SPECTATOR : cur_company.Verify());
+	assert(cmd_flags.Any(EnumBitSet<CommandFlag, u16>{CommandFlag::Spectator, CommandFlag::Server}) ? _current_company == COMPANY_SPECTATOR : cur_company.Verify());
 
 	/* If the command fails, we're doing an estimate
 	 * or the player does not have enough money
@@ -288,7 +288,7 @@ CommandCost CommandHelperBase::InternalExecuteProcessResult(Commands cmd, Comman
 		_current_company = _local_company;
 	} else {
 		/* Make sure nothing bad happened, like changing the current company. */
-		assert(cmd_flags.Any(EnumBitSet<CommandFlag, u16, 16>{CommandFlag::Spectator, CommandFlag::Server}) ? _current_company == COMPANY_SPECTATOR : cur_company.Verify());
+		assert(cmd_flags.Any(EnumBitSet<CommandFlag, u16>{CommandFlag::Spectator, CommandFlag::Server}) ? _current_company == COMPANY_SPECTATOR : cur_company.Verify());
 		cur_company.Restore();
 	}
 

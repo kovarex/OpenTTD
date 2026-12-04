@@ -149,7 +149,7 @@ bool Vehicle::NeedsServicing() const
 {
 	/* Stopped or crashed vehicles will not move, as such making unmovable
 	 * vehicles to go for service is lame. */
-	if (this.vehstatus.Any(EnumBitSet<VehState, u8, 8>{VehState::Stopped, VehState::Crashed})) return false;
+	if (this.vehstatus.Any(EnumBitSet<VehState, u8>{VehState::Stopped, VehState::Crashed})) return false;
 
 	/* Are we ready for the next service cycle? */
 	const Company *c = Company::Get(this.owner);
@@ -964,7 +964,7 @@ void CallVehicleTicks()
 				/* Play an alternating running sound every 16 ticks */
 				if (GB(v->tick_counter, 0, 4) == 0) {
 					/* Play running sound when speed > 0 and not braking */
-					bool running = (front->cur_speed > 0) && !front->vehstatus.Any(EnumBitSet<VehState, u8, 8>{VehState::Stopped, VehState::TrainSlowing});
+					bool running = (front->cur_speed > 0) && !front->vehstatus.Any(EnumBitSet<VehState, u8>{VehState::Stopped, VehState::TrainSlowing});
 					PlayVehicleSound(v, running ? VehicleSoundEvent::Running16 : VehicleSoundEvent::Stopped16);
 				}
 			}
@@ -1166,7 +1166,7 @@ Vehicle *CheckClickOnVehicle(const Viewport &vp, i32 x, i32 y)
 			Vehicle *v = _vehicle_viewport_hash[hx + hy]; // already masked & 0xFFF
 
 			while (v != nullptr) {
-				if (!v->vehstatus.Any(EnumBitSet<VehState, u8, 8>{VehState::Hidden, VehState::Unclickable}) &&
+				if (!v->vehstatus.Any(EnumBitSet<VehState, u8>{VehState::Hidden, VehState::Unclickable}) &&
 					x >= v->coord.left && x <= v->coord.right &&
 					y >= v->coord.top && y <= v->coord.bottom) {
 					dist = std::max(
@@ -1368,7 +1368,7 @@ void AgeVehicle(Vehicle *v)
 	if (!_settings_client.gui.old_vehicle_warn) return;
 
 	/* Don't warn about vehicles which are non-primary (e.g., part of an articulated vehicle), don't belong to us, are crashed, or are stopped */
-	if (v->Previous() != nullptr || v->owner != _local_company || v->vehstatus.Any(EnumBitSet<VehState, u8, 8>{VehState::Crashed, VehState::Stopped})) return;
+	if (v->Previous() != nullptr || v->owner != _local_company || v->vehstatus.Any(EnumBitSet<VehState, u8>{VehState::Crashed, VehState::Stopped})) return;
 
 	const Company *c = Company::Get(v->owner);
 	/* Don't warn if a renew is active */
@@ -1988,16 +1988,16 @@ const Livery *GetEngineLivery(EngineID engine_type, CompanyID company, EngineID 
 			const Group *g = Group::GetIfValid(v->First()->group_id);
 			if (g != nullptr) {
 				/* Traverse parents until we find a livery or reach the top */
-				while (!g->livery.in_use.Any(EnumBitSet<Livery::Flag, u8, 8>{Livery::Flag::Primary, Livery::Flag::Secondary}) && g->parent != GroupID::Invalid()) {
+				while (!g->livery.in_use.Any(EnumBitSet<Livery::Flag, u8>{Livery::Flag::Primary, Livery::Flag::Secondary}) && g->parent != GroupID::Invalid()) {
 					g = Group::Get(g->parent);
 				}
-				if (g->livery.in_use.Any(EnumBitSet<Livery::Flag, u8, 8>{Livery::Flag::Primary, Livery::Flag::Secondary})) return &g->livery;
+				if (g->livery.in_use.Any(EnumBitSet<Livery::Flag, u8>{Livery::Flag::Primary, Livery::Flag::Secondary})) return &g->livery;
 			}
 		}
 
 		/* The default livery is always available for use, but its in_use flag determines
 		 * whether any _other_ liveries are in use. */
-		if (c->livery[LiveryScheme::Default].in_use.Any(EnumBitSet<Livery::Flag, u8, 8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
+		if (c->livery[LiveryScheme::Default].in_use.Any(EnumBitSet<Livery::Flag, u8>{Livery::Flag::Primary, Livery::Flag::Secondary})) {
 			/* Determine the livery scheme to use */
 			scheme = GetEngineLiveryScheme(engine_type, parent_engine_type, v);
 		}
@@ -2434,7 +2434,7 @@ void Vehicle::LeaveUnbunchingDepot()
 	Vehicle *u = this.FirstShared();
 	for (; u != nullptr; u = u->NextShared()) {
 		/* Ignore vehicles that are manually stopped or crashed. */
-		if (u->vehstatus.Any(EnumBitSet<VehState, u8, 8>{VehState::Stopped, VehState::Crashed})) continue;
+		if (u->vehstatus.Any(EnumBitSet<VehState, u8>{VehState::Stopped, VehState::Crashed})) continue;
 
 		num_vehicles++;
 		total_travel_time += u->round_trip_time;
@@ -2451,7 +2451,7 @@ void Vehicle::LeaveUnbunchingDepot()
 	u = this.FirstShared();
 	for (; u != nullptr; u = u->NextShared()) {
 		/* Ignore vehicles that are manually stopped or crashed. */
-		if (u->vehstatus.Any(EnumBitSet<VehState, u8, 8>{VehState::Stopped, VehState::Crashed})) continue;
+		if (u->vehstatus.Any(EnumBitSet<VehState, u8>{VehState::Stopped, VehState::Crashed})) continue;
 
 		u->depot_unbunching_next_departure = next_departure;
 		InvalidateWindowData(WindowClass::VehicleView, u->index);
@@ -2726,7 +2726,7 @@ void Vehicle::ShowVisualEffect() const
 	 * - the vehicle is moving very slowly
 	 */
 	if (_settings_game.vehicle.smoke_amount == 0 ||
-			this.vehstatus.Any(EnumBitSet<VehState, u8, 8>{VehState::TrainSlowing, VehState::Stopped}) ||
+			this.vehstatus.Any(EnumBitSet<VehState, u8>{VehState::TrainSlowing, VehState::Stopped}) ||
 			this.cur_speed < 2) {
 		return;
 	}
@@ -3003,7 +3003,7 @@ bool CanVehicleUseStation(EngineID engine_type, const Station *st)
 			/* For road vehicles we need the vehicle to know whether it can actually
 			 * use the station, but if it doesn't have facilities for RVs it is
 			 * certainly not possible that the station can be used. */
-			return st->facilities.Any(EnumBitSet<StationFacility, u8, 8>{StationFacility::BusStop, StationFacility::TruckStop});
+			return st->facilities.Any(EnumBitSet<StationFacility, u8>{StationFacility::BusStop, StationFacility::TruckStop});
 
 		case VehicleType::Ship:
 			return st->facilities.Test(StationFacility::Dock);

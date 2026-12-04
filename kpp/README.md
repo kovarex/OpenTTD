@@ -24,9 +24,15 @@ nlohmann json's MIT notice too).
    4); of nlohmann json, NLOHMANN_JSON_SERIALIZE_ENUM alone, which survey.cpp and network_survey.cpp use at namespace
    scope, is written into the tree at its header's path, for the converter to write out its uses. rev.cpp's build date
    (C++'s `__DATE__ " " __TIME__`) is the date of OpenTTD's last commit, so that the tree is the same from run to run.
+   Then `patches/` change the tree's copy of OpenTTD's C++ where it uses what kpp decided not to have, or has no form
+   of yet, each patch saying which rule: character traits, a std::variant over a pack, a std::unique_ptr whose deleter
+   has state, a find through a transparent hasher, a typed union set from a value of another type, std::cin and
+   `__VERSION__`. Each patched file still compiles as C++, and a patch that no longer applies exactly stops the run.
 3. `kpp --convert` of the tree, with clang's predefined macros, the build's -D flags, the macros of stdafx.h that a
    header's #if reads, and <netinet/in.h>'s INADDR_NONE (os_abstraction.h defines it where the system does not).
-   Then `added/` is copied into the converted tree: kpp code that no C++ file of OpenTTD has, zlib's, liblzma's and
+   Then `added/` is copied into the converted tree: kpp code that no C++ file of OpenTTD has (EndianBuffer's operators
+   of a typed union, written with `alternatives(U)` as the game in kpp writes its save and load of them, since the
+   converter removes code written for any `std::variant<T...>`), zlib's, liblzma's and
    libpng's macros that OpenTTD calls (`deflateInit`, `inflateInit2`, `LZMA_STREAM_INIT`, `png_jmpbuf`), each what
    its macro expands to, since kpp's C import takes no function-like macro (the game in kpp does the same for
    glibc's). png_jmpbuf's caller passes it to setjmp, which kpp declares as returning twice from its commit a1e042d9.
@@ -52,6 +58,27 @@ KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scrip
 pipeline needs clang, cmake, ninja, python3 and the libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).
 
 ## State
+
+Run 5 (2026-12-04): OpenTTD 5bf68af4 with this branch at 3836736a, kpp 4c328f25 (kovarex/kpp master, with #183 and
+#184), Linux dedicated server; `converted/` is its output.
+
+- The converter read 1,533 files (406,415 lines) in 12.1 s; 11 of them have parse errors (199 in all), and it wrote
+  1,154 kpp files (369,123 lines with added/ and ported/, after the fix passes).
+- `kpp --check`: 928 errors before the fix passes, 63 after them, none of them a parse error.
+- The build of the IR: 70 errors, the front end's 63 among them. Each waits on one of three questions to kovarex:
+
+| Waiting on | Errors |
+|---|---|
+| A file's private function beside the global functions of its name (widget.cpp's ScaleGUITrad 20, GetSettingFromName 4, GetTownName 3, and 9 more) | 36 |
+| {fmt} fields that kpp's text pieces have no form of yet (fmt::join, binary, a string's precision, pointers, UTC time) and formats chosen at run time | 26 |
+| A template instance and the private operators of the file that makes it (window.cpp's 6 `WindowNumber == WindowNumber`, and 2 errors they lead to) | 8 |
+
+From run 4's 108: kpp's master took it to 95 (std::Regex, inline assembly for cpu.cpp's CPUID, {fmt} fields of a
+class's base value), then `patches/` and `added/` 19 (with the converter's fix for an alternative named as a template
+parameter, in kovarex/kpp#183), and #183's other fixes 6: std::bind, SSE4.1's ptest and x86's intrinsic headers, an
+iterator class's member types of its parameter, and a lambda in a constant table. kovarex/kpp#184 keeps 9 more away:
+the fix passes wrote the braces given a std::span as `std::Span<i32, -1>{}`, whose -1 a usize template parameter
+refuses as narrowing since kovarex/kpp#182; now they write `std::Span<i32>{}`.
 
 Run 4 (2026-12-02): OpenTTD 5bf68af4 with this branch at 062c0f48, kpp 9274d8d2 (kovarex/kpp master, with #145), Linux
 dedicated server; `converted/` is its output.

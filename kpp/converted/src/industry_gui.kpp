@@ -813,7 +813,7 @@ public:
 		}
 
 		const i32 label_indent = WidgetDimensions::scaled.hsep_normal + this.cargo_icon_size.width;
-		bool stockpiling = ind->callback_mask.Any(EnumBitSet<IndustryCallbackMask, u16, 16>{IndustryCallbackMask::ProductionCargoArrival, IndustryCallbackMask::Production256Ticks});
+		bool stockpiling = ind->callback_mask.Any(EnumBitSet<IndustryCallbackMask, u16>{IndustryCallbackMask::ProductionCargoArrival, IndustryCallbackMask::Production256Ticks});
 
 		for (const auto &a : i->accepted) {
 			if (!IsValidCargoType(a.cargo)) continue;
@@ -2818,7 +2818,7 @@ public:
 			const IndustrySpec *indsp = GetIndustrySpec(it);
 			if (!indsp->enabled) continue;
 
-			if (cargoes.Any(EnumBitSet<CargoType, u64, 64>{indsp->accepts_cargo})) ++count;
+			if (cargoes.Any(EnumBitSet<CargoType, u64>{indsp->accepts_cargo})) ++count;
 		}
 		return count;
 	}
@@ -2835,7 +2835,7 @@ public:
 			const IndustrySpec *indsp = GetIndustrySpec(it);
 			if (!indsp->enabled) continue;
 
-			if (cargoes.Any(EnumBitSet<CargoType, u64, 64>{indsp->produced_cargo})) ++count;
+			if (cargoes.Any(EnumBitSet<CargoType, u64>{indsp->produced_cargo})) ++count;
 		}
 		return count;
 	}
@@ -2955,11 +2955,11 @@ public:
 			const IndustrySpec *indsp = GetIndustrySpec(it);
 			if (!indsp->enabled) continue;
 
-			if (accepts.Any(EnumBitSet<CargoType, u64, 64>{indsp->produced_cargo})) {
+			if (accepts.Any(EnumBitSet<CargoType, u64>{indsp->produced_cargo})) {
 				this.PlaceAndConnect(std::makeUnique<IndustryChainField>(it), supp_pos++, 0);
 				_displayed_industries.set(it);
 			}
-			if (produces.Any(EnumBitSet<CargoType, u64, 64>{indsp->accepts_cargo})) {
+			if (produces.Any(EnumBitSet<CargoType, u64>{indsp->accepts_cargo})) {
 				this.PlaceAndConnect(std::makeUnique<IndustryChainField>(it), cust_pos++, 4);
 				_displayed_industries.set(it);
 			}
@@ -3046,11 +3046,11 @@ public:
 			const IndustrySpec *indsp = GetIndustrySpec(it);
 			if (!indsp->enabled) continue;
 
-			if (cargoes.Any(EnumBitSet<CargoType, u64, 64>{indsp->produced_cargo})) {
+			if (cargoes.Any(EnumBitSet<CargoType, u64>{indsp->produced_cargo})) {
 				this.PlaceAndConnect(std::makeUnique<IndustryChainField>(it), supp_pos++, 0);
 				_displayed_industries.set(it);
 			}
-			if (cargoes.Any(EnumBitSet<CargoType, u64, 64>{indsp->accepts_cargo})) {
+			if (cargoes.Any(EnumBitSet<CargoType, u64>{indsp->accepts_cargo})) {
 				this.PlaceAndConnect(std::makeUnique<IndustryChainField>(it), cust_pos++, 2);
 				_displayed_industries.set(it);
 			}

@@ -140,7 +140,8 @@ void SurveyCompiler(nlohmann::json &survey)
 	survey["name"] = "GCC";
 	survey["version"] = std::toString(fmtText(__GNUC__), ".", fmtText(__GNUC_MINOR__), ".", fmtText(__GNUC_PATCHLEVEL__));
 
-	survey["extra"] = __VERSION__;
+	/* kpp: no "extra", the C++ compiler's __VERSION__: kpp is not that compiler (kpp's converter leaves a use of the
+	 * implementation's string macros an error). */
 }
 
 /**

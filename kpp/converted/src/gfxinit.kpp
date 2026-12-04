@@ -298,7 +298,7 @@ private bool SwitchNewGRFBlitter()
 		if (BlitterFactory::GetBlitterFactory(replacement_blitter.name) == nullptr) continue;
 
 		/* Inform the video driver we want to switch blitter as soon as possible. */
-		VideoDriver::GetInstance()->QueueOnMainThread(std::bind(&RealChangeBlitter, replacement_blitter.name));
+		VideoDriver::GetInstance()->QueueOnMainThread([bound0 = &RealChangeBlitter, bound1 = replacement_blitter.name](auto&&...) mutable -> decltype(auto) { return std::invoke(bound0, bound1); });
 		break;
 	}
 

@@ -2748,10 +2748,10 @@ private TrackStatus GetTileTrackStatus_Rail(TileIndex tile, TransportType mode, 
 			if (!IsOnewaySignal(tile, Track::Upper) || (a & SignalOnTrack(Track::Upper)) == 0) b |= ~a & SignalOnTrack(Track::Upper);
 			if (!IsOnewaySignal(tile, Track::Lower) || (a & SignalOnTrack(Track::Lower)) == 0) b |= ~a & SignalOnTrack(Track::Lower);
 
-			if ((b & 0x8) == 0) red_signals.Set(EnumBitSet<Trackdir, u16, 16>{Trackdir::Left_N, Trackdir::X_NE, Trackdir::Y_SE, Trackdir::Upper_E});
-			if ((b & 0x4) == 0) red_signals.Set(EnumBitSet<Trackdir, u16, 16>{Trackdir::Left_S, Trackdir::X_SW, Trackdir::Y_NW, Trackdir::Upper_W});
-			if ((b & 0x2) == 0) red_signals.Set(EnumBitSet<Trackdir, u16, 16>{Trackdir::Right_N, Trackdir::Lower_E});
-			if ((b & 0x1) == 0) red_signals.Set(EnumBitSet<Trackdir, u16, 16>{Trackdir::Right_S, Trackdir::Lower_W});
+			if ((b & 0x8) == 0) red_signals.Set(EnumBitSet<Trackdir, u16>{Trackdir::Left_N, Trackdir::X_NE, Trackdir::Y_SE, Trackdir::Upper_E});
+			if ((b & 0x4) == 0) red_signals.Set(EnumBitSet<Trackdir, u16>{Trackdir::Left_S, Trackdir::X_SW, Trackdir::Y_NW, Trackdir::Upper_W});
+			if ((b & 0x2) == 0) red_signals.Set(EnumBitSet<Trackdir, u16>{Trackdir::Right_N, Trackdir::Lower_E});
+			if ((b & 0x1) == 0) red_signals.Set(EnumBitSet<Trackdir, u16>{Trackdir::Right_S, Trackdir::Lower_W});
 		}
 
 		case RailTileType::Depot: {

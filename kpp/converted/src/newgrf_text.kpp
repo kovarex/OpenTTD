@@ -522,7 +522,7 @@ StringID AddGRFString(GrfID grfid, GRFStringID stringid, u8 langid_to_add, bool 
 	 * If English is set, it is pretty safe to assume the translations are not
 	 * actually translated.
 	 */
-	if (old_lang.Any(EnumBitSet<GRFLanguage, u8, 8>{GRFLanguage::American, GRFLanguage::English})) return AddGRFString(grfid, stringid, GRFLanguage::English, allow_newlines, text_to_add, def_string);
+	if (old_lang.Any(EnumBitSet<GRFLanguage, u8>{GRFLanguage::American, GRFLanguage::English})) return AddGRFString(grfid, stringid, GRFLanguage::English, allow_newlines, text_to_add, def_string);
 
 	StringID ret = STR_EMPTY;
 	for (GRFLanguage lang: {GRFLanguage::German, GRFLanguage::French, GRFLanguage::Spanish}) {
@@ -612,7 +612,7 @@ bool CheckGrfLangID(u8 lang_id, u8 grf_version)
 			case GRFLanguage::German: return old_lang.Test(GRFLanguage::German);
 			case GRFLanguage::French: return old_lang.Test(GRFLanguage::French);
 			case GRFLanguage::Spanish: return old_lang.Test(GRFLanguage::Spanish);
-			default: return old_lang.Any(EnumBitSet<GRFLanguage, u8, 8>{GRFLanguage::American, GRFLanguage::English});
+			default: return old_lang.Any(EnumBitSet<GRFLanguage, u8>{GRFLanguage::American, GRFLanguage::English});
 		}
 	}
 

@@ -1,0 +1,32 @@
+// EndianBufferWriter's and EndianBufferReader's operators of a std::variant (misc/endian_buffer.hpp's `template <typename...
+// Targs> EndianBufferWriter &operator <<(const std::variant<Targs...> &variant)` and its reader's), in kpp: the converter
+// removes code written for any std::variant<T...>, since a std::variant is a typed union in kpp, which takes no such
+// code, and such code is written with alternatives(U) instead, as the game in kpp writes its generic save and load of
+// them. As OpenTTD's WriteVariant and ReadVariant: the index of the alternative held as a byte, then its value; an index
+// of no alternative reads nothing more and leaves the variant as it was. The news' NewsReference is written so in a
+// command's arguments; without these, "EndianBufferWriter has no operator<<" (3 errors). kpp/run.sh copies this
+// directory into the converted tree.
+template <typename Tcont, typename Titer, typename U> requires (std::isTypedUnion<U>)
+EndianBufferWriter<Tcont, Titer>& operator<<(EndianBufferWriter<Tcont, Titer>& buffer, const U& variant)
+{
+  buffer << u8(variant.tag());
+  for constexpr (auto a : alternatives(U))
+    if (variant == a.tag)
+      buffer << variant[a];
+  return buffer;
+}
+
+template <typename U> requires (std::isTypedUnion<U>)
+EndianBufferReader& operator>>(EndianBufferReader& buffer, U& variant)
+{
+  u8 index = 0;
+  buffer >> index;
+  for constexpr (auto a : alternatives(U))
+    if (u8(a.tag) == index)
+    {
+      a.type data{};
+      buffer >> data;
+      variant = U(a.tag, data);
+    }
+  return buffer;
+}

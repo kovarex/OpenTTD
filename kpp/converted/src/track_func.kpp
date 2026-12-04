@@ -93,7 +93,7 @@ inline Track RemoveFirstTrack(TrackBits &tracks)
 {
 	if (tracks.None()) return Track::Invalid;
 
-	assert(!tracks.Any(EnumBitSet<Track, u8, 8>{Track::Wormhole, Track::Depot}));
+	assert(!tracks.Any(EnumBitSet<Track, u8>{Track::Wormhole, Track::Depot}));
 	Track first = tracks.GetNthSetBit(0).value();
 	tracks.Reset(first);
 	return first;
@@ -117,7 +117,7 @@ inline Trackdir RemoveFirstTrackdir(TrackdirBits &trackdirs)
 {
 	if (trackdirs.None() || trackdirs == INVALID_TRACKDIR_BIT) return Trackdir::Invalid;
 
-	assert(!trackdirs.Any(EnumBitSet<Trackdir, u16, 16>{Trackdir::RvRev_NE, Trackdir::RvRev_SE, Trackdir::RvRev_SW, Trackdir::RvRev_NW}));
+	assert(!trackdirs.Any(EnumBitSet<Trackdir, u16>{Trackdir::RvRev_NE, Trackdir::RvRev_SE, Trackdir::RvRev_SW, Trackdir::RvRev_NW}));
 	Trackdir first = trackdirs.GetNthSetBit(0).value();
 	trackdirs.Reset(first);
 	return first;
@@ -148,7 +148,7 @@ inline Track FindFirstTrack(TrackBits tracks) { return tracks.GetNthSetBit(0).va
  */
 inline Track TrackBitsToTrack(TrackBits tracks)
 {
-	assert(tracks.Count() == 1 && !tracks.Any(EnumBitSet<Track, u8, 8>{Track::Wormhole, Track::Depot}));
+	assert(tracks.Count() == 1 && !tracks.Any(EnumBitSet<Track, u8>{Track::Wormhole, Track::Depot}));
 	return FindFirstTrack(tracks);
 }
 
@@ -166,7 +166,7 @@ inline Track TrackBitsToTrack(TrackBits tracks)
  */
 inline Trackdir FindFirstTrackdir(TrackdirBits trackdirs)
 {
-	assert(!trackdirs.Any(EnumBitSet<Trackdir, u16, 16>{Trackdir::RvRev_NE, Trackdir::RvRev_SE, Trackdir::RvRev_SW, Trackdir::RvRev_NW}));
+	assert(!trackdirs.Any(EnumBitSet<Trackdir, u16>{Trackdir::RvRev_NE, Trackdir::RvRev_SE, Trackdir::RvRev_SW, Trackdir::RvRev_NW}));
 	return trackdirs.GetNthSetBit(0).value_or(Trackdir::Invalid);
 }
 

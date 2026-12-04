@@ -717,10 +717,10 @@ CommandCost CmdInsertOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID s
 			if (depot_order_type.Any()) return CMD_ERROR;
 
 			/* Check depot action type is valid. */
-			if (new_order.GetDepotActionType().Reset(EnumBitSet<OrderDepotActionFlag, u8, 8>{OrderDepotActionFlag::Halt, OrderDepotActionFlag::NearestDepot, OrderDepotActionFlag::Unbunch}).Any()) return CMD_ERROR;
+			if (new_order.GetDepotActionType().Reset(EnumBitSet<OrderDepotActionFlag, u8>{OrderDepotActionFlag::Halt, OrderDepotActionFlag::NearestDepot, OrderDepotActionFlag::Unbunch}).Any()) return CMD_ERROR;
 
 			/* Vehicles cannot have a "service if needed" order that also has a depot action. */
-			if (new_order.GetDepotOrderType().Test(OrderDepotTypeFlag::Service) && new_order.GetDepotActionType().Any(EnumBitSet<OrderDepotActionFlag, u8, 8>{OrderDepotActionFlag::Halt, OrderDepotActionFlag::Unbunch})) return CMD_ERROR;
+			if (new_order.GetDepotOrderType().Test(OrderDepotTypeFlag::Service) && new_order.GetDepotActionType().Any(EnumBitSet<OrderDepotActionFlag, u8>{OrderDepotActionFlag::Halt, OrderDepotActionFlag::Unbunch})) return CMD_ERROR;
 
 			/* Check if we're allowed to have a new unbunching order. */
 			if (new_order.GetDepotActionType().Test(OrderDepotActionFlag::Unbunch)) {
@@ -1182,7 +1182,7 @@ CommandCost CmdModifyOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID s
 			if (nonstop_flags == order->GetNonStopType()) return CMD_ERROR;
 
 			/* Test for invalid flags. */
-			nonstop_flags.Reset(EnumBitSet<OrderNonStopFlag, u8, 8>{OrderNonStopFlag::NonStop, OrderNonStopFlag::GoVia});
+			nonstop_flags.Reset(EnumBitSet<OrderNonStopFlag, u8>{OrderNonStopFlag::NonStop, OrderNonStopFlag::GoVia});
 			if (nonstop_flags.Any()) return CMD_ERROR;
 		}
 
@@ -1295,11 +1295,11 @@ CommandCost CmdModifyOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID s
 				switch (static_cast<OrderDepotAction>(data)) {
 					case OrderDepotAction::AlwaysGo:
 						order->SetDepotOrderType(order->GetDepotOrderType().Reset(OrderDepotTypeFlag::Service));
-						order->SetDepotActionType(order->GetDepotActionType().Reset(EnumBitSet<OrderDepotActionFlag, u8, 8>{OrderDepotActionFlag::Halt, OrderDepotActionFlag::Unbunch}));
+						order->SetDepotActionType(order->GetDepotActionType().Reset(EnumBitSet<OrderDepotActionFlag, u8>{OrderDepotActionFlag::Halt, OrderDepotActionFlag::Unbunch}));
 
 					case OrderDepotAction::Service:
 						order->SetDepotOrderType(order->GetDepotOrderType().Set(OrderDepotTypeFlag::Service));
-						order->SetDepotActionType(order->GetDepotActionType().Reset(EnumBitSet<OrderDepotActionFlag, u8, 8>{OrderDepotActionFlag::Halt, OrderDepotActionFlag::Unbunch}));
+						order->SetDepotActionType(order->GetDepotActionType().Reset(EnumBitSet<OrderDepotActionFlag, u8>{OrderDepotActionFlag::Halt, OrderDepotActionFlag::Unbunch}));
 						order->SetRefit(CARGO_NO_REFIT);
 
 					case OrderDepotAction::Stop:

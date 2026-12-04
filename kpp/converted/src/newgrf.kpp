@@ -1113,7 +1113,7 @@ private void FinaliseEngineArray()
 		}
 
 		if (e->info.variant_id != EngineID::Invalid()) {
-			Engine::Get(e->info.variant_id)->display_flags.Set(EnumBitSet<EngineDisplayFlag, u8, 8>{EngineDisplayFlag::HasVariants, EngineDisplayFlag::IsFolded});
+			Engine::Get(e->info.variant_id)->display_flags.Set(EnumBitSet<EngineDisplayFlag, u8>{EngineDisplayFlag::HasVariants, EngineDisplayFlag::IsFolded});
 		}
 	}
 }

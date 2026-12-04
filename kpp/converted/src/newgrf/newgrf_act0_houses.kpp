@@ -104,7 +104,7 @@ private ChangeInfoResult TownHouseChangeInfo(uint first, uint last, i32 prop, By
 					housespec->random_colour[3] = Colours::Green;
 
 					/* House flags 40 and 80 are exceptions; these flags are never set automatically. */
-					housespec->building_flags.Reset(EnumBitSet<BuildingFlag, u8, 8>{BuildingFlag::IsChurch, BuildingFlag::IsStadium});
+					housespec->building_flags.Reset(EnumBitSet<BuildingFlag, u8>{BuildingFlag::IsChurch, BuildingFlag::IsStadium});
 
 					/* Make sure that the third cargo type is valid in this
 					 * climate. This can cause problems when copying the properties

@@ -262,7 +262,7 @@ inline bool HasTownOwnedRoad(Tile t)
  */
 inline bool IsValidDisallowedRoadDirections(DisallowedRoadDirections drt)
 {
-	return drt.Reset(EnumBitSet<DisallowedRoadDirection, u8, 8>{DisallowedRoadDirection::Northbound, DisallowedRoadDirection::Southbound}).None();
+	return drt.Reset(EnumBitSet<DisallowedRoadDirection, u8>{DisallowedRoadDirection::Northbound, DisallowedRoadDirection::Southbound}).None();
 }
 
 /**

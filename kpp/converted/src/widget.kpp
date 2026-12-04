@@ -2352,7 +2352,7 @@ void NWidgetViewport::Draw(const Window *w)
 	}
 
 	/* Optionally shade the viewport. */
-	if (this.disp_flags.Any(EnumBitSet<NWidgetDisplayFlag, u16, 16>{NWidgetDisplayFlag::ShadeGrey, NWidgetDisplayFlag::ShadeDimmed})) {
+	if (this.disp_flags.Any(EnumBitSet<NWidgetDisplayFlag, u16>{NWidgetDisplayFlag::ShadeGrey, NWidgetDisplayFlag::ShadeDimmed})) {
 		GfxFillRect(this.GetCurrentRect(), this.disp_flags.Test(NWidgetDisplayFlag::ShadeDimmed) ? PALETTE_TO_TRANSPARENT : PALETTE_NEWSPAPER, FillRectMode::Recolour);
 	}
 
@@ -2558,7 +2558,7 @@ void NWidgetScrollbar::Draw(const Window *w)
 
 	bool up_lowered = this.disp_flags.Test(NWidgetDisplayFlag::ScrollbarUp);
 	bool down_lowered = this.disp_flags.Test(NWidgetDisplayFlag::ScrollbarDown);
-	bool middle_lowered = !this.disp_flags.Any(EnumBitSet<NWidgetDisplayFlag, u16, 16>{NWidgetDisplayFlag::ScrollbarUp, NWidgetDisplayFlag::ScrollbarDown}) && w->mouse_capture_widget == this.index;
+	bool middle_lowered = !this.disp_flags.Any(EnumBitSet<NWidgetDisplayFlag, u16>{NWidgetDisplayFlag::ScrollbarUp, NWidgetDisplayFlag::ScrollbarDown}) && w->mouse_capture_widget == this.index;
 
 	if (this.type == NWID_HSCROLLBAR) {
 		DrawHorizontalScrollbar(r, this.colour, up_lowered, middle_lowered, down_lowered, &this);

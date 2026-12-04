@@ -1318,7 +1318,7 @@ private Rect ExpandRectWithViewportSignMargins(Rect r, ZoomLevel zoom)
 private void ViewportAddTownStrings(DrawPixelInfo *dpi, const std::Vector<const Town *> &towns, bool small)
 {
 	ViewportStringFlags flags{};
-	if (small) flags.Set(EnumBitSet<ViewportStringFlag, u8, 8>{ViewportStringFlag::Small, ViewportStringFlag::Shadow});
+	if (small) flags.Set(EnumBitSet<ViewportStringFlag, u8>{ViewportStringFlag::Small, ViewportStringFlag::Shadow});
 
 	StringID stringid_town = !small && _settings_client.gui.population_in_label ? STR_VIEWPORT_TOWN_POP : STR_TOWN_NAME;
 	StringID stringid_town_city = stringid_town;
