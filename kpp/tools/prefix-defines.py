@@ -28,7 +28,7 @@ clang = ['clang++', *(['--target=x86_64-w64-windows-gnu'] if windows else []), '
          *([] if platform == 'macos' else ['-march=x86-64', '-msse2'])]
 includes = '#include "stdafx.h"\n' + ('' if windows else '#include <unistd.h>\n')
 text = subprocess.run([*clang, '-E', '-dD', '-x', 'c++', *flags, '-I', 'src', '-'], input=includes, cwd=checkout,
-                      capture_output=True, text=True, check=True).stdout
+                      capture_output=True, text=True, errors='replace', check=True).stdout
 predefined = set(re.findall(r'^#define (\w+)', subprocess.run([*clang, '-dM', '-E', '-x', 'c++', '/dev/null'], capture_output=True,
                                                                text=True, check=True).stdout, re.M))
 defined, system, current = [], [], None
