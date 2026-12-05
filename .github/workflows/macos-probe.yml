@@ -1,0 +1,140 @@
+# A probe, not CI: what kpp's release for macOS makes of the macOS headers OpenTTD's macOS sources include, what
+# OpenTTD's CMake gives a dedicated server's build on macOS, and how far kpp/run.sh gets there. It runs on a push to
+# its own branch only, and publishes nothing.
+name: macos-probe
+
+on:
+  push:
+    branches: [claude/project-thread-sz34tb-51]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-14
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+    # (a probe goes on past a failed command: no -e, and each step ends with what it found)
+    defaults:
+      run:
+        shell: bash --noprofile --norc {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openttd
+
+      - name: kpp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag=$(gh api repos/kovarex/kpp/releases/latest --jq .tag_name)
+          echo "kpp's release: $tag"
+          gh release download "$tag" --repo kovarex/kpp --pattern 'kpp-*-macos-arm64.tar.xz' --output "$RUNNER_TEMP/kpp.tar.xz"
+          mkdir -p "$RUNNER_TEMP/kpp"
+          tar -xJf "$RUNNER_TEMP/kpp.tar.xz" -C "$RUNNER_TEMP/kpp" --strip-components=1
+          ls "$RUNNER_TEMP/kpp" "$RUNNER_TEMP/kpp/bin"
+          "$RUNNER_TEMP/kpp/kpp" --version
+          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
+          echo "KPP_COMMIT=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')" >> "$GITHUB_ENV"
+          sw_vers
+          xcrun --show-sdk-path
+          clang --version | head -n 1
+
+      # Each header set imported alone by a program that does nothing: the import's errors, and the first parse errors.
+      - name: Headers
+        run: |
+          K="$RUNNER_TEMP/kpp/kpp"
+          P="$RUNNER_TEMP/probe"
+          mkdir -p "$P"
+          echo "| Probe | Headers | Exit | Errors | First error |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          probe() {
+            local name=$1; shift
+            mkdir -p "$P/$name"
+            { for h in "$@"; do echo "extern \"C\" import \"$h\";"; done; echo; echo 'i32 main() { return 0; }'; } > "$P/$name/main.kpp"
+            echo "::group::$name: $*"
+            "$K" --errors 60 --check "$P/$name" > "$P/$name.log" 2>&1
+            local status=$?
+            echo "exit $status"
+            head -c 30000 "$P/$name.log"
+            echo "::endgroup::"
+            echo "| $name | $* | $status | $(grep -c 'error' "$P/$name.log") | $(grep -m 1 'error' "$P/$name.log" | cut -c 1-220 | tr '|' '/') |" >> "$GITHUB_STEP_SUMMARY"
+          }
+          probe posix mach-o/arch.h execinfo.h dlfcn.h sys/sysctl.h pthread.h signal.h setjmp.h iconv.h
+          probe corefoundation CoreFoundation/CoreFoundation.h
+          probe coreservices CoreServices/CoreServices.h
+          probe applicationservices ApplicationServices/ApplicationServices.h
+          probe coretext CoreText/CoreText.h
+          probe objc objc/runtime.h objc/message.h
+
+      # A program that calls CoreFoundation, linked with the framework and run.
+      - name: Framework link
+        run: |
+          K="$RUNNER_TEMP/kpp/kpp"
+          P="$RUNNER_TEMP/link"
+          mkdir -p "$P/src"
+          cat > "$P/src/main.kpp" <<'EOF'
+          extern "C" import "CoreFoundation/CoreFoundation.h";
+
+          i32 main()
+          {
+            CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+            std::println("CFAbsoluteTimeGetCurrent: ", now > 0.0);
+            return 0;
+          }
+          EOF
+          "$K" --exe "$P/cf" --lib -Wl,-framework,CoreFoundation "$P/src" 2>&1 | tail -n 40 || true
+          [ -x "$P/cf" ] && "$P/cf" || echo "no executable"
+
+      - name: Tools
+        run: |
+          brew install ninja xz libpng coreutils gnu-sed findutils grep gnu-tar 2>&1 | tail -n 5
+          for tool in coreutils gnu-sed findutils grep gnu-tar; do echo "$(brew --prefix $tool)/libexec/gnubin" >> "$GITHUB_PATH"; done
+          cmake --version | head -n 1
+          python3 --version
+
+      # OpenTTD's CMake for a dedicated server on macOS: its sources, and one file's flags.
+      - name: CMake
+        run: |
+          cmake -S openttd -B "$RUNNER_TEMP/cmake" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DOPTION_DEDICATED=ON \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON 2>&1 | tail -n 40
+          python3 - "$RUNNER_TEMP/cmake/compile_commands.json" <<'EOF'
+          import json, sys
+          commands = json.load(open(sys.argv[1]))
+          files = sorted(c['file'] for c in commands)
+          print(len(files), 'files')
+          print('\n'.join(f for f in files if '/os/' in f))
+          for c in commands:
+              if c['file'].endswith('/src/openttd.cpp'):
+                  print(c.get('command') or ' '.join(c['arguments']))
+          EOF
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kovarex/kpp
+          ref: ${{ env.KPP_COMMIT }}
+          path: kpp-scripts
+          sparse-checkout: |
+            programs/factorio
+            tools/ports
+            tools/unused
+
+      # kpp/run.sh as it is, which knows Linux and Windows only: how far it gets on macOS.
+      - name: run.sh
+        env:
+          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+        run: |
+          bash openttd/kpp/run.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" > "$RUNNER_TEMP/run.log" 2>&1
+          echo "run.sh exit $?"
+          tail -n 60 "$RUNNER_TEMP/run.log"
+          ls "$RUNNER_TEMP/work" "$RUNNER_TEMP/work/logs" 2>/dev/null
+          for log in "$RUNNER_TEMP"/work/logs/*.log; do
+            echo "::group::$log"
+            grep -c ': error: ' "$log"
+            grep ': error: ' "$log" | sed 's/^[^:]*:[0-9]*:[0-9]*: //' | sort | uniq -c | sort -rn | head -n 40
+            echo "::endgroup::"
+          done
