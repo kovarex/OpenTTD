@@ -3,7 +3,7 @@
 Work on converting OpenTTD to [kpp](https://github.com/kovarex/kpp), a C++-like language whose compiler is
 designed for much faster builds ([what kpp changes from C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)).
 The dedicated server came first, on Linux and Windows, checked against OpenTTD's regression tests; the game for
-Linux follows it (`--game`), then for Windows and macOS. This branch adds this `kpp/` directory and its CI (`.github/workflows/kpp.yml`, in place
+Linux and Windows follows it (`--game`), then macOS. This branch adds this `kpp/` directory and its CI (`.github/workflows/kpp.yml`, in place
 of OpenTTD's workflows, which build OpenTTD's C++ and publish to OpenTTD's services): OpenTTD's sources are untouched,
 and everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json, `ported/src/3rdparty/nlohmann/json.kpp`,
 keeps nlohmann json's MIT notice too).
@@ -100,6 +100,22 @@ Besides the Linux run's tools it needs Ubuntu's g++-mingw-w64-x86-64-posix and l
 Besides the Linux run's tools it needs SDL3 (a static build, which `kpp/ci.sh --game` links in) and the headers of
 FreeType, Fontconfig and curl.
 
+`kpp/run.sh KPP WORKDIR --windows --game` converts the game for Windows:
+
+- The Windows configuration without OPTION_DEDICATED: the game's drivers and fonts are Windows' own, as OpenTTD's
+  Windows build has them (win32_v.cpp's GDI video, win32_s.cpp's waveOut sound, win32_m.cpp's Windows MIDI music,
+  font_win32.cpp's GDI fonts with string_uniscribe.cpp's Uniscribe text layout, http_winhttp.cpp), and none of the
+  libraries OpenTTD can use besides them, which MinGW-w64 has too: XAudio2 and Direct3D 11 (COM's C++ classes, which
+  kpp's C import has not), OpenGL, OpusFile and Soxr; nor the SSE blitters. The Linux configuration, which only gives
+  the Windows one its host tools, stays the dedicated server's.
+- The tree leaves out dmusic.cpp, the DirectMusic driver (COM's C++ classes too): the game's music is the Windows MIDI
+  driver's, which OpenTTD's game falls back to where DirectMusic does not start.
+- `added-game-windows/src/os/windows/windows_macros_game.kpp` has winuser.h's CreateWindow as a function;
+  `patches/game-windows/` writes out a C cast of a postfix expression with a Windows type (`(LONG_PTR)(...)->m`) and
+  the cast to MONITORINFO that C's MONITORINFOEX needs (C++'s derives from it), and opens no console window beside the
+  game in WinMain, as OpenTTD's release build opens none (the tree is converted from the Debug configuration, whose
+  _DEBUG opens one).
+
 ## CI and releases
 
 `.github/workflows/kpp.yml` runs `kpp/ci.sh` on GitHub's Ubuntu 24.04 runner, and `kpp/ci-windows.sh` on it and on
@@ -127,24 +143,30 @@ hand (Actions, kpp, Run workflow: a kpp version to build with, and whether to pu
 
 For Windows, in two jobs:
 
-1. On Linux, `kpp/ci-windows.sh tree` converts the Windows tree (`run.sh --windows`), whose check and build of the IR
-   for windows-gnu must find no error, and passes the tree, OpenTTD's data files (lang/, baseset/, ai/, game/ and
-   regression/, from the Linux configuration's targets: the same files on every platform) and its revision to the
-   next job.
+1. On Linux, `kpp/ci-windows.sh tree --game` converts the game's Windows tree (`run.sh --windows --game`), whose check
+   and build of the IR for windows-gnu must find no error, and passes the tree, OpenTTD's data files (lang/, baseset/,
+   ai/, game/ and regression/, from the Linux configuration's targets: the same files on every platform), OpenTTD's
+   resources (generated/ottdres.rc, which the Windows configuration compiles with MinGW-w64's windres: the program's
+   icon, its manifest, which makes it DPI-aware, its version and its dialog boxes) and its revision to the next job.
 2. On Windows, in Git Bash, `kpp/ci-windows.sh build`: kpp's release for Windows (kpp.exe with its bundled llvm-mingw
-   toolchain, windows-gnu) builds the unit tests and the dedicated server in debug and in release, with zlib, liblzma
-   and libpng from MSYS2's CLANG64 packages (the UCRT's, built by clang), linked statically. The unit tests and the four
-   regression tests must pass, as on Linux, and the release server is packaged as OpenTTD packages its Windows build,
-   a flat zip (`openttd-<revision>-windows-x86_64-dedicated.zip`), beside the Windows tree it was built from
-   (`openttd-<revision>-kpp-source-windows.tar.xz`).
+   toolchain, windows-gnu) builds the unit tests and the game in debug and in release, a Windows program as OpenTTD's
+   is (`kpp --subsystem windows`: no console window), with OpenTTD's resources and with zlib, liblzma and libpng from
+   MSYS2's CLANG64 packages (the UCRT's, built by clang), linked statically. The unit tests and the four regression
+   tests must pass, as on Linux. The game's first view is then checked as on Linux, through OpenTTD's Windows video
+   driver (GDI), against OpenTTD's C++ build of the same commit, built as OpenTTD's MinGW CI builds it, by MSYS2's
+   UCRT64 gcc, lld, CMake and Ninja with UCRT64's zlib, liblzma and libpng. The release game is packaged as OpenTTD
+   packages its Windows build, a flat zip (`openttd-<revision>-windows-x86_64.zip`: `openttd.exe`, and `openttd.exe -D`
+   for a dedicated server), beside the Windows tree it was built from (`openttd-<revision>-kpp-source-windows.tar.xz`).
 
 After a push, both packages become a release of this repository, named by OpenTTD's revision of the build (the
 commit's date, the branch and the commit, as `20261205-kpp-g0123456789`) and marked latest. The nightly run publishes
 nothing: it says whether kpp's newest release still converts, builds and passes OpenTTD. A run's page shows each
 step's result and time, and its logs are an artifact. `kpp/ci.sh KPP WORKDIR --game` runs the same by hand (OPENGFX:
 a directory with OpenGFX's .tar; without it the regression tests and the screen do not run, and it makes no package;
-without `--game` it builds, tests and packages the dedicated server), and so do `kpp/ci-windows.sh tree KPP WORKDIR`
-and `kpp/ci-windows.sh build KPP WORKDIR TREE LIBRARIES`. The Windows game and macOS come next.
+without `--game` it builds, tests and packages the dedicated server), and so do `kpp/ci-windows.sh tree KPP WORKDIR
+[--game]` and `kpp/ci-windows.sh build KPP WORKDIR TREE LIBRARIES` (LIBRARIES: an MSYS2 CLANG64 prefix with zlib,
+liblzma and libpng; for the game, REFERENCE: an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and
+libpng). macOS comes next.
 
 ## State
 

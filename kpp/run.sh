@@ -10,10 +10,11 @@
 #              the converter converts for Windows, and kpp checks the tree and builds its IR for windows-gnu with
 #              MinGW-w64's headers (and libpng's and liblzma's, which Ubuntu has for Linux only, from Linux's). The json
 #              port is the Linux run's to check.
-#   --game     the game, not the dedicated server (Linux): OpenTTD's CMake without OPTION_DEDICATED, its video and sound
+#   --game     the game, not the dedicated server: OpenTTD's CMake without OPTION_DEDICATED. Linux's video and sound are
 #              SDL3's, its fonts FreeType's and Fontconfig's, its HTTP curl's; the include folders of those libraries
 #              that OpenTTD's CMake found outside the system's (SDL3 built from its source, FreeType's freetype2/) are
-#              those of kpp's C imports too
+#              those of kpp's C imports too. Windows' (--windows --game) are Windows' own, as OpenTTD's Windows build has
+#              them: GDI's video, waveOut's sound, the Windows MIDI's music, GDI's fonts with Uniscribe's text layout, WinHTTP
 # Needs clang, cmake, ninja, python3 and OpenTTD's libraries for its CMake (zlib, liblzma, libpng); --windows also
 # MinGW-w64's g++ (posix threads) and zlib (Ubuntu's g++-mingw-w64-x86-64-posix and libz-mingw-w64-dev); --game SDL3
 # (where CMake finds it: CMAKE_PREFIX_PATH), FreeType, Fontconfig and curl (Ubuntu's libfreetype-dev, libfontconfig-dev
@@ -34,7 +35,6 @@ for option in "$@"; do
   esac
 done
 [ -z "$KEEP" ] || [ -z "$WINDOWS$GAME" ] || { echo "kpp/run.sh: --keep is for Linux's server tree, kpp/converted/"; exit 2; }
-[ -z "$WINDOWS" ] || [ -z "$GAME" ] || { echo "kpp/run.sh: --game is Linux's for now"; exit 2; }
 KROOT=${KPP_ROOT:-$(realpath "$(dirname "$K")/../..")}
 [ -x "$K" ] && [ -f "$KROOT/programs/factorio/apply-fixes.py" ] || usage
 mkdir -p "$W/logs"
@@ -46,10 +46,11 @@ L=$W/logs
 #    may have too (with curl the server's HTTP would be http_curl.cpp, and the tree another). --game's are SDL3,
 #    FreeType, Fontconfig and curl besides, and none of the others OpenTTD can use, which a system may have too:
 #    Allegro, Fluidsynth, HarfBuzz, ICU, OpusFile, Soxr, OpenGL (its video drivers and 40bpp blitter), nor the SSE
-#    blitters (SSE_FOUND, set, is the result of FindSSE.cmake's check, which then does not run).
+#    blitters (SSE_FOUND, set, is the result of FindSSE.cmake's check, which then does not run). (--windows: this
+#    configuration gives the Windows one its host tools and libraries' headers, and is the server's for the game too.)
 B=$W/cmake
 mkdir -p "$B"
-if [ -n "$GAME" ]; then
+if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then
   CONFIG=(-DOPTION_DEDICATED=OFF -DSSE_FOUND=OFF -DCMAKE_DISABLE_FIND_PACKAGE_CURL=OFF)
   for package in Allegro Fluidsynth Harfbuzz ICU OpusFile Soxr OpenGL; do CONFIG+=("-DCMAKE_DISABLE_FIND_PACKAGE_$package=ON"); done
 else
@@ -58,7 +59,7 @@ fi
 (cd "$B" && CC=clang CXX=clang++ cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug "${CONFIG[@]}" -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "$O" > "$L/cmake-configure.log")
 # (--game: each of its libraries found, by the line OpenTTD's CMake writes of one, `-- SDL3 found -- -DWITH_SDL3 -- ...`)
-if [ -n "$GAME" ]; then
+if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then
   for define in WITH_SDL3 WITH_FREETYPE WITH_FONTCONFIG WITH_CURL; do
     grep -q -- " found -- -D$define " "$L/cmake-configure.log" \
       || { echo "kpp/run.sh --game: OpenTTD's CMake found no library for $define (logs/cmake-configure.log)"; exit 1; }
@@ -68,15 +69,24 @@ fi
   script_game_includes script_template > "$L/cmake-generate.log")
 # (--windows: then the same for Windows, its sources and -D flags those of a MinGW-w64 build, the generators the
 # Linux configuration's host tools, strgen and settingsgen. The libraries' tests cannot link Linux's liblzma and libpng,
-# which only make the configuration find them, as the Windows build's will: their results are given.)
+# which only make the configuration find them, as the Windows build's will: their results are given. --game: none of
+# the libraries OpenTTD can use on Windows beside its own, which MinGW-w64 has too: XAudio2 and Direct3D 11, COM's C++
+# classes, which kpp's C import has not, OpenGL (its video driver and 40bpp blitter), OpusFile, Soxr; nor the SSE
+# blitters.)
 PLATFORM=linux
 if [ -n "$WINDOWS" ]; then
   PLATFORM=windows
   cached() { sed -n "s/^$1:[A-Z]*=//p" "$B/CMakeCache.txt"; }
+  if [ -n "$GAME" ]; then
+    CONFIG=(-DOPTION_DEDICATED=OFF -DSSE_FOUND=OFF)
+    for package in Xaudio2 D3D11 OpenGL OpusFile Soxr; do CONFIG+=("-DCMAKE_DISABLE_FIND_PACKAGE_$package=ON"); done
+  else
+    CONFIG=(-DOPTION_DEDICATED=ON)
+  fi
   BW=$W/cmake-windows
   mkdir -p "$BW"
   (cd "$BW" && cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE="$HERE/tools/mingw-w64.cmake" -DHOST_BINARY_DIR="$B" \
-    -DCMAKE_BUILD_TYPE=Debug -DOPTION_DEDICATED=ON -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON -DCMAKE_DISABLE_FIND_PACKAGE_CURL=ON \
+    -DCMAKE_BUILD_TYPE=Debug "${CONFIG[@]}" -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON -DCMAKE_DISABLE_FIND_PACKAGE_CURL=ON \
     -DLIBLZMA_INCLUDE_DIR="$(cached LIBLZMA_INCLUDE_DIR)" -DLIBLZMA_LIBRARY="$(cached LIBLZMA_LIBRARY_RELEASE)" \
     -DLIBLZMA_HAS_AUTO_DECODER=1 -DLIBLZMA_HAS_EASY_ENCODER=1 -DLIBLZMA_HAS_LZMA_PRESET=1 \
     -DPNG_PNG_INCLUDE_DIR="$(cached PNG_PNG_INCLUDE_DIR)" -DPNG_LIBRARY="$(cached PNG_LIBRARY_RELEASE)" \
@@ -97,6 +107,12 @@ find src -type f \( -name '*.h' -o -name '*.hpp' \) -not -path 'src/3rdparty/*' 
   -not -path 'src/os/macosx/*' -not -path 'src/video/cocoa/*' | while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done
 python3 -I "$HERE/tools/compile-commands.py" "$B/compile_commands.json" "$O" "$W/sources.txt" "$W/predefines-own.txt" \
   "$W/includes.txt"
+# (--windows --game: but not DirectMusic's music driver, dmusic.cpp, COM's C++ classes too: the game's music is the
+# Windows MIDI driver's, win32_m.cpp, which OpenTTD's game falls back to where DirectMusic does not start)
+if [ -n "$WINDOWS" ] && [ -n "$GAME" ]; then
+  grep -q -x 'src/music/dmusic.cpp' "$W/sources.txt" || { echo "kpp/run.sh: no src/music/dmusic.cpp in sources.txt"; exit 1; }
+  sed -i '\@^src/music/dmusic\.cpp$@d' "$W/sources.txt"
+fi
 while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done < "$W/sources.txt"
 G=$B/generated
 cp "$G/table/strings.h" "$G/table/settings.h" "$T/src/table/"
@@ -127,10 +143,12 @@ done
 # patches/: OpenTTD's C++ changed in the tree's copy where it uses what kpp decided not to have (each patch says which
 # rule), so that the converter reads the changed code; OpenTTD's sources stay as they are. A patch that no longer
 # applies exactly stops the run. patches/windows/: those of Windows' own sources, which Linux's tree has not;
-# patches/game/: those of the game's own (its video and sound drivers), which the server's tree has not.
+# patches/game/: those of Linux's game's own (its SDL3 video and sound drivers), which the server's tree has not;
+# patches/game-windows/: those of Windows' game's own.
 patches=("$HERE"/patches/*.patch)
 [ -z "$WINDOWS" ] || patches+=("$HERE"/patches/windows/*.patch)
-[ -z "$GAME" ] || patches+=("$HERE"/patches/game/*.patch)
+if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then patches+=("$HERE"/patches/game/*.patch); fi
+if [ -n "$GAME" ] && [ -n "$WINDOWS" ]; then patches+=("$HERE"/patches/game-windows/*.patch); fi
 for p in "${patches[@]}"; do
   patch -d "$T" -p1 --fuzz=0 --batch --forward --quiet < "$p" || { echo "kpp/${p#"$HERE/"} does not apply"; exit 1; }
 done
@@ -194,9 +212,11 @@ seconds=$(( ($(date +%s%N) - start) / 1000000 ))
 echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000))) s; $(grep -E 'parse errors|[Ff]iles written' "$L/convert.log" | tr '\n' ' ')"
 [ $status -eq 0 ] || exit 1
 # (and kpp/added: what the converted code needs that no C++ file of OpenTTD has, written in kpp; C libraries' macros.
-# --game: and kpp/added-game, the game's. None replaces a file the converter wrote.)
+# --game: and kpp/added-game, Linux's game's (--windows: kpp/added-game-windows). None replaces a file the converter
+# wrote.)
 added=("$HERE/added/src")
-[ -z "$GAME" ] || added+=("$HERE/added-game/src")
+if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then added+=("$HERE/added-game/src"); fi
+if [ -n "$GAME" ] && [ -n "$WINDOWS" ]; then added+=("$HERE/added-game-windows/src"); fi
 for a in "${added[@]}"; do
   (cd "$a" && find . -type f) | while read -r f; do
     [ ! -e "$W/out/src/$f" ] || { echo "kpp/${a#"$HERE/"}/${f#./} would replace the converter's ${f#./}"; exit 1; }

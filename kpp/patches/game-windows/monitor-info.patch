@@ -1,0 +1,13 @@
+--- a/src/video/win32_v.cpp
++++ b/src/video/win32_v.cpp
+@@ -1143,7 +1143,9 @@
+ 
+ 	MONITORINFOEX monitorInfo = {};
+ 	monitorInfo.cbSize = sizeof(MONITORINFOEX);
+-	GetMonitorInfo(hMonitor, &monitorInfo);
++	/* kpp: a cast to the MONITORINFO GetMonitorInfo takes, as C code writes it: the C import's MONITORINFOEX is C's, a
++	 * struct of its own that begins as MONITORINFO does, where C++'s derives from MONITORINFO. */
++	GetMonitorInfo(hMonitor, reinterpret_cast<LPMONITORINFO>(&monitorInfo));
+ 
+ 	DEVMODE devMode = {};
+ 	devMode.dmSize = sizeof(DEVMODE);

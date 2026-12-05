@@ -1,0 +1,15 @@
+--- a/src/os/windows/win32_main.cpp
++++ b/src/os/windows/win32_main.cpp
+@@ -57,9 +57,9 @@
+ 	/* Set the console codepage to UTF-8. */
+ 	SetConsoleOutputCP(CP_UTF8);
+ 
+-#if defined(_DEBUG)
+-	CreateConsole();
+-#endif
++	/* kpp: no console window beside the game, as OpenTTD's release build opens none (a dedicated server, -D, opens its
++	 * own): the tree is converted from OpenTTD's Debug configuration, whose _DEBUG opens one here, and kpp's release
++	 * build of the game is built from it too. */
+ 
+ 	_set_error_mode(_OUT_TO_MSGBOX); // force assertion output to messagebox
+ 

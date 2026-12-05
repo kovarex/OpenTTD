@@ -1,0 +1,11 @@
+requires config::platform == Platform::Windows; // (Windows' alone: OpenTTD's Windows game)
+// The Windows headers' macros that the game's own Windows code uses (its video driver), in kpp, each what its macro
+// expands to: the C import takes no function-like macro (c_library_macros.kpp). kpp/run.sh --windows --game copies this
+// directory into the converted tree as it does kpp/added/.
+
+// winuser.h's CreateWindow, which is CreateWindowW for UNICODE: CreateWindowExW with no extended style
+HWND CreateWindow(LPCWSTR className, LPCWSTR windowName, DWORD style, i32 x, i32 y, i32 width, i32 height, HWND parent,
+                  HMENU menu, HINSTANCE instance, LPVOID parameter)
+{
+  return CreateWindowExW(0, className, windowName, style, x, y, width, height, parent, menu, instance, parameter);
+}
