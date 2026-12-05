@@ -136,12 +136,23 @@ else
   for mode in debug release; do
     passed=(); broken=()
     start=$(date +%s%N)
+    # (the server in OpenTTD's CMake build, where its CI runs it: OpenTTD finds lang/, baseset/, ai/ and game/ beside
+    # its binary, and its working folder is the config's, regression/. From bin/, the first run's servers stopped at
+    # "No available language packs", 2026-12-05)
+    cp "$W/bin/$mode/openttd" "$B/openttd-kpp-$mode"
     for t in regression:ai stationlist:ai gs:game gs_compat:game; do
       test=${t%%:*}; folder=${t#*:}
       (cd "$B" && env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" timeout 1800 cmake \
-        -DOPENTTD_EXECUTABLE="$W/bin/$mode/openttd" -DEDITBIN_EXECUTABLE= -DREGRESSION_TEST=$test -DSCRIPT_FOLDER=$folder \
+        -DOPENTTD_EXECUTABLE="$B/openttd-kpp-$mode" -DEDITBIN_EXECUTABLE= -DREGRESSION_TEST=$test -DSCRIPT_FOLDER=$folder \
         -P "$O/cmake/scripts/Regression.cmake") > "$L/regression-$mode-$test.log" 2>&1
-      if [ $? -eq 0 ]; then passed+=("$test"); else broken+=("$test"); fi
+      if [ $? -eq 0 ]; then
+        passed+=("$test")
+      else
+        broken+=("$test")
+        # (its first lines in the job's log too: the logs artifact is not always at hand)
+        echo "-- logs/regression-$mode-$test.log, its first 20 lines:"
+        head -n 20 "$L/regression-$mode-$test.log"
+      fi
     done
     if [ ${#broken[@]} -ne 0 ]; then
       failed "Regression tests, $mode" "${broken[*]} (logs/regression-$mode-*.log); passed: ${passed[*]:-none}"
