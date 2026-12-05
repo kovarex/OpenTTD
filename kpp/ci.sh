@@ -97,8 +97,10 @@ build server-debug "the server, debug" --exe "$W/bin/debug/openttd" "${NOTESTS[@
 build server-release "the server, release" --release --exe "$W/bin/release/openttd" "${NOTESTS[@]}" || finish
 build unit-tests "the unit tests" --tests --exe "$W/bin/tests/openttd_test" --exclude "$T/os/unix/unix_main.kpp" || finish
 for mode in debug release; do
-  if ! "$W/bin/$mode/openttd" -h > "$L/help-$mode.txt" 2>&1; then
-    failed "Server, $mode" "openttd -h exit $? (logs/help-$mode.txt)"
+  "$W/bin/$mode/openttd" -h > "$L/help-$mode.txt" 2>&1
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    failed "Server, $mode" "openttd -h exit $status (logs/help-$mode.txt)"
     finish
   fi
 done
@@ -119,8 +121,10 @@ fi
 # (OpenTTD's data files for the servers: the languages, its base set files, the scripts' compatibility files and the
 # regression tests' scripts and saves, from its C++ build's targets, which build its host tool strgen)
 start=$(date +%s%N)
-if ! ninja -C "$B" language_files baseset_files ai_compat_files gs_compat_files regression_files > "$L/data-files.log" 2>&1; then
-  failed "Data files" "ninja exit $? (logs/data-files.log)"
+ninja -C "$B" language_files baseset_files ai_compat_files gs_compat_files regression_files > "$L/data-files.log" 2>&1
+status=$?
+if [ "$status" -ne 0 ]; then
+  failed "Data files" "ninja exit $status (logs/data-files.log)"
   finish
 fi
 row "Data files" "OpenTTD's languages, base set and script files, from its CMake build ($(seconds $start))"
@@ -205,13 +209,11 @@ kpp_commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]*\)$/\1/p')
   echo "KPP_VERSION=$kpp_version"
   echo "KPP_COMMIT=$kpp_commit"
 } > "$P/release.env"
+# (the release's notes: this line and the Linux package's; the Windows job's notes-windows.md adds its package's)
 cat > "$P/notes.md" <<EOF
-OpenTTD's dedicated server for Linux x86-64, built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD's C++ converted to kpp by [kpp/run.sh](https://github.com/kovarex/OpenTTD/blob/kpp/kpp/README.md).
+OpenTTD's dedicated server for Linux and Windows x86-64, built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD's C++ converted to kpp by [kpp/run.sh](https://github.com/kovarex/OpenTTD/blob/kpp/kpp/README.md), with no error. Each needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`.
 
-- \`$NAME.tar.xz\`: the server, laid out as OpenTTD's Linux build (\`./openttd -D\`). It needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`, and the system's libpng, zlib and liblzma (glibc 2.39 or later).
-- \`openttd-$REV-kpp-source.tar.xz\`: the kpp code it was built from.
-
-Tested before it was published: the conversion with no error, OpenTTD's unit tests ($units), and its four regression tests with this build and with a debug build.
+- \`$NAME.tar.xz\`: the server for Linux x86-64, laid out as OpenTTD's Linux build (\`./openttd -D\`), with the system's libpng, zlib and liblzma (glibc 2.39 or later); tested with OpenTTD's unit tests ($units) and its four regression tests, with this build and with a debug build. \`openttd-$REV-kpp-source.tar.xz\`: the kpp code it was built from, OpenTTD's Linux sources converted.
 EOF
 row "Package" "$NAME.tar.xz ($(du -h "$P/$NAME.tar.xz" | cut -f1)), openttd-$REV-kpp-source.tar.xz ($(du -h "$P/openttd-$REV-kpp-source.tar.xz" | cut -f1))"
 finish

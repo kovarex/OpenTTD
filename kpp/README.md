@@ -65,11 +65,30 @@ KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scrip
 such as a release's, with KPP_ROOT naming a checkout). The pipeline needs clang, cmake, ninja, python3 and the
 libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).
 
+`kpp/run.sh KPP WORKDIR --windows` converts the Windows tree, on Linux, in about five minutes:
+
+- OpenTTD's CMake is configured for Linux first, whose host tools (strgen, settingsgen) the Windows configuration runs,
+  and then cross-configured for Windows with Ubuntu's MinGW-w64 (`tools/mingw-w64.cmake`, its g++ with posix threads,
+  and its zlib). That gives the Windows sources (src/os/windows/, win32.cpp's console and fonts, http_winhttp.cpp)
+  and their -D flags (UNICODE, WITH_UNISCRIBE, PSAPI_VERSION). Ubuntu has no MinGW-w64 build of liblzma and libpng:
+  Linux's are given to that configuration, which only has to find them.
+- The tree leaves out src/os/unix/ instead of src/os/windows/, and the Direct3D driver's shaders (hlsl_shader.h, which
+  no source of the dedicated server includes: raw strings in a macro's continuation lines, which the converter does
+  not lex). `patches/windows/` patches Windows' own sources.
+- The predefined macros are clang's for x86_64-w64-windows-gnu, kpp's windows-gnu target, with the Windows headers'
+  INADDR_NONE, MAX_PATH and AI_ADDRCONFIG, and settings_table.cpp's HAS_TRUETYPE_FONT.
+- `kpp --convert-platform windows`, then kpp's check, fix passes and build of the IR for windows-gnu, with MinGW-w64's
+  headers and liblzma's and libpng's (Linux's: the same API). `added/src/os/windows/windows_headers.kpp` gives the
+  Windows headers what OpenTTD's Windows build gives them (UNICODE, the UCRT) and winsock2.h's FD_SET as a function.
+- The json port is checked by the Linux run, and `--keep` is Linux's alone.
+
+Besides the Linux run's tools it needs Ubuntu's g++-mingw-w64-x86-64-posix and libz-mingw-w64-dev.
+
 ## CI and releases
 
-`.github/workflows/kpp.yml` runs `kpp/ci.sh` on GitHub's Ubuntu 24.04 runner for every push and pull request to this
-branch, every night, and when started by hand (Actions, kpp, Run workflow: a kpp version to build with, and whether
-to publish):
+`.github/workflows/kpp.yml` runs `kpp/ci.sh` on GitHub's Ubuntu 24.04 runner, and `kpp/ci-windows.sh` on it and on
+GitHub's Windows Server 2022 runner, for every push and pull request to this branch, every night, and when started by
+hand (Actions, kpp, Run workflow: a kpp version to build with, and whether to publish). On Linux:
 
 1. kpp's latest release for Linux (or the version asked for), with kovarex/kpp's scripts at its commit for the fix
    passes; clang 19 and lld, Ubuntu's clang, CMake, Ninja, zlib, liblzma and libpng from Ubuntu; OpenGFX 0.6.0, the
@@ -84,12 +103,25 @@ to publish):
    scripts/ and the docs (`openttd-<revision>-linux-x86_64-dedicated.tar.xz`), with the converted kpp tree it was
    built from (`openttd-<revision>-kpp-source.tar.xz`).
 
-After a push, the package becomes a release of this repository, named by OpenTTD's revision of the build (the
+For Windows, in two jobs:
+
+1. On Linux, `kpp/ci-windows.sh tree` converts the Windows tree (`run.sh --windows`), whose check and build of the IR
+   for windows-gnu must find no error, and passes the tree, OpenTTD's data files (lang/, baseset/, ai/, game/ and
+   regression/, from the Linux configuration's targets: the same files on every platform) and its revision to the
+   next job.
+2. On Windows, in Git Bash, `kpp/ci-windows.sh build`: kpp's release for Windows (kpp.exe with its bundled llvm-mingw
+   toolchain, windows-gnu) builds the unit tests and the dedicated server in debug and in release, with zlib, liblzma
+   and libpng from MSYS2's CLANG64 packages (the UCRT's, built by clang), linked statically. The unit tests and the four
+   regression tests must pass, as on Linux, and the release server is packaged as OpenTTD packages its Windows build,
+   a flat zip (`openttd-<revision>-windows-x86_64-dedicated.zip`), beside the Windows tree it was built from
+   (`openttd-<revision>-kpp-source-windows.tar.xz`).
+
+After a push, both packages become a release of this repository, named by OpenTTD's revision of the build (the
 commit's date, the branch and the commit, as `20261205-kpp-g0123456789`) and marked latest. The nightly run publishes
 nothing: it says whether kpp's newest release still converts, builds and passes OpenTTD. A run's page shows each
 step's result and time, and its logs are an artifact. `kpp/ci.sh KPP WORKDIR` runs the same by hand (OPENGFX: a
-directory with OpenGFX's .tar; without it the regression tests do not run, and it makes no package). Windows and
-macOS come next.
+directory with OpenGFX's .tar; without it the regression tests do not run, and it makes no package), and so do
+`kpp/ci-windows.sh tree KPP WORKDIR` and `kpp/ci-windows.sh build KPP WORKDIR TREE LIBRARIES`. macOS comes next.
 
 ## State
 

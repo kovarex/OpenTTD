@@ -1,0 +1,33 @@
+--- a/src/network/core/http_winhttp.cpp
++++ b/src/network/core/http_winhttp.cpp
+@@ -221,7 +221,9 @@
+  */
+ void NetworkHTTPRequest::Connect()
+ {
+-	Debug(Facility::Net, Severity::Error, "HTTP request to {}", std::string(uri.begin(), uri.end()));
++	/* kpp: the URI's text as UTF-8 (FS2OTTD), not its UTF-16 units one by one as chars, which kpp's String takes no
++	 * range of (kpp's library leaves converting between UTF-16 and UTF-8 to the program). */
++	Debug(Facility::Net, Severity::Error, "HTTP request to {}", FS2OTTD(uri));
+ 
+ 	URL_COMPONENTS url_components = {};
+ 	wchar_t scheme[32];
+@@ -302,7 +304,8 @@
+ 
+ /* static */ void NetworkHTTPSocketHandler::Connect(std::string_view uri, HTTPCallback *callback, std::string &&data)
+ {
+-	auto request = new NetworkHTTPRequest(std::wstring(uri.begin(), uri.end()), callback, std::move(data));
++	/* kpp: the URI as UTF-16 (OTTD2FS), not its chars one by one as units, which kpp's WString takes no range of. */
++	auto request = new NetworkHTTPRequest(OTTD2FS(uri), callback, std::move(data));
+ 	request->Connect();
+ 
+ 	std::lock_guard<std::mutex> lock(_new_http_requests_mutex);
+@@ -358,7 +361,8 @@
+ {
+ 	/* We create a single session, from which we build up every other request. */
+ 	std::string user_agent = fmt::format("OpenTTD/{}", GetNetworkRevisionString());
+-	_winhttp_session = WinHttpOpen(std::wstring(user_agent.begin(), user_agent.end()).c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC);
++	/* kpp: the user agent as UTF-16 (OTTD2FS), not its chars one by one as units, which kpp's WString takes no range of. */
++	_winhttp_session = WinHttpOpen(OTTD2FS(user_agent).c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC);
+ 
+ 	/* Set the callback function for all requests. The "context" maps it back into the actual request instance. */
+ 	WinHttpSetStatusCallback(_winhttp_session, StaticWinHttpCallback, WINHTTP_CALLBACK_FLAG_ALL_NOTIFICATIONS, 0);

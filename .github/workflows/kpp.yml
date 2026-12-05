@@ -1,7 +1,8 @@
 # OpenTTD in kpp (kpp/README.md) on GitHub's runners: kpp's latest release converts this commit's OpenTTD to kpp, builds
-# the dedicated server and OpenTTD's unit tests, and runs them and OpenTTD's regression tests (kpp/ci.sh); a push to
-# the kpp branch then publishes the server as a release of this repository. OpenTTD's own workflows are not on this
-# branch: they build OpenTTD's C++ and publish to OpenTTD's services.
+# the dedicated server and OpenTTD's unit tests, and runs them and OpenTTD's regression tests, for Linux (kpp/ci.sh) and
+# for Windows (kpp/ci-windows.sh: the Windows tree converted on Linux, built and tested on Windows by kpp's Windows
+# release); a push to the kpp branch then publishes both servers as a release of this repository. OpenTTD's own
+# workflows are not on this branch: they build OpenTTD's C++ and publish to OpenTTD's services.
 # Every night it runs again with kpp's latest release and publishes nothing: a red night is kpp's newest release
 # breaking OpenTTD.
 name: kpp
@@ -126,11 +127,171 @@ jobs:
             ${{ runner.temp }}/work/package/notes.md
           if-no-files-found: error
 
-  # The release, after a push to kpp (or a run started by hand with publish): the package, named by OpenTTD's revision
+  # The Windows tree, converted on Linux (kpp/ci-windows.sh tree): OpenTTD's CMake cross-configured with MinGW-w64, whose
+  # GCC the configuration's tests need, and kpp's check and build of the IR for windows-gnu with MinGW-w64's headers. The
+  # tree, OpenTTD's data files and its revision go to the windows job.
+  windows-tree:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openttd
+
+      # The linux job's tools, and MinGW-w64's g++ (posix threads) and zlib.
+      - name: Tools
+        run: |
+          apt="-q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          for attempt in 1 2 3; do
+            if timeout 300 sudo apt-get update $apt && timeout 900 sudo apt-get install -y $apt clang clang-19 lld-19 cmake ninja-build zlib1g-dev liblzma-dev libpng-dev g++-mingw-w64-x86-64-posix libz-mingw-w64-dev; then break; fi
+            [ "$attempt" -lt 3 ] || { echo "apt-get failed 3 times"; exit 1; }
+            echo "apt-get attempt $attempt failed; again in 30 s"
+            sleep 30
+          done
+          echo "KPP_CLANG=/usr/bin/clang-19" >> "$GITHUB_ENV"
+          clang --version | head -n 1
+          x86_64-w64-mingw32-g++-posix --version | head -n 1
+
+      - name: kpp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KPP_WANTED: ${{ inputs.kpp }}
+        run: |
+          if [ -n "$KPP_WANTED" ]; then tag="v$KPP_WANTED"; else tag=$(gh api repos/kovarex/kpp/releases/latest --jq .tag_name); fi
+          echo "kpp's release: $tag"
+          gh release download "$tag" --repo kovarex/kpp --pattern 'kpp-*-linux-x86_64.tar.gz' --output "$RUNNER_TEMP/kpp.tar.gz"
+          mkdir -p "$RUNNER_TEMP/kpp"
+          tar -xzf "$RUNNER_TEMP/kpp.tar.gz" -C "$RUNNER_TEMP/kpp" --strip-components=1
+          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
+          echo "$version"
+          commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
+          [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
+          echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kovarex/kpp
+          ref: ${{ env.KPP_COMMIT }}
+          path: kpp-scripts
+          sparse-checkout: |
+            programs/factorio
+            tools/ports
+            tools/unused
+
+      - name: Convert for Windows
+        env:
+          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+        run: |
+          status=0
+          bash openttd/kpp/ci-windows.sh tree "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" || status=$?
+          cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit $status
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-windows-tree
+          path: ${{ runner.temp }}/work/logs
+          if-no-files-found: ignore
+
+      - name: Tree
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-tree
+          path: ${{ runner.temp }}/work/windows
+          if-no-files-found: error
+
+  # Windows: kpp's Windows release (kpp.exe and its bundled llvm-mingw toolchain, windows-gnu) builds the tree job's tree
+  # and runs the tests (kpp/ci-windows.sh build, in Git Bash), with zlib, liblzma and libpng from MSYS2's CLANG64
+  # packages (the UCRT's, built by clang as llvm-mingw is), linked statically.
+  windows:
+    needs: windows-tree
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openttd
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-tree
+          path: tree
+
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: CLANG64
+          update: false
+          install: mingw-w64-clang-x86_64-zlib mingw-w64-clang-x86_64-xz mingw-w64-clang-x86_64-libpng
+
+      # kpp: its release for Windows, kpp-VERSION.zip (kpp.exe beside its stdlib and toolchain), tried 3 times.
+      - name: kpp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KPP_WANTED: ${{ inputs.kpp }}
+        run: |
+          temp=$(cygpath -m "$RUNNER_TEMP")
+          if [ -n "$KPP_WANTED" ]; then tag="v$KPP_WANTED"; else tag=$(gh api repos/kovarex/kpp/releases/latest --jq .tag_name); fi
+          echo "kpp's release: $tag"
+          for attempt in 1 2 3; do
+            rm -rf "$temp/kpp-zip"
+            if gh release download "$tag" --repo kovarex/kpp --pattern "kpp-${tag#v}.zip" --dir "$temp/kpp-zip"; then break; fi
+            [ "$attempt" -lt 3 ] || { echo "downloading kpp-${tag#v}.zip failed 3 times"; exit 1; }
+            sleep 30
+          done
+          7z x -y -o"$temp/kpp" "$temp/kpp-zip/kpp-${tag#v}.zip" > /dev/null
+          "$temp/kpp/kpp.exe" --version | head -n 1
+
+      - name: OpenGFX
+        run: |
+          temp=$(cygpath -m "$RUNNER_TEMP")
+          mkdir -p "$temp/opengfx"
+          cd "$temp/opengfx"
+          curl -fsSL --retry 3 https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip -o opengfx.zip
+          echo "d419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774  opengfx.zip" | sha256sum -c -
+          7z x -y opengfx.zip > /dev/null
+          rm opengfx.zip
+          ls -l
+
+      - name: Build and test
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+        run: |
+          temp=$(cygpath -m "$RUNNER_TEMP")
+          status=0
+          OPENGFX="$temp/opengfx" bash openttd/kpp/ci-windows.sh build "$temp/kpp/kpp.exe" "$temp/work" tree \
+            "$(cygpath -m "$MSYS2_LOCATION")/clang64" || status=$?
+          cat "$temp/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit $status
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-windows
+          path: ${{ runner.temp }}/work/logs
+          if-no-files-found: ignore
+
+      - name: Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-windows
+          path: |
+            ${{ runner.temp }}/work/package/*.zip
+            ${{ runner.temp }}/work/package/*.tar.xz
+            ${{ runner.temp }}/work/package/notes-windows.md
+          if-no-files-found: error
+
+  # The release, after a push to kpp (or a run started by hand with publish): both packages, named by OpenTTD's revision
   # of the build (its commit's date, the branch and the commit, as OpenTTD names a build of a branch), marked latest.
   # When the release is there already (the same commit built again), its files and notes are replaced.
   publish:
-    needs: linux
+    needs: [linux, windows]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-24.04
     permissions:
@@ -141,6 +302,11 @@ jobs:
           name: package
           path: package
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-windows
+          path: package
+
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -149,9 +315,11 @@ jobs:
           . package/release.env
           tag=$OPENTTD_REVISION
           title="OpenTTD $OPENTTD_REVISION, kpp $KPP_VERSION"
+          cat package/notes-windows.md >> package/notes.md
           echo >> package/notes.md
           echo "Built and tested by [run $GITHUB_RUN_NUMBER]($RUN_URL)." >> package/notes.md
-          files=(package/*.tar.xz package/SHA256SUMS)
+          (cd package && sha256sum *.tar.xz *.zip > SHA256SUMS)
+          files=(package/*.tar.xz package/*.zip package/SHA256SUMS)
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file package/notes.md --latest

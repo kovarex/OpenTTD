@@ -1,6 +1,19 @@
 --- a/src/video/dedicated_v.cpp
 +++ b/src/video/dedicated_v.cpp
-@@ -180,7 +180,11 @@
+@@ -60,7 +60,11 @@
+ 	SetCurrentThreadName("ottd:win-console");
+ 
+ 	for (;;) {
+-		std::getline(std::cin, _win_console_thread_buffer);
++		/* kpp: a line of C's stdin, as std::getline reads one from std::cin, which kpp's standard library does not have
++		 * (as the UNIX one below): up to a newline, which is not kept, or the end of the input. */
++		_win_console_thread_buffer.clear();
++		int c;
++		while ((c = getchar()) != EOF && c != '\n') _win_console_thread_buffer += static_cast<char>(c);
+ 
+ 		/* Signal input waiting that input is read and wait for it being handled. */
+ 		SignalObjectAndWait(_hInputReady, _hWaitForInputHandling, INFINITE, FALSE);
+@@ -180,7 +184,11 @@
  
  	std::string input_line;
  #if defined(UNIX)

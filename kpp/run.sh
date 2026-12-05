@@ -1,17 +1,34 @@
 #!/bin/bash
 # OpenTTD to kpp: the whole pipeline, from this checkout's C++ to `kpp --check` of the converted tree (README.md).
-# usage: kpp/run.sh KPP WORKDIR [--keep]
-#   KPP      a kpp binary at compiler/build/kpp of a kovarex/kpp checkout: the fix passes run that checkout's
-#            programs/factorio and tools/unused scripts (KPP_ROOT=DIR names another checkout)
-#   WORKDIR  OpenTTD's CMake build, the tree, the converted tree and the logs; the CMake build is kept between runs
-#   --keep   the converted tree and the converter's report then replace kpp/converted/
-# Needs clang, cmake, ninja, python3 and OpenTTD's libraries for its CMake (zlib, liblzma, libpng).
+# usage: kpp/run.sh KPP WORKDIR [--keep] [--windows]
+#   KPP        a kpp binary at compiler/build/kpp of a kovarex/kpp checkout: the fix passes run that checkout's
+#              programs/factorio and tools/unused scripts (KPP_ROOT=DIR names another checkout)
+#   WORKDIR    OpenTTD's CMake build, the tree, the converted tree and the logs; the CMake build is kept between runs
+#   --keep     the converted tree and the converter's report then replace kpp/converted/ (Linux's tree)
+#   --windows  the Windows tree, on Linux: OpenTTD's CMake cross-configured with Ubuntu's MinGW-w64 (tools/mingw-w64.cmake,
+#              its host tools from the Linux configuration) gives the Windows sources, -D flags and generated files;
+#              the converter converts for Windows, and kpp checks the tree and builds its IR for windows-gnu with
+#              MinGW-w64's headers (and libpng's and liblzma's, which Ubuntu has for Linux only, from Linux's). The json
+#              port is the Linux run's to check.
+# Needs clang, cmake, ninja, python3 and OpenTTD's libraries for its CMake (zlib, liblzma, libpng); --windows also
+# MinGW-w64's g++ (posix threads) and zlib (Ubuntu's g++-mingw-w64-x86-64-posix and libz-mingw-w64-dev).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 O=$(dirname "$HERE")
-K=$(realpath "$1"); W=$(realpath -m "$2"); KEEP=$3
+usage() { echo "usage: kpp/run.sh KPP WORKDIR [--keep] [--windows]"; exit 2; }
+[ $# -ge 2 ] || usage
+K=$(realpath "$1"); W=$(realpath -m "$2"); shift 2
+KEEP=; WINDOWS=
+for option in "$@"; do
+  case $option in
+    --keep) KEEP=1 ;;
+    --windows) WINDOWS=1 ;;
+    *) usage ;;
+  esac
+done
+[ -z "$KEEP" ] || [ -z "$WINDOWS" ] || { echo "kpp/run.sh: --keep is for Linux's tree, kpp/converted/"; exit 2; }
 KROOT=${KPP_ROOT:-$(realpath "$(dirname "$K")/../..")}
-[ -x "$K" ] && [ -f "$KROOT/programs/factorio/apply-fixes.py" ] || { echo "usage: kpp/run.sh KPP WORKDIR [--keep]"; exit 2; }
+[ -x "$K" ] && [ -f "$KROOT/programs/factorio/apply-fixes.py" ] || usage
 mkdir -p "$W/logs"
 L=$W/logs
 
@@ -26,6 +43,25 @@ mkdir -p "$B"
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "$O" > "$L/cmake-configure.log")
 (cd "$B" && ninja find_version table_strings table_settings script_window script_ai script_ai_includes script_game \
   script_game_includes script_template > "$L/cmake-generate.log")
+# (--windows: then the same for Windows, its sources and -D flags those of a MinGW-w64 build, the generators the
+# Linux configuration's host tools, strgen and settingsgen. The libraries' tests cannot link Linux's liblzma and libpng,
+# which only make the configuration find them, as the Windows build's will: their results are given.)
+PLATFORM=linux
+if [ -n "$WINDOWS" ]; then
+  PLATFORM=windows
+  cached() { sed -n "s/^$1:[A-Z]*=//p" "$B/CMakeCache.txt"; }
+  BW=$W/cmake-windows
+  mkdir -p "$BW"
+  (cd "$BW" && cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE="$HERE/tools/mingw-w64.cmake" -DHOST_BINARY_DIR="$B" \
+    -DCMAKE_BUILD_TYPE=Debug -DOPTION_DEDICATED=ON -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON -DCMAKE_DISABLE_FIND_PACKAGE_CURL=ON \
+    -DLIBLZMA_INCLUDE_DIR="$(cached LIBLZMA_INCLUDE_DIR)" -DLIBLZMA_LIBRARY="$(cached LIBLZMA_LIBRARY_RELEASE)" \
+    -DLIBLZMA_HAS_AUTO_DECODER=1 -DLIBLZMA_HAS_EASY_ENCODER=1 -DLIBLZMA_HAS_LZMA_PRESET=1 \
+    -DPNG_PNG_INCLUDE_DIR="$(cached PNG_PNG_INCLUDE_DIR)" -DPNG_LIBRARY="$(cached PNG_LIBRARY_RELEASE)" \
+    -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "$O" > "$L/cmake-configure-windows.log")
+  (cd "$BW" && ninja find_version table_strings table_settings script_window script_ai script_ai_includes script_game \
+    script_game_includes script_template > "$L/cmake-generate-windows.log")
+  B=$BW
+fi
 
 # 2. The tree: every header of src but 3rdparty's and other platforms', the sources that build compiles (without
 #    3rdparty and the host tools strgen and settingsgen), the generated files at the paths their includes reach, and
@@ -33,7 +69,8 @@ mkdir -p "$B"
 T=$W/tree
 rm -rf "$T"; mkdir -p "$T"
 cd "$O"
-find src -type f \( -name '*.h' -o -name '*.hpp' \) -not -path 'src/3rdparty/*' -not -path 'src/os/windows/*' \
+if [ -n "$WINDOWS" ]; then other=src/os/unix; else other=src/os/windows; fi
+find src -type f \( -name '*.h' -o -name '*.hpp' \) -not -path 'src/3rdparty/*' -not -path "$other/*" \
   -not -path 'src/os/macosx/*' -not -path 'src/video/cocoa/*' | while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done
 python3 -I "$HERE/tools/compile-commands.py" "$B/compile_commands.json" "$O" "$W/sources.txt" "$W/predefines-own.txt"
 while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done < "$W/sources.txt"
@@ -65,25 +102,43 @@ grep -rl -E '#include <(squirrel|sqstdaux|sqstdmath)\.h>|#include <\.\./squirrel
 done
 # patches/: OpenTTD's C++ changed in the tree's copy where it uses what kpp decided not to have (each patch says which
 # rule), so that the converter reads the changed code; OpenTTD's sources stay as they are. A patch that no longer
-# applies exactly stops the run.
-for p in "$HERE"/patches/*.patch; do
-  patch -d "$T" -p1 --fuzz=0 --batch --forward --quiet < "$p" || { echo "kpp/patches/$(basename "$p") does not apply"; exit 1; }
+# applies exactly stops the run. patches/windows/: those of Windows' own sources, which Linux's tree has not.
+patches=("$HERE"/patches/*.patch)
+[ -z "$WINDOWS" ] || patches+=("$HERE"/patches/windows/*.patch)
+for p in "${patches[@]}"; do
+  patch -d "$T" -p1 --fuzz=0 --batch --forward --quiet < "$p" || { echo "kpp/${p#"$HERE/"} does not apply"; exit 1; }
 done
+# (--windows: and not the Direct3D driver's shaders, which no source of the dedicated server includes: raw strings in a
+# macro's continuation lines, which the converter does not lex)
+[ -z "$WINDOWS" ] || rm "$T/src/table/hlsl_shader.h"
 
-# 3. The predefined macros: clang's for x86-64, the build's -D flags, and those of stdafx.h's macros that a header's
-#    #if reads (every source includes stdafx.h first; the converter reads a header on its own).
-clang++ -std=c++20 -march=x86-64 -msse2 -dM -E -x c++ /dev/null > "$W/predefines.txt"
+# 3. The predefined macros: clang's for x86-64 (for Windows, llvm-mingw's target, kpp's windows-gnu), the build's -D
+#    flags, and those of stdafx.h's macros that a header's #if reads (every source includes stdafx.h first; the
+#    converter reads a header on its own).
+if [ -n "$WINDOWS" ]; then CLANGXX=(clang++ --target=x86_64-w64-windows-gnu); else CLANGXX=(clang++); fi
+"${CLANGXX[@]}" -std=c++20 -march=x86-64 -msse2 -dM -E -x c++ /dev/null > "$W/predefines.txt"
 cat "$W/predefines-own.txt" >> "$W/predefines.txt"
-python3 -I "$HERE/tools/prefix-defines.py" "$O" "$W/predefines-own.txt" >> "$W/predefines.txt"
-# (and <netinet/in.h>'s INADDR_NONE, which os_abstraction.h defines where the system does not: the converter reads no
+python3 -I "$HERE/tools/prefix-defines.py" "$O" "$W/predefines-own.txt" $PLATFORM >> "$W/predefines.txt"
+# (and the system's INADDR_NONE, which os_abstraction.h defines where the system does not: the converter reads no
 # system header, and its own INADDR_NONE would be a second one beside the C header's, which kpp imports)
-printf '#include <netinet/in.h>\n' | clang++ -x c++ -dM -E - | grep '^#define INADDR_NONE ' >> "$W/predefines.txt"
+if [ -z "$WINDOWS" ]; then
+  printf '#include <netinet/in.h>\n' | clang++ -x c++ -dM -E - | grep '^#define INADDR_NONE ' >> "$W/predefines.txt"
+else
+  # (Windows': winsock2.h's, and the Windows headers' MAX_PATH and AI_ADDRCONFIG, which stdafx.h and os_abstraction.h
+  # define where the system does not; and HAS_TRUETYPE_FONT, which settings_table.cpp defines on Windows before it
+  # includes table/settings.h, whose #ifs read it, a header the converter converts once)
+  printf '#include <winsock2.h>\n#include <ws2tcpip.h>\n#include <windows.h>\n' | "${CLANGXX[@]}" -x c++ -dM -E - \
+    | grep -E '^#define (INADDR_NONE|MAX_PATH|AI_ADDRCONFIG) ' >> "$W/predefines.txt"
+  [ "$(grep -c -E '^#define (INADDR_NONE|MAX_PATH|AI_ADDRCONFIG) ' "$W/predefines.txt")" -eq 3 ] \
+    || { echo "the Windows headers' INADDR_NONE, MAX_PATH and AI_ADDRCONFIG: not 3 in predefines.txt"; exit 1; }
+  echo '#define HAS_TRUETYPE_FONT' >> "$W/predefines.txt"
+fi
 
 set +e
 cd "$W"
 rm -rf "$W/out"
 start=$(date +%s%N)
-"$K" --no-std --convert "$W/out" --convert-base "$T" --convert-platform linux --convert-predefines "$W/predefines.txt" \
+"$K" --no-std --convert "$W/out" --convert-base "$T" --convert-platform $PLATFORM --convert-predefines "$W/predefines.txt" \
   --ext .cpp,.hpp,.h "$T/src" > "$L/convert.log" 2>&1
 status=$?
 seconds=$(( ($(date +%s%N) - start) / 1000000 ))
@@ -91,6 +146,27 @@ echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000
 [ $status -eq 0 ] || exit 1
 # (and kpp/added: what the converted code needs that no C++ file of OpenTTD has, written in kpp; C libraries' macros)
 cp -r "$HERE/added/src/." "$W/out/src/"
+# (--windows: kpp's checks and builds of the IR are windows-gnu's, through a script that adds the target and cinclude/,
+# libpng's and liblzma's headers, which Ubuntu has for Linux only: the same API as Windows' ones, which the Windows
+# build imports. zlib's are MinGW-w64's.)
+if [ -n "$WINDOWS" ]; then
+  C=$W/cinclude
+  rm -rf "$C"; mkdir -p "$C"
+  lzma=$(sed -n 's/^LIBLZMA_INCLUDE_DIR:[A-Z]*=//p' "$W/cmake/CMakeCache.txt")
+  png=$(sed -n 's/^PNG_PNG_INCLUDE_DIR:[A-Z]*=//p' "$W/cmake/CMakeCache.txt")
+  cp -rL "$lzma/lzma.h" "$lzma/lzma" "$png/png.h" "$png/pngconf.h" "$png/pnglibconf.h" "$C/"
+  KW=$W/kpp-windows
+  cat > "$KW" <<EOF
+#!/bin/bash
+# kpp for the Windows tree (kpp/run.sh --windows): its checks and builds of the IR for windows-gnu, with $C.
+case " \$* " in
+  *" --check "*|*" --emit-llvm "*) exec "$K" --target windows-gnu --cinclude "$C" "\$@" ;;
+  *) exec "$K" "\$@" ;;
+esac
+EOF
+  chmod +x "$KW"
+  K=$KW
+fi
 "$K" --this-pointer --tests --check --errors 0 "$W/out/src" > "$L/check-raw.log" 2>&1
 raw=$(grep -c ': error: ' "$L/check-raw.log")
 echo "check before the fix passes: $raw errors"
@@ -107,12 +183,12 @@ echo "OpenTTD $(git -C "$O" rev-parse --short=8 HEAD), $("$K" --version 2>&1 | h
   "$(grep -c ': error: ' "$L/check-final.log") after them, $(grep -c ': error: ' "$L/codegen.log") with code generation's"
 
 # 5. The ported libraries against the originals: nlohmann json's port prints what nlohmann json does (the run's exit
-#    status is this check's).
-bash "$HERE/tests/json/run.sh" "$K" "$W/json"
-json=$?
+#    status is this check's; --windows: the Linux run's).
+json=0
+[ -n "$WINDOWS" ] || { bash "$HERE/tests/json/run.sh" "$K" "$W/json"; json=$?; }
 
 # 6. --keep: the converted tree and the converter's report replace kpp/converted/.
-if [ "$KEEP" = "--keep" ]; then
+if [ -n "$KEEP" ]; then
   rm -rf "$HERE/converted"; mkdir -p "$HERE/converted"
   cp -r "$W/out/src" "$HERE/converted/src"
   cp "$W/out/CONVERSION.md" "$HERE/converted/"

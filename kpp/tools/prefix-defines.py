@@ -10,18 +10,23 @@
 # size of fileio.cpp's getcwd buffer), ini.cpp's _POSIX_SYNCHRONIZED_IO picks fdatasync, crashlog_unix.cpp's
 # __GLIBC__ the backtrace. Those of <unistd.h> too, which stdafx.h does not include and those sources do. Not the
 # ones OpenTTD defines itself (errno for its safeguards, AI_ADDRCONFIG where a system has none) or clang predefines.
-# usage: prefix-defines.py CHECKOUT DEFINES   (DEFINES: compile-commands.py's -D flags as #define lines; prints them)
+# For Windows, clang targets llvm-mingw's x86_64-w64-windows-gnu, kpp's windows-gnu (MinGW-w64's headers), and
+# <unistd.h> is not there.
+# usage: prefix-defines.py CHECKOUT DEFINES [linux|windows]   (DEFINES: compile-commands.py's -D flags as #define
+#        lines; prints them)
 import os, re, subprocess, sys
 
 checkout, definesFile = sys.argv[1:3]
+windows = sys.argv[3:4] == ['windows']
 flags = []
 for line in open(definesFile):
     m = re.match(r'#define (\w+) ?(.*)$', line.rstrip('\n'))
     if m:
         flags.append(f'-D{m.group(1)}={m.group(2)}')
-clang = ['clang++', '-std=c++20', '-march=x86-64', '-msse2']
-text = subprocess.run([*clang, '-E', '-dD', '-x', 'c++', *flags, '-I', 'src', '-'], input='#include "stdafx.h"\n#include <unistd.h>\n',
-                      cwd=checkout, capture_output=True, text=True, check=True).stdout
+clang = ['clang++', *(['--target=x86_64-w64-windows-gnu'] if windows else []), '-std=c++20', '-march=x86-64', '-msse2']
+includes = '#include "stdafx.h"\n' + ('' if windows else '#include <unistd.h>\n')
+text = subprocess.run([*clang, '-E', '-dD', '-x', 'c++', *flags, '-I', 'src', '-'], input=includes, cwd=checkout,
+                      capture_output=True, text=True, check=True).stdout
 predefined = set(re.findall(r'^#define (\w+)', subprocess.run([*clang, '-dM', '-E', '-x', 'c++', '/dev/null'], capture_output=True,
                                                                text=True, check=True).stdout, re.M))
 defined, system, current = [], [], None
