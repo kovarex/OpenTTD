@@ -129,13 +129,14 @@ for library in ws2_32 winmm imm32 usp10 psapi winhttp bcrypt gdi32; do LIBS+=(--
 row "Libraries" "zlib, liblzma and libpng from $LIBRARIES, static"
 
 # 2. The builds: the server is the tree without src/tests/, the unit tests the tree without os/windows/win32_main.kpp
-#    (C++'s openttd_test has no OpenTTD main).
+#    (C++'s openttd_test has no OpenTTD main). The bundled toolchain and windows-gnu are kpp.exe's defaults where it has
+#    one; named, a runner's Visual Studio never builds them instead.
 NOTESTS=()
 for f in "$T"/tests/*.kpp; do NOTESTS+=(--exclude "$f"); done
 build() {
   local name=$1 label=$2; shift 2
   local start=$(date +%s%N)
-  "$K" --errors 0 "$@" "${LIBS[@]}" "$T" > "$L/build-$name.log" 2>&1
+  "$K" --toolchain bundled --target windows-gnu --errors 0 "$@" "${LIBS[@]}" "$T" > "$L/build-$name.log" 2>&1
   local status=$?
   if [ "$status" -ne 0 ]; then
     failed "Build: $label" "kpp exit $status, $(errors "$L/build-$name.log") errors (logs/build-$name.log)"
