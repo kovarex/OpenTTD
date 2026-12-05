@@ -1,0 +1,13 @@
+--- a/src/core/alloc_type.hpp
++++ b/src/core/alloc_type.hpp
+@@ -47,7 +47,9 @@
+ 	T *ZeroAllocate(size_t count)
+ 	{
+ 		this->buffer.clear();
+-		this->buffer.resize(count, {});
++		/* kpp: a function argument's braces name their type ("explicit by default"), here the template's T: its instances
++		 * (uint8's, SpriteLoader::CommonPixel's) give them types the fix pass cannot write as one. */
++		this->buffer.resize(count, T{});
+ 		return this->buffer.data();
+ 	}
+ 

@@ -1,0 +1,18 @@
+--- a/src/sound/sdl3_s.cpp
++++ b/src/sound/sdl3_s.cpp
+@@ -33,12 +33,13 @@
+ {
+ 	if (bytes_requested <= 0) return;
+ 
+-	Uint8 *data = SDL_stack_alloc(Uint8, bytes_requested);
++	/* kpp: SDL_stack_alloc and SDL_stack_free written out as SDL_stdinc.h defines them by default, alloca and nothing: a
++	 * macro that takes a type is none of the C import's (it takes no function-like macro). */
++	Uint8 *data = (Uint8 *)alloca(sizeof(Uint8) * bytes_requested);
+ 	if (data == nullptr) return;
+ 
+ 	MxMixSamples(data, bytes_requested / 4);
+ 	SDL_PutAudioStreamData(stream, data, bytes_requested);
+-	SDL_stack_free(data);
+ }
+ 
+ std::optional<std::string_view> SoundDriver_SDL::Start(const StringList &parm)
