@@ -1,0 +1,51 @@
+--- a/src/screenshot.cpp
++++ b/src/screenshot.cpp
+@@ -161,7 +161,11 @@
+ 	/* Add extension to screenshot file */
+ 	format_append(_screenshot_name, ".{}", ext);
+ 
+-	std::string_view screenshot_dir = crashlog ? _personal_dir : FiosGetScreenshotDir();
++	/* kpp: the string written a string_view, as C++'s conditional of a string and a string_view makes it (C++'s
++	 * string_view converts to a string only explicitly). In kpp each of String and StringView converts implicitly to the
++	 * other, and such a conditional is ambiguous: an error where kpp checks it, and before that silently a String, a
++	 * temporary this view outlived: the screenshot's path was freed memory, and no screenshot was made. */
++	std::string_view screenshot_dir = crashlog ? std::string_view{_personal_dir} : FiosGetScreenshotDir();
+ 
+ 	for (uint serial = 1;; serial++) {
+ 		_full_screenshot_path = fmt::format("{}{}", screenshot_dir, _screenshot_name);
+--- a/src/network/core/network_game_info.cpp
++++ b/src/network/core/network_game_info.cpp
+@@ -189,7 +189,8 @@
+ 	/* Find the matching GRF file */
+ 	const GRFConfig *f = FindGRFConfig(config.ident.grfid, FindGRFConfigMode::Exact, &config.ident.md5sum);
+ 	if (f == nullptr) {
+-		AddGRFTextToList(config.name, name.empty() ? GetString(STR_CONFIG_ERROR_INVALID_GRF_UNKNOWN) : name);
++		/* kpp: the string written a string_view, as C++'s conditional of a string and a string_view makes it (screenshot.cpp). */
++		AddGRFTextToList(config.name, name.empty() ? std::string_view{GetString(STR_CONFIG_ERROR_INVALID_GRF_UNKNOWN)} : name);
+ 		config.status = GRFStatus::NotFound;
+ 	} else {
+ 		config.filename = f->filename;
+--- a/src/newgrf_gui.cpp
++++ b/src/newgrf_gui.cpp
+@@ -957,7 +957,8 @@
+ 			}
+ 
+ 			case WID_NS_PRESET_SAVE:
+-				ShowSavePresetWindow((this->preset == -1) ? std::string_view{} : this->grf_presets[this->preset]);
++				/* kpp: the string written a string_view, as C++'s conditional of a string and a string_view makes it (screenshot.cpp). */
++				ShowSavePresetWindow((this->preset == -1) ? std::string_view{} : std::string_view{this->grf_presets[this->preset]});
+ 				break;
+ 
+ 			case WID_NS_PRESET_DELETE:
+--- a/src/settings.cpp
++++ b/src/settings.cpp
+@@ -692,7 +692,8 @@
+ 
+ void StringSettingDesc::ParseValue(const IniItem *item, void *object) const
+ {
+-	std::string str{(item == nullptr) ? this->def : item->value.value_or("")};
++	/* kpp: the string written a string_view, as C++'s conditional of a string and a string_view makes it (screenshot.cpp). */
++	std::string str{(item == nullptr) ? this->def : std::string_view{item->value.value_or("")}};
+ 	this->MakeValueValid(str);
+ 	this->Write(object, str);
+ }
