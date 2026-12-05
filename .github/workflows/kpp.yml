@@ -1,8 +1,9 @@
 # OpenTTD in kpp (kpp/README.md) on GitHub's runners: kpp's latest release converts this commit's OpenTTD to kpp, builds
-# the dedicated server and OpenTTD's unit tests, and runs them and OpenTTD's regression tests, for Linux (kpp/ci.sh) and
-# for Windows (kpp/ci-windows.sh: the Windows tree converted on Linux, built and tested on Windows by kpp's Windows
-# release); a push to the kpp branch then publishes both servers as a release of this repository. OpenTTD's own
-# workflows are not on this branch: they build OpenTTD's C++ and publish to OpenTTD's services.
+# it and OpenTTD's unit tests, and runs them and OpenTTD's regression tests: the game for Linux (kpp/ci.sh --game, which
+# also compares a new game's first screen with OpenTTD's C++ build's), the dedicated server for Windows
+# (kpp/ci-windows.sh: the Windows tree converted on Linux, built and tested on Windows by kpp's Windows release); a push
+# to the kpp branch then publishes both as a release of this repository. OpenTTD's own workflows are not on this branch:
+# they build OpenTTD's C++ and publish to OpenTTD's services.
 # Every night it runs again with kpp's latest release and publishes nothing: a red night is kpp's newest release
 # breaking OpenTTD.
 name: kpp
@@ -42,13 +43,20 @@ jobs:
           path: openttd
 
       # clang 19 and lld for kpp's back end (KPP_CLANG: kpp's Linux release brings no toolchain), Ubuntu's clang for
-      # OpenTTD's CMake and its generators, Ninja, and the libraries OpenTTD's CMake finds: zlib, liblzma and libpng
-      # (kpp/run.sh: not LZO or curl). apt with time limits, tried 3 times, as kpp's own CI does.
+      # OpenTTD's CMake, its generators and its C++ build (the game's screen's reference), Ninja, and the libraries
+      # OpenTTD's CMake finds: zlib, liblzma, libpng, and for the game FreeType, Fontconfig and curl (kpp/run.sh: not
+      # LZO); the headers of the video and sound systems SDL3 is built for (X11, Wayland, KMS/DRM, EGL, ALSA, PulseAudio,
+      # PipeWire, D-Bus, IBus, udev), and ImageMagick, which counts the pixels of a screen that differs. apt with time
+      # limits, tried 3 times, as kpp's own CI does.
       - name: Tools
         run: |
           apt="-q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          packages="clang clang-19 lld-19 cmake ninja-build zlib1g-dev liblzma-dev libpng-dev libfreetype-dev libfontconfig-dev
+            libcurl4-openssl-dev imagemagick libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev
+            libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libdrm-dev libgbm-dev libegl-dev libgl-dev libgles-dev
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libibus-1.0-dev libudev-dev"
           for attempt in 1 2 3; do
-            if timeout 300 sudo apt-get update $apt && timeout 900 sudo apt-get install -y $apt clang clang-19 lld-19 cmake ninja-build zlib1g-dev liblzma-dev libpng-dev; then break; fi
+            if timeout 300 sudo apt-get update $apt && timeout 900 sudo apt-get install -y $apt $packages; then break; fi
             [ "$attempt" -lt 3 ] || { echo "apt-get failed 3 times"; exit 1; }
             echo "apt-get attempt $attempt failed; again in 30 s"
             sleep 30
@@ -98,13 +106,36 @@ jobs:
           rm opengfx.zip
           ls -l
 
+      # SDL3, the game's video and sound on Linux (OpenTTD requires SDL3 or Allegro there), which Ubuntu 24.04 has not:
+      # built from its source at a release tag, a static library the game links in; it loads X11 or Wayland and ALSA,
+      # PulseAudio or PipeWire as the game starts (dlopen), so the game needs none of them to be installed to start.
+      # Kept in the cache by its tag; a change of the packages it is built with changes the key's last number.
+      - name: SDL3 from the cache
+        id: sdl3
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/sdl3
+          key: sdl3-release-3.4.22-ubuntu-24.04-1
+
+      - name: SDL3
+        if: steps.sdl3.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/sdl3-source"
+          cmake -S "$RUNNER_TEMP/sdl3-source" -B "$RUNNER_TEMP/sdl3-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF \
+            -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl3" > "$RUNNER_TEMP/sdl3-configure.log"
+          sed -n '/SDL3 was configured with the following options/,$p' "$RUNNER_TEMP/sdl3-configure.log"
+          cmake --build "$RUNNER_TEMP/sdl3-build" > /dev/null
+          cmake --install "$RUNNER_TEMP/sdl3-build" > /dev/null
+          ls -l "$RUNNER_TEMP/sdl3/lib"
+
       - name: Convert, build and test
         env:
           KPP_ROOT: ${{ github.workspace }}/kpp-scripts
           OPENGFX: ${{ runner.temp }}/opengfx
         run: |
           status=0
-          bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" || status=$?
+          CMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --game || status=$?
           cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           exit $status
 
@@ -138,7 +169,7 @@ jobs:
         with:
           path: openttd
 
-      # The linux job's tools, and MinGW-w64's g++ (posix threads) and zlib.
+      # The linux job's tools for the dedicated server, and MinGW-w64's g++ (posix threads) and zlib.
       - name: Tools
         run: |
           apt="-q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
@@ -287,8 +318,9 @@ jobs:
             ${{ runner.temp }}/work/package/notes-windows.md
           if-no-files-found: error
 
-  # The release, after a push to kpp (or a run started by hand with publish): both packages, named by OpenTTD's revision
-  # of the build (its commit's date, the branch and the commit, as OpenTTD names a build of a branch), marked latest.
+  # The release, after a push to kpp (or a run started by hand with publish): both packages (the Linux game, the Windows
+  # server), named by OpenTTD's revision of the build (its commit's date, the branch and the commit, as OpenTTD names a
+  # build of a branch), marked latest.
   # When the release is there already (the same commit built again), its files and notes are replaced.
   publish:
     needs: [linux, windows]

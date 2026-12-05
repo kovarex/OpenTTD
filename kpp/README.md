@@ -2,8 +2,8 @@
 
 Work on converting OpenTTD to [kpp](https://github.com/kovarex/kpp), a C++-like language whose compiler is
 designed for much faster builds ([what kpp changes from C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)).
-The first target is the dedicated server on Linux, headless, checked against OpenTTD's regression tests; the
-Windows game comes after it. This branch adds this `kpp/` directory and its CI (`.github/workflows/kpp.yml`, in place
+The dedicated server came first, on Linux and Windows, checked against OpenTTD's regression tests; the game for
+Linux follows it (`--game`), then for Windows and macOS. This branch adds this `kpp/` directory and its CI (`.github/workflows/kpp.yml`, in place
 of OpenTTD's workflows, which build OpenTTD's C++ and publish to OpenTTD's services): OpenTTD's sources are untouched,
 and everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json, `ported/src/3rdparty/nlohmann/json.kpp`,
 keeps nlohmann json's MIT notice too).
@@ -84,6 +84,22 @@ libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).
 
 Besides the Linux run's tools it needs Ubuntu's g++-mingw-w64-x86-64-posix and libz-mingw-w64-dev.
 
+`kpp/run.sh KPP WORKDIR --game` converts the game for Linux instead of the dedicated server:
+
+- OpenTTD's CMake without OPTION_DEDICATED: its video and sound drivers SDL3's (OpenTTD requires SDL3 or Allegro on
+  Linux, and Ubuntu 24.04 has no SDL3: it is built from its source, which CMake finds through CMAKE_PREFIX_PATH), its
+  fonts FreeType's and Fontconfig's, its HTTP curl's (http_curl.cpp); not Allegro, FluidSynth, HarfBuzz, ICU,
+  OpusFile, Soxr or OpenGL, nor the SSE blitters. The run stops unless CMake found SDL3, FreeType, Fontconfig and curl.
+- 507 sources (the server's 481). The libraries' include folders outside the system's (SDL3's, freetype2) are kpp's
+  `--cinclude` folders for the check and the build of the IR (`includes.txt`, from compile_commands.json).
+- `added-game/src/c_library_macros_game.kpp` imports Fontconfig's and FreeType's headers, whose includes the converter
+  drops (FreeType's are computed, `#include FT_FREETYPE_H`), and has SDL3's SDL_VERSIONNUM_* macros as functions;
+  `patches/game/` writes sdl3_s.cpp's SDL_stack_alloc out as alloca. settings_table.cpp's HAS_TRUETYPE_FONT is
+  predefined, as its WITH_FREETYPE gives it.
+
+Besides the Linux run's tools it needs SDL3 (a static build, which `kpp/ci.sh --game` links in) and the headers of
+FreeType, Fontconfig and curl.
+
 ## CI and releases
 
 `.github/workflows/kpp.yml` runs `kpp/ci.sh` on GitHub's Ubuntu 24.04 runner, and `kpp/ci-windows.sh` on it and on
@@ -91,17 +107,21 @@ GitHub's Windows Server 2022 runner, for every push and pull request to this bra
 hand (Actions, kpp, Run workflow: a kpp version to build with, and whether to publish). On Linux:
 
 1. kpp's latest release for Linux (or the version asked for), with kovarex/kpp's scripts at its commit for the fix
-   passes; clang 19 and lld, Ubuntu's clang, CMake, Ninja, zlib, liblzma and libpng from Ubuntu; OpenGFX 0.6.0, the
-   graphics set, from where OpenTTD's CI gets it.
-2. `run.sh`'s pipeline: the check and the build of the IR must find no error, and the json port must print what
-   nlohmann json does.
-3. kpp builds OpenTTD's unit tests, and the dedicated server in debug and in release (`kpp --release`: -O2, ThinLTO).
+   passes; clang 19 and lld, Ubuntu's clang, CMake, Ninja, zlib, liblzma, libpng, FreeType, Fontconfig and curl from
+   Ubuntu; SDL3 3.4.22 built from its source (kept in the cache), with X11, Wayland, ALSA, PulseAudio and PipeWire,
+   which it loads as the game starts; OpenGFX 0.6.0, the graphics set, from where OpenTTD's CI gets it.
+2. `run.sh --game`'s pipeline: the check and the build of the IR must find no error, and the json port must print
+   what nlohmann json does.
+3. kpp builds OpenTTD's unit tests, and the game in debug and in release (`kpp --release`: -O2, ThinLTO).
 4. The unit tests must all pass, and OpenTTD's four regression tests (regression, stationlist, gs and gs_compat: AI
    and game scripts that play a saved game for 30,000 ticks, their output compared with the expected one by OpenTTD's
-   `cmake/scripts/Regression.cmake`, as its CI runs them) must pass with both servers.
-5. The release server is packaged as OpenTTD packages its Linux build, the binary beside lang/, baseset/, ai/, game/,
-   scripts/ and the docs (`openttd-<revision>-linux-x86_64-dedicated.tar.xz`), with the converted kpp tree it was
-   built from (`openttd-<revision>-kpp-source.tar.xz`).
+   `cmake/scripts/Regression.cmake`, as its CI runs them) must pass with both builds.
+5. The game's first screen: a new game (seed 1) paused as it starts and its screenshot, through SDL3's offscreen video
+   driver, made by each build and by OpenTTD's C++ build of the same commit (its CMake build): each kpp build's PNG
+   must be the C++ build's, byte for byte. The three PNGs are in the logs.
+6. The release game is packaged as OpenTTD packages its Linux build, the binary beside lang/, baseset/, ai/, game/,
+   scripts/ and the docs (`openttd-<revision>-linux-x86_64.tar.xz`: `./openttd`, and `./openttd -D` for a dedicated
+   server), with the converted kpp tree it was built from (`openttd-<revision>-kpp-source.tar.xz`).
 
 For Windows, in two jobs:
 
@@ -119,9 +139,10 @@ For Windows, in two jobs:
 After a push, both packages become a release of this repository, named by OpenTTD's revision of the build (the
 commit's date, the branch and the commit, as `20261205-kpp-g0123456789`) and marked latest. The nightly run publishes
 nothing: it says whether kpp's newest release still converts, builds and passes OpenTTD. A run's page shows each
-step's result and time, and its logs are an artifact. `kpp/ci.sh KPP WORKDIR` runs the same by hand (OPENGFX: a
-directory with OpenGFX's .tar; without it the regression tests do not run, and it makes no package), and so do
-`kpp/ci-windows.sh tree KPP WORKDIR` and `kpp/ci-windows.sh build KPP WORKDIR TREE LIBRARIES`. macOS comes next.
+step's result and time, and its logs are an artifact. `kpp/ci.sh KPP WORKDIR --game` runs the same by hand (OPENGFX:
+a directory with OpenGFX's .tar; without it the regression tests and the screen do not run, and it makes no package;
+without `--game` it builds, tests and packages the dedicated server), and so do `kpp/ci-windows.sh tree KPP WORKDIR`
+and `kpp/ci-windows.sh build KPP WORKDIR TREE LIBRARIES`. The Windows game and macOS come next.
 
 ## State
 

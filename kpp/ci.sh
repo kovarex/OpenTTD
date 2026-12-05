@@ -2,22 +2,36 @@
 # OpenTTD in kpp, tested and packaged on Linux: what .github/workflows/kpp.yml runs, and what runs by hand the same way.
 #   1. run.sh's pipeline: the check and the build of the IR of the converted tree must find no error, and the port of
 #      nlohmann json must print what nlohmann json does.
-#   2. kpp builds OpenTTD's unit tests, and the dedicated server in debug and in release (kpp --release).
+#   2. kpp builds OpenTTD's unit tests, and the dedicated server (--game: the game) in debug and in release (kpp
+#      --release).
 #   3. The unit tests must all pass, and OpenTTD's four regression tests, run by its cmake/scripts/Regression.cmake as
-#      its own CI runs them, must pass with both servers.
-#   4. The release server is packaged as OpenTTD packages its Linux build (flat: the binary beside lang/, baseset/,
+#      its own CI runs them, must pass with both builds. --game: the first screen of a new game, a screenshot, must be
+#      the one OpenTTD's C++ build of the same commit makes, byte for byte, with both builds.
+#   4. The release build is packaged as OpenTTD packages its Linux build (flat: the binary beside lang/, baseset/,
 #      ai/, game/, scripts/ and the docs), with the converted kpp tree it was built from beside it.
-# usage: kpp/ci.sh KPP WORKDIR
+# usage: kpp/ci.sh KPP WORKDIR [--game]
 #   KPP, KPP_ROOT and KPP_CLANG as for run.sh; KPP no older than kpp-version.txt's minimum. OPENGFX: a directory with
 #   OpenGFX (its opengfx-*.tar, as OpenGFX's zip holds it), the graphics set the regression tests need; without it they
-#   do not run, the run says so, and it makes no package.
+#   do not run, the run says so, and it makes no package. --game: the game (run.sh --game), SDL3 linked in from the
+#   static library CMake found (SDL3 built from its source: CMAKE_PREFIX_PATH), FreeType, Fontconfig and curl the
+#   system's; ImageMagick's compare, where it is, counts the pixels of a screen that differs.
 # Writes WORKDIR/summary.md, the run's results (the workflow shows it), and WORKDIR/package/: the release's files, its
 # notes (notes.md) and its names (release.env). The exit status is 0 only when every step passed.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 O=$(dirname "$HERE")
-[ $# -eq 2 ] || { echo "usage: kpp/ci.sh KPP WORKDIR"; exit 2; }
-K=$(realpath "$1"); W=$(realpath -m "$2")
+usage() { echo "usage: kpp/ci.sh KPP WORKDIR [--game]"; exit 2; }
+[ $# -ge 2 ] || usage
+K=$(realpath "$1"); W=$(realpath -m "$2"); shift 2
+GAME=
+for option in "$@"; do
+  case $option in
+    --game) GAME=1 ;;
+    *) usage ;;
+  esac
+done
+# (what is built: the dedicated server, or the game, which is a dedicated server too, `openttd -D`)
+if [ -n "$GAME" ]; then WHAT=game; else WHAT=server; fi
 L=$W/logs; B=$W/cmake; T=$W/out/src
 rows=()
 failures=0
@@ -25,7 +39,7 @@ row() { rows+=("| $1 | $2 |"); echo "== $1: $2"; }
 failed() { failures=$((failures + 1)); row "$1" "**failed**: $2"; }
 summary() {
   {
-    echo "### OpenTTD in kpp, Linux x86-64"
+    echo "### OpenTTD in kpp, Linux x86-64${GAME:+, the game}"
     echo
     echo "OpenTTD ${REV:-?} ($(git -C "$O" rev-parse --short=10 HEAD)), $("$K" --version 2>&1 | head -n 1)"
     echo
@@ -57,7 +71,7 @@ fi
 
 # 1. The pipeline.
 start=$(date +%s%N)
-bash "$HERE/run.sh" "$K" "$W" 2>&1 | tee "$L/run.log"
+bash "$HERE/run.sh" "$K" "$W" ${GAME:+--game} 2>&1 | tee "$L/run.log"
 status=${PIPESTATUS[0]}
 REV=$(sed -n 's/^const std::string _openttd_revision = "\(.*\)";$/\1/p' "$B/generated/rev.cpp" 2>/dev/null)
 front=$(errors "$L/check-final.log"); codegen=$(errors "$L/codegen.log")
@@ -71,14 +85,33 @@ $(echo "$converted" | sed -n 's/^convert: exit 0, \([0-9.]*\) s.*/\1/p') s ($(ec
 of the files it read); the check and the build of the IR find no error ($(errors "$L/check-raw.log") before the fix \
 passes); the json port prints nlohmann json's $(wc -l < "$W/json/check-cpp.txt") lines; $(seconds $start) in all"
 
-# 2. The builds. The libraries are those OpenTTD's CMake found (zlib, liblzma, libpng); the server is the tree without
-#    src/tests/, and the unit tests the tree without os/unix/unix_main.kpp (C++'s openttd_test has no OpenTTD main).
+# 2. The builds. The libraries are those OpenTTD's CMake found (zlib, liblzma, libpng; --game FreeType, Fontconfig and
+#    curl too, and SDL3's static library, with the system libraries it needs, libm, and the include folders of the
+#    libraries, includes.txt, which run.sh's checks had); the server or the game is the tree without src/tests/, and the
+#    unit tests the tree without os/unix/unix_main.kpp (C++'s openttd_test has no OpenTTD main).
 LIBS=()
-for name in ZLIB_LIBRARY_RELEASE LIBLZMA_LIBRARY_RELEASE PNG_LIBRARY_RELEASE; do
+names=(ZLIB_LIBRARY_RELEASE LIBLZMA_LIBRARY_RELEASE PNG_LIBRARY_RELEASE)
+[ -z "$GAME" ] || names+=(FREETYPE_LIBRARY_RELEASE Fontconfig_LIBRARY CURL_LIBRARY_RELEASE)
+for name in "${names[@]}"; do
   library=$(sed -n "s/^$name:FILEPATH=//p" "$B/CMakeCache.txt")
   [ -f "$library" ] || { failed "Builds" "OpenTTD's CMake found no $name"; finish; }
   LIBS+=(--lib "$library")
 done
+if [ -n "$GAME" ]; then
+  # (SDL3's static library beside the SDL3 CMake found, and the libraries its sdl3.pc says it links: a build of it
+  # loads its video and sound backends, X11, Wayland, ALSA, PulseAudio, PipeWire, when it starts, by dlopen)
+  sdl3dir=$(sed -n 's/^SDL3_DIR:PATH=//p' "$B/CMakeCache.txt")
+  sdl3=$(realpath -m "$sdl3dir/../../libSDL3.a"); pc=$(realpath -m "$sdl3dir/../../pkgconfig/sdl3.pc")
+  [ -f "$sdl3" ] && [ -f "$pc" ] || { failed "Builds" "no SDL3 static library and sdl3.pc beside the SDL3 OpenTTD's CMake found ($sdl3dir)"; finish; }
+  LIBS+=(--lib "$sdl3")
+  for flag in $(sed -n 's/^Libs\(\.private\)\{0,1\}: *//p' "$pc"); do
+    case $flag in
+      -lSDL3 | -L*) ;;
+      -l* | -pthread) LIBS+=(--lib "$flag") ;;
+    esac
+  done
+  while read -r folder; do LIBS+=(--cinclude "$folder"); done < "$W/includes.txt"
+fi
 NOTESTS=()
 for f in "$T"/tests/*.kpp; do NOTESTS+=(--exclude "$f"); done
 build() {
@@ -93,14 +126,14 @@ build() {
   row "Build: $label" "$(seconds $start)"
 }
 rm -rf "$W/bin"; mkdir -p "$W/bin/debug" "$W/bin/release" "$W/bin/tests"
-build server-debug "the server, debug" --exe "$W/bin/debug/openttd" "${NOTESTS[@]}" || finish
-build server-release "the server, release" --release --exe "$W/bin/release/openttd" "${NOTESTS[@]}" || finish
+build $WHAT-debug "the $WHAT, debug" --exe "$W/bin/debug/openttd" "${NOTESTS[@]}" || finish
+build $WHAT-release "the $WHAT, release" --release --exe "$W/bin/release/openttd" "${NOTESTS[@]}" || finish
 build unit-tests "the unit tests" --tests --exe "$W/bin/tests/openttd_test" --exclude "$T/os/unix/unix_main.kpp" || finish
 for mode in debug release; do
   "$W/bin/$mode/openttd" -h > "$L/help-$mode.txt" 2>&1
   status=$?
   if [ "$status" -ne 0 ]; then
-    failed "Server, $mode" "openttd -h exit $status (logs/help-$mode.txt)"
+    failed "The $WHAT, $mode" "openttd -h exit $status (logs/help-$mode.txt)"
     finish
   fi
 done
@@ -169,11 +202,71 @@ fi
 [ "$failures" -eq 0 ] || finish
 [ "$regression" -eq 1 ] || { row "Package" "not made: the regression tests did not run"; finish; }
 
-# 4. The package: the release server where OpenTTD's flat install puts its binary, with its data files (the scripts'
-#    compatibility files, not the regression tests'), its docs and kpp.txt; and the converted tree it was built from.
+# (--game) The game's first screen: a new game (seed 1, OpenTTD's default settings, 1280x720) paused as it starts, and
+# the screenshot it then makes (scripts/game_start.scr), through SDL3's offscreen video driver, by each build and by
+# OpenTTD's C++ build of the same commit (its CMake build, Debug): each kpp build's must be the C++ build's, byte for
+# byte (the same pixels, and the same text of the graphics set, NewGRFs and companies in the PNG). The games stop when
+# the screenshot is whole (killed: a game asks before it quits); one that has made none in 10 minutes fails.
+screen() {
+  local name=$1 binary=$2 H=$W/home/screen-$1
+  local png=$H/.local/share/openttd/screenshot/kpp-screen.png
+  rm -rf "$H"; mkdir -p "$H/.local/share/openttd/baseset" "$H/.local/share/openttd/scripts"
+  cp -r "$OPENGFX"/. "$H/.local/share/openttd/baseset/"
+  printf 'pause\nscreenshot kpp-screen\n' > "$H/.local/share/openttd/scripts/game_start.scr"
+  (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=offscreen \
+    "$binary" -x -G 1 -g -r 1280x720 -v sdl -s null -m null) > "$L/screen-$name.log" 2>&1 < /dev/null &
+  local pid=$! i
+  # (whole: a PNG ends with its IEND chunk and that chunk's CRC)
+  whole() { [ -f "$png" ] && [ "$(tail -c 8 "$png" | head -c 4)" = IEND ]; }
+  for ((i = 0; i < 600; ++i)); do
+    whole && break
+    kill -0 "$pid" 2> /dev/null || break
+    sleep 1
+  done
+  kill -9 "$pid" 2> /dev/null
+  wait "$pid" 2> /dev/null
+  whole && cp "$png" "$L/screen-$name.png"
+}
+if [ -n "$GAME" ]; then
+  start=$(date +%s%N)
+  ninja -C "$B" openttd > "$L/cpp-game.log" 2>&1
+  status=$?
+  [ "$status" -eq 0 ] || { failed "Screens" "OpenTTD's C++ build of the game: ninja exit $status (logs/cpp-game.log)"; finish; }
+  built=$(seconds $start)
+  start=$(date +%s%N)
+  rm -f "$L"/screen-*.png
+  cp "$W/bin/debug/openttd" "$B/openttd-kpp-debug"
+  cp "$W/bin/release/openttd" "$B/openttd-kpp-release"
+  screen cpp "$B/openttd"
+  [ -f "$L/screen-cpp.png" ] || { failed "Screens" "OpenTTD's C++ build made no screenshot (logs/screen-cpp.log)"; finish; }
+  differ=()
+  for build in kpp-debug kpp-release; do
+    screen $build "$B/openttd-$build"
+    if [ ! -f "$L/screen-$build.png" ]; then
+      differ+=("the ${build#kpp-} build made none (logs/screen-$build.log)")
+    elif cmp -s "$L/screen-cpp.png" "$L/screen-$build.png"; then
+      continue
+    elif command -v compare > /dev/null; then
+      differ+=("the ${build#kpp-} build's differs: $(compare -metric AE "$L/screen-cpp.png" "$L/screen-$build.png" null: 2>&1) pixels")
+    else
+      differ+=("the ${build#kpp-} build's differs")
+    fi
+  done
+  size=$(file "$L/screen-cpp.png" | sed -n 's/.*, \([0-9]* x [0-9]*\),.*/\1/p')
+  if [ ${#differ[@]} -ne 0 ]; then
+    failed "Screens" "$(IFS=';'; echo "${differ[*]}" | sed 's/;/; /g'), from the C++ build's (logs/screen-*.png)"
+    finish
+  fi
+  row "Screens" "a new game's first screen ($size), the debug and the release build's byte for byte the C++ build's \
+(logs/screen-*.png; OpenTTD's C++ build $built, the screens $(seconds $start))"
+fi
+
+# 4. The package: the release build (the game, or the server) where OpenTTD's flat install puts its binary, with its
+#    data files (the scripts' compatibility files, not the regression tests'), its docs and kpp.txt; and the converted
+#    tree it was built from.
 version=$("$K" --version | head -n 1)
 P=$W/package
-NAME=openttd-$REV-linux-x86_64-dedicated
+if [ -n "$GAME" ]; then NAME=openttd-$REV-linux-x86_64; else NAME=openttd-$REV-linux-x86_64-dedicated; fi
 rm -rf "$P"; mkdir -p "$P/$NAME/ai" "$P/$NAME/game" "$P/$NAME/docs"
 cp "$W/bin/release/openttd" "$P/$NAME/"
 cp -r "$B/lang" "$B/baseset" "$O/bin/scripts" "$P/$NAME/"
@@ -184,7 +277,29 @@ for f in admin_network.md debugging_desyncs.md desync.md directory_structure.md 
   linkgraph.md logging_and_performance_metrics.md multiplayer.md savegame_format.md symbol_server.md obg_format.txt \
   obm_format.txt obs_format.txt; do cp "$O/docs/$f" "$P/$NAME/docs/"; done
 units=$(tail -n 1 "$L/unit-tests.log")
-cat > "$P/$NAME/kpp.txt" <<EOF
+if [ -n "$GAME" ]; then
+  cat > "$P/$NAME/kpp.txt" <<EOF
+OpenTTD $REV: the game for Linux x86-64, built by $version
+from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
+https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
+
+Run it as OpenTTD: ./openttd starts the game, ./openttd -D a dedicated server. It needs a graphics
+set, as OpenTTD does: OpenGFX (https://www.openttd.org/downloads/opengfx-releases/latest), unpacked
+into baseset/ or ~/.local/share/openttd/baseset/; started without one, it asks to download it.
+SDL3 $(sed -n 's/^Version: *//p' "$pc") is linked in, and finds the system's X11 or Wayland, and its ALSA, PulseAudio or
+PipeWire, as it starts. It uses the system's FreeType, Fontconfig, libcurl, libpng, zlib and liblzma,
+and glibc 2.39 or later. Not in this build: OpenGL, HarfBuzz and ICU (OpenTTD's own text layout),
+FluidSynth (music needs an external MIDI player, such as timidity), the SSE blitters.
+
+Tested before it was packaged: OpenTTD's unit tests ($units), its four regression tests, and the
+first screen of a new game, which must be the one OpenTTD's C++ build of the same commit shows, byte
+for byte; with this build and with a debug build of the same tree. openttd-$REV-kpp-source.tar.xz,
+beside this package in its release, is the kpp code it was built from.
+
+OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
+EOF
+else
+  cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: its dedicated server for Linux x86-64, built by $version
 from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
 https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
@@ -199,6 +314,7 @@ in its release, is the kpp code it was built from.
 
 OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
 EOF
+fi
 tar -C "$P" -cJf "$P/$NAME.tar.xz" "$NAME"
 tar -C "$W/out" -cJf "$P/openttd-$REV-kpp-source.tar.xz" --transform "s,^,openttd-$REV-kpp/," src CONVERSION.md
 (cd "$P" && sha256sum "$NAME.tar.xz" "openttd-$REV-kpp-source.tar.xz" > SHA256SUMS)
@@ -210,10 +326,18 @@ kpp_commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]*\)$/\1/p')
   echo "KPP_COMMIT=$kpp_commit"
 } > "$P/release.env"
 # (the release's notes: this line and the Linux package's; the Windows job's notes-windows.md adds its package's)
-cat > "$P/notes.md" <<EOF
+if [ -n "$GAME" ]; then
+  cat > "$P/notes.md" <<EOF
+OpenTTD for Linux x86-64, the game, and its dedicated server for Windows x86-64, built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD's C++ converted to kpp by [kpp/run.sh](https://github.com/kovarex/OpenTTD/blob/kpp/kpp/README.md), with no error. Each needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`.
+
+- \`$NAME.tar.xz\`: the game for Linux x86-64 (\`./openttd\`; \`./openttd -D\`, a dedicated server), laid out as OpenTTD's Linux build, SDL3 $(sed -n 's/^Version: *//p' "$pc") linked in (X11 or Wayland, ALSA, PulseAudio or PipeWire, found as it starts), with the system's FreeType, Fontconfig, libcurl, libpng, zlib and liblzma (glibc 2.39 or later); tested with OpenTTD's unit tests ($units), its four regression tests, and the first screen of a new game, byte for byte the one OpenTTD's C++ build of this commit makes, with this build and with a debug build. \`openttd-$REV-kpp-source.tar.xz\`: the kpp code it was built from, OpenTTD's Linux sources converted.
+EOF
+else
+  cat > "$P/notes.md" <<EOF
 OpenTTD's dedicated server for Linux and Windows x86-64, built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD's C++ converted to kpp by [kpp/run.sh](https://github.com/kovarex/OpenTTD/blob/kpp/kpp/README.md), with no error. Each needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`.
 
 - \`$NAME.tar.xz\`: the server for Linux x86-64, laid out as OpenTTD's Linux build (\`./openttd -D\`), with the system's libpng, zlib and liblzma (glibc 2.39 or later); tested with OpenTTD's unit tests ($units) and its four regression tests, with this build and with a debug build. \`openttd-$REV-kpp-source.tar.xz\`: the kpp code it was built from, OpenTTD's Linux sources converted.
 EOF
+fi
 row "Package" "$NAME.tar.xz ($(du -h "$P/$NAME.tar.xz" | cut -f1)), openttd-$REV-kpp-source.tar.xz ($(du -h "$P/openttd-$REV-kpp-source.tar.xz" | cut -f1))"
 finish
