@@ -4,23 +4,22 @@ Files written: 1154
 
 - #if: 1231
 - #undef removed: 77
-- #warning removed: 1
-- C imports written (c-imports.kpp): 35
+- C imports written (c-imports.kpp): 39
 - C member macros expanded: 6
 - C type names kept: long: 10
 - C type names kept: unsigned long: 1
 - C type names written as kpp's: double as f64: 88
 - C type names written as kpp's: float as f32: 54
-- C type names written as kpp's: int as i32: 6445
+- C type names written as kpp's: int as i32: 6449
 - C type names written as kpp's: int16_t as i16: 138
 - C type names written as kpp's: int32_t as i32: 600
 - C type names written as kpp's: int64_t as i64: 260
 - C type names written as kpp's: int8_t as i8: 168
 - C type names written as kpp's: ptrdiff_t as i64: 42
-- C type names written as kpp's: size_t as usize: 2790
+- C type names written as kpp's: size_t as usize: 2791
 - C type names written as kpp's: uint16_t as u16: 1224
 - C type names written as kpp's: uint32_t as u32: 1696
-- C type names written as kpp's: uint64_t as u64: 273
+- C type names written as kpp's: uint64_t as u64: 274
 - C type names written as kpp's: uint8_t as u8: 2896
 - C type names written as kpp's: uintptr_t as u64: 2
 - C type names written as kpp's: unsigned as u32: 4
@@ -50,7 +49,7 @@ Files written: 1154
 - appendTo written from the program's {fmt} formatter of its class (`out << this->base()`): 5
 - argument macro expanded: 19
 - bare <cmath> calls written std::: 12
-- blank lines removed (runs, at the start and end, inside braces): 4735
+- blank lines removed (runs, at the start and end, inside braces): 4736
 - calls of the program's {fmt} format functions written with pieces: 162
 - comment between labels joined into one moved above the label: 116
 - comparisons before a conditional that shifts written in parentheses: 1
@@ -93,15 +92,15 @@ Files written: 1154
 - hidden friends kept: 25
 - implicit added: 435
 - includes removed: 8965
-- includes to imports: 66
+- includes to imports: 71
 - iterator member types through IteratorTraits: 3
 - labels joined into one label listing their values: 1180
 - labels joined into one label listing their values, C++'s [[fallthrough]] between them gone: 4
 - labels not joined: a default: 27
 - library C import files written (c-imports.kpp): 1
-- lines dropped by #if: 2361
+- lines dropped by #if: 2339
 - local function-like macro: 252
-- local macro expanded: 12662
+- local macro expanded: 12663
 - locals and parameters named as a kpp number type renamed (`i16` is i16_): 3
 - macro constants of a source file written private: 73
 - macro known: 2
@@ -125,7 +124,7 @@ Files written: 1154
 - parameters named as the definition names them, its body moved into the class: 89
 - parenthesized declarator names unwrapped: 5
 - source_location::current() to caller: 10
-- spliced macros: 808
+- spliced macros: 809
 - spliced macros written out: 179
 - static dropped from a header declaration: 7398
 - std renamed: 16221
@@ -156,7 +155,7 @@ Files written: 1154
 - template keyword dropped: 3
 - test functions and classes marked: 6
 - this-> added: 2990
-- todo: 349
+- todo: 338
 - trailing break removed: 4726
 - trait class to its type: 18
 - trait class to its value: 8
@@ -500,17 +499,13 @@ Files written: 1154
 ## src/core/random_func.kpp
 - random_func.hpp: #if 2; C type names written as kpp's: uint16_t as u16 1; C type names written as kpp's: uint32_t as u32 22; C type names written as kpp's: uint64_t as u64 2; forward declarations removed 2; lines dropped by #if 1; source_location::current() to caller 5; spliced macros 1; static dropped from a header declaration 1; std renamed 7; todo 1;
   - TODO 72: #ifdef RANDOM_DEBUG: RANDOM_DEBUG defined by no build flag and no converted file it includes, so undefined
-- random_func.cpp: #if 4; #warning removed 1; C type names written as kpp's: uint32_t as u32 5; C type names written as kpp's: uint8_t as u8 2; __VA_OPT__ of no variadic arguments dropped 1; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; includes removed 4; lines dropped by #if 28; local macro expanded 1; std renamed 5; todo 10;
+- random_func.cpp: #if 4; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint32_t as u32 5; C type names written as kpp's: uint8_t as u8 2; __VA_OPT__ of no variadic arguments dropped 1; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; includes removed 4; includes to imports 1; lines dropped by #if 26; local macro expanded 1; std renamed 5; todo 6;
   - TODO 14: #ifdef RANDOM_DEBUG: RANDOM_DEBUG defined by no build flag and no converted file it includes, so undefined
   - TODO 22: #if defined(_WIN32): _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 25: #elif defined(__APPLE__) || defined(__NetBSD__) || defined(__FreeBSD__): __FreeBSD__, __NetBSD__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 27: #elif defined(__GLIBC__) && ((__GLIBC__ > 2) || ((__GLIBC__ == 2) && (__GLIBC_MINOR__ >= 25))): __GLIBC_MINOR__, __GLIBC__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 29: #elif defined(__EMSCRIPTEN__): __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
   - TODO 70: #ifdef RANDOM_DEBUG: RANDOM_DEBUG defined by no build flag and no converted file it includes, so undefined
   - TODO 95: #if defined(_WIN32): _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 98: #elif defined(__APPLE__) || defined(__NetBSD__) || defined(__FreeBSD__) || defined(__OpenBSD__): __FreeBSD__, __NetBSD__, __OpenBSD__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 101: #elif defined(__GLIBC__) && ((__GLIBC__ > 2) || ((__GLIBC__ == 2) && (__GLIBC_MINOR__ >= 25))): __GLIBC_MINOR__, __GLIBC__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 104: #elif defined(__EMSCRIPTEN__): __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
 ## src/core/string_builder.kpp
 - string_builder.hpp: #if 1; C type names written as kpp's: int as i32 1; C type names written as kpp's: int16_t as i16 1; C type names written as kpp's: int32_t as i32 1; C type names written as kpp's: int64_t as i64 1; C type names written as kpp's: int8_t as i8 1; C type names written as kpp's: uint16_t as u16 1; C type names written as kpp's: uint32_t as u32 1; C type names written as kpp's: uint64_t as u64 1; C type names written as kpp's: uint8_t as u8 1; implicit added 1; includes removed 1; spliced macros 1; std renamed 15; this-> added 2;
 - string_builder.cpp: C type names written as kpp's: int16_t as i16 1; C type names written as kpp's: int32_t as i32 1; C type names written as kpp's: int64_t as i64 1; C type names written as kpp's: int8_t as i8 1; C type names written as kpp's: uint16_t as u16 2; C type names written as kpp's: uint32_t as u32 2; C type names written as kpp's: uint64_t as u64 2; C type names written as kpp's: uint8_t as u8 17; includes removed 4; std renamed 5;
@@ -791,10 +786,9 @@ Files written: 1154
 ## src/industrytype.kpp
 - industrytype.h: #if 1; C type names written as kpp's: int8_t as i8 6; C type names written as kpp's: size_t as usize 2; C type names written as kpp's: uint16_t as u16 1; C type names written as kpp's: uint32_t as u32 3; C type names written as kpp's: uint8_t as u8 13; anonymous std::variant types to union enum 1; anonymous std::variant types written as their union 7; forward declarations removed 4; includes removed 9; spliced macros 1; static dropped from a header declaration 1; std renamed 23;
 ## src/ini.kpp
-- ini.cpp: #if 4; C type names written as kpp's: size_t as usize 1; __VA_OPT__ of a variadic macro's arguments written out 2; do/while statement macros written without the wrapper 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt::format calls in macro expansions written toString(pieces) 2; implicit added 1; includes removed 7; lines dropped by #if 6; local macro expanded 2; std renamed 10; todo 4;
+- ini.cpp: #if 4; C type names written as kpp's: int as i32 2; C type names written as kpp's: size_t as usize 1; __VA_OPT__ of a variadic macro's arguments written out 2; do/while statement macros written without the wrapper 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt::format calls in macro expansions written toString(pieces) 2; implicit added 1; includes removed 7; includes to imports 2; lines dropped by #if 1; local macro expanded 2; std renamed 10; todo 3;
   - TODO 15: #ifdef __EMSCRIPTEN__: __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 19: #if (defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE >= 199309L) || (defined(_XOPEN_SOURCE) && _XOPEN_SOURCE >= 500) || defined(__HAIKU__) || defined(__ANDROID__): _POSIX_C_SOURCE, _XOPEN_SOURCE, __ANDROID__, __HAIKU__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 82: #if defined(_POSIX_SYNCHRONIZED_IO) && _POSIX_SYNCHRONIZED_IO > 0: _POSIX_SYNCHRONIZED_IO defined by no build flag and no converted file it includes, so undefined
+  - TODO 19: #if (defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE >= 199309L) || (defined(_XOPEN_SOURCE) && _XOPEN_SOURCE >= 500) || defined(__HAIKU__) || defined(__ANDROID__): __ANDROID__, __HAIKU__ defined by no build flag and no converted file it includes, so undefined
   - TODO 96: #ifdef __EMSCRIPTEN__: __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
 ## src/ini_load.kpp
 - ini_load.cpp: C type names written as kpp's: size_t as usize 3; a std::list's remove_if written removeIf 2; fmt::format calls written toString(pieces) 2; implicit added 1; includes removed 5; std renamed 29; std::ranges algorithms renamed 2; std::string += written << 2;
@@ -934,10 +928,9 @@ Files written: 1154
 - network_game_info.h: #if 1; C type names written as kpp's: int as i32 1; C type names written as kpp's: uint16_t as u16 2; C type names written as kpp's: uint32_t as u32 1; C type names written as kpp's: uint8_t as u8 5; forward declarations removed 10; includes removed 6; spliced macros 1; std renamed 7;
 - network_game_info.cpp: #if 1; C type names written as kpp's: int as i32 1; C type names written as kpp's: size_t as usize 2; C type names written as kpp's: uint32_t as u32 1; C type names written as kpp's: uint64_t as u64 1; C type names written as kpp's: uint8_t as u8 3; C++ names kept to their file written private 3; [[fallthrough]] written as fallthrough 6; __VA_OPT__ of a variadic macro's arguments written out 1; default arguments carried from declarations 2; do/while statement macros written without the wrapper 1; fallthrough moved out of the block ending its case 2; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt::format calls in macro expansions written toString(pieces) 1; fmt::format calls written toString(pieces) 1; includes removed 20; lines dropped by #if 4; local macro expanded 1; std renamed 23; std::ranges algorithms renamed 1; trailing break removed 3;
 ## src/network/core/os_abstraction.kpp
-- os_abstraction.h: #if 11; C type names written as kpp's: int as i32 6; C type names written as kpp's: ptrdiff_t as i64 2; C type names written as kpp's: uint8_t as u8 2; forward declarations removed 4; implicit added 1; includes to imports 11; lines dropped by #if 31; macro to constant 1; spliced macros 4; spliced macros written out 6; std renamed 7; todo 6;
+- os_abstraction.h: #if 11; C type names written as kpp's: int as i32 6; C type names written as kpp's: ptrdiff_t as i64 2; C type names written as kpp's: uint8_t as u8 2; forward declarations removed 4; implicit added 1; includes to imports 11; lines dropped by #if 31; macro to constant 1; spliced macros 4; spliced macros written out 6; std renamed 7; todo 5;
   - TODO 36: #if defined(_WIN32): _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 59: #if defined(OPENBSD) || defined(__NetBSD__): OPENBSD, __NetBSD__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 81: #if defined(__GLIBC__) && (__GLIBC__ <= 2) && (__GLIBC_MINOR__ <= 1): __GLIBC_MINOR__, __GLIBC__ defined by no build flag and no converted file it includes, so undefined
   - TODO 89: #if defined(__EMSCRIPTEN__): __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
   - TODO 100: #if defined(__HAIKU__): __HAIKU__ defined by no build flag and no converted file it includes, so undefined
   - TODO 107: #ifdef __EMSCRIPTEN__: __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
@@ -1298,10 +1291,8 @@ Files written: 1154
 ## src/order_type.kpp
 - order_type.h: #if 1; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint16_t as u16 2; C type names written as kpp's: uint8_t as u8 17; appendTo written from the program's {fmt} formatter of its class (`out << this->base()`) 1; explicit removed 1; forward declarations removed 2; implicit added 3; includes removed 4; spliced macros 1; static dropped from a header declaration 3;
 ## src/os/unix/crashlog_unix.kpp
-- crashlog_unix.cpp: #if 4; C member macros expanded 1; C type names written as kpp's: int as i32 9; C++ names kept to their file written private 4; fmt::print statements written print(pieces) 7; implicit added 1; includes removed 8; includes to imports 3; lines dropped by #if 24; spliced macros written out 2; std renamed 7; this-> added 2; todo 4;
-  - TODO 22: #if defined(__GLIBC__): __GLIBC__ defined by no build flag and no converted file it includes, so undefined
+- crashlog_unix.cpp: #if 4; C member macros expanded 1; C type names written as kpp's: int as i32 11; C++ names kept to their file written private 4; fmt::print statements written print(pieces) 7; implicit added 1; includes removed 8; includes to imports 4; lines dropped by #if 13; local macro expanded 1; spliced macros written out 2; std renamed 7; this-> added 2; todo 2;
   - TODO 27: #ifdef WITH_UNOFFICIAL_BREAKPAD: WITH_UNOFFICIAL_BREAKPAD defined by no build flag and no converted file it includes, so undefined
-  - TODO 51: #if defined(__GLIBC__): __GLIBC__ defined by no build flag and no converted file it includes, so undefined
   - TODO 65: #ifdef WITH_UNOFFICIAL_BREAKPAD: WITH_UNOFFICIAL_BREAKPAD defined by no build flag and no converted file it includes, so undefined
 ## src/os/unix/library_loader_unix.kpp
 - library_loader_unix.cpp: #if 1; includes removed 3; includes to imports 1; lines dropped by #if 17; std renamed 2; todo 1;
@@ -1309,17 +1300,15 @@ Files written: 1154
 ## src/os/unix/survey_unix.kpp
 - survey_unix.cpp: C type names kept: long 2; includes removed 4; includes to imports 2; std static member renamed 1;
 ## src/os/unix/unix.kpp
-- unix.cpp: #if 18; C type names written as kpp's: uint64_t as u64 1; __VA_OPT__ of a variadic macro's arguments written out 1; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; fmt::print statements written print(pieces) 3; includes removed 7; includes to imports 6; lines dropped by #if 109; local macro expanded 1; std renamed 15; string macros written out 1; todo 10;
+- unix.cpp: #if 18; C type names written as kpp's: uint64_t as u64 2; __VA_OPT__ of a variadic macro's arguments written out 1; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; fmt::print statements written print(pieces) 3; includes removed 7; includes to imports 7; lines dropped by #if 105; local macro expanded 1; spliced macros 1; std renamed 15; string macros written out 1; todo 8;
   - TODO 24: #ifdef WITH_SDL3: WITH_SDL3 defined by no build flag and no converted file it includes, so undefined
   - TODO 28: #ifdef WITH_ICONV: WITH_ICONV defined by no build flag and no converted file it includes, so undefined
   - TODO 32: #ifdef __EMSCRIPTEN__: __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 38: #elif (defined(_POSIX_VERSION) && _POSIX_VERSION >= 200112L) || defined(__GLIBC__): _POSIX_VERSION, __GLIBC__ defined by no build flag and no converted file it includes, so undefined
   - TODO 42: #if defined(OPENBSD) || defined(__NetBSD__) || defined(__FreeBSD__): OPENBSD, __FreeBSD__, __NetBSD__ defined by no build flag and no converted file it includes, so undefined
   - TODO 89: #ifdef WITH_ICONV: WITH_ICONV defined by no build flag and no converted file it includes, so undefined
   - TODO 204: #ifndef WITH_COCOA: WITH_COCOA defined by no build flag and no converted file it includes, so undefined
   - TODO 207: #ifdef WITH_SDL3: WITH_SDL3 defined by no build flag and no converted file it includes, so undefined
   - TODO 223: #if defined(__EMSCRIPTEN__): __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 247: #if defined(__GLIBC__): __GLIBC__ defined by no build flag and no converted file it includes, so undefined
 ## src/os/unix/unix_main.kpp
 - unix_main.cpp: C type names written as kpp's: int as i32 3; includes removed 6; includes to imports 2; spliced macros written out 1; std renamed 2;
 ## src/osk_gui.kpp
@@ -2504,7 +2493,7 @@ Files written: 1154
 - statusbar_gui.h: #if 1; C type names written as kpp's: uint8_t as u8 1; forward declarations removed 2; spliced macros 1;
 - statusbar_gui.cpp: C type names written as kpp's: int as i32 15; C type names written as kpp's: int16_t as i16 2; C++ names kept to their file written private 3; fallthrough added 1; implicit added 1; includes removed 25; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 4; std::chrono renamed 2; struct bases written public (structs written as classes) 1; structs written as classes (design.md "struct and class"): a virtual function 1; trailing break removed 12;
 ## src/stdafx.kpp
-- stdafx.h: #if 31; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint16_t as u16 1; C type names written as kpp's: uint32_t as u32 1; C type names written as kpp's: uint64_t as u64 1; C type names written as kpp's: uint8_t as u8 1; forward declarations removed 2; includes removed 21; includes to imports 13; lines dropped by #if 36; local function-like macro 3; macro known 2; macro to constant 3; macro todo 1; source_location::current() to caller 2; spliced macros 5; static dropped from a header declaration 2; std renamed 9; std::literals (no mapping) 1; todo 17;
+- stdafx.h: #if 31; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint16_t as u16 1; C type names written as kpp's: uint32_t as u32 1; C type names written as kpp's: uint64_t as u64 1; C type names written as kpp's: uint8_t as u8 1; forward declarations removed 2; includes removed 21; includes to imports 13; lines dropped by #if 36; local function-like macro 3; macro known 2; macro to constant 3; macro todo 1; source_location::current() to caller 2; spliced macros 5; static dropped from a header declaration 2; std renamed 9; std::literals (no mapping) 1; todo 16;
   - TODO 13: #if defined(_WIN32): _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 19: #ifdef _MSC_VER: _MSC_VER defined by no build flag and no converted file it includes, so undefined
   - TODO 36: #if defined(__HAIKU__): __HAIKU__ defined by no build flag and no converted file it includes, so undefined
@@ -2521,7 +2510,6 @@ Files written: 1154
   - TODO 214: macro debug_inline kept as a comment
   - TODO 225: #if (!defined(UNIX) && !defined(__HAIKU__)) || defined(__QNXNTO__) || defined(__CYGWIN__): __CYGWIN__, __HAIKU__, __QNXNTO__ defined by no build flag and no converted file it includes, so undefined
   - TODO 234: #if defined(WITH_PERSONAL_DIR) && defined(UNIX) && !defined(__APPLE__) && !defined(__EMSCRIPTEN__): __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
-  - TODO 292: #elif defined(PATH_MAX) && PATH_MAX > 0: PATH_MAX defined by no build flag and no converted file it includes, so undefined
 ## src/story.kpp
 - story.cpp: C type names written as kpp's: size_t as usize 10; C type names written as kpp's: uint16_t as u16 1; C type names written as kpp's: uint32_t as u32 6; C++ names kept to their file written private 2; includes removed 17; labels joined into one label listing their values 2; local macro expanded 2; namespace- and class-scope objects initialized by parentheses written `= T(args)` (a library class, an alias, a class with an InitializerList constructor) 2; std renamed 2; trailing break removed 10;
 ## src/story_base.kpp
@@ -3130,4 +3118,4 @@ Files written: 1154
 ## src/zoom_type.kpp
 - zoom_type.h: #if 1; C type names written as kpp's: int as i32 4; C type names written as kpp's: int8_t as i8 1; C type names written as kpp's: uint8_t as u8 1; includes removed 1; local macro expanded 2; spliced macros 1; static dropped from a header declaration 4;
 ## src/c-imports.kpp
-- the library's C imports: 35
+- the library's C imports: 39

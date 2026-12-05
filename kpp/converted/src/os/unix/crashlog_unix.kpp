@@ -7,6 +7,8 @@
 
 /** @file crashlog_unix.cpp Unix crash log handler. */
 
+/* Execinfo (and thus making stacktraces) is a GNU extension */
+
 /** The signals we want our crash handler to handle. */
 private constexpr i32 _signals_to_handle[] = { SIGSEGV, SIGABRT, SIGFPE, SIGBUS, SIGILL, SIGQUIT };
 
@@ -25,6 +27,16 @@ class CrashLogUnix : public CrashLog {
 
 	void SurveyStacktrace([[maybe_unused]] nlohmann::json &survey) const override
 	{
+		void *trace[64];
+		i32 trace_size = backtrace(trace, (sizeof(ArraySizeHelper(trace))));
+
+		survey = nlohmann::json::array();
+
+		char **messages = backtrace_symbols(trace, trace_size);
+		for (i32 i = 0; i < trace_size; i++) {
+			survey.push_back(messages[i]);
+		}
+		free(messages);
 	}
 
 	bool TryExecute(std::StringView section_name, std::Function<bool()> &&func) override

@@ -32,7 +32,9 @@ nlohmann json's MIT notice too).
    and {fmt} fields kpp's text pieces have no form of yet (a width given by an argument, around fmt::join; a whole
    range's `{}`). Each patched file still compiles as C++, and a patch that no longer applies exactly stops the run.
 3. `kpp --convert` of the tree, with clang's predefined macros, the build's -D flags, the macros of stdafx.h that a
-   header's #if reads, and <netinet/in.h>'s INADDR_NONE (os_abstraction.h defines it where the system does not).
+   header's #if reads, the system headers' macros that a condition of OpenTTD's reads (glibc's `__GLIBC__`, which picks
+   getrandom; PATH_MAX, which sizes MAX_PATH; POSIX's `_POSIX_SYNCHRONIZED_IO`, ...: the converter reads no system
+   header), and <netinet/in.h>'s INADDR_NONE (os_abstraction.h defines it where the system does not).
    Then `added/` is copied into the converted tree: kpp code that no C++ file of OpenTTD has (EndianBuffer's operators
    of a typed union, written with `alternatives(U)` as the game in kpp writes its save and load of them, since the
    converter removes code written for any `std::variant<T...>`), zlib's, liblzma's and
@@ -61,6 +63,37 @@ KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scrip
 pipeline needs clang, cmake, ninja, python3 and the libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).
 
 ## State
+
+Run 7 (2026-12-05): OpenTTD 5bf68af4 with this branch at f7224357 (the system headers' macros), kpp afb27d1b
+(kovarex/kpp master, with #185, #186 and #187), Linux dedicated server; `converted/` is its output.
+
+- The converter read 1,533 files (406,454 lines) in 11.7 s; 11 of them have parse errors (199 in all), and it wrote
+  1,154 kpp files (369,185 lines with added/ and ported/, after the fix passes).
+- `kpp --check`: 919 errors before the fix passes, 54 after them; the build of the IR: 59 errors, run 6's 59, each
+  waiting on one of the three questions to kovarex (the table below).
+- The system headers' macros changed 7 files and added no error: random_func.cpp calls getrandom (run 6's tree used
+  its fallback, and said "Cryptographically-strong random generator unavailable; using fallback"), MAX_PATH is
+  PATH_MAX (4096, where run 6's was the fallback 260), ini.cpp calls fdatasync, crashlog_unix.cpp backtrace, and
+  unix.cpp statvfs for the free space and pthread_setname_np for the threads' names, as the C++ build does on Linux.
+  The converter imports their headers since kovarex/kpp#187.
+
+With the answers proposed to the three questions (kovarex/kpp branches claude/project-thread-sz34tb-35, -36 and -37,
+on master afb27d1b) and the third one's patch, the tree has no error, and:
+
+- The dedicated server links: `kpp --exe openttd` of the tree without src/tests/, with the system's libpng, zlib and
+  liblzma (`--lib`). `openttd -h` prints its help, and `openttd -D` stops where the C++ build's stops in this
+  container: "Failed to find a graphics set" (a game needs one, OpenGFX, which OpenTTD's CI downloads). Linking needed
+  two fixes of kpp: kovarex/kpp#185 (an explicit specialization's members, CommandTraits<Commands::...>'s proc and
+  flags, were named by their arguments as parsed, one name for every command: clang refused the duplicates, and a
+  member template's instance of one specialization served all of them, silently) and #186 (a declaration beside a
+  definition written `extern const T x = {...};` was taken for a C library's variable: 14 globals).
+- The unit tests pass: built with `--tests` and without os/unix/unix_main.cpp (as C++'s openttd_test), 105 tests, 0
+  failed. The C++ build's openttd_test passes its 95 test cases (2,167 assertions) with the same 40 debug lines; kpp's
+  tests are 10 more because each of Catch2's SECTIONs is a test of its own.
+- A clean build of the dedicated server on 4 cores (a cloud container's Xeon at 2.3 GHz), three interleaved rounds each:
+  C++ (clang 19, Debug, ninja, after the generators ran) 204.4 to 206.3 s, 186.9 to 189.9 s without -g; kpp (a
+  release build of the three branches with #185 to #187, -O0) 32.8 to 34.4 s, 36.0 to 36.6 s with --debug-info (front
+  end 9 s, code generation 18 s, clang 5 to 7 s): about 5.6 times faster.
 
 Run 6 (2026-12-05): OpenTTD 5bf68af4 with this branch at a29b97ca and its four new patches (the local time, a format
 chosen at run time, group_gui.cpp's CcCreateGroup and {fmt} fields), kpp 4c328f25 (kovarex/kpp master, as run 5),

@@ -201,6 +201,9 @@ void SetRandomSeed(u32 seed)
  */
 void RandomBytesWithFallback(std::Span<u8> buf)
 {
+	auto res = getrandom(buf.data(), buf.size(), 0);
+	if (res > 0 && static_cast<usize>(res) == buf.size()) return;
+
 	static Severity severity = Severity::Critical;
 	if ((severity) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (severity))) DebugPrint(Facility::Misc, severity, std::toString("Cryptographically-strong random generator unavailable; using fallback"));
 	severity = Severity::Error;

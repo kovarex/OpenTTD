@@ -90,5 +90,5 @@ char (&ArraySizeHelper(T (&array)[N]))[N];
 /* Define JSON_ASSERT, which is used by nlohmann-json. Otherwise the header-file
  * will re-include assert.h, and reset the assert macro. */
 
-	/* If all else fails, hardcode something :( */
-const auto MAX_PATH = 260;
+	/* Use the value from PATH_MAX, if it exists */
+const auto MAX_PATH = PATH_MAX;
