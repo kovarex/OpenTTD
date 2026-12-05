@@ -1,9 +1,9 @@
 # OpenTTD in kpp (kpp/README.md) on GitHub's runners: kpp's latest release converts this commit's OpenTTD to kpp, builds
-# it and OpenTTD's unit tests, and runs them and OpenTTD's regression tests: the game for Linux (kpp/ci.sh --game, which
-# also compares a new game's first screen with OpenTTD's C++ build's), the dedicated server for Windows
-# (kpp/ci-windows.sh: the Windows tree converted on Linux, built and tested on Windows by kpp's Windows release); a push
-# to the kpp branch then publishes both as a release of this repository. OpenTTD's own workflows are not on this branch:
-# they build OpenTTD's C++ and publish to OpenTTD's services.
+# it and OpenTTD's unit tests, and runs them and OpenTTD's regression tests, and compares a new game's first screen with
+# OpenTTD's C++ build's: the game for Linux (kpp/ci.sh --game) and for Windows (kpp/ci-windows.sh, --game: the Windows
+# tree converted on Linux, built and tested on Windows by kpp's Windows release); a push to the kpp branch then
+# publishes both as a release of this repository. OpenTTD's own workflows are not on this branch: they build OpenTTD's
+# C++ and publish to OpenTTD's services.
 # Every night it runs again with kpp's latest release and publishes nothing: a red night is kpp's newest release
 # breaking OpenTTD.
 name: kpp
@@ -21,7 +21,7 @@ on:
         description: "kpp's release to build with, a version such as 0.2.2176 (empty: the latest)"
         default: ''
       publish:
-        description: Publish the server as a release
+        description: Publish the builds as a release
         type: boolean
         default: false
 
@@ -158,9 +158,10 @@ jobs:
             ${{ runner.temp }}/work/package/notes.md
           if-no-files-found: error
 
-  # The Windows tree, converted on Linux (kpp/ci-windows.sh tree): OpenTTD's CMake cross-configured with MinGW-w64, whose
-  # GCC the configuration's tests need, and kpp's check and build of the IR for windows-gnu with MinGW-w64's headers. The
-  # tree, OpenTTD's data files and its revision go to the windows job.
+  # The Windows tree of the game, converted on Linux (kpp/ci-windows.sh tree --game): OpenTTD's CMake cross-configured
+  # with MinGW-w64, whose GCC the configuration's tests need (and whose windres compiles OpenTTD's resources), and kpp's
+  # check and build of the IR for windows-gnu with MinGW-w64's headers. The tree, OpenTTD's data files and resources and
+  # its revision go to the windows job.
   windows-tree:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -214,7 +215,7 @@ jobs:
           KPP_ROOT: ${{ github.workspace }}/kpp-scripts
         run: |
           status=0
-          bash openttd/kpp/ci-windows.sh tree "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" || status=$?
+          bash openttd/kpp/ci-windows.sh tree "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --game || status=$?
           cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           exit $status
 
@@ -235,7 +236,8 @@ jobs:
 
   # Windows: kpp's Windows release (kpp.exe and its bundled llvm-mingw toolchain, windows-gnu) builds the tree job's tree
   # and runs the tests (kpp/ci-windows.sh build, in Git Bash), with zlib, liblzma and libpng from MSYS2's CLANG64
-  # packages (the UCRT's, built by clang as llvm-mingw is), linked statically.
+  # packages (the UCRT's, built by clang as llvm-mingw is), linked statically; MSYS2's clang, lld, LLVM's tools (windres),
+  # CMake and Ninja build OpenTTD's C++ game with them, the reference of the game's first screen.
   windows:
     needs: windows-tree
     runs-on: windows-2022
@@ -258,7 +260,9 @@ jobs:
         with:
           msystem: CLANG64
           update: false
-          install: mingw-w64-clang-x86_64-zlib mingw-w64-clang-x86_64-xz mingw-w64-clang-x86_64-libpng
+          install: >-
+            mingw-w64-clang-x86_64-zlib mingw-w64-clang-x86_64-xz mingw-w64-clang-x86_64-libpng mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-lld mingw-w64-clang-x86_64-llvm mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-ninja
 
       # kpp: its release for Windows, kpp-VERSION.zip (kpp.exe beside its stdlib and toolchain), tried 3 times.
       - name: kpp
@@ -318,8 +322,8 @@ jobs:
             ${{ runner.temp }}/work/package/notes-windows.md
           if-no-files-found: error
 
-  # The release, after a push to kpp (or a run started by hand with publish): both packages (the Linux game, the Windows
-  # server), named by OpenTTD's revision of the build (its commit's date, the branch and the commit, as OpenTTD names a
+  # The release, after a push to kpp (or a run started by hand with publish): both packages (the game for Linux and for
+  # Windows), named by OpenTTD's revision of the build (its commit's date, the branch and the commit, as OpenTTD names a
   # build of a branch), marked latest.
   # When the release is there already (the same commit built again), its files and notes are replaced.
   publish:

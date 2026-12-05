@@ -1,0 +1,13 @@
+--- a/src/video/win32_v.cpp
++++ b/src/video/win32_v.cpp
+@@ -530,7 +530,9 @@
+ 
+ 	switch (msg) {
+ 		case WM_CREATE:
+-			SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)((LPCREATESTRUCT)lParam)->lpCreateParams);
++			/* kpp: the cast of the whole postfix expression, as C++ reads `(T)(x)->m`, written out: kpp reads it so too, but
++			 * refuses it unsaid (the converter says it where T is a type it knows, not a Windows header's LONG_PTR). */
++			SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)(((LPCREATESTRUCT)lParam)->lpCreateParams));
+ 			_cursor.in_window = false; // Win32 has mouse tracking.
+ 			SetCompositionPos(hwnd);
+ 			_imm_props = ImmGetProperty(GetKeyboardLayout(0), IGP_PROPERTY);
