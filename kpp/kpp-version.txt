@@ -1,7 +1,9 @@
 # The kpp that the CI (.github/workflows/kpp.yml, kpp/ci.sh and kpp/ci-windows.sh) converts and builds OpenTTD with:
 # GitHub's Latest release of https://github.com/kovarex/kpp, or the version a run started by hand names.
 # `minimum VERSION`: the oldest kpp this branch converts with no error, for Linux and for Windows; kpp/ci.sh and
-# kpp/ci-windows.sh stop on an older one. A change that needs a newer kpp raises it. (0.2.2186, kovarex/kpp#195: a
-# union's own constructor that names its anonymous struct's members initializes them; with 0.2.2185 OpenTTD's colours
-# were all 0, and the game's screen black.)
-minimum 0.2.2186
+# kpp/ci-windows.sh stop on an older one. A change that needs a newer kpp raises it. (0.2.2189, kovarex/kpp#198: a call
+# of a member function template's instance whose name and parameters are a virtual function's calls that instance; with
+# 0.2.2188 and older it called the virtual function, so the 32bpp-optimized blitter, the game's where full animation is
+# off, recursed until the stack ran out. Before it 0.2.2186, kovarex/kpp#195: a union's own constructor that names its
+# anonymous struct's members initializes them; with 0.2.2185 OpenTTD's colours were all 0, and the game's screen black.)
+minimum 0.2.2189
