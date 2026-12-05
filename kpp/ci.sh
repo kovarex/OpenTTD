@@ -243,25 +243,30 @@ fi
 
 # (--game) The game's first view: a new game (seed 1, OpenTTD's default settings but no rivers, 1280x720) paused as it
 # starts, and the screenshot of its main view it then makes (scripts/game_start.scr: `screenshot normal`, the view's
-# visible area drawn afresh), through SDL3's offscreen video driver, by each build and by OpenTTD's C++ build of the same
-# commit (its CMake build, Debug): each kpp build's must be the C++ build's, byte for byte (the same pixels, and the same
-# text of the graphics set, NewGRFs and companies in the PNG). The games stop when the screenshot is whole (killed: a
-# game asks before it quits); one that has made none in 10 minutes fails. No rivers (openttd.cfg, amount_of_rivers = 0):
+# visible area drawn afresh), through SDL3's offscreen video driver (macOS: its dummy one, below), by each build and by
+# OpenTTD's C++ build of the same commit (its CMake build, Debug): each kpp build's must be the C++ build's, byte for
+# byte (the same pixels, and the same text of the graphics set, NewGRFs and companies in the PNG). The games stop when
+# the screenshot is whole (killed: a game asks before it quits); one that has made none in 10 minutes fails. No rivers
+# (openttd.cfg, amount_of_rivers = 0):
 # a river that finds a small sea fills it in the order of an unordered_set (landscape.cpp's FlowRiver), which each
 # standard library has its own, so one seed's world with rivers differs between libstdc++, libc++, MSVC's library and
 # kpp's (seed 1's world does). Not the screen as it is (`screenshot`, the windows on it too): one of its pixels keeps
 # what an earlier drawing of the view left there, which depends on how the game's thread and the drawing ran, so it
 # differs between OpenTTD's own C++ builds (its release build's is another colour than its debug build's, and one
 # binary has shown three colours there, run after run), where the view drawn afresh is the same in every build and run.
+# (macOS: SDL3's dummy video driver, which draws into memory as the offscreen one does: SDL3 makes a window on macOS an
+# OpenGL one wherever its driver can make an OpenGL context (SDL_video.c's SDL_DefaultGraphicsBackends), and the offscreen
+# driver can, through EGL, which macOS has not: "SDL3: Couldn't allocate a window to draw on: Could not initialize
+# OpenGL / GLES library", OpenTTD's C++ build's as well. The dummy driver has no OpenGL.)
 screen() {
-  local name=$1 binary=$2 H=$W/home/screen-$1 personal
-  if [ -n "$MACOS" ]; then personal=$H/Documents/OpenTTD; else personal=$H/.local/share/openttd; fi
+  local name=$1 binary=$2 H=$W/home/screen-$1 personal driver=offscreen
+  if [ -n "$MACOS" ]; then personal=$H/Documents/OpenTTD driver=dummy; else personal=$H/.local/share/openttd; fi
   local png=$personal/screenshot/kpp-screen.png
   rm -rf "$H"; mkdir -p "$personal/baseset" "$personal/scripts"
   cp -r "$OPENGFX"/. "$personal/baseset/"
   printf 'pause\nscreenshot normal kpp-screen\n' > "$personal/scripts/game_start.scr"
   printf '[game_creation]\namount_of_rivers = 0\n' > "$personal/openttd.cfg"
-  (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=offscreen \
+  (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=$driver \
     "$binary" -x -G 1 -g -r 1280x720 -v sdl -s null -m null) > "$L/screen-$name.log" 2>&1 < /dev/null &
   local pid=$! i
   # (whole: a PNG ends with its IEND chunk and that chunk's CRC)
