@@ -141,14 +141,15 @@ if [ -z "$WINDOWS" ]; then
   printf '#include <netinet/in.h>\n' | clang++ -x c++ -dM -E - | grep '^#define INADDR_NONE ' >> "$W/predefines.txt"
 else
   # (Windows': winsock2.h's, and the Windows headers' MAX_PATH and AI_ADDRCONFIG, which stdafx.h and os_abstraction.h
-  # define where the system does not; and HAS_TRUETYPE_FONT, which settings_table.cpp defines on Windows before it
-  # includes table/settings.h, whose #ifs read it, a header the converter converts once)
+  # define where the system does not)
   printf '#include <winsock2.h>\n#include <ws2tcpip.h>\n#include <windows.h>\n' | "${CLANGXX[@]}" -x c++ -dM -E - \
     | grep -E '^#define (INADDR_NONE|MAX_PATH|AI_ADDRCONFIG) ' >> "$W/predefines.txt"
   [ "$(grep -c -E '^#define (INADDR_NONE|MAX_PATH|AI_ADDRCONFIG) ' "$W/predefines.txt")" -eq 3 ] \
     || { echo "the Windows headers' INADDR_NONE, MAX_PATH and AI_ADDRCONFIG: not 3 in predefines.txt"; exit 1; }
-  echo '#define HAS_TRUETYPE_FONT' >> "$W/predefines.txt"
 fi
+# (Windows and macOS: HAS_TRUETYPE_FONT, which settings_table.cpp defines there (_WIN32, WITH_COCOA) before it includes
+# table/settings.h, whose #ifs read it, a header the converter converts once)
+[ -z "$WINDOWS$MACOS" ] || echo '#define HAS_TRUETYPE_FONT' >> "$W/predefines.txt"
 
 set +e
 cd "$W"
@@ -165,7 +166,11 @@ status=$?
 seconds=$(( ($(date +%s%N) - start) / 1000000 ))
 echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000))) s; $(grep -E 'parse errors|[Ff]iles written' "$L/convert.log" | tr '\n' ' ')"
 [ $status -eq 0 ] || exit 1
-# (and kpp/added: what the converted code needs that no C++ file of OpenTTD has, written in kpp; C libraries' macros)
+# (and kpp/added: what the converted code needs that no C++ file of OpenTTD has, written in kpp; C libraries' macros.
+# None replaces a file the converter wrote: the converter writes macos.h as os/macosx/macos.kpp, for one.)
+(cd "$HERE/added/src" && find . -type f) | while read -r f; do
+  [ ! -e "$W/out/src/$f" ] || { echo "kpp/added/src/${f#./} would replace the converter's ${f#./}"; exit 1; }
+done || exit 1
 cp -r "$HERE/added/src/." "$W/out/src/"
 # (--windows: kpp's checks and builds of the IR are windows-gnu's, through a script that adds the target and cinclude/,
 # libpng's and liblzma's headers, which Ubuntu has for Linux only: the same API as Windows' ones, which the Windows

@@ -1,5 +1,6 @@
 requires config::platform == Platform::Mac; // (macOS's alone: OpenTTD's macOS code)
-// OpenTTD's src/os/macosx/macos.mm in kpp: the functions of that Objective-C++ file that the converted code calls.
+// OpenTTD's src/os/macosx/macos.mm in kpp: the functions of that Objective-C++ file that macos.h and the converted code
+// declare (the converter writes macos.h as macos.kpp, so this file's name is another).
 // kpp reads no Objective-C (kpp's docs/design.md, "Objective-C sources and frameworks"), so each function sends
 // macos.mm's messages through the Objective-C runtime's C functions, as clang's code for `[receiver message]` does:
 // objc_msgSend cast to the method's C type (no method here passes or returns a struct, so the kpp function type is the
@@ -11,7 +12,6 @@ requires config::platform == Platform::Mac; // (macOS's alone: OpenTTD's macOS c
 //   way than C does (kpp's docs/design.md, "Function types of C's calling convention").
 // - ShowMacDialog prints the message, as macos.mm does without WITH_COCOA: its Cocoa dialog (CocoaDialog) is the Cocoa
 //   video driver's (src/video/cocoa/, Objective-C++), which the dedicated server's tree has not.
-// - IsMonospaceFont is not here: no code calls it.
 extern "C" import "objc/runtime.h";
 extern "C" import "objc/message.h";
 extern "C" import "dlfcn.h";
@@ -225,6 +225,20 @@ void CocoaSetupAutoreleasePool()
 void CocoaReleaseAutoreleasePool()
 {
   reinterpret_cast<void (*)(id, SEL)>(&objc_msgSend)(ottdAutoreleasePool, sel_registerName("release"));
+}
+
+/**
+ * Check if a font is a monospace font.
+ * @param name Name of the font.
+ * @return True if the font is a monospace font.
+ */
+bool IsMonospaceFont(CFStringRef name)
+{
+  // [NSFont fontWithName:(__bridge NSString *)name size:0.0f]: a CFString is an NSString
+  id font = reinterpret_cast<id (*)(id, SEL, id, f64)>(&objc_msgSend)(objcClass("NSFont"), sel_registerName("fontWithName:size:"),
+                                                                      (id)name, 0.0);
+
+  return font != nullptr ? reinterpret_cast<bool (*)(id, SEL)>(&objc_msgSend)(font, sel_registerName("isFixedPitch")) : false;
 }
 
 /**

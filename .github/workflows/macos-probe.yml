@@ -89,6 +89,11 @@ jobs:
             sort "$W/predefines.txt" | comm -23 - "$RUNNER_TEMP/clang-predefines.txt"
             echo "::endgroup::"
           fi
+          echo "::group::Apple's declarations of the names stdafx.h and osx_stdafx.h rename on macOS"
+          SDK=$(xcrun --show-sdk-path)
+          grep -RnwE 'GetString|DrawString|CloseConnection|GetTime' "$SDK/System/Library/Frameworks/CoreServices.framework/" \
+            "$SDK/System/Library/Frameworks/ApplicationServices.framework/" 2>/dev/null | sed "s|$SDK/||" | head -n 40
+          echo "::endgroup::"
           # (when the converter failed but wrote the tree, the check run.sh would run next, for its errors too)
           if [ ! -f "$W/logs/check-raw.log" ] && [ -d "$W/out/src" ]; then
             cp -r openttd/kpp/added/src/. "$W/out/src/"
@@ -99,13 +104,18 @@ jobs:
             "$RUNNER_TEMP/kpp/kpp" --this-pointer --tests --check --errors 0 --cinclude "$C" "$W/out/src" > "$W/logs/check-raw.log" 2>&1
             echo "the check of the converter's tree: exit $?"
           fi
+          # (the fix passes' kinds, the braces of an argument and the literal 0 as a pointer, left out of the lists by name)
+          fixed='the braces of a function argument name their type|the literal 0 is no pointer'
           for log in check-raw check-final codegen build-server-debug build-server-release build-unit-tests; do
             [ -f "$W/logs/$log.log" ] || continue
             echo "::group::$log: $(grep -c ': error: ' "$W/logs/$log.log") errors, by message"
-            grep ': error: ' "$W/logs/$log.log" | sed -E 's/^[^:]*:[0-9]+:([0-9]+:)? error: //' | sed -E "s/'[^']*'/'X'/g" | sort | uniq -c | sort -rn | head -n 60
+            grep ': error: ' "$W/logs/$log.log" | sed -E 's/^[^:]*:[0-9]+:([0-9]+:)? error: //' | sed -E "s/'[^']*'/'X'/g" | sort | uniq -c | sort -rn | head -n 40
             echo "::endgroup::"
-            echo "::group::$log: the first 150 errors"
-            grep ': error: ' "$W/logs/$log.log" | sed "s|$W/out/||" | head -n 150
+            echo "::group::$log: the other errors, by message with their names"
+            grep ': error: ' "$W/logs/$log.log" | grep -Ev "$fixed" | sed -E 's/^[^:]*:[0-9]+:([0-9]+:)? error: //' | sort | uniq -c | sort -rn | head -n 150
+            echo "::endgroup::"
+            echo "::group::$log: the first 200 of the other errors"
+            grep ': error: ' "$W/logs/$log.log" | grep -Ev "$fixed" | sed "s|$W/out/||" | head -n 200
             echo "::endgroup::"
           done
           for log in build-server-debug build-unit-tests unit-tests help-debug; do
