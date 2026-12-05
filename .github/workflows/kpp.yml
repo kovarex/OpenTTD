@@ -85,13 +85,14 @@ jobs:
             tools/ports
             tools/unused
 
-      # OpenGFX, the graphics set the regression tests need, from where OpenTTD's CI gets it.
+      # OpenGFX, the graphics set the regression tests need, from where OpenTTD's CI gets it (its SHA-256 as the first
+      # run downloaded it, 2026-12-05).
       - name: OpenGFX
         run: |
           mkdir -p "$RUNNER_TEMP/opengfx"
           cd "$RUNNER_TEMP/opengfx"
           curl -fsSL --retry 3 https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip -o opengfx.zip
-          sha256sum opengfx.zip
+          echo "d419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774  opengfx.zip" | sha256sum -c -
           unzip -q opengfx.zip
           rm opengfx.zip
           ls -l
