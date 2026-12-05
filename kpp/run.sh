@@ -16,10 +16,13 @@ mkdir -p "$W/logs"
 L=$W/logs
 
 # 1. OpenTTD's own configuration: the dedicated server, Debug. Its generators write the generated files; its
-#    compile_commands.json gives the file list and the -D flags.
+#    compile_commands.json gives the file list and the -D flags. Its libraries are zlib, liblzma and libpng, wherever
+#    the build runs: not LZO or curl, which a system may have too (with curl the server's HTTP would be
+#    http_curl.cpp, not converted yet, and the tree another).
 B=$W/cmake
 mkdir -p "$B"
 (cd "$B" && CC=clang CXX=clang++ cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug -DOPTION_DEDICATED=ON \
+  -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON -DCMAKE_DISABLE_FIND_PACKAGE_CURL=ON \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "$O" > "$L/cmake-configure.log")
 (cd "$B" && ninja find_version table_strings table_settings script_window script_ai script_ai_includes script_game \
   script_game_includes script_template > "$L/cmake-generate.log")
@@ -103,8 +106,10 @@ python3 -I "$HERE/tools/classify.py" "$L/codegen.log" | tee "$W/summary.txt"
 echo "OpenTTD $(git -C "$O" rev-parse --short=8 HEAD), $("$K" --version 2>&1 | head -1): $raw errors before the fix passes," \
   "$(grep -c ': error: ' "$L/check-final.log") after them, $(grep -c ': error: ' "$L/codegen.log") with code generation's"
 
-# 5. The ported libraries against the originals: nlohmann json's port prints what nlohmann json does.
+# 5. The ported libraries against the originals: nlohmann json's port prints what nlohmann json does (the run's exit
+#    status is this check's).
 bash "$HERE/tests/json/run.sh" "$K" "$W/json"
+json=$?
 
 # 6. --keep: the converted tree and the converter's report replace kpp/converted/.
 if [ "$KEEP" = "--keep" ]; then
@@ -113,3 +118,4 @@ if [ "$KEEP" = "--keep" ]; then
   cp "$W/out/CONVERSION.md" "$HERE/converted/"
   echo "converted/ replaced: $(find "$HERE/converted" -name '*.kpp' | wc -l) files"
 fi
+exit $json

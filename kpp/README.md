@@ -3,16 +3,18 @@
 Work on converting OpenTTD to [kpp](https://github.com/kovarex/kpp), a C++-like language whose compiler is
 designed for much faster builds ([what kpp changes from C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)).
 The first target is the dedicated server on Linux, headless, checked against OpenTTD's regression tests; the
-Windows game comes after it. This branch adds only this `kpp/` directory: OpenTTD's sources are untouched, and
-everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json, `ported/src/3rdparty/nlohmann/json.kpp`, keeps
-nlohmann json's MIT notice too).
+Windows game comes after it. This branch adds this `kpp/` directory and its CI (`.github/workflows/kpp.yml`, in place
+of OpenTTD's workflows, which build OpenTTD's C++ and publish to OpenTTD's services): OpenTTD's sources are untouched,
+and everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json, `ported/src/3rdparty/nlohmann/json.kpp`,
+keeps nlohmann json's MIT notice too).
 
 ## Pipeline
 
 `kpp/run.sh KPP WORKDIR [--keep]` runs all of it, in about three minutes on 4 cores:
 
-1. OpenTTD's own CMake, configured as the dedicated server in Debug, writes the generated files (strings, settings
-   tables, the script API, rev.cpp) and compile_commands.json, from which `tools/compile-commands.py` takes the
+1. OpenTTD's own CMake, configured as the dedicated server in Debug with zlib, liblzma and libpng (not LZO or curl,
+   which a system may have too: with curl the server's HTTP would be http_curl.cpp, not converted yet), writes the
+   generated files (strings, settings tables, the script API, rev.cpp) and compile_commands.json, from which `tools/compile-commands.py` takes the
    game's sources and its -D flags (not the host tools strgen and settingsgen, whose targets it knows by their -D
    STRGEN and SETTINGSGEN: the game itself builds strgen/strgen_base.cpp, for game_text.cpp's script strings).
 2. The tree: every header of src/ but 3rdparty's and other platforms', those sources, the generated files at the
@@ -50,7 +52,7 @@ nlohmann json's MIT notice too).
    `nlohmann::json` (`src/3rdparty/nlohmann/json.kpp`, over the converted header), with nlohmann's names, so that its
    users compile as they were converted. It is written in kpp, and the passes before would read its `this` as C++'s
    pointer and rewrite it as one.
-5. `tests/json/run.sh` checks the port against nlohmann json itself: `check.cpp`, built with OpenTTD's
+5. `tests/json/run.sh` checks the port against nlohmann json itself (the run's exit status is this check's): `check.cpp`, built with OpenTTD's
    src/3rdparty/nlohmann/json.hpp (3.11.3), and `check.kpp`, the same calls in kpp built with the port, must print the
    same, byte for byte (29,295 lines): what OpenTTD calls (dump()'s layouts, numbers and escapes, parse errors, get,
    at, value, items, iteration, the enum macro's to_json and from_json), then 20,000 doubles from random bits, 5,000
@@ -59,8 +61,35 @@ nlohmann json's MIT notice too).
    nlohmann json (binary values, JSON pointer and patch, a parser callback, other formats) is a compile error.
 6. With `--keep`, the converted tree and the converter's report (CONVERSION.md) replace `converted/`.
 
-KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scripts the fix passes run. The
-pipeline needs clang, cmake, ninja, python3 and the libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).
+KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scripts the fix passes run (or any kpp,
+such as a release's, with KPP_ROOT naming a checkout). The pipeline needs clang, cmake, ninja, python3 and the
+libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).
+
+## CI and releases
+
+`.github/workflows/kpp.yml` runs `kpp/ci.sh` on GitHub's Ubuntu 24.04 runner for every push and pull request to this
+branch, every night, and when started by hand (Actions, kpp, Run workflow: a kpp version to build with, and whether
+to publish):
+
+1. kpp's latest release for Linux (or the version asked for), with kovarex/kpp's scripts at its commit for the fix
+   passes; clang 19 and lld, Ubuntu's clang, CMake, Ninja, zlib, liblzma and libpng from Ubuntu; OpenGFX 0.6.0, the
+   graphics set, from where OpenTTD's CI gets it.
+2. `run.sh`'s pipeline: the check and the build of the IR must find no error, and the json port must print what
+   nlohmann json does.
+3. kpp builds OpenTTD's unit tests, and the dedicated server in debug and in release (`kpp --release`: -O2, ThinLTO).
+4. The unit tests must all pass, and OpenTTD's four regression tests (regression, stationlist, gs and gs_compat: AI
+   and game scripts that play a saved game for 30,000 ticks, their output compared with the expected one by OpenTTD's
+   `cmake/scripts/Regression.cmake`, as its CI runs them) must pass with both servers.
+5. The release server is packaged as OpenTTD packages its Linux build, the binary beside lang/, baseset/, ai/, game/,
+   scripts/ and the docs (`openttd-<revision>-linux-x86_64-dedicated.tar.xz`), with the converted kpp tree it was
+   built from (`openttd-<revision>-kpp-source.tar.xz`).
+
+After a push, the package becomes a release of this repository, named by OpenTTD's revision of the build (the
+commit's date, the branch and the commit, as `20261205-kpp-g0123456789`) and marked latest. The nightly run publishes
+nothing: it says whether kpp's newest release still converts, builds and passes OpenTTD. A run's page shows each
+step's result and time, and its logs are an artifact. `kpp/ci.sh KPP WORKDIR` runs the same by hand (OPENGFX: a
+directory with OpenGFX's .tar; without it the regression tests do not run, and it makes no package). Windows and
+macOS come next.
 
 ## State
 

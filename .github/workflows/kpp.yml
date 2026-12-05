@@ -1,0 +1,160 @@
+# OpenTTD in kpp (kpp/README.md) on GitHub's runners: kpp's latest release converts this commit's OpenTTD to kpp, builds
+# the dedicated server and OpenTTD's unit tests, and runs them and OpenTTD's regression tests (kpp/ci.sh); a push to
+# the kpp branch then publishes the server as a release of this repository. OpenTTD's own workflows are not on this
+# branch: they build OpenTTD's C++ and publish to OpenTTD's services.
+# Every night it runs again with kpp's latest release and publishes nothing: a red night is kpp's newest release
+# breaking OpenTTD.
+name: kpp
+
+on:
+  push:
+    branches: [kpp]
+  pull_request:
+    branches: [kpp]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      kpp:
+        description: "kpp's release to build with, a version such as 0.2.2176 (empty: the latest)"
+        default: ''
+      publish:
+        description: Publish the server as a release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A newer commit's run replaces an older one still running.
+concurrency:
+  group: kpp-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openttd
+
+      # clang 19 and lld for kpp's back end (KPP_CLANG: kpp's Linux release brings no toolchain), Ubuntu's clang for
+      # OpenTTD's CMake and its generators, Ninja, and the libraries OpenTTD's CMake finds: zlib, liblzma and libpng
+      # (kpp/run.sh: not LZO or curl). apt with time limits, tried 3 times, as kpp's own CI does.
+      - name: Tools
+        run: |
+          apt="-q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          for attempt in 1 2 3; do
+            if timeout 300 sudo apt-get update $apt && timeout 900 sudo apt-get install -y $apt clang clang-19 lld-19 cmake ninja-build zlib1g-dev liblzma-dev libpng-dev; then break; fi
+            [ "$attempt" -lt 3 ] || { echo "apt-get failed 3 times"; exit 1; }
+            echo "apt-get attempt $attempt failed; again in 30 s"
+            sleep 30
+          done
+          echo "KPP_CLANG=/usr/bin/clang-19" >> "$GITHUB_ENV"
+          clang --version | head -n 1
+          clang-19 --version | head -n 1
+          echo "CPUs: $(nproc), memory: $(free -g | awk '/^Mem:/ { print $2 }') GB"
+
+      # kpp: its release for Linux (the binary beside its stdlib), and kovarex/kpp's scripts that kpp/run.sh's fix
+      # passes run, at the release's commit (KPP_ROOT).
+      - name: kpp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KPP_WANTED: ${{ inputs.kpp }}
+        run: |
+          if [ -n "$KPP_WANTED" ]; then tag="v$KPP_WANTED"; else tag=$(gh api repos/kovarex/kpp/releases/latest --jq .tag_name); fi
+          echo "kpp's release: $tag"
+          gh release download "$tag" --repo kovarex/kpp --pattern 'kpp-*-linux-x86_64.tar.gz' --output "$RUNNER_TEMP/kpp.tar.gz"
+          mkdir -p "$RUNNER_TEMP/kpp"
+          tar -xzf "$RUNNER_TEMP/kpp.tar.gz" -C "$RUNNER_TEMP/kpp" --strip-components=1
+          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
+          echo "$version"
+          commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
+          [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
+          echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kovarex/kpp
+          ref: ${{ env.KPP_COMMIT }}
+          path: kpp-scripts
+          sparse-checkout: |
+            programs/factorio
+            tools/ports
+            tools/unused
+
+      # OpenGFX, the graphics set the regression tests need, from where OpenTTD's CI gets it.
+      - name: OpenGFX
+        run: |
+          mkdir -p "$RUNNER_TEMP/opengfx"
+          cd "$RUNNER_TEMP/opengfx"
+          curl -fsSL --retry 3 https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip -o opengfx.zip
+          sha256sum opengfx.zip
+          unzip -q opengfx.zip
+          rm opengfx.zip
+          ls -l
+
+      - name: Convert, build and test
+        env:
+          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+          OPENGFX: ${{ runner.temp }}/opengfx
+        run: |
+          status=0
+          bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" || status=$?
+          cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit $status
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: ${{ runner.temp }}/work/logs
+          if-no-files-found: ignore
+
+      - name: Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: |
+            ${{ runner.temp }}/work/package/*.tar.xz
+            ${{ runner.temp }}/work/package/SHA256SUMS
+            ${{ runner.temp }}/work/package/release.env
+            ${{ runner.temp }}/work/package/notes.md
+          if-no-files-found: error
+
+  # The release, after a push to kpp (or a run started by hand with publish): the package, named by OpenTTD's revision
+  # of the build (its commit's date, the branch and the commit, as OpenTTD names a build of a branch), marked latest.
+  # When the release is there already (the same commit built again), its files and notes are replaced.
+  publish:
+    needs: linux
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          . package/release.env
+          tag=$OPENTTD_REVISION
+          title="OpenTTD $OPENTTD_REVISION, kpp $KPP_VERSION"
+          echo >> package/notes.md
+          echo "Built and tested by [run $GITHUB_RUN_NUMBER]($RUN_URL)." >> package/notes.md
+          files=(package/*.tar.xz package/SHA256SUMS)
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file package/notes.md --latest
+          else
+            gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" \
+              --notes-file package/notes.md --latest
+          fi

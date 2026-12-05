@@ -1,0 +1,28 @@
+--- a/src/newgrf_badge_gui.cpp
++++ b/src/newgrf_badge_gui.cpp
+@@ -98,7 +98,10 @@ GUIBadgeClasses::GUIBadgeClasses(GrfSpecFeature feature) : UsedBadgeClasses(feat
+ 		if (size.width != 0 && config.show_icon) max_column = std::max(max_column, config.column);
+ 	}
+ 
+-	std::sort(std::begin(this->gui_classes), std::end(this->gui_classes));
++	/* kpp: the file's operator<=> said in a comparison of the file's own: std::sort's instance is one for the program,
++	 * which does not see a file's private operator for a global class, as C++ finds a static one from where it is
++	 * instantiated. */
++	std::sort(std::begin(this->gui_classes), std::end(this->gui_classes), [](const GUIBadgeClasses::Element &a, const GUIBadgeClasses::Element &b) { return a < b; });
+ 
+ 	/* Determine total width of visible badge columns. */
+ 	this->column_widths.resize(max_column + 1);
+--- a/src/script/api/script_priorityqueue.cpp
++++ b/src/script/api/script_priorityqueue.cpp
+@@ -82,7 +82,10 @@ SQInteger ScriptPriorityQueue::Exists(HSQUIRRELVM vm) const
+ 	sq_resetobject(&item);
+ 	sq_getstackobj(vm, 2, &item);
+ 
+-	return SQConvert::Return<bool>::Set(vm, std::find(this->queue.cbegin(), this->queue.cend(), item) != this->queue.cend());
++	/* kpp: the file's operator== said in a comparison of the file's own: std::find's instance is one for the program,
++	 * which does not see a file's private operator for a global class, as C++ finds a static one from where it is
++	 * instantiated. */
++	return SQConvert::Return<bool>::Set(vm, std::find_if(this->queue.cbegin(), this->queue.cend(), [&item](const PriorityItem &queued) { return queued == item; }) != this->queue.cend());
+ }
+ 
+ SQInteger ScriptPriorityQueue::Clear(HSQUIRRELVM vm)

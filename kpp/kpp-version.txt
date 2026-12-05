@@ -1,0 +1,5 @@
+# The kpp that the CI (.github/workflows/kpp.yml, kpp/ci.sh) converts and builds OpenTTD with: GitHub's Latest release
+# of https://github.com/kovarex/kpp, or the version a run started by hand names.
+# `minimum VERSION`: the oldest kpp this branch converts with no error; kpp/ci.sh stops on an older one. A change that
+# needs a newer kpp raises it.
+minimum 0.2.2176
