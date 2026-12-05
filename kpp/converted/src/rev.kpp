@@ -46,7 +46,7 @@ bool IsReleasedVersion() { return HasBit(_openttd_newgrf_version, 19); }
  *
  * <modified> shows a "M", if the binary is made from modified source code.
  */
-const std::String _openttd_revision = "20261204-kpp-m3836736a1b";
+const std::String _openttd_revision = "20261204-kpp-ga29b97cad4";
 
 /**
  * The text version of OpenTTD's build date.
@@ -59,7 +59,7 @@ const std::StringView _openttd_build_date = "Nov 30 2026 18:05:00";
 /**
  * The git revision hash of this version.
  */
-const std::StringView _openttd_revision_hash = "3836736a1b0f3b6e72f125bc458636663f154115";
+const std::StringView _openttd_revision_hash = "a29b97cad4b4b84f6db429ed264f6df79c7ff147";
 
 /**
  * The year of this version.
@@ -74,7 +74,7 @@ const std::StringView _openttd_revision_year = "2026";
  * (compiling from sources without any version control software)
  * and 2 is for modified revision.
  */
-const u8 _openttd_revision_modified = 2;
+const u8 _openttd_revision_modified = 0;
 
 /**
  * Indicate whether this is a tagged version.

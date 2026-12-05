@@ -2,7 +2,7 @@
 
 Files written: 1154
 
-- #if: 1228
+- #if: 1231
 - #undef removed: 77
 - #warning removed: 1
 - C imports written (c-imports.kpp): 35
@@ -18,7 +18,7 @@ Files written: 1154
 - C type names written as kpp's: int8_t as i8: 168
 - C type names written as kpp's: ptrdiff_t as i64: 42
 - C type names written as kpp's: size_t as usize: 2790
-- C type names written as kpp's: uint16_t as u16: 1225
+- C type names written as kpp's: uint16_t as u16: 1224
 - C type names written as kpp's: uint32_t as u32: 1696
 - C type names written as kpp's: uint64_t as u64: 273
 - C type names written as kpp's: uint8_t as u8: 2896
@@ -29,7 +29,7 @@ Files written: 1154
 - C type names written as kpp's: unsigned short as u16: 7
 - C++ anonymous namespaces unwrapped, their declarations private: 1
 - C++ functions overloading a private one of their file written private: 2
-- C++ names kept to their file written private: 3243
+- C++ names kept to their file written private: 3242
 - C++ names of a source file that a header only it includes names kept global: 44
 - Catch2 CAPTUREs written as their checks' messages: 3
 - Catch2 GENERATEs written as a loop over the values: 3
@@ -51,9 +51,7 @@ Files written: 1154
 - argument macro expanded: 19
 - bare <cmath> calls written std::: 12
 - blank lines removed (runs, at the start and end, inside braces): 4735
-- calls of the program's {fmt} format functions left as they are (the field {:%Y-%m-%d %H:%M:%S}): 1
-- calls of the program's {fmt} format functions left as they are, their format written fmt::runtime(format): an error: 1
-- calls of the program's {fmt} format functions written with pieces: 161
+- calls of the program's {fmt} format functions written with pieces: 162
 - comment between labels joined into one moved above the label: 116
 - comparisons before a conditional that shifts written in parentheses: 1
 - comparisons with a shift in a macro's expansion written in parentheses (`i < (n >> 7)`): 2
@@ -74,21 +72,17 @@ Files written: 1154
 - fallthrough moved out of the block ending its case: 17
 - file-local aliases renamed: 58
 - fixture test bodies: 1
-- fmt calls in macro expansions left as they are (a width on a value of unknown type): 2
-- fmt calls left as they are (a format chosen at run time): 1
 - fmt calls left as they are (a text's precision): 4
-- fmt calls left as they are (a width on a value of unknown type): 1
 - fmt calls left as they are (the field {:%Y%m%d%H%M%S}): 1
-- fmt calls left as they are (the field {:%Y%m%d-%H%M}): 1
-- fmt calls left as they are (the field {:%Y-%m-%d %H:%M:%S}): 3
+- fmt calls left as they are (the field {:%Y-%m-%d %H:%M:%S}): 2
 - fmt calls left as they are ({:b}): 2
 - fmt calls whose fields read their arguments out of order, or one of them twice, written with each argument where a field reads it: 4
-- fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it): 267
+- fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it): 273
 - fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)): 201
 - fmt fields with options of a class whose formatter writes a member's value written that value's (`{:x}` of a TileIndex: hex(tile.base())): 24
 - fmt {:x} of a signed value or one of unknown type written hex(x) (a negative one's bits, where fmt wrote -ff): 18
-- fmt::format calls in macro expansions written toString(pieces): 985
-- fmt::format calls written toString(pieces): 209
+- fmt::format calls in macro expansions written toString(pieces): 987
+- fmt::format calls written toString(pieces): 219
 - fmt::format_to calls written formatTo(iterator, pieces): 64
 - fmt::print statements written print(pieces): 53
 - forward declarations removed: 2264
@@ -105,7 +99,7 @@ Files written: 1154
 - labels joined into one label listing their values, C++'s [[fallthrough]] between them gone: 4
 - labels not joined: a default: 27
 - library C import files written (c-imports.kpp): 1
-- lines dropped by #if: 2358
+- lines dropped by #if: 2361
 - local function-like macro: 252
 - local macro expanded: 12662
 - locals and parameters named as a kpp number type renamed (`i16` is i16_): 3
@@ -134,7 +128,7 @@ Files written: 1154
 - spliced macros: 808
 - spliced macros written out: 179
 - static dropped from a header declaration: 7398
-- std renamed: 16220
+- std renamed: 16221
 - std static member renamed: 1
 - std::array<T, N>({...}) written as the array's braces, std::Array<T, N>{{...}}: 1
 - std::bind written as a lambda: 1
@@ -149,7 +143,7 @@ Files written: 1154
 - std::literals (no mapping): 1
 - std::ranges algorithms renamed: 245
 - std::string += of C text written << StringView(x): 1
-- std::string += written <<: 101
+- std::string += written <<: 102
 - std::variant constructions in an alternative written U(U::Tag, ...) in a macro's expansion: 427
 - std::variant to union enum: 16
 - std::views renamed: 17
@@ -162,7 +156,7 @@ Files written: 1154
 - template keyword dropped: 3
 - test functions and classes marked: 6
 - this-> added: 2990
-- todo: 347
+- todo: 349
 - trailing break removed: 4726
 - trait class to its type: 18
 - trait class to its value: 8
@@ -447,8 +441,8 @@ Files written: 1154
 ## src/console.kpp
 - console.cpp: C type names written as kpp's: size_t as usize 4; C++ names kept to their file written private 4; [[fallthrough]] written as fallthrough 1; __VA_OPT__ of a variadic macro's arguments written out 2; __VA_OPT__ of no variadic arguments dropped 1; calls of the program's {fmt} format functions written with pieces 5; default arguments carried from declarations 1; do/while statement macros written without the wrapper 3; fmt::format calls in macro expansions written toString(pieces) 3; fmt::print statements written print(pieces) 2; includes removed 12; local macro expanded 3; std renamed 30; trailing break removed 11;
 ## src/console_cmds.kpp
-- console_cmds.cpp: #if 6; C type names written as kpp's: int as i32 2; C type names written as kpp's: int8_t as i8 8; C type names written as kpp's: size_t as usize 7; C type names written as kpp's: uint32_t as u32 8; C type names written as kpp's: uint64_t as u64 2; C type names written as kpp's: uint8_t as u8 6; C++ names kept to their file written private 108; calls of the program's {fmt} format functions left as they are (the field {:%Y-%m-%d %H:%M:%S}) 1; calls of the program's {fmt} format functions left as they are, their format written fmt::runtime(format): an error 1; calls of the program's {fmt} format functions written with pieces 92; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 9; fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)) 12; fmt fields with options of a class whose formatter writes a member's value written that value's (`{:x}` of a TileIndex: hex(tile.base())) 1; fmt {:x} of a signed value or one of unknown type written hex(x) (a negative one's bits, where fmt wrote -ff) 1; fmt::format calls written toString(pieces) 3; forward declarations removed 4; includes removed 42; labels joined into one label listing their values 2; std renamed 250; std::ranges algorithms renamed 2; std::string += written << 3; structs written as classes (design.md "struct and class"): a virtual function 1; todo 1; trailing break removed 4;
-  - TODO 1744: a call of a {fmt} format function whose format the pieces do not write
+- console_cmds.cpp: #if 7; C type names written as kpp's: int as i32 2; C type names written as kpp's: int8_t as i8 8; C type names written as kpp's: size_t as usize 7; C type names written as kpp's: uint32_t as u32 8; C type names written as kpp's: uint64_t as u64 2; C type names written as kpp's: uint8_t as u8 6; C++ names kept to their file written private 108; calls of the program's {fmt} format functions written with pieces 93; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 10; fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)) 12; fmt fields with options of a class whose formatter writes a member's value written that value's (`{:x}` of a TileIndex: hex(tile.base())) 1; fmt {:x} of a signed value or one of unknown type written hex(x) (a negative one's bits, where fmt wrote -ff) 1; fmt::format calls written toString(pieces) 3; forward declarations removed 4; includes removed 42; labels joined into one label listing their values 2; lines dropped by #if 1; std renamed 250; std::ranges algorithms renamed 2; std::string += written << 3; structs written as classes (design.md "struct and class"): a virtual function 1; todo 1; trailing break removed 4;
+  - TODO 1748: #ifdef _WIN32: _WIN32 defined by no build flag and no converted file it includes, so undefined
 ## src/console_func.kpp
 - console_func.h: #if 1; forward declarations removed 6; includes removed 2; spliced macros 1; std renamed 4; {fmt} format functions of the program taking a Text 1;
 ## src/console_gui.kpp
@@ -553,9 +547,10 @@ Files written: 1154
 - date_gui.cpp: C type names written as kpp's: int as i32 6; C type names written as kpp's: int16_t as i16 2; C++ names kept to their file written private 2; fallthrough added 1; includes removed 12; labels joined into one label listing their values 2; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 12; struct bases written public (structs written as classes) 1; structs written as classes (design.md "struct and class"): a virtual function 1; this-> added 1; trailing break removed 11;
 ## src/debug.kpp
 - debug.h: #if 1; C type names written as kpp's: double as f64 1; C type names written as kpp's: uint32_t as u32 3; C type names written as kpp's: uint64_t as u64 1; __VA_OPT__ of a variadic macro's arguments written out 1; do/while statement macros written without the wrapper 1; fmt::format calls in macro expansions written toString(pieces) 1; forward declarations removed 8; implicit added 2; includes removed 4; local function-like macro 2; local macro expanded 1; spliced macros 1; std renamed 17; std::chrono renamed 5;
-- debug.cpp: #if 2; C type names written as kpp's: int as i32 2; C type names written as kpp's: uint8_t as u8 2; C++ names kept to their file written private 1; calls of the program's {fmt} format functions written with pieces 2; default arguments carried from declarations 1; fmt calls left as they are (the field {:%Y-%m-%d %H:%M:%S}) 1; fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)) 2; fmt::format calls written toString(pieces) 2; fmt::format_to calls written formatTo(iterator, pieces) 4; fmt::print statements written print(pieces) 2; includes removed 10; lines dropped by #if 6; std renamed 29; std::ranges algorithms renamed 1; std::string += written << 1; todo 2;
+- debug.cpp: #if 3; C type names written as kpp's: int as i32 2; C type names written as kpp's: uint8_t as u8 2; C++ names kept to their file written private 1; calls of the program's {fmt} format functions written with pieces 2; default arguments carried from declarations 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)) 2; fmt::format calls written toString(pieces) 3; fmt::format_to calls written formatTo(iterator, pieces) 4; fmt::print statements written print(pieces) 2; includes removed 10; lines dropped by #if 7; std renamed 29; std::ranges algorithms renamed 1; std::string += written << 1; todo 3;
   - TODO 18: #if defined(_WIN32): _WIN32 defined by no build flag and no converted file it includes, so undefined
   - TODO 95: #ifdef RANDOM_DEBUG: RANDOM_DEBUG defined by no build flag and no converted file it includes, so undefined
+  - TODO 198: #ifdef _WIN32: _WIN32 defined by no build flag and no converted file it includes, so undefined
 ## src/debug_type.kpp
 - debug_type.h: #if 1; C type names written as kpp's: uint8_t as u8 2; spliced macros 1;
 ## src/dedicated.kpp
@@ -917,8 +912,8 @@ Files written: 1154
 - music_gui.cpp: C type names written as kpp's: int as i32 18; C type names written as kpp's: size_t as usize 10; C type names written as kpp's: uint8_t as u8 3; C++ names kept to their file written private 6; includes removed 19; labels joined into one label listing their values 13; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 2; std renamed 45; std::ranges algorithms renamed 3; structs written as classes (design.md "struct and class"): a private or protected member 1; structs written as classes (design.md "struct and class"): a virtual function 2; this-> added 2; trailing break removed 28;
 ## src/network/core/address.kpp
 - address.h: #if 1; C type names written as kpp's: int as i32 20; C type names written as kpp's: uint16_t as u16 4; C type names written as kpp's: uint8_t as u8 1; forward declarations removed 1; implicit added 1; includes removed 2; spliced macros 1; spliced macros written out 6; std renamed 19;
-- address.cpp: #if 1; C member macros expanded 2; C type names written as kpp's: int as i32 25; C type names written as kpp's: uint16_t as u16 5; C type names written as kpp's: uint32_t as u32 8; C++ names kept to their file written private 3; __VA_OPT__ of a variadic macro's arguments written out 12; __VA_OPT__ of no variadic arguments dropped 1; do/while statement macros written without the wrapper 13; fmt calls left as they are (a format chosen at run time) 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt::format calls in macro expansions written toString(pieces) 13; fmt::format calls written toString(pieces) 2; includes removed 7; labels joined into one label listing their values 2; lines dropped by #if 10; local macro expanded 13; name macros written out 2; spliced macros written out 8; std renamed 21; std::chrono renamed 6; todo 1; trailing break removed 4;
-  - TODO 264: #ifdef __EMSCRIPTEN__: __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
+- address.cpp: #if 1; C member macros expanded 2; C type names written as kpp's: int as i32 25; C type names written as kpp's: uint16_t as u16 4; C type names written as kpp's: uint32_t as u32 8; C++ names kept to their file written private 2; __VA_OPT__ of a variadic macro's arguments written out 12; __VA_OPT__ of no variadic arguments dropped 1; do/while statement macros written without the wrapper 13; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt::format calls in macro expansions written toString(pieces) 13; fmt::format calls written toString(pieces) 8; includes removed 7; labels joined into one label listing their values 2; lines dropped by #if 10; local macro expanded 13; name macros written out 2; spliced macros written out 8; std renamed 20; std::chrono renamed 6; todo 1; trailing break removed 4;
+  - TODO 255: #ifdef __EMSCRIPTEN__: __EMSCRIPTEN__ defined by no build flag and no converted file it includes, so undefined
 ## src/network/core/config.kpp
 - config.h: #if 1; C type names written as kpp's: size_t as usize 3; C type names written as kpp's: uint16_t as u16 6; C type names written as kpp's: uint8_t as u8 4; forward declarations removed 5; spliced macros 1; static dropped from a header declaration 37; std renamed 6;
 - config.cpp: includes removed 3; std renamed 5;
@@ -1218,7 +1213,8 @@ Files written: 1154
 - newgrf_object.cpp: C type names written as kpp's: int as i32 4; C type names written as kpp's: int32_t as i32 1; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint16_t as u16 5; C type names written as kpp's: uint32_t as u32 21; C type names written as kpp's: uint8_t as u8 6; C++ names kept to their file written private 6; [[fallthrough]] written as fallthrough 1; default arguments carried from declarations 2; explicit instantiations of classes kept: a static data member runs code at startup, or the class is not known here 1; includes removed 17; labels joined into one label listing their values 5; local macro expanded 2; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 5; trailing break removed 4;
 ## src/newgrf_profiling.kpp
 - newgrf_profiling.h: #if 1; C type names written as kpp's: uint32_t as u32 7; C type names written as kpp's: uint64_t as u64 3; implicit added 1; includes removed 3; spliced macros 1; std renamed 3;
-- newgrf_profiling.cpp: C type names written as kpp's: uint32_t as u32 11; C type names written as kpp's: uint64_t as u64 2; C type names written as kpp's: uint8_t as u8 1; C++ names kept to their file written private 1; calls of the program's {fmt} format functions written with pieces 4; fmt calls left as they are (the field {:%Y%m%d-%H%M}) 1; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 1; fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)) 1; fmt::print statements written print(pieces) 2; implicit added 1; includes removed 11; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 7; std::chrono names after using namespace std::chrono renamed 6; std::visit on a union enum 1; using namespace for chrono removed 2;
+- newgrf_profiling.cpp: #if 1; C type names written as kpp's: uint32_t as u32 11; C type names written as kpp's: uint64_t as u64 2; C type names written as kpp's: uint8_t as u8 1; C++ names kept to their file written private 1; calls of the program's {fmt} format functions written with pieces 4; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 2; fmt fields of an enumeration written its number, as OpenTTD's formatter does (u8(x)) 1; fmt::format calls written toString(pieces) 1; fmt::print statements written print(pieces) 2; implicit added 1; includes removed 11; lines dropped by #if 1; namespace- and class-scope objects initialized by parentheses written with braces: a class of the program 1; std renamed 7; std::chrono names after using namespace std::chrono renamed 6; std::visit on a union enum 1; todo 1; using namespace for chrono removed 2;
+  - TODO 151: #ifdef _WIN32: _WIN32 defined by no build flag and no converted file it includes, so undefined
 ## src/newgrf_properties.kpp
 - newgrf_properties.h: #if 1; C type names written as kpp's: uint8_t as u8 1; spliced macros 1;
 ## src/newgrf_railtype.kpp
@@ -1340,7 +1336,7 @@ Files written: 1154
 - pathfinder_type.h: #if 1; C type names written as kpp's: int as i32 5; implicit added 1; includes removed 1; spliced macros 1; static dropped from a header declaration 5;
 ## src/pathfinder/water_regions.kpp
 - water_regions.h: #if 1; C type names written as kpp's: int as i32 8; C type names written as kpp's: uint8_t as u8 1; forward declarations removed 8; implicit added 1; includes removed 2; spliced macros 1; std renamed 1; this-> added 5;
-- water_regions.cpp: C type names written as kpp's: int as i32 26; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint16_t as u16 3; C type names written as kpp's: uint8_t as u8 1; C++ names kept to their file written private 14; __VA_OPT__ of a variadic macro's arguments written out 9; do/while statement macros written without the wrapper 9; fmt calls in macro expansions left as they are (a width on a value of unknown type) 2; fmt calls left as they are (a width on a value of unknown type) 1; fmt calls left as they are ({:b}) 2; fmt::format calls in macro expansions written toString(pieces) 7; fmt::format calls written toString(pieces) 2; friend declarations kept 1; includes removed 14; local macro expanded 9; std renamed 10; std::ranges algorithms renamed 1;
+- water_regions.cpp: C type names written as kpp's: int as i32 26; C type names written as kpp's: size_t as usize 1; C type names written as kpp's: uint16_t as u16 3; C type names written as kpp's: uint8_t as u8 1; C++ names kept to their file written private 14; __VA_OPT__ of a variadic macro's arguments written out 9; do/while statement macros written without the wrapper 9; fmt calls left as they are ({:b}) 2; fmt fields of a value whose type the converter does not know written fmtText(x) (an enumeration's number, as the program's formatter for enumerations writes it) 3; fmt::format calls in macro expansions written toString(pieces) 9; fmt::format calls written toString(pieces) 4; friend declarations kept 1; includes removed 14; local macro expanded 9; std renamed 12; std::ranges algorithms renamed 1; std::string += written << 1;
 ## src/pathfinder/yapf/nodelist.kpp
 - nodelist.hpp: #if 1; C type names written as kpp's: int as i32 6; C type names written as kpp's: size_t as usize 1; includes removed 2; spliced macros 1; std renamed 1; typename dropped 1;
 ## src/pathfinder/yapf/yapf.kpp

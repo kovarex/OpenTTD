@@ -229,7 +229,9 @@ bool BaseMedia<Tbase_set>::AddFile(const std::String &filename, usize basepath_l
 		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " (", fmtText(fmt::join(set->version, ".")), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
 		*existing = std::move(set);
 	} else {
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " (", fmtText(set->version), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
+		/* kpp: the version vector as {fmt}'s ranges.h writes a range's `{}` ([1, 2, 3]), said with fmt::join: kpp's text
+		 * has no piece of a whole range. */
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " ([", fmtText(fmt::join(set->version, ", ")), "]) as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
 		This::available_sets.push_back(std::move(set));
 	}
 

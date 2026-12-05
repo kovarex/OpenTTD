@@ -1201,8 +1201,11 @@ private inline VehicleGroupWindow *FindVehicleGroupWindow(VehicleType vt, Owner 
  * Opens a 'Rename group' window for newly created group.
  * @param gid The group that got created.
  * @param veh_type Vehicle type.
+ * kpp: named apart from the global CcCreateGroup (group_cmd.h), which this file names as Post's callback before this
+ * function is declared: in kpp a file's private function hides the global functions of its name where its name is a
+ * value, wherever it is declared, so the callback was this function ("no constructor of PoolID takes (Commands&&)").
  */
-private void CcCreateGroup(GroupID gid, VehicleType veh_type)
+private void ShowRenameCreatedGroup(GroupID gid, VehicleType veh_type)
 {
 	VehicleGroupWindow *w = FindVehicleGroupWindow(veh_type, _current_company);
 	if (w != nullptr) w->ShowRenameGroupWindow(gid, true);
@@ -1220,7 +1223,7 @@ void CcCreateGroup(Commands, const CommandCost &result, GroupID new_group, Vehic
 	if (result.Failed()) return;
 
 	assert(IsCompanyBuildableVehicleType(vt));
-	CcCreateGroup(new_group, vt);
+	ShowRenameCreatedGroup(new_group, vt);
 }
 
 /**
@@ -1233,7 +1236,7 @@ void CcAddVehicleNewGroup(Commands, const CommandCost &result, GroupID new_group
 	if (result.Failed()) return;
 
 	const Group *g = Group::Get(new_group);
-	CcCreateGroup(new_group, g->vehicle_type);
+	ShowRenameCreatedGroup(new_group, g->vehicle_type);
 }
 
 /**

@@ -1,0 +1,54 @@
+--- a/src/base_media_func.h
++++ b/src/base_media_func.h
+@@ -247,7 +247,9 @@ bool BaseMedia<Tbase_set>::AddFile(const std::string &filename, size_t basepath_
+ 		Debug(Facility::Misc, Severity::Error, "Adding {} ({}) as base {} set", set->name, fmt::join(set->version, "."), BaseSet<Tbase_set>::SET_TYPE);
+ 		*existing = std::move(set);
+ 	} else {
+-		Debug(Facility::Misc, Severity::Error, "Adding {} ({}) as base {} set", set->name, set->version, BaseSet<Tbase_set>::SET_TYPE);
++		/* kpp: the version vector as {fmt}'s ranges.h writes a range's `{}` ([1, 2, 3]), said with fmt::join: kpp's text
++		 * has no piece of a whole range. */
++		Debug(Facility::Misc, Severity::Error, "Adding {} ([{}]) as base {} set", set->name, fmt::join(set->version, ", "), BaseSet<Tbase_set>::SET_TYPE);
+ 		available_sets.push_back(std::move(set));
+ 	}
+ 
+--- a/src/pathfinder/water_regions.cpp
++++ b/src/pathfinder/water_regions.cpp
+@@ -197,9 +197,17 @@ public:
+ 		Debug(Facility::Map, Severity::Trace3, "Water region {},{} labels and edge traversability = ...", GetWaterRegionX(this->tile_area.tile), GetWaterRegionY(this->tile_area.tile));
+ 
+ 		const size_t max_element_width = fmt::format("{}", this->NumberOfPatches()).size();
++		/* kpp: the bits each in max_element_width characters, to the left, with a space between them, as {fmt} writes
++		 * `{:{}}` of fmt::join(bits, " "): it applies a join's field's width to each element, which kpp's conversion of
++		 * a join (std::join) does not take yet. */
++		auto join_padded = [max_element_width](const std::string &bits) {
++			std::string out;
++			for (char bit : bits) out += fmt::format("{}{:<{}}", out.empty() ? "" : " ", bit, max_element_width);
++			return out;
++		};
+ 
+ 		std::string traversability = fmt::format("{:0{}b}", this->GetEdgeTraversabilityBits(DiagDirection::NW), WATER_REGION_EDGE_LENGTH);
+-		Debug(Facility::Map, Severity::Trace3, "    {:{}}", fmt::join(traversability, " "), max_element_width);
++		Debug(Facility::Map, Severity::Trace3, "    {}", join_padded(traversability));
+ 		Debug(Facility::Map, Severity::Trace3, "  +{:->{}}+", "", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1);
+ 
+ 		for (int y = 0; y < WATER_REGION_EDGE_LENGTH; ++y) {
+@@ -209,7 +217,9 @@ public:
+ 				if (label == INVALID_WATER_REGION_PATCH) {
+ 					line = fmt::format("{:{}} {}", ".", max_element_width, line);
+ 				} else {
+-					line = fmt::format("{:{}} {}", label, max_element_width, line);
++					/* kpp: to the right, as {fmt} aligns a number (the label's base()), said: kpp's conversion does not know
++					 * the type of an `auto`, which decides where a width aligns a value. */
++					line = fmt::format("{:>{}} {}", label, max_element_width, line);
+ 				}
+ 			}
+ 			Debug(Facility::Map, Severity::Trace3, "{} | {}| {}", GB(this->GetEdgeTraversabilityBits(DiagDirection::SW), y, 1), line, GB(this->GetEdgeTraversabilityBits(DiagDirection::NE), y, 1));
+@@ -217,7 +227,7 @@ public:
+ 
+ 		Debug(Facility::Map, Severity::Trace3, "  +{:->{}}+", "", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1);
+ 		traversability = fmt::format("{:0{}b}", this->GetEdgeTraversabilityBits(DiagDirection::SE), WATER_REGION_EDGE_LENGTH);
+-		Debug(Facility::Map, Severity::Trace3, "    {:{}}", fmt::join(traversability, " "), max_element_width);
++		Debug(Facility::Map, Severity::Trace3, "    {}", join_padded(traversability));
+ 	}
+ };
+ 

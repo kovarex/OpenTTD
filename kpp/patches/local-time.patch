@@ -1,0 +1,66 @@
+--- a/src/console_cmds.cpp
++++ b/src/console_cmds.cpp
+@@ -1741,7 +1741,18 @@ static bool ConGetSysDate(std::span<std::string_view> argv)
+ 		return true;
+ 	}
+ 
+-	IConsolePrint(CC_DEFAULT, "System Date: {:%Y-%m-%d %H:%M:%S}", fmt::localtime(time(nullptr)));
++	/* kpp: the local time through C's localtime_r (localtime_s on Windows) and strftime, as fmt::localtime's
++	 * {:%Y-%m-%d %H:%M:%S} writes it: kpp's standard library has UTC time only, no time zones (its docs/stdlib/time.md). */
++	time_t now = time(nullptr);
++	struct tm local{};
++#ifdef _WIN32
++	localtime_s(&local, &now);
++#else
++	localtime_r(&now, &local);
++#endif
++	char date[32];
++	strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", &local);
++	IConsolePrint(CC_DEFAULT, "System Date: {}", date);
+ 	return true;
+ }
+ 
+--- a/src/debug.cpp
++++ b/src/debug.cpp
+@@ -191,7 +191,18 @@ std::string GetLogPrefix(bool force)
+ {
+ 	std::string log_prefix;
+ 	if (force || _settings_client.gui.show_date_in_logs) {
+-		log_prefix = fmt::format("[{:%Y-%m-%d %H:%M:%S}] ", fmt::localtime(time(nullptr)));
++		/* kpp: the local time through C's localtime_r (localtime_s on Windows) and strftime, as fmt::localtime's
++		 * {:%Y-%m-%d %H:%M:%S} writes it: kpp's standard library has UTC time only, no time zones (its docs/stdlib/time.md). */
++		time_t now = time(nullptr);
++		struct tm local{};
++#ifdef _WIN32
++		localtime_s(&local, &now);
++#else
++		localtime_r(&now, &local);
++#endif
++		char date[32];
++		strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", &local);
++		log_prefix = fmt::format("[{}] ", date);
+ 	}
+ 	return log_prefix;
+ }
+--- a/src/newgrf_profiling.cpp
++++ b/src/newgrf_profiling.cpp
+@@ -144,7 +144,18 @@ void NewGRFProfiler::Abort()
+  */
+ std::string NewGRFProfiler::GetOutputFilename() const
+ {
+-	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{}.csv", FiosGetScreenshotDir(), fmt::localtime(time(nullptr)), FormatArrayAsHex(this->grffile->grfid));
++	/* kpp: the local time through C's localtime_r (localtime_s on Windows) and strftime, as fmt::localtime's
++	 * {:%Y%m%d-%H%M} writes it: kpp's standard library has UTC time only, no time zones (its docs/stdlib/time.md). */
++	time_t now = time(nullptr);
++	struct tm local{};
++#ifdef _WIN32
++	localtime_s(&local, &now);
++#else
++	localtime_r(&now, &local);
++#endif
++	char date[16];
++	strftime(date, sizeof(date), "%Y%m%d-%H%M", &local);
++	return fmt::format("{}grfprofile-{}-{}.csv", FiosGetScreenshotDir(), date, FormatArrayAsHex(this->grffile->grfid));
+ }
+ 
+ /* static */ uint32_t NewGRFProfiler::FinishAll()

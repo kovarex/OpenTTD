@@ -222,9 +222,17 @@ public:
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("Water region ", GetWaterRegionX(this.tile_area.tile), ",", GetWaterRegionY(this.tile_area.tile), " labels and edge traversability = ..."));
 
 		const usize max_element_width = std::toString(this.NumberOfPatches()).size();
+		/* kpp: the bits each in max_element_width characters, to the left, with a space between them, as {fmt} writes
+		 * `{:{}}` of fmt::join(bits, " "): it applies a join's field's width to each element, which kpp's conversion of
+		 * a join (std::join) does not take yet. */
+		auto join_padded = [max_element_width](const std::String &bits) {
+			std::String out;
+			for (char bit : bits) out << std::toString(out.empty() ? "" : " ", std::alignLeft(bit, max_element_width));
+			return out;
+		};
 
 		std::String traversability = fmt::format("{:0{}b}", this.GetEdgeTraversabilityBits(DiagDirection::NW), WATER_REGION_EDGE_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("    {:{}}"), fmt::join(traversability, " "), max_element_width));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("    ", fmtText(join_padded(traversability))));
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("  +", std::alignRight("", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1, '-'), "+"));
 
 		for (i32 y = 0; y < WATER_REGION_EDGE_LENGTH; ++y) {
@@ -234,7 +242,9 @@ public:
 				if (label == INVALID_WATER_REGION_PATCH) {
 					line = std::toString(std::alignLeft(".", max_element_width), " ", line);
 				} else {
-					line = fmt::format("{:{}} {}", label, max_element_width, line);
+					/* kpp: to the right, as {fmt} aligns a number (the label's base()), said: kpp's conversion does not know
+					 * the type of an `auto`, which decides where a width aligns a value. */
+					line = std::toString(std::alignRight(fmtText(label), max_element_width), " ", line);
 				}
 			}
 			if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString(GB(this.GetEdgeTraversabilityBits(DiagDirection::SW), y, 1), " | ", line, "| ", GB(this.GetEdgeTraversabilityBits(DiagDirection::NE), y, 1)));
@@ -242,7 +252,7 @@ public:
 
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("  +", std::alignRight("", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1, '-'), "+"));
 		traversability = fmt::format("{:0{}b}", this.GetEdgeTraversabilityBits(DiagDirection::SE), WATER_REGION_EDGE_LENGTH);
-		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, fmt::format(FMT_STRING("    {:{}}"), fmt::join(traversability, " "), max_element_width));
+		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("    ", fmtText(join_padded(traversability))));
 	}
 };
 

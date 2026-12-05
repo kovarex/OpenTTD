@@ -88,7 +88,14 @@ struct NewGRFProfiler {
 	}
 	std::String GetOutputFilename() const
 	{
-		return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{}.csv", FiosGetScreenshotDir(), fmt::localtime(time(nullptr)), FormatArrayAsHex(this.grffile->grfid));
+		/* kpp: the local time through C's localtime_r (localtime_s on Windows) and strftime, as fmt::localtime's
+		 * {:%Y%m%d-%H%M} writes it: kpp's standard library has UTC time only, no time zones (its docs/stdlib/time.md). */
+		time_t now = time(nullptr);
+		struct tm local{};
+		localtime_r(&now, &local);
+		char date[16];
+		strftime(date, sizeof(date), "%Y%m%d-%H%M", &local);
+		return std::toString(FiosGetScreenshotDir(), "grfprofile-", fmtText(date), "-", FormatArrayAsHex(this.grffile->grfid), ".csv");
 	}
 
 	static void StartTimer(u64 ticks)

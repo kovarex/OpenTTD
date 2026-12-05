@@ -1,0 +1,39 @@
+--- a/src/network/core/address.cpp
++++ b/src/network/core/address.cpp
+@@ -73,21 +73,6 @@ void NetworkAddress::SetPort(uint16_t port)
+ 	}
+ }
+ 
+-/**
+- * Helper to get the formatting string of an address for a given family.
+- * @param family The family to get the address format for.
+- * @param with_family Whether to add the familty to the address (e.g. IPv4).
+- * @return The format string for the address.
+- */
+-static std::string_view GetAddressFormatString(uint16_t family, bool with_family)
+-{
+-	switch (family) {
+-		case AF_INET: return with_family ? "{}:{} (IPv4)" : "{}:{}";
+-		case AF_INET6: return with_family ? "[{}]:{} (IPv6)" : "[{}]:{}";
+-		default: return with_family ? "{}:{} (IPv?)" : "{}:{}";
+-	}
+-}
+-
+ /**
+  * Get the address as a string, e.g. 127.0.0.1:12345.
+  * @param with_family whether to add the family (e.g. IPvX).
+@@ -95,7 +80,13 @@ static std::string_view GetAddressFormatString(uint16_t family, bool with_family
+  */
+ std::string NetworkAddress::GetAddressAsString(bool with_family)
+ {
+-	return fmt::format(fmt::runtime(GetAddressFormatString(this->GetAddress()->ss_family, with_family)), this->GetHostname(), this->GetPort());
++	/* kpp: each format of the family's (GetAddressFormatString's) written in its call, as kpp has a {fmt} format: the
++	 * text pieces of a format known when compiling, which one chosen at run time (fmt::runtime) is not. */
++	switch (this->GetAddress()->ss_family) {
++		case AF_INET: return with_family ? fmt::format("{}:{} (IPv4)", this->GetHostname(), this->GetPort()) : fmt::format("{}:{}", this->GetHostname(), this->GetPort());
++		case AF_INET6: return with_family ? fmt::format("[{}]:{} (IPv6)", this->GetHostname(), this->GetPort()) : fmt::format("[{}]:{}", this->GetHostname(), this->GetPort());
++		default: return with_family ? fmt::format("{}:{} (IPv?)", this->GetHostname(), this->GetPort()) : fmt::format("{}:{}", this->GetHostname(), this->GetPort());
++	}
+ }
+ 
+ /**

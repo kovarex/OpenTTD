@@ -268,7 +268,14 @@ std::String GetLogPrefix(bool force = false)
 {
 	std::String log_prefix;
 	if (force || _settings_client.gui.show_date_in_logs) {
-		log_prefix = fmt::format("[{:%Y-%m-%d %H:%M:%S}] ", fmt::localtime(time(nullptr)));
+		/* kpp: the local time through C's localtime_r (localtime_s on Windows) and strftime, as fmt::localtime's
+		 * {:%Y-%m-%d %H:%M:%S} writes it: kpp's standard library has UTC time only, no time zones (its docs/stdlib/time.md). */
+		time_t now = time(nullptr);
+		struct tm local{};
+		localtime_r(&now, &local);
+		char date[32];
+		strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", &local);
+		log_prefix = std::toString("[", fmtText(date), "] ");
 	}
 	return log_prefix;
 }

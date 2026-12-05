@@ -26,8 +26,11 @@ nlohmann json's MIT notice too).
    (C++'s `__DATE__ " " __TIME__`) is the date of OpenTTD's last commit, so that the tree is the same from run to run.
    Then `patches/` change the tree's copy of OpenTTD's C++ where it uses what kpp decided not to have, or has no form
    of yet, each patch saying which rule: character traits, a std::variant over a pack, a std::unique_ptr whose deleter
-   has state, a find through a transparent hasher, a typed union set from a value of another type, std::cin and
-   `__VERSION__`. Each patched file still compiles as C++, and a patch that no longer applies exactly stops the run.
+   has state, a find through a transparent hasher, a typed union set from a value of another type, std::cin,
+   `__VERSION__`, the local time (kpp's library has UTC time only), a format chosen at run time (fmt::runtime), a
+   file's static function named as a global function the file passes as a callback (group_gui.cpp's CcCreateGroup),
+   and {fmt} fields kpp's text pieces have no form of yet (a width given by an argument, around fmt::join; a whole
+   range's `{}`). Each patched file still compiles as C++, and a patch that no longer applies exactly stops the run.
 3. `kpp --convert` of the tree, with clang's predefined macros, the build's -D flags, the macros of stdafx.h that a
    header's #if reads, and <netinet/in.h>'s INADDR_NONE (os_abstraction.h defines it where the system does not).
    Then `added/` is copied into the converted tree: kpp code that no C++ file of OpenTTD has (EndianBuffer's operators
@@ -58,6 +61,30 @@ KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scrip
 pipeline needs clang, cmake, ninja, python3 and the libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).
 
 ## State
+
+Run 6 (2026-12-05): OpenTTD 5bf68af4 with this branch at a29b97ca and its four new patches (the local time, a format
+chosen at run time, group_gui.cpp's CcCreateGroup and {fmt} fields), kpp 4c328f25 (kovarex/kpp master, as run 5),
+Linux dedicated server; `converted/` is its output.
+
+- The converter read 1,533 files (406,454 lines) in 12.3 s; 11 of them have parse errors (199 in all), and it wrote
+  1,154 kpp files (369,150 lines with added/ and ported/, after the fix passes).
+- `kpp --check`: 919 errors before the fix passes, 54 after them, none of them a parse error.
+- The build of the IR: 59 errors, the front end's 54 among them. Each waits on one of three questions to kovarex:
+
+| Waiting on | Errors |
+|---|---|
+| A file's private function beside the global functions of its name (widget.cpp's ScaleGUITrad 20, GetSettingFromName 4, GetTownName 3, and 8 more) | 35 |
+| {fmt} fields that kpp's text pieces have no form of yet (fmt::join, binary, a string's precision, pointers, UTC time) | 16 |
+| A template instance and the private operators of the file that makes it (window.cpp's 6 `WindowNumber == WindowNumber`, and 2 errors they lead to) | 8 |
+
+From run 5's 70, the four patches take 11, and add none: the local time 3 (console_cmds.cpp, debug.cpp,
+newgrf_profiling.cpp), a format chosen at run time 1 (address.cpp), {fmt} fields 6 (water_regions.cpp's widths
+given by an argument 5, base_media_func.h's `{}` of a vector 1) and CcCreateGroup 1. With the answers proposed to
+the three questions, each built on a branch of kovarex/kpp (claude/project-thread-sz34tb-35, -36 and -37), the same
+tree has 4 errors: the two instances whose comparison is a file's private operator (std::sort's in
+newgrf_badge_gui.cpp, std::find's in script_priorityqueue.cpp), each reported by the front end and by code
+generation. The third question's second answer, a patch of those two calls, leaves none: the dedicated server's
+build of the IR has no error.
 
 Run 5 (2026-12-04): OpenTTD 5bf68af4 with this branch at 3836736a, kpp 4c328f25 (kovarex/kpp master, with #183 and
 #184), Linux dedicated server; `converted/` is its output.
