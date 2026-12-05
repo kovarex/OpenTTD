@@ -116,9 +116,11 @@ hand (Actions, kpp, Run workflow: a kpp version to build with, and whether to pu
 4. The unit tests must all pass, and OpenTTD's four regression tests (regression, stationlist, gs and gs_compat: AI
    and game scripts that play a saved game for 30,000 ticks, their output compared with the expected one by OpenTTD's
    `cmake/scripts/Regression.cmake`, as its CI runs them) must pass with both builds.
-5. The game's first screen: a new game (seed 1) paused as it starts and its screenshot, through SDL3's offscreen video
-   driver, made by each build and by OpenTTD's C++ build of the same commit (its CMake build): each kpp build's PNG
-   must be the C++ build's, byte for byte. The three PNGs are in the logs.
+5. The game's first view: a new game (seed 1, no rivers) paused as it starts and a screenshot of its main view
+   (`screenshot normal`: the view drawn afresh, not the windows), through SDL3's offscreen video driver, made by each
+   build and by OpenTTD's C++ build of the same commit (its CMake build): each kpp build's PNG must be the C++ build's,
+   byte for byte. The three PNGs are in the logs. (The screen as it is keeps one pixel that depends on the timing of
+   the game's threads, in OpenTTD's own C++ builds too.)
 6. The release game is packaged as OpenTTD packages its Linux build, the binary beside lang/, baseset/, ai/, game/,
    scripts/ and the docs (`openttd-<revision>-linux-x86_64.tar.xz`: `./openttd`, and `./openttd -D` for a dedicated
    server), with the converted kpp tree it was built from (`openttd-<revision>-kpp-source.tar.xz`).

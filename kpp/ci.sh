@@ -5,7 +5,7 @@
 #   2. kpp builds OpenTTD's unit tests, and the dedicated server (--game: the game) in debug and in release (kpp
 #      --release).
 #   3. The unit tests must all pass, and OpenTTD's four regression tests, run by its cmake/scripts/Regression.cmake as
-#      its own CI runs them, must pass with both builds. --game: the first screen of a new game, a screenshot, must be
+#      its own CI runs them, must pass with both builds. --game: the first view of a new game, a screenshot, must be
 #      the one OpenTTD's C++ build of the same commit makes, byte for byte, with both builds.
 #   4. The release build is packaged as OpenTTD packages its Linux build (flat: the binary beside lang/, baseset/,
 #      ai/, game/, scripts/ and the docs), with the converted kpp tree it was built from beside it.
@@ -202,20 +202,24 @@ fi
 [ "$failures" -eq 0 ] || finish
 [ "$regression" -eq 1 ] || { row "Package" "not made: the regression tests did not run"; finish; }
 
-# (--game) The game's first screen: a new game (seed 1, OpenTTD's default settings but no rivers, 1280x720) paused as it
-# starts, and the screenshot it then makes (scripts/game_start.scr), through SDL3's offscreen video driver, by each build
-# and by OpenTTD's C++ build of the same commit (its CMake build, Debug): each kpp build's must be the C++ build's, byte
-# for byte (the same pixels, and the same text of the graphics set, NewGRFs and companies in the PNG). The games stop
-# when the screenshot is whole (killed: a game asks before it quits); one that has made none in 10 minutes fails. No
-# rivers (openttd.cfg, amount_of_rivers = 0): a river that finds a small sea fills it in the order of an unordered_set
-# (landscape.cpp's FlowRiver), which each standard library has its own, so one seed's world with rivers differs between
-# libstdc++, libc++, MSVC's library and kpp's (seed 1's world does).
+# (--game) The game's first view: a new game (seed 1, OpenTTD's default settings but no rivers, 1280x720) paused as it
+# starts, and the screenshot of its main view it then makes (scripts/game_start.scr: `screenshot normal`, the view's
+# visible area drawn afresh), through SDL3's offscreen video driver, by each build and by OpenTTD's C++ build of the same
+# commit (its CMake build, Debug): each kpp build's must be the C++ build's, byte for byte (the same pixels, and the same
+# text of the graphics set, NewGRFs and companies in the PNG). The games stop when the screenshot is whole (killed: a
+# game asks before it quits); one that has made none in 10 minutes fails. No rivers (openttd.cfg, amount_of_rivers = 0):
+# a river that finds a small sea fills it in the order of an unordered_set (landscape.cpp's FlowRiver), which each
+# standard library has its own, so one seed's world with rivers differs between libstdc++, libc++, MSVC's library and
+# kpp's (seed 1's world does). Not the screen as it is (`screenshot`, the windows on it too): one of its pixels keeps
+# what an earlier drawing of the view left there, which depends on how the game's thread and the drawing ran, so it
+# differs between OpenTTD's own C++ builds (its release build's is another colour than its debug build's, and one
+# binary has shown three colours there, run after run), where the view drawn afresh is the same in every build and run.
 screen() {
   local name=$1 binary=$2 H=$W/home/screen-$1
   local png=$H/.local/share/openttd/screenshot/kpp-screen.png
   rm -rf "$H"; mkdir -p "$H/.local/share/openttd/baseset" "$H/.local/share/openttd/scripts"
   cp -r "$OPENGFX"/. "$H/.local/share/openttd/baseset/"
-  printf 'pause\nscreenshot kpp-screen\n' > "$H/.local/share/openttd/scripts/game_start.scr"
+  printf 'pause\nscreenshot normal kpp-screen\n' > "$H/.local/share/openttd/scripts/game_start.scr"
   printf '[game_creation]\namount_of_rivers = 0\n' > "$H/.local/share/openttd/openttd.cfg"
   (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=offscreen \
     "$binary" -x -G 1 -g -r 1280x720 -v sdl -s null -m null) > "$L/screen-$name.log" 2>&1 < /dev/null &
@@ -261,7 +265,7 @@ if [ -n "$GAME" ]; then
     failed "Screens" "$(IFS=';'; echo "${differ[*]}" | sed 's/;/; /g'), from the C++ build's (logs/screen-*.png)"
     finish
   fi
-  row "Screens" "a new game's first screen ($size), the debug and the release build's byte for byte the C++ build's \
+  row "Screens" "a new game's first view ($size), the debug and the release build's byte for byte the C++ build's \
 (logs/screen-*.png; OpenTTD's C++ build $built, the screens $(seconds $start))"
 fi
 
@@ -296,7 +300,7 @@ and glibc 2.39 or later. Not in this build: OpenGL, HarfBuzz and ICU (OpenTTD's 
 FluidSynth (music needs an external MIDI player, such as timidity), the SSE blitters.
 
 Tested before it was packaged: OpenTTD's unit tests ($units), its four regression tests, and the
-first screen of a new game, which must be the one OpenTTD's C++ build of the same commit shows, byte
+first view of a new game, which must be the one OpenTTD's C++ build of the same commit shows, byte
 for byte; with this build and with a debug build of the same tree. openttd-$REV-kpp-source.tar.xz,
 beside this package in its release, is the kpp code it was built from.
 

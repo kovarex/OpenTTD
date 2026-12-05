@@ -1,6 +1,6 @@
 # OpenTTD in kpp (kpp/README.md) on GitHub's runners: kpp's latest release converts this commit's OpenTTD to kpp, builds
 # it and OpenTTD's unit tests, and runs them and OpenTTD's regression tests: the game for Linux (kpp/ci.sh --game, which
-# also compares a new game's first screen with OpenTTD's C++ build's), the dedicated server for Windows
+# also compares a new game's first view with OpenTTD's C++ build's), the dedicated server for Windows
 # (kpp/ci-windows.sh: the Windows tree converted on Linux, built and tested on Windows by kpp's Windows release); a push
 # to the kpp branch then publishes both as a release of this repository. OpenTTD's own workflows are not on this branch:
 # they build OpenTTD's C++ and publish to OpenTTD's services.
