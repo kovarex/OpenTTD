@@ -220,11 +220,10 @@ printf "$headers" | "${CLANGXX[@]}" -x c -dM -E "${folders[@]}" - | grep -E "^#d
 set +e
 cd "$W"
 rm -rf "$W/out"
-# (macOS: the converter's platforms are Windows, Linux and FreeBSD; FreeBSD's member macros, the C headers' names of a
-# struct member's path, are macOS's for those OpenTTD names: sigaction's sa_handler, in6_addr's s6_addr, ifaddrs'
-# ifa_broadaddr. The rest comes of the predefined macros, Apple's.)
+# (macOS: the converter's platform mac, with macOS's own C header macros, which OpenTTD's code uses: sys/select.h's
+# FD_SET, sys/_endian.h's htons, sigaction's sa_handler; the rest comes of the predefined macros, Apple's)
 CONVERT_PLATFORM=$PLATFORM
-[ -z "$MACOS" ] || CONVERT_PLATFORM=freebsd
+[ -z "$MACOS" ] || CONVERT_PLATFORM=mac
 start=$(date +%s%N)
 "$K" --no-std --convert "$W/out" --convert-base "$T" --convert-platform $CONVERT_PLATFORM --convert-predefines "$W/predefines.txt" \
   --ext .cpp,.hpp,.h "$T/src" > "$L/convert.log" 2>&1

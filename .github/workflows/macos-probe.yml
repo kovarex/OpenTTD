@@ -1,6 +1,8 @@
 # A probe, not CI: kpp/ci.sh --macos on GitHub's Mac runner (Apple silicon) with kpp's latest release for macOS, as
-# kpp.yml's macos job runs it, and then the errors of the conversion's check and build of the IR, by kind, and of the
-# builds. It runs on a push to its own branch only, and publishes nothing; once the macOS job is green, this goes.
+# kpp.yml's macos job runs it, or with kpp built from a branch of kovarex/kpp (KPP_REF: fixes not released yet, built
+# as kovarex/kpp's macos_host job builds it), and then the errors of the conversion's check and build of the IR, by
+# kind, and of the builds. It runs on a push to its own branch only, and publishes nothing; once the macOS job is green,
+# this goes.
 name: macos-probe
 
 on:
@@ -17,6 +19,9 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+      # (kovarex/kpp's branch with the converter's platform mac, its C imports of Apple's headers and SIG_IGN's cast:
+      # not released yet; empty for kpp's latest release)
+      KPP_REF: claude/project-thread-sz34tb-60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,7 +35,29 @@ jobs:
           clang --version | head -n 1
           ls -l "$(brew --prefix xz)/lib" "$(brew --prefix libpng)/lib"
 
+      # (kpp from KPP_REF: the whole history, which kpp's version counts)
+      - uses: actions/checkout@v4
+        if: env.KPP_REF != ''
+        with:
+          repository: kovarex/kpp
+          ref: ${{ env.KPP_REF }}
+          path: kpp-src
+          fetch-depth: 0
+
+      - name: kpp from KPP_REF
+        if: env.KPP_REF != ''
+        run: |
+          brew install llvm@19 lld@19 2>&1 | tail -n 3
+          echo "KPP_CLANG=$(brew --prefix llvm@19)/bin/clang" >> "$GITHUB_ENV"
+          build="$GITHUB_WORKSPACE/kpp-src/compiler/build"
+          { cmake -S kpp-src/compiler -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build "$build"; } > "$RUNNER_TEMP/kpp-build.log" 2>&1 \
+            || { tail -n 60 "$RUNNER_TEMP/kpp-build.log"; exit 1; }
+          "$build/kpp" --version | head -n 1
+          echo "KPP=$build/kpp" >> "$GITHUB_ENV"
+          echo "KPP_ROOT=$GITHUB_WORKSPACE/kpp-src" >> "$GITHUB_ENV"
+
       - name: kpp
+        if: env.KPP_REF == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -44,8 +71,11 @@ jobs:
           commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
           [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
           echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "KPP=$RUNNER_TEMP/kpp/kpp" >> "$GITHUB_ENV"
+          echo "KPP_ROOT=$GITHUB_WORKSPACE/kpp-scripts" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
+        if: env.KPP_REF == ''
         with:
           repository: kovarex/kpp
           ref: ${{ env.KPP_COMMIT }}
@@ -66,12 +96,11 @@ jobs:
 
       - name: ci.sh --macos
         env:
-          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
           OPENGFX: ${{ runner.temp }}/opengfx
         shell: bash --noprofile --norc {0}
         run: |
           W="$RUNNER_TEMP/work"
-          bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$W" --macos
+          bash openttd/kpp/ci.sh "$KPP" "$W" --macos
           status=$?
           cat "$W/summary.md" >> "$GITHUB_STEP_SUMMARY"
           echo "ci.sh exit $status"
@@ -101,7 +130,7 @@ jobs:
             mkdir -p "$C"
             cp -rL "$(brew --prefix xz)/include/lzma.h" "$(brew --prefix xz)/include/lzma" "$(brew --prefix libpng)/include/png.h" \
               "$(brew --prefix libpng)/include/pngconf.h" "$(brew --prefix libpng)/include/pnglibconf.h" "$C/"
-            "$RUNNER_TEMP/kpp/kpp" --this-pointer --tests --check --errors 0 --cinclude "$C" "$W/out/src" > "$W/logs/check-raw.log" 2>&1
+            "$KPP" --this-pointer --tests --check --errors 0 --cinclude "$C" "$W/out/src" > "$W/logs/check-raw.log" 2>&1
             echo "the check of the converter's tree: exit $?"
           fi
           # (the fix passes' kinds, the braces of an argument and the literal 0 as a pointer, left out of the lists by name)
