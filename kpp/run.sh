@@ -1,6 +1,6 @@
 #!/bin/bash
 # OpenTTD to kpp: the whole pipeline, from this checkout's C++ to `kpp --check` of the converted tree (README.md).
-# usage: kpp/run.sh KPP WORKDIR [--keep] [--windows] [--game]
+# usage: kpp/run.sh KPP WORKDIR [--keep] [--windows | --macos] [--game]
 #   KPP        a kpp binary at compiler/build/kpp of a kovarex/kpp checkout: the fix passes run that checkout's
 #              programs/factorio and tools/unused scripts (KPP_ROOT=DIR names another checkout)
 #   WORKDIR    OpenTTD's CMake build, the tree, the converted tree and the logs; the CMake build is kept between runs
@@ -10,31 +10,41 @@
 #              the converter converts for Windows, and kpp checks the tree and builds its IR for windows-gnu with
 #              MinGW-w64's headers (and libpng's and liblzma's, which Ubuntu has for Linux only, from Linux's). The json
 #              port is the Linux run's to check.
+#   --macos    the macOS tree, on a Mac (Apple silicon): OpenTTD's CMake configured there gives the macOS sources and -D
+#              flags (src/os/macosx/, unix.cpp; macos.mm, Objective-C++, is not converted: added/src/os/macosx/ has what
+#              the server needs of it, in kpp); the converter converts with Apple's clang's predefined macros, and kpp,
+#              with its bundled clang and the SDK, checks the tree and builds its IR for macOS. The json port is the
+#              Linux run's to check. The dedicated server's only: OpenTTD's macOS game draws through Cocoa (Objective-C++).
 #   --game     the game, not the dedicated server: OpenTTD's CMake without OPTION_DEDICATED. Linux's video and sound are
 #              SDL3's, its fonts FreeType's and Fontconfig's, its HTTP curl's; the include folders of those libraries
 #              that OpenTTD's CMake found outside the system's (SDL3 built from its source, FreeType's freetype2/) are
 #              those of kpp's C imports too. Windows' (--windows --game) are Windows' own, as OpenTTD's Windows build has
 #              them: GDI's video, waveOut's sound, the Windows MIDI's music, GDI's fonts with Uniscribe's text layout, WinHTTP
 # Needs clang, cmake, ninja, python3 and OpenTTD's libraries for its CMake (zlib, liblzma, libpng); --windows also
-# MinGW-w64's g++ (posix threads) and zlib (Ubuntu's g++-mingw-w64-x86-64-posix and libz-mingw-w64-dev); --game SDL3
-# (where CMake finds it: CMAKE_PREFIX_PATH), FreeType, Fontconfig and curl (Ubuntu's libfreetype-dev, libfontconfig-dev
-# and libcurl4-openssl-dev).
+# MinGW-w64's g++ (posix threads) and zlib (Ubuntu's g++-mingw-w64-x86-64-posix and libz-mingw-w64-dev); --macos GNU's
+# tools first on PATH (Homebrew's coreutils, gnu-sed, findutils and grep, their gnubin directories) and Homebrew's xz
+# and libpng; --game SDL3 (where CMake finds it: CMAKE_PREFIX_PATH), FreeType, Fontconfig and curl (Ubuntu's
+# libfreetype-dev, libfontconfig-dev and libcurl4-openssl-dev).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 O=$(dirname "$HERE")
-usage() { echo "usage: kpp/run.sh KPP WORKDIR [--keep] [--windows] [--game]"; exit 2; }
+usage() { echo "usage: kpp/run.sh KPP WORKDIR [--keep] [--windows | --macos] [--game]"; exit 2; }
 [ $# -ge 2 ] || usage
 K=$(realpath "$1"); W=$(realpath -m "$2"); shift 2
-KEEP=; WINDOWS=; GAME=
+KEEP=; WINDOWS=; MACOS=; GAME=
 for option in "$@"; do
   case $option in
     --keep) KEEP=1 ;;
     --windows) WINDOWS=1 ;;
+    --macos) MACOS=1 ;;
     --game) GAME=1 ;;
     *) usage ;;
   esac
 done
-[ -z "$KEEP" ] || [ -z "$WINDOWS$GAME" ] || { echo "kpp/run.sh: --keep is for Linux's server tree, kpp/converted/"; exit 2; }
+[ -z "$WINDOWS" ] || [ -z "$MACOS" ] || usage
+[ -z "$KEEP" ] || [ -z "$WINDOWS$MACOS$GAME" ] || { echo "kpp/run.sh: --keep is for Linux's server tree, kpp/converted/"; exit 2; }
+[ -z "$MACOS" ] || [ "$(uname -s)" = Darwin ] || { echo "kpp/run.sh: --macos runs on a Mac, where OpenTTD's CMake finds the SDK"; exit 2; }
+[ -z "$MACOS" ] || [ -z "$GAME" ] || { echo "kpp/run.sh: --macos --game: not yet (OpenTTD's macOS game draws through Cocoa)"; exit 2; }
 KROOT=${KPP_ROOT:-$(realpath "$(dirname "$K")/../..")}
 [ -x "$K" ] && [ -f "$KROOT/programs/factorio/apply-fixes.py" ] || usage
 mkdir -p "$W/logs"
@@ -74,6 +84,7 @@ fi
 # classes, which kpp's C import has not, OpenGL (its video driver and 40bpp blitter), OpusFile, Soxr; nor the SSE
 # blitters.)
 PLATFORM=linux
+[ -z "$MACOS" ] || PLATFORM=macos
 if [ -n "$WINDOWS" ]; then
   PLATFORM=windows
   cached() { sed -n "s/^$1:[A-Z]*=//p" "$B/CMakeCache.txt"; }
@@ -102,9 +113,12 @@ fi
 T=$W/tree
 rm -rf "$T"; mkdir -p "$T"
 cd "$O"
-if [ -n "$WINDOWS" ]; then other=src/os/unix; else other=src/os/windows; fi
-find src -type f \( -name '*.h' -o -name '*.hpp' \) -not -path 'src/3rdparty/*' -not -path "$other/*" \
-  -not -path 'src/os/macosx/*' -not -path 'src/video/cocoa/*' | while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done
+# (macOS: its own headers, but not macos_objective_c.h, AppKit's, which only macos.mm and the Cocoa drivers include)
+if [ -n "$WINDOWS" ]; then other=(src/os/unix src/os/macosx); elif [ -n "$MACOS" ]; then other=(src/os/windows);
+else other=(src/os/windows src/os/macosx); fi
+skip=(); for d in "${other[@]}"; do skip+=(-not -path "$d/*"); done
+find src -type f \( -name '*.h' -o -name '*.hpp' \) -not -path 'src/3rdparty/*' "${skip[@]}" -not -path 'src/video/cocoa/*' \
+  -not -name macos_objective_c.h | while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp "$f" "$T/$f"; done
 python3 -I "$HERE/tools/compile-commands.py" "$B/compile_commands.json" "$O" "$W/sources.txt" "$W/predefines-own.txt" \
   "$W/includes.txt"
 # (--windows --game: but not DirectMusic's music driver, dmusic.cpp, COM's C++ classes too: the game's music is the
@@ -156,15 +170,17 @@ done
 # macro's continuation lines, which the converter does not lex)
 [ -z "$WINDOWS" ] || rm "$T/src/table/hlsl_shader.h"
 
-# 3. The predefined macros: clang's for x86-64 (for Windows, llvm-mingw's target, kpp's windows-gnu), the build's -D
-#    flags, and those of stdafx.h's macros that a header's #if reads (every source includes stdafx.h first; the
-#    converter reads a header on its own).
-if [ -n "$WINDOWS" ]; then CLANGXX=(clang++ --target=x86_64-w64-windows-gnu); else CLANGXX=(clang++); fi
-"${CLANGXX[@]}" -std=c++20 -march=x86-64 -msse2 -dM -E -x c++ /dev/null > "$W/predefines.txt"
+# 3. The predefined macros: clang's for x86-64 (for Windows, llvm-mingw's target, kpp's windows-gnu; for macOS, Apple's
+#    clang's for the Mac's arm64), the build's -D flags, and those of stdafx.h's macros that a header's #if reads
+#    (every source includes stdafx.h first; the converter reads a header on its own).
+if [ -n "$WINDOWS" ]; then CLANGXX=(clang++ --target=x86_64-w64-windows-gnu -march=x86-64 -msse2)
+elif [ -n "$MACOS" ]; then CLANGXX=(clang++)
+else CLANGXX=(clang++ -march=x86-64 -msse2); fi
+"${CLANGXX[@]}" -std=c++20 -dM -E -x c++ /dev/null > "$W/predefines.txt"
 cat "$W/predefines-own.txt" >> "$W/predefines.txt"
 python3 -I "$HERE/tools/prefix-defines.py" "$O" "$W/predefines-own.txt" $PLATFORM >> "$W/predefines.txt"
 # (and the system's INADDR_NONE, which os_abstraction.h defines where the system does not: the converter reads no
-# system header, and its own INADDR_NONE would be a second one beside the C header's, which kpp imports)
+# system header, and its own INADDR_NONE would be a second one beside the C header's, which kpp imports; macOS's too)
 if [ -z "$WINDOWS" ]; then
   printf '#include <netinet/in.h>\n' | clang++ -x c++ -dM -E - | grep '^#define INADDR_NONE ' >> "$W/predefines.txt"
 else
@@ -177,8 +193,8 @@ else
 fi
 # (and HAS_TRUETYPE_FONT, which settings_table.cpp defines where it has TrueType fonts, FreeType's, Windows' or Cocoa's
 # (WITH_FREETYPE, _WIN32, WITH_COCOA), before it includes table/settings.h, whose #ifs read it, a header the converter
-# converts once: Windows, and the game)
-if [ -n "$WINDOWS" ] || grep -q -E '^#define (WITH_FREETYPE|WITH_COCOA) ' "$W/predefines-own.txt"; then
+# converts once: Windows, macOS and the game)
+if [ -n "$WINDOWS$MACOS" ] || grep -q -E '^#define (WITH_FREETYPE|WITH_COCOA) ' "$W/predefines-own.txt"; then
   echo '#define HAS_TRUETYPE_FONT' >> "$W/predefines.txt"
 fi
 # (and the libraries' macros that OpenTTD's sources test after including the library's header: the converter reads no
@@ -204,8 +220,13 @@ printf "$headers" | "${CLANGXX[@]}" -x c -dM -E "${folders[@]}" - | grep -E "^#d
 set +e
 cd "$W"
 rm -rf "$W/out"
+# (macOS: the converter's platforms are Windows, Linux and FreeBSD; FreeBSD's member macros, the C headers' names of a
+# struct member's path, are macOS's for those OpenTTD names: sigaction's sa_handler, in6_addr's s6_addr, ifaddrs'
+# ifa_broadaddr. The rest comes of the predefined macros, Apple's.)
+CONVERT_PLATFORM=$PLATFORM
+[ -z "$MACOS" ] || CONVERT_PLATFORM=freebsd
 start=$(date +%s%N)
-"$K" --no-std --convert "$W/out" --convert-base "$T" --convert-platform $PLATFORM --convert-predefines "$W/predefines.txt" \
+"$K" --no-std --convert "$W/out" --convert-base "$T" --convert-platform $CONVERT_PLATFORM --convert-predefines "$W/predefines.txt" \
   --ext .cpp,.hpp,.h "$T/src" > "$L/convert.log" 2>&1
 status=$?
 seconds=$(( ($(date +%s%N) - start) / 1000000 ))
@@ -213,7 +234,7 @@ echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000
 [ $status -eq 0 ] || exit 1
 # (and kpp/added: what the converted code needs that no C++ file of OpenTTD has, written in kpp; C libraries' macros.
 # --game: and kpp/added-game, Linux's game's (--windows: kpp/added-game-windows). None replaces a file the converter
-# wrote.)
+# wrote (it writes macos.h as os/macosx/macos.kpp, so kpp/added's macos.mm in kpp is macos_mm.kpp).)
 added=("$HERE/added/src")
 if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then added+=("$HERE/added-game/src"); fi
 if [ -n "$GAME" ] && [ -n "$WINDOWS" ]; then added+=("$HERE/added-game-windows/src"); fi
@@ -225,19 +246,21 @@ for a in "${added[@]}"; do
 done
 # (--windows: kpp's checks and builds of the IR are windows-gnu's, through a script that adds the target and cinclude/,
 # libpng's and liblzma's headers, which Ubuntu has for Linux only: the same API as Windows' ones, which the Windows
-# build imports. zlib's are MinGW-w64's.)
-if [ -n "$WINDOWS" ]; then
+# build imports. zlib's are MinGW-w64's. --macos: the Mac's own, with cinclude/ for Homebrew's liblzma and libpng,
+# which are not where the SDK's headers are; zlib's are the SDK's.)
+if [ -n "$WINDOWS$MACOS" ]; then
   C=$W/cinclude
   rm -rf "$C"; mkdir -p "$C"
   lzma=$(sed -n 's/^LIBLZMA_INCLUDE_DIR:[A-Z]*=//p' "$W/cmake/CMakeCache.txt")
   png=$(sed -n 's/^PNG_PNG_INCLUDE_DIR:[A-Z]*=//p' "$W/cmake/CMakeCache.txt")
   cp -rL "$lzma/lzma.h" "$lzma/lzma" "$png/png.h" "$png/pngconf.h" "$png/pnglibconf.h" "$C/"
-  KW=$W/kpp-windows
+  if [ -n "$WINDOWS" ]; then target="--target windows-gnu "; else target=; fi
+  KW=$W/kpp-$PLATFORM
   cat > "$KW" <<EOF
 #!/bin/bash
-# kpp for the Windows tree (kpp/run.sh --windows): its checks and builds of the IR for windows-gnu, with $C.
+# kpp for the $PLATFORM tree (kpp/run.sh --$PLATFORM): its checks and builds of the IR ${target:+(${target% }) }with $C.
 case " \$* " in
-  *" --check "*|*" --emit-llvm "*) exec "$K" --target windows-gnu --cinclude "$C" "\$@" ;;
+  *" --check "*|*" --emit-llvm "*) exec "$K" ${target}--cinclude "$C" "\$@" ;;
   *) exec "$K" "\$@" ;;
 esac
 EOF
@@ -272,9 +295,9 @@ echo "OpenTTD $(git -C "$O" rev-parse --short=8 HEAD), $("$K" --version 2>&1 | h
   "$(grep -c ': error: ' "$L/check-final.log") after them, $(grep -c ': error: ' "$L/codegen.log") with code generation's"
 
 # 5. The ported libraries against the originals: nlohmann json's port prints what nlohmann json does (the run's exit
-#    status is this check's; --windows: the Linux run's).
+#    status is this check's; --windows and --macos: the Linux run's).
 json=0
-[ -n "$WINDOWS" ] || { bash "$HERE/tests/json/run.sh" "$K" "$W/json"; json=$?; }
+[ -n "$WINDOWS$MACOS" ] || { bash "$HERE/tests/json/run.sh" "$K" "$W/json"; json=$?; }
 
 # 6. --keep: the converted tree and the converter's report replace kpp/converted/.
 if [ -n "$KEEP" ]; then

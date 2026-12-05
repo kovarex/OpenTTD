@@ -1,5 +1,6 @@
 #!/bin/bash
-# OpenTTD in kpp, tested and packaged on Linux: what .github/workflows/kpp.yml runs, and what runs by hand the same way.
+# OpenTTD in kpp, tested and packaged on Linux, or on a Mac with --macos: what .github/workflows/kpp.yml's linux and
+# macos jobs run, and what runs by hand the same way.
 #   1. run.sh's pipeline: the check and the build of the IR of the converted tree must find no error, and the port of
 #      nlohmann json must print what nlohmann json does.
 #   2. kpp builds OpenTTD's unit tests, and the dedicated server (--game: the game) in debug and in release (kpp
@@ -9,7 +10,10 @@
 #      the one OpenTTD's C++ build of the same commit makes, byte for byte, with both builds.
 #   4. The release build is packaged as OpenTTD packages its Linux build (flat: the binary beside lang/, baseset/,
 #      ai/, game/, scripts/ and the docs), with the converted kpp tree it was built from beside it.
-# usage: kpp/ci.sh KPP WORKDIR [--game]
+# usage: kpp/ci.sh KPP WORKDIR [--game | --macos]
+#   --macos: the macOS tree (run.sh --macos), on a Mac (Apple silicon) with kpp's release for macOS, which builds with its
+#   bundled toolchain; liblzma and libpng are Homebrew's, linked statically (zlib is the system's), with the frameworks
+#   OpenTTD's CMake links and iconv; the package is laid out as Linux's. The dedicated server's only.
 #   KPP, KPP_ROOT and KPP_CLANG as for run.sh; KPP no older than kpp-version.txt's minimum. OPENGFX: a directory with
 #   OpenGFX (its opengfx-*.tar, as OpenGFX's zip holds it), the graphics set the regression tests need; without it they
 #   do not run, the run says so, and it makes no package. --game: the game (run.sh --game), SDL3 linked in from the
@@ -20,18 +24,21 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 O=$(dirname "$HERE")
-usage() { echo "usage: kpp/ci.sh KPP WORKDIR [--game]"; exit 2; }
+usage() { echo "usage: kpp/ci.sh KPP WORKDIR [--game | --macos]"; exit 2; }
 [ $# -ge 2 ] || usage
 K=$(realpath "$1"); W=$(realpath -m "$2"); shift 2
-GAME=
+GAME=; MACOS=
 for option in "$@"; do
   case $option in
     --game) GAME=1 ;;
+    --macos) MACOS=1 ;;
     *) usage ;;
   esac
 done
+[ -z "$GAME" ] || [ -z "$MACOS" ] || usage
 # (what is built: the dedicated server, or the game, which is a dedicated server too, `openttd -D`)
 if [ -n "$GAME" ]; then WHAT=game; else WHAT=server; fi
+if [ -n "$MACOS" ]; then SYSTEM="macOS arm64"; else SYSTEM="Linux x86-64"; fi
 L=$W/logs; B=$W/cmake; T=$W/out/src
 rows=()
 failures=0
@@ -39,7 +46,7 @@ row() { rows+=("| $1 | $2 |"); echo "== $1: $2"; }
 failed() { failures=$((failures + 1)); row "$1" "**failed**: $2"; }
 summary() {
   {
-    echo "### OpenTTD in kpp, Linux x86-64${GAME:+, the game}"
+    echo "### OpenTTD in kpp, $SYSTEM${GAME:+, the game}"
     echo
     echo "OpenTTD ${REV:-?} ($(git -C "$O" rev-parse --short=10 HEAD)), $("$K" --version 2>&1 | head -n 1)"
     echo
@@ -71,7 +78,7 @@ fi
 
 # 1. The pipeline.
 start=$(date +%s%N)
-bash "$HERE/run.sh" "$K" "$W" ${GAME:+--game} 2>&1 | tee "$L/run.log"
+bash "$HERE/run.sh" "$K" "$W" ${GAME:+--game} ${MACOS:+--macos} 2>&1 | tee "$L/run.log"
 status=${PIPESTATUS[0]}
 REV=$(sed -n 's/^const std::string _openttd_revision = "\(.*\)";$/\1/p' "$B/generated/rev.cpp" 2>/dev/null)
 front=$(errors "$L/check-final.log"); codegen=$(errors "$L/codegen.log")
@@ -80,21 +87,33 @@ if [ "$status" -ne 0 ] || [ "$front" != 0 ] || [ "$codegen" != 0 ]; then
   finish
 fi
 converted=$(grep -m 1 '^convert: ' "$L/run.log")
+if [ -n "$MACOS" ]; then json="the json port is the Linux run's to check"
+else json="the json port prints nlohmann json's $(wc -l < "$W/json/check-cpp.txt") lines"; fi
 row "Conversion" "the converter wrote $(echo "$converted" | sed -n 's/.*Files written: \([0-9]*\).*/\1/p') kpp files in \
 $(echo "$converted" | sed -n 's/^convert: exit 0, \([0-9.]*\) s.*/\1/p') s ($(echo "$converted" | sed -n 's/.*parse errors: \([0-9]*\) in \([0-9]*\) files.*/\1 parse errors in \2/p') \
 of the files it read); the check and the build of the IR find no error ($(errors "$L/check-raw.log") before the fix \
-passes); the json port prints nlohmann json's $(wc -l < "$W/json/check-cpp.txt") lines; $(seconds $start) in all"
+passes); $json; $(seconds $start) in all"
 
 # 2. The builds. The libraries are those OpenTTD's CMake found (zlib, liblzma, libpng; --game FreeType, Fontconfig and
 #    curl too, and SDL3's static library, with the system libraries it needs, libm, and the include folders of the
 #    libraries, includes.txt, which run.sh's checks had); the server or the game is the tree without src/tests/, and the
-#    unit tests the tree without os/unix/unix_main.kpp (C++'s openttd_test has no OpenTTD main).
+#    unit tests the tree without OpenTTD's main (os/unix/unix_main.kpp, macOS's os/macosx/osx_main.kpp: C++'s
+#    openttd_test has none).
+#    (macOS: Homebrew's liblzma and libpng are the archives beside the libraries CMake found, so that the package runs
+#    on a Mac without Homebrew; zlib is the SDK's, the system's library. The frameworks are those OpenTTD's CMake links
+#    and those of the headers the tree imports, and iconv is the system's, which OpenTTD's CMake links too. The headers
+#    of liblzma and libpng are run.sh's cinclude/.)
 LIBS=()
 names=(ZLIB_LIBRARY_RELEASE LIBLZMA_LIBRARY_RELEASE PNG_LIBRARY_RELEASE)
 [ -z "$GAME" ] || names+=(FREETYPE_LIBRARY_RELEASE Fontconfig_LIBRARY CURL_LIBRARY_RELEASE)
 for name in "${names[@]}"; do
   library=$(sed -n "s/^$name:FILEPATH=//p" "$B/CMakeCache.txt")
   [ -f "$library" ] || { failed "Builds" "OpenTTD's CMake found no $name"; finish; }
+  if [ -n "$MACOS" ] && [ "$name" != ZLIB_LIBRARY_RELEASE ]; then
+    archive=${library%.dylib}.a
+    [ -f "$archive" ] || { failed "Builds" "no static library beside $library ($archive)"; finish; }
+    library=$archive
+  fi
   LIBS+=(--lib "$library")
 done
 if [ -n "$GAME" ]; then
@@ -112,6 +131,15 @@ if [ -n "$GAME" ]; then
   done
   while read -r folder; do LIBS+=(--cinclude "$folder"); done < "$W/includes.txt"
 fi
+MAIN=$T/os/unix/unix_main.kpp
+if [ -n "$MACOS" ]; then
+  MAIN=$T/os/macosx/osx_main.kpp
+  for framework in AudioToolbox AudioUnit Cocoa QuartzCore CoreFoundation CoreServices ApplicationServices CoreText; do
+    LIBS+=(--lib "-Wl,-framework,$framework")
+  done
+  LIBS+=(--lib -liconv --cinclude "$W/cinclude")
+  row "Libraries" "zlib the system's, liblzma and libpng Homebrew's, static: ${LIBS[*]}"
+fi
 NOTESTS=()
 for f in "$T"/tests/*.kpp; do NOTESTS+=(--exclude "$f"); done
 build() {
@@ -128,7 +156,7 @@ build() {
 rm -rf "$W/bin"; mkdir -p "$W/bin/debug" "$W/bin/release" "$W/bin/tests"
 build $WHAT-debug "the $WHAT, debug" --exe "$W/bin/debug/openttd" "${NOTESTS[@]}" || finish
 build $WHAT-release "the $WHAT, release" --release --exe "$W/bin/release/openttd" "${NOTESTS[@]}" || finish
-build unit-tests "the unit tests" --tests --exe "$W/bin/tests/openttd_test" --exclude "$T/os/unix/unix_main.kpp" || finish
+build unit-tests "the unit tests" --tests --exe "$W/bin/tests/openttd_test" --exclude "$MAIN" || finish
 for mode in debug release; do
   "$W/bin/$mode/openttd" -h > "$L/help-$mode.txt" 2>&1
   status=$?
@@ -167,9 +195,11 @@ if [ -z "${OPENGFX:-}" ]; then
   row "Regression tests" "not run: no OpenGFX (OPENGFX)"
 else
   ls "$OPENGFX"/*.tar > /dev/null 2>&1 || { failed "Regression tests" "OPENGFX ($OPENGFX) has no OpenGFX .tar"; finish; }
+  # (OpenGFX in the personal folder, which on macOS is ~/Documents/OpenTTD, OpenTTD's PERSONAL_DIR there)
   H=$W/home/regression
-  rm -rf "$H"; mkdir -p "$H/.local/share/openttd/baseset"
-  cp -r "$OPENGFX"/. "$H/.local/share/openttd/baseset/"
+  if [ -n "$MACOS" ]; then personal=$H/Documents/OpenTTD; else personal=$H/.local/share/openttd; fi
+  rm -rf "$H"; mkdir -p "$personal/baseset"
+  cp -r "$OPENGFX"/. "$personal/baseset/"
   for mode in debug release; do
     passed=(); broken=()
     start=$(date +%s%N)
@@ -274,7 +304,9 @@ fi
 #    tree it was built from.
 version=$("$K" --version | head -n 1)
 P=$W/package
-if [ -n "$GAME" ]; then NAME=openttd-$REV-linux-x86_64; else NAME=openttd-$REV-linux-x86_64-dedicated; fi
+if [ -n "$MACOS" ]; then NAME=openttd-$REV-macos-arm64-dedicated; SOURCE=openttd-$REV-kpp-source-macos
+elif [ -n "$GAME" ]; then NAME=openttd-$REV-linux-x86_64; SOURCE=openttd-$REV-kpp-source
+else NAME=openttd-$REV-linux-x86_64-dedicated; SOURCE=openttd-$REV-kpp-source; fi
 rm -rf "$P"; mkdir -p "$P/$NAME/ai" "$P/$NAME/game" "$P/$NAME/docs"
 cp "$W/bin/release/openttd" "$P/$NAME/"
 cp -r "$B/lang" "$B/baseset" "$O/bin/scripts" "$P/$NAME/"
@@ -285,7 +317,25 @@ for f in admin_network.md debugging_desyncs.md desync.md directory_structure.md 
   linkgraph.md logging_and_performance_metrics.md multiplayer.md savegame_format.md symbol_server.md obg_format.txt \
   obm_format.txt obs_format.txt; do cp "$O/docs/$f" "$P/$NAME/docs/"; done
 units=$(tail -n 1 "$L/unit-tests.log")
-if [ -n "$GAME" ]; then
+if [ -n "$MACOS" ]; then
+  cat > "$P/$NAME/kpp.txt" <<EOF
+OpenTTD $REV: its dedicated server for macOS on Apple silicon (arm64), built by $version
+from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
+https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
+
+Run it as OpenTTD: ./openttd -D starts a dedicated server. It needs a graphics set, as OpenTTD does:
+OpenGFX (https://www.openttd.org/downloads/opengfx-releases/latest), unpacked into baseset/ or
+~/Documents/OpenTTD/baseset/. liblzma and libpng are linked into it; it was built on macOS $(sw_vers -productVersion).
+It is not signed by a developer (only ad hoc, as every arm64 program is): a copy downloaded by a browser runs
+once its quarantine is removed, xattr -dr com.apple.quarantine on this folder.
+
+Tested before it was packaged: OpenTTD's unit tests ($units) and its four regression tests, with this
+build and with a debug build of the same tree. $SOURCE.tar.xz, beside this package
+in its release, is the kpp code it was built from.
+
+OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
+EOF
+elif [ -n "$GAME" ]; then
   cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: the game for Linux x86-64, built by $version
 from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
@@ -324,10 +374,18 @@ OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md
 EOF
 fi
 tar -C "$P" -cJf "$P/$NAME.tar.xz" "$NAME"
-tar -C "$W/out" -cJf "$P/openttd-$REV-kpp-source.tar.xz" --transform "s,^,openttd-$REV-kpp/," src CONVERSION.md
-(cd "$P" && sha256sum "$NAME.tar.xz" "openttd-$REV-kpp-source.tar.xz" > SHA256SUMS)
+tar -C "$W/out" -cJf "$P/$SOURCE.tar.xz" --transform "s,^,openttd-$REV-kpp/," src CONVERSION.md
+(cd "$P" && sha256sum "$NAME.tar.xz" "$SOURCE.tar.xz" > SHA256SUMS)
 kpp_version=$(echo "$version" | sed -n 's/^kpp \([^,]*\), commit .*$/\1/p')
 kpp_commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]*\)$/\1/p')
+# (macOS: the release notes' line, notes-macos.md, which the publish job adds to the Linux job's notes)
+if [ -n "$MACOS" ]; then
+  cat > "$P/notes-macos.md" <<EOF
+- \`$NAME.tar.xz\`: the server for macOS on Apple silicon, built by kpp $kpp_version with its bundled toolchain, laid out as the Linux one (\`./openttd -D\`), liblzma and libpng linked in, not signed (remove its quarantine: \`xattr -dr com.apple.quarantine\`); tested with OpenTTD's unit tests ($units) and its four regression tests, with this build and with a debug build. \`$SOURCE.tar.xz\`: the kpp code it was built from, OpenTTD's macOS sources converted.
+EOF
+  row "Package" "$NAME.tar.xz ($(du -h "$P/$NAME.tar.xz" | cut -f1)), $SOURCE.tar.xz ($(du -h "$P/$SOURCE.tar.xz" | cut -f1))"
+  finish
+fi
 {
   echo "OPENTTD_REVISION=$REV"
   echo "KPP_VERSION=$kpp_version"
