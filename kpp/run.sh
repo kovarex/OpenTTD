@@ -261,14 +261,15 @@ if [ -n "$WINDOWS$MACOS" ]; then
   png=$(sed -n 's/^PNG_PNG_INCLUDE_DIR:[A-Z]*=//p' "$W/cmake/CMakeCache.txt")
   cp -rL "$lzma/lzma.h" "$lzma/lzma" "$png/png.h" "$png/pngconf.h" "$png/pnglibconf.h" "$C/"
   if [ -n "$WINDOWS" ]; then target="--target windows-gnu "; else target=; fi
-  folders=" --cinclude \"$C\""
+  folders=" --cinclude \"$C\"" with="with $C"
   if [ -n "$MACOS" ] && [ -n "$GAME" ]; then
     while read -r folder; do folders+=" --cinclude \"$folder\""; done < "$W/includes.txt"
+    with+=" and the include folders of the libraries, includes.txt"
   fi
   KW=$W/kpp-$PLATFORM
   cat > "$KW" <<EOF
 #!/bin/bash
-# kpp for the $PLATFORM tree (kpp/run.sh --$PLATFORM): its checks and builds of the IR ${target:+(${target% }) }with $C${GAME:+ and the libraries' include folders}.
+# kpp for the $PLATFORM tree (kpp/run.sh --$PLATFORM): its checks and builds of the IR ${target:+(${target% }) }$with.
 case " \$* " in
   *" --check "*|*" --emit-llvm "*) exec "$K" ${target}${folders# } "\$@" ;;
   *) exec "$K" "\$@" ;;
@@ -289,6 +290,9 @@ elif [ -s "$W/includes.txt" ]; then
   chmod +x "$KG"
   K=$KG
 fi
+# (the kpp that the checks and builds below run, a script above or the binary, must answer as kpp: a script written
+# wrong runs nothing and says nothing, so that every check would find no error)
+"$K" --version 2>&1 | grep -q '^kpp ' || { echo "kpp/run.sh: $K does not answer --version as kpp"; exit 1; }
 "$K" --this-pointer --tests --check --errors 0 "$W/out/src" > "$L/check-raw.log" 2>&1
 raw=$(grep -c ': error: ' "$L/check-raw.log")
 echo "check before the fix passes: $raw errors"
