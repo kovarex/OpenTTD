@@ -126,7 +126,12 @@ for library in libz.a liblzma.a libpng16.a; do
   LIBS+=(--lib "$LIBRARIES/lib/$library")
 done
 for library in ws2_32 winmm imm32 usp10 psapi winhttp bcrypt gdi32; do LIBS+=(--lib "-l$library"); done
-row "Libraries" "zlib, liblzma and libpng from $LIBRARIES, static"
+# (MSYS2's libpng16.a calls msvcrt's _setjmp through its import, __imp__setjmp, which the UCRT's import libraries of
+# kpp's bundled toolchain have not: "undefined symbol: __declspec(dllimport) _setjmp" (png.o, pngerror.o). The UCRT's
+# x64 setjmp is __intrinsic_setjmpex, which MinGW-w64's setjmp.h calls _setjmp in a UCRT build, with the same two
+# arguments, the buffer and the frame longjmp unwinds to; lld-link's /alternatename gives its import for the missing one.)
+LIBS+=(--lib "-Wl,--Xlink=-alternatename:__imp__setjmp=__imp___intrinsic_setjmpex")
+row "Libraries" "zlib, liblzma and libpng from $LIBRARIES, static; libpng's _setjmp the UCRT's __intrinsic_setjmpex"
 
 # 2. The builds: the server is the tree without src/tests/, the unit tests the tree without os/windows/win32_main.kpp
 #    (C++'s openttd_test has no OpenTTD main). The bundled toolchain and windows-gnu are kpp.exe's defaults where it has
