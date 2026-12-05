@@ -75,6 +75,30 @@ jobs:
           status=$?
           cat "$W/summary.md" >> "$GITHUB_STEP_SUMMARY"
           echo "ci.sh exit $status"
+          if [ -f "$W/logs/convert.log" ]; then
+            echo "::group::convert.log: $(grep -c 'error' "$W/logs/convert.log") lines with an error"
+            grep 'error' "$W/logs/convert.log" | sed "s|$W/tree/||" | head -n 200
+            echo "::endgroup::"
+            echo "::group::convert.log, its last 30 lines"
+            tail -n 30 "$W/logs/convert.log"
+            echo "::endgroup::"
+          fi
+          if [ -f "$W/predefines.txt" ]; then
+            echo "::group::predefines.txt beyond clang's own"
+            clang++ -std=c++20 -dM -E -x c++ /dev/null | sort > "$RUNNER_TEMP/clang-predefines.txt"
+            sort "$W/predefines.txt" | comm -23 - "$RUNNER_TEMP/clang-predefines.txt"
+            echo "::endgroup::"
+          fi
+          # (when the converter failed but wrote the tree, the check run.sh would run next, for its errors too)
+          if [ ! -f "$W/logs/check-raw.log" ] && [ -d "$W/out/src" ]; then
+            cp -r openttd/kpp/added/src/. "$W/out/src/"
+            C="$RUNNER_TEMP/cinclude"
+            mkdir -p "$C"
+            cp -rL "$(brew --prefix xz)/include/lzma.h" "$(brew --prefix xz)/include/lzma" "$(brew --prefix libpng)/include/png.h" \
+              "$(brew --prefix libpng)/include/pngconf.h" "$(brew --prefix libpng)/include/pnglibconf.h" "$C/"
+            "$RUNNER_TEMP/kpp/kpp" --this-pointer --tests --check --errors 0 --cinclude "$C" "$W/out/src" > "$W/logs/check-raw.log" 2>&1
+            echo "the check of the converter's tree: exit $?"
+          fi
           for log in check-raw check-final codegen build-server-debug build-server-release build-unit-tests; do
             [ -f "$W/logs/$log.log" ] || continue
             echo "::group::$log: $(grep -c ': error: ' "$W/logs/$log.log") errors, by message"
