@@ -100,9 +100,10 @@ passes); $json; $(seconds $start) in all"
 #    unit tests the tree without OpenTTD's main (os/unix/unix_main.kpp, macOS's os/macosx/osx_main.kpp: C++'s
 #    openttd_test has none).
 #    (macOS: Homebrew's liblzma and libpng are the archives beside the libraries CMake found, so that the package runs
-#    on a Mac without Homebrew; zlib is the SDK's, the system's library. The frameworks are those OpenTTD's CMake links
-#    and those of the headers the tree imports, and iconv is the system's, which OpenTTD's CMake links too. The headers
-#    of liblzma and libpng are run.sh's cinclude/.)
+#    on a Mac without Homebrew, or in Homebrew's lib/ where CMake found the SDK's library (macOS 15's SDK has a liblzma,
+#    liblzma.tbd): the headers of liblzma and libpng are Homebrew's, run.sh's cinclude/. zlib is the SDK's, the
+#    system's library. The frameworks are those OpenTTD's CMake links and those of the headers the tree imports, and
+#    iconv is the system's, which OpenTTD's CMake links too.)
 LIBS=()
 names=(ZLIB_LIBRARY_RELEASE LIBLZMA_LIBRARY_RELEASE PNG_LIBRARY_RELEASE)
 [ -z "$GAME" ] || names+=(FREETYPE_LIBRARY_RELEASE Fontconfig_LIBRARY CURL_LIBRARY_RELEASE)
@@ -110,8 +111,9 @@ for name in "${names[@]}"; do
   library=$(sed -n "s/^$name:FILEPATH=//p" "$B/CMakeCache.txt")
   [ -f "$library" ] || { failed "Builds" "OpenTTD's CMake found no $name"; finish; }
   if [ -n "$MACOS" ] && [ "$name" != ZLIB_LIBRARY_RELEASE ]; then
-    archive=${library%.dylib}.a
-    [ -f "$archive" ] || { failed "Builds" "no static library beside $library ($archive)"; finish; }
+    archive=${library%.*}.a
+    [ -f "$archive" ] || archive=$(brew --prefix)/lib/$(basename "${library%.*}").a
+    [ -f "$archive" ] || { failed "Builds" "no static library beside $library or in Homebrew's lib/ ($archive)"; finish; }
     library=$archive
   fi
   LIBS+=(--lib "$library")
