@@ -1,0 +1,87 @@
+# A probe, not CI: kpp/run.sh --macos on GitHub's Mac runner (Apple silicon) with kpp's latest release for macOS, and
+# the errors of its check and of its build of the IR, by kind. It runs on a push to its own branch only, and publishes
+# nothing; once the tree converts with no error, kpp.yml gets a macOS job and this goes.
+name: macos-probe
+
+on:
+  push:
+    branches: [claude/project-thread-sz34tb-52]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openttd
+
+      - name: kpp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/kovarex/kpp/releases/latest --jq .tag_name)
+          echo "kpp's release: $tag"
+          gh release download "$tag" --repo kovarex/kpp --pattern 'kpp-*-macos-arm64.tar.xz' --output "$RUNNER_TEMP/kpp.tar.xz"
+          mkdir -p "$RUNNER_TEMP/kpp"
+          tar -xJf "$RUNNER_TEMP/kpp.tar.xz" -C "$RUNNER_TEMP/kpp" --strip-components=1
+          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
+          echo "$version"
+          commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
+          [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
+          echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
+
+      # GNU's tools first on PATH (run.sh's sed -i, realpath -m, date +%N), Ninja, and the libraries OpenTTD's CMake finds
+      # besides the SDK's zlib: Homebrew's xz (liblzma) and libpng.
+      - name: Tools
+        run: |
+          brew install ninja xz libpng coreutils gnu-sed findutils grep 2>&1 | tail -n 3
+          for tool in coreutils gnu-sed findutils grep; do echo "$(brew --prefix $tool)/libexec/gnubin" >> "$GITHUB_PATH"; done
+          sw_vers -productVersion
+          clang --version | head -n 1
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kovarex/kpp
+          ref: ${{ env.KPP_COMMIT }}
+          path: kpp-scripts
+          sparse-checkout: |
+            programs/factorio
+            tools/ports
+            tools/unused
+
+      - name: run.sh --macos
+        env:
+          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+        shell: bash --noprofile --norc {0}
+        run: |
+          W="$RUNNER_TEMP/work"
+          bash openttd/kpp/run.sh "$RUNNER_TEMP/kpp/kpp" "$W" --macos 2>&1 | tee "$RUNNER_TEMP/run.log"
+          status=${PIPESTATUS[0]}
+          echo "run.sh exit $status"
+          for log in check-raw check-final codegen; do
+            [ -f "$W/logs/$log.log" ] || continue
+            echo "::group::$log: $(grep -c ': error: ' "$W/logs/$log.log") errors, by message"
+            grep ': error: ' "$W/logs/$log.log" | sed -E 's/^[^:]*:[0-9]+:([0-9]+:)? error: //' | sed -E "s/'[^']*'/'X'/g" | sort | uniq -c | sort -rn | head -n 60
+            echo "::endgroup::"
+            echo "::group::$log: the first 150 errors"
+            grep ': error: ' "$W/logs/$log.log" | sed "s|$W/out/||" | head -n 150
+            echo "::endgroup::"
+          done
+          [ -f "$W/summary.txt" ] && cat "$W/summary.txt"
+          [ -f "$W/logs/convert.log" ] && { echo "::group::convert.log, its last 40 lines"; tail -n 40 "$W/logs/convert.log"; echo "::endgroup::"; }
+          exit $status
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-macos-probe
+          path: ${{ runner.temp }}/work/logs
+          if-no-files-found: ignore
