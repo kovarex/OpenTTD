@@ -163,6 +163,25 @@ fi
 if [ -n "$WINDOWS" ] || grep -q -E '^#define (WITH_FREETYPE|WITH_COCOA) ' "$W/predefines-own.txt"; then
   echo '#define HAS_TRUETYPE_FONT' >> "$W/predefines.txt"
 fi
+# (and the libraries' macros that OpenTTD's sources test after including the library's header: the converter reads no
+# library header and takes such a name, which no build flag and no converted file defines, for undefined (CONVERSION.md's
+# TODOs), where the C++ build has the header's. libpng's PNG_TEXT_SUPPORTED (pnglibconf.h): a screenshot's text, the
+# revision, graphics set, NewGRFs and companies (screenshot_png.cpp); the game on Linux: SDL3's SDL_HINT_APP_NAME and
+# SDL_HINT_MOUSE_AUTO_CAPTURE (SDL_hints.h), the hints sdl3_v.cpp gives SDL. Each as the header defines it, libpng's
+# headers by themselves (Ubuntu's, which cinclude/ below has for Windows too), or the run stops.)
+probe=$W/probe
+rm -rf "$probe"; mkdir -p "$probe"
+png=$(sed -n 's/^PNG_PNG_INCLUDE_DIR:[A-Z]*=//p' "$W/cmake/CMakeCache.txt")
+cp -L "$png/png.h" "$png/pngconf.h" "$png/pnglibconf.h" "$probe/"
+macros=(PNG_TEXT_SUPPORTED) headers='#include <png.h>\n' folders=(-I "$probe")
+if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then
+  macros+=(SDL_HINT_APP_NAME SDL_HINT_MOUSE_AUTO_CAPTURE) headers+='#include <SDL3/SDL.h>\n'
+  while read -r folder; do folders+=(-I "$folder"); done < "$W/includes.txt"
+fi
+names=$(IFS='|'; echo "${macros[*]}")
+printf "$headers" | "${CLANGXX[@]}" -x c -dM -E "${folders[@]}" - | grep -E "^#define ($names)( |\$)" >> "$W/predefines.txt"
+[ "$(grep -c -E "^#define ($names)( |\$)" "$W/predefines.txt")" -eq ${#macros[@]} ] \
+  || { echo "the libraries' ${macros[*]}: not ${#macros[@]} in predefines.txt"; exit 1; }
 
 set +e
 cd "$W"
