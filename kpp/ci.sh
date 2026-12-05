@@ -202,17 +202,21 @@ fi
 [ "$failures" -eq 0 ] || finish
 [ "$regression" -eq 1 ] || { row "Package" "not made: the regression tests did not run"; finish; }
 
-# (--game) The game's first screen: a new game (seed 1, OpenTTD's default settings, 1280x720) paused as it starts, and
-# the screenshot it then makes (scripts/game_start.scr), through SDL3's offscreen video driver, by each build and by
-# OpenTTD's C++ build of the same commit (its CMake build, Debug): each kpp build's must be the C++ build's, byte for
-# byte (the same pixels, and the same text of the graphics set, NewGRFs and companies in the PNG). The games stop when
-# the screenshot is whole (killed: a game asks before it quits); one that has made none in 10 minutes fails.
+# (--game) The game's first screen: a new game (seed 1, OpenTTD's default settings but no rivers, 1280x720) paused as it
+# starts, and the screenshot it then makes (scripts/game_start.scr), through SDL3's offscreen video driver, by each build
+# and by OpenTTD's C++ build of the same commit (its CMake build, Debug): each kpp build's must be the C++ build's, byte
+# for byte (the same pixels, and the same text of the graphics set, NewGRFs and companies in the PNG). The games stop
+# when the screenshot is whole (killed: a game asks before it quits); one that has made none in 10 minutes fails. No
+# rivers (openttd.cfg, amount_of_rivers = 0): a river that finds a small sea fills it in the order of an unordered_set
+# (landscape.cpp's FlowRiver), which each standard library has its own, so one seed's world with rivers differs between
+# libstdc++, libc++, MSVC's library and kpp's (seed 1's world does).
 screen() {
   local name=$1 binary=$2 H=$W/home/screen-$1
   local png=$H/.local/share/openttd/screenshot/kpp-screen.png
   rm -rf "$H"; mkdir -p "$H/.local/share/openttd/baseset" "$H/.local/share/openttd/scripts"
   cp -r "$OPENGFX"/. "$H/.local/share/openttd/baseset/"
   printf 'pause\nscreenshot kpp-screen\n' > "$H/.local/share/openttd/scripts/game_start.scr"
+  printf '[game_creation]\namount_of_rivers = 0\n' > "$H/.local/share/openttd/openttd.cfg"
   (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=offscreen \
     "$binary" -x -G 1 -g -r 1280x720 -v sdl -s null -m null) > "$L/screen-$name.log" 2>&1 < /dev/null &
   local pid=$! i
