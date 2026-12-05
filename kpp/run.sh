@@ -14,7 +14,10 @@
 #              flags (src/os/macosx/, unix.cpp; macos.mm, Objective-C++, is not converted: added/src/os/macosx/ has what
 #              the server needs of it, in kpp); the converter converts with Apple's clang's predefined macros, and kpp,
 #              with its bundled clang and the SDK, checks the tree and builds its IR for macOS. The json port is the
-#              Linux run's to check. The dedicated server's only: OpenTTD's macOS game draws through Cocoa (Objective-C++).
+#              Linux run's to check. --macos --game: the game's video and sound drivers SDL3's as on Linux (OpenTTD's
+#              macOS video driver is Cocoa's, Objective-C++, which kpp does not read: tools/macos-sdl3.cmake makes
+#              OpenTTD's CMake look for SDL3 there too), its fonts, text layout, sound and music macOS's own (CoreText,
+#              AudioUnit, AudioToolbox: OpenTTD's WITH_COCOA, C++ over C APIs), its HTTP curl's, the SDK's.
 #   --game     the game, not the dedicated server: OpenTTD's CMake without OPTION_DEDICATED. Linux's video and sound are
 #              SDL3's, its fonts FreeType's and Fontconfig's, its HTTP curl's; the include folders of those libraries
 #              that OpenTTD's CMake found outside the system's (SDL3 built from its source, FreeType's freetype2/) are
@@ -24,7 +27,7 @@
 # MinGW-w64's g++ (posix threads) and zlib (Ubuntu's g++-mingw-w64-x86-64-posix and libz-mingw-w64-dev); --macos GNU's
 # tools first on PATH (Homebrew's coreutils, gnu-sed, findutils and grep, their gnubin directories) and Homebrew's xz
 # and libpng; --game SDL3 (where CMake finds it: CMAKE_PREFIX_PATH), FreeType, Fontconfig and curl (Ubuntu's
-# libfreetype-dev, libfontconfig-dev and libcurl4-openssl-dev).
+# libfreetype-dev, libfontconfig-dev and libcurl4-openssl-dev; --macos --game SDL3 alone, curl being the SDK's).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 O=$(dirname "$HERE")
@@ -44,7 +47,6 @@ done
 [ -z "$WINDOWS" ] || [ -z "$MACOS" ] || usage
 [ -z "$KEEP" ] || [ -z "$WINDOWS$MACOS$GAME" ] || { echo "kpp/run.sh: --keep is for Linux's server tree, kpp/converted/"; exit 2; }
 [ -z "$MACOS" ] || [ "$(uname -s)" = Darwin ] || { echo "kpp/run.sh: --macos runs on a Mac, where OpenTTD's CMake finds the SDK"; exit 2; }
-[ -z "$MACOS" ] || [ -z "$GAME" ] || { echo "kpp/run.sh: --macos --game: not yet (OpenTTD's macOS game draws through Cocoa)"; exit 2; }
 KROOT=${KPP_ROOT:-$(realpath "$(dirname "$K")/../..")}
 [ -x "$K" ] && [ -f "$KROOT/programs/factorio/apply-fixes.py" ] || usage
 mkdir -p "$W/logs"
@@ -63,14 +65,18 @@ mkdir -p "$B"
 if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then
   CONFIG=(-DOPTION_DEDICATED=OFF -DSSE_FOUND=OFF -DCMAKE_DISABLE_FIND_PACKAGE_CURL=OFF)
   for package in Allegro Fluidsynth Harfbuzz ICU OpusFile Soxr OpenGL; do CONFIG+=("-DCMAKE_DISABLE_FIND_PACKAGE_$package=ON"); done
+  # (macOS: and SDL3, which OpenTTD's CMake does not look for there)
+  [ -z "$MACOS" ] || CONFIG+=("-DCMAKE_PROJECT_INCLUDE=$HERE/tools/macos-sdl3.cmake")
 else
   CONFIG=(-DOPTION_DEDICATED=ON -DCMAKE_DISABLE_FIND_PACKAGE_CURL=ON)
 fi
 (cd "$B" && CC=clang CXX=clang++ cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug "${CONFIG[@]}" -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "$O" > "$L/cmake-configure.log")
-# (--game: each of its libraries found, by the line OpenTTD's CMake writes of one, `-- SDL3 found -- -DWITH_SDL3 -- ...`)
+# (--game: each of its libraries found, by the line OpenTTD's CMake writes of one, `-- SDL3 found -- -DWITH_SDL3 -- ...`;
+# macOS's fonts are CoreText's, not FreeType's and Fontconfig's)
 if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then
-  for define in WITH_SDL3 WITH_FREETYPE WITH_FONTCONFIG WITH_CURL; do
+  if [ -n "$MACOS" ]; then defines=(WITH_SDL3 WITH_CURL); else defines=(WITH_SDL3 WITH_FREETYPE WITH_FONTCONFIG WITH_CURL); fi
+  for define in "${defines[@]}"; do
     grep -q -- " found -- -D$define " "$L/cmake-configure.log" \
       || { echo "kpp/run.sh --game: OpenTTD's CMake found no library for $define (logs/cmake-configure.log)"; exit 1; }
   done
@@ -232,7 +238,7 @@ seconds=$(( ($(date +%s%N) - start) / 1000000 ))
 echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000))) s; $(grep -E 'parse errors|[Ff]iles written' "$L/convert.log" | tr '\n' ' ')"
 [ $status -eq 0 ] || exit 1
 # (and kpp/added: what the converted code needs that no C++ file of OpenTTD has, written in kpp; C libraries' macros.
-# --game: and kpp/added-game, Linux's game's (--windows: kpp/added-game-windows). None replaces a file the converter
+# --game: and kpp/added-game, the SDL3 game's, Linux's and macOS's (--windows: kpp/added-game-windows). None replaces a file the converter
 # wrote (it writes macos.h as os/macosx/macos.kpp, so kpp/added's macos.mm in kpp is macos_mm.kpp).)
 added=("$HERE/added/src")
 if [ -n "$GAME" ] && [ -z "$WINDOWS" ]; then added+=("$HERE/added-game/src"); fi
@@ -246,7 +252,8 @@ done
 # (--windows: kpp's checks and builds of the IR are windows-gnu's, through a script that adds the target and cinclude/,
 # libpng's and liblzma's headers, which Ubuntu has for Linux only: the same API as Windows' ones, which the Windows
 # build imports. zlib's are MinGW-w64's. --macos: the Mac's own, with cinclude/ for Homebrew's liblzma and libpng,
-# which are not where the SDK's headers are; zlib's are the SDK's.)
+# which are not where the SDK's headers are; zlib's are the SDK's; --game: and the libraries' include folders,
+# includes.txt, as Linux's game has them: SDL3's.)
 if [ -n "$WINDOWS$MACOS" ]; then
   C=$W/cinclude
   rm -rf "$C"; mkdir -p "$C"
@@ -254,12 +261,16 @@ if [ -n "$WINDOWS$MACOS" ]; then
   png=$(sed -n 's/^PNG_PNG_INCLUDE_DIR:[A-Z]*=//p' "$W/cmake/CMakeCache.txt")
   cp -rL "$lzma/lzma.h" "$lzma/lzma" "$png/png.h" "$png/pngconf.h" "$png/pnglibconf.h" "$C/"
   if [ -n "$WINDOWS" ]; then target="--target windows-gnu "; else target=; fi
+  folders=" --cinclude \"$C\""
+  if [ -n "$MACOS" ] && [ -n "$GAME" ]; then
+    while read -r folder; do folders+=" --cinclude \"$folder\""; done < "$W/includes.txt"
+  fi
   KW=$W/kpp-$PLATFORM
   cat > "$KW" <<EOF
 #!/bin/bash
-# kpp for the $PLATFORM tree (kpp/run.sh --$PLATFORM): its checks and builds of the IR ${target:+(${target% }) }with $C.
+# kpp for the $PLATFORM tree (kpp/run.sh --$PLATFORM): its checks and builds of the IR ${target:+(${target% }) }with $C${GAME:+ and the libraries' include folders}.
 case " \$* " in
-  *" --check "*|*" --emit-llvm "*) exec "$K" ${target}--cinclude "$C" "\$@" ;;
+  *" --check "*|*" --emit-llvm "*) exec "$K" ${target}${folders# } "\$@" ;;
   *) exec "$K" "\$@" ;;
 esac
 EOF
