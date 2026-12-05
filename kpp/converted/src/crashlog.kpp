@@ -48,7 +48,7 @@ protected:
 		static std::String crashname;
 
 		if (crashname.empty()) {
-			crashname = fmt::format("crash{:%Y%m%d%H%M%S}", fmt::gmtime(time(nullptr)));
+			crashname = std::toString("crash", std::utcTime(time(nullptr), "%Y%m%d%H%M%S"));
 		}
 		return std::toString(with_dir ? _personal_dir : std::String{}, crashname, ext);
 	}
@@ -68,7 +68,7 @@ public:
 		/* Reminder: this JSON is read in an automated fashion.
 		 * If any structural changes are applied, please bump the version. */
 		this.survey["schema"] = CRASHLOG_SURVEY_VERSION;
-		this.survey["date"] = fmt::format("{:%Y-%m-%d %H:%M:%S} (UTC)", fmt::gmtime(time(nullptr)));
+		this.survey["date"] = std::toString(std::utcTime(time(nullptr), "%Y-%m-%d %H:%M:%S"), " (UTC)");
 
 		/* If no internal reason was logged, it must be a crash. */
 		if (CrashLog::message.empty()) {

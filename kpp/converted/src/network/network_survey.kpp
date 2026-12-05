@@ -72,7 +72,7 @@ public:
 
 		survey["schema"] = NETWORK_SURVEY_VERSION;
 		survey["reason"] = reason;
-		survey["date"] = fmt::format("{:%Y-%m-%d %H:%M:%S} (UTC)", fmt::gmtime(time(nullptr)));
+		survey["date"] = std::toString(std::utcTime(time(nullptr), "%Y-%m-%d %H:%M:%S"), " (UTC)");
 
 		survey["key"] = "";
 

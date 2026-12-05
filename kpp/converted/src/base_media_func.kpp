@@ -207,7 +207,7 @@ bool BaseMedia<Tbase_set>::AddFile(const std::String &filename, usize basepath_l
 		/* The more complete set takes precedence over the version number. */
 		if (((*existing)->valid_files == set->valid_files && (*existing)->version >= set->version) ||
 				(*existing)->valid_files > set->valid_files) {
-			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Not adding ", fmtText(set->name), " (", fmtText(fmt::join(set->version, ".")), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set (duplicate, ", (*existing)->valid_files > set->valid_files ? "fewer valid files" : "lower version", ")"));
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Not adding ", fmtText(set->name), " (", std::join(set->version, "."), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set (duplicate, ", (*existing)->valid_files > set->valid_files ? "fewer valid files" : "lower version", ")"));
 
 			This::duplicate_sets.push_back(std::move(set));
 			return false;
@@ -221,17 +221,17 @@ bool BaseMedia<Tbase_set>::AddFile(const std::String &filename, usize basepath_l
 		/* Keep baseset configuration, if compatible */
 		set->CopyCompatibleConfig(**existing);
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Removing ", fmtText((*existing)->name), " (", fmtText(fmt::join((*existing)->version, ".")), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set (duplicate, ", (*existing)->valid_files < set->valid_files ? "fewer valid files" : "lower version", ")"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Removing ", fmtText((*existing)->name), " (", std::join((*existing)->version, "."), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set (duplicate, ", (*existing)->valid_files < set->valid_files ? "fewer valid files" : "lower version", ")"));
 
 		/* Existing set is worse, move it to duplicates and replace with the current set. */
 		This::duplicate_sets.push_back(std::move(*existing));
 
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " (", fmtText(fmt::join(set->version, ".")), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " (", std::join(set->version, "."), ") as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
 		*existing = std::move(set);
 	} else {
 		/* kpp: the version vector as {fmt}'s ranges.h writes a range's `{}` ([1, 2, 3]), said with fmt::join: kpp's text
 		 * has no piece of a whole range. */
-		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " ([", fmtText(fmt::join(set->version, ", ")), "]) as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("Adding ", fmtText(set->name), " ([", std::join(set->version, ", "), "]) as base ", BaseSet<Tbase_set>::SET_TYPE, " set"));
 		This::available_sets.push_back(std::move(set));
 	}
 

@@ -2443,7 +2443,7 @@ bool HandleViewportClicked(const Viewport &vp, i32 x, i32 y)
 	bool result = CheckClickOnLandscape(vp, x, y);
 
 	if (v != nullptr) {
-		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, std::toString("Vehicle ", v->unitnumber, " (index ", fmtText(v->index), ") at ", fmtText(fmt::ptr(v))));
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Warning))) DebugPrint(Facility::Misc, Severity::Warning, std::toString("Vehicle ", v->unitnumber, " (index ", fmtText(v->index), ") at ", std::pointer(v)));
 		if (IsCompanyBuildableVehicleType(v)) {
 			v = v->First();
 			if (IsCtrlPressed() && v->owner == _local_company) {

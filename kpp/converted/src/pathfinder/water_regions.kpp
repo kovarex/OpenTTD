@@ -231,7 +231,7 @@ public:
 			return out;
 		};
 
-		std::String traversability = fmt::format("{:0{}b}", this.GetEdgeTraversabilityBits(DiagDirection::NW), WATER_REGION_EDGE_LENGTH);
+		std::String traversability = std::toString(std::binary(this.GetEdgeTraversabilityBits(DiagDirection::NW), WATER_REGION_EDGE_LENGTH));
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("    ", fmtText(join_padded(traversability))));
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("  +", std::alignRight("", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1, '-'), "+"));
 
@@ -251,7 +251,7 @@ public:
 		}
 
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("  +", std::alignRight("", WATER_REGION_EDGE_LENGTH * (max_element_width + 1) + 1, '-'), "+"));
-		traversability = fmt::format("{:0{}b}", this.GetEdgeTraversabilityBits(DiagDirection::SE), WATER_REGION_EDGE_LENGTH);
+		traversability = std::toString(std::binary(this.GetEdgeTraversabilityBits(DiagDirection::SE), WATER_REGION_EDGE_LENGTH));
 		if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Map), (Severity::Trace3))) DebugPrint(Facility::Map, Severity::Trace3, std::toString("    ", fmtText(join_padded(traversability))));
 	}
 };

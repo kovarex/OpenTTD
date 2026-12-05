@@ -93,6 +93,20 @@ macOS come next.
 
 ## State
 
+Run 8 (2026-12-05): OpenTTD 5bf68af4 with this branch at dc44eb15 (the CI, and `patches/static-operators.patch`), kpp
+813a3a6a (kovarex/kpp master, with #188 and #189; release 0.2.2176), Linux dedicated server; `converted/` is its
+output. The three questions to kovarex are answered, and the answers are in kpp's master: a file's private function is
+a candidate of the file's calls beside the global functions of its name (kovarex/kpp#188), {fmt} fields that printf
+has no specifier for are the library's pieces of them (#188), and a file's static operators stay its own, so the two
+calls that compare by them in another file's template instance, std::sort's in newgrf_badge_gui.cpp and std::find's in
+script_priorityqueue.cpp, pass lambdas (#189, and the patch).
+
+- The converter read 1,533 files (406,460 lines) in 10.1 s; 11 of them have parse errors (199 in all), and it wrote
+  1,154 kpp files (369,191 lines with added/ and ported/, after the fix passes).
+- `kpp --check`: 865 errors before the fix passes, none after them; the build of the IR: none.
+- The dedicated server links, in debug (33 s on 4 cores) and in release (`kpp --release`, -O2 and ThinLTO), and the
+  unit tests pass (105 tests). The CI (above) checks all of it from kpp's release, with OpenTTD's regression tests.
+
 Run 7 (2026-12-05): OpenTTD 5bf68af4 with this branch at f7224357 (the system headers' macros), kpp afb27d1b
 (kovarex/kpp master, with #185, #186 and #187), Linux dedicated server; `converted/` is its output.
 

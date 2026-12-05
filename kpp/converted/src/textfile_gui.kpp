@@ -964,7 +964,7 @@ std::Optional<std::String> GetTextfile(TextfileType type, Subdirectory dir, std:
 		std::String file_path = std::toString(base_path, prefix, "_", GetCurrentLanguageIsoCode(), ".", fmtText(extension));
 		if (FioCheckFileExists(file_path, dir)) return file_path;
 
-		file_path = fmt::format("{}{}_{:.2s}.{}", base_path, prefix, GetCurrentLanguageIsoCode(), extension);
+		file_path = std::toString(base_path, prefix, "_", std::codePoints(GetCurrentLanguageIsoCode(), 2), ".", fmtText(extension));
 		if (FioCheckFileExists(file_path, dir)) return file_path;
 
 		file_path = std::toString(base_path, prefix, ".", fmtText(extension));

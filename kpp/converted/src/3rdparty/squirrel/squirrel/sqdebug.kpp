@@ -66,13 +66,13 @@ SQString *SQVM::PrintObjVal(const SQObject &o)
 void SQVM::Raise_IdxError(const SQObject &o)
 {
 	SQObjectPtr oval = this.PrintObjVal(o);
-	this.Raise_Error(fmt::format("the index '{:.50s}' does not exist", (oval)._unVal.pString->View()));
+	this.Raise_Error(std::toString("the index '", std::codePoints(fmtText((oval)._unVal.pString->View()), 50), "' does not exist"));
 }
 
 void SQVM::Raise_CompareError(const SQObject &o1, const SQObject &o2)
 {
 	SQObjectPtr oval1 = this.PrintObjVal(o1), oval2 = this.PrintObjVal(o2);
-	this.Raise_Error(fmt::format("comparison between '{:.50s}' and '{:.50s}'", (oval1)._unVal.pString->View(), (oval2)._unVal.pString->View()));
+	this.Raise_Error(std::toString("comparison between '", std::codePoints(fmtText((oval1)._unVal.pString->View()), 50), "' and '", std::codePoints(fmtText((oval2)._unVal.pString->View()), 50), "'"));
 }
 
 void SQVM::Raise_ParamTypeError(SQInteger nparam,SQInteger typemask,SQInteger type)

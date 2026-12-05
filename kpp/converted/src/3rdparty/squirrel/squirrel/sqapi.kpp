@@ -7,7 +7,7 @@ bool sq_aux_gettypedarg(HSQUIRRELVM v,SQInteger idx,SQObjectType type,SQObjectPt
 	*o = &stack_get(v,idx);
 	if(((**o)._type) != type){
 		SQObjectPtr oval = v->PrintObjVal(**o);
-		v->Raise_Error(fmt::format("wrong argument type, expected '{}' got '{:.50s}'",IdType2Name(type),(oval)._unVal.pString->View()));
+		v->Raise_Error(std::toString("wrong argument type, expected '", IdType2Name(type), "' got '", std::codePoints(fmtText((oval)._unVal.pString->View()), 50), "'"));
 		return false;
 	}
 	return true;
