@@ -21,7 +21,7 @@ jobs:
       HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
       # (kovarex/kpp's branch with the converter's platform mac, its C imports of Apple's headers and SIG_IGN's cast:
       # not released yet; empty for kpp's latest release)
-      KPP_REF: claude/project-thread-sz34tb-60
+      KPP_REF: claude/project-thread-sz34tb-61
     steps:
       - uses: actions/checkout@v4
         with:
