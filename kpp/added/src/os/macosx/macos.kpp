@@ -1,0 +1,253 @@
+requires config::platform == Platform::Mac; // (macOS's alone: OpenTTD's macOS code)
+// OpenTTD's src/os/macosx/macos.mm in kpp: the functions of that Objective-C++ file that the converted code calls.
+// kpp reads no Objective-C (kpp's docs/design.md, "Objective-C sources and frameworks"), so each function sends
+// macos.mm's messages through the Objective-C runtime's C functions, as clang's code for `[receiver message]` does:
+// objc_msgSend cast to the method's C type (no method here passes or returns a struct, so the kpp function type is the
+// C one), the class by objc_getClass and the selector by sel_registerName. The classes are Foundation's and AppKit's,
+// which the build links (the Cocoa framework, as OpenTTD's CMake does). kpp/run.sh copies this directory into the
+// converted tree. Where it differs from macos.mm:
+// - The version of macOS is the kernel's kern.osproductversion, which NSProcessInfo's operatingSystemVersion reads as
+//   well (the system's SystemVersion.plist): that method returns a struct, which a kpp function type returns another
+//   way than C does (kpp's docs/design.md, "Function types of C's calling convention").
+// - ShowMacDialog prints the message, as macos.mm does without WITH_COCOA: its Cocoa dialog (CocoaDialog) is the Cocoa
+//   video driver's (src/video/cocoa/, Objective-C++), which the dedicated server's tree has not.
+// - IsMonospaceFont is not here: no code calls it.
+extern "C" import "objc/runtime.h";
+extern "C" import "objc/message.h";
+extern "C" import "dlfcn.h";
+extern "C" import "pthread.h";
+extern "C" import "sys/param.h";
+extern "C" import "sys/sysctl.h";
+extern "C" import "CoreFoundation/CoreFoundation.h";
+
+// macos.mm's _ottd_autorelease_pool: main()'s pool (CocoaSetupAutoreleasePool)
+private id ottdAutoreleasePool = nullptr;
+
+// The class of that name, which a linked framework registered: nil, to which every message answers nil or 0, would be a
+// silent wrong answer.
+private id objcClass(const char* name)
+{
+  Class found = objc_getClass(name);
+  release_assert(found != nullptr, "macos.kpp: no Objective-C class ", name, " (the Cocoa framework is not linked)");
+  return (id)found;
+}
+
+// [receiver selector], [receiver selector:argument]: an object (or nil)
+private id objcObject(id receiver, const char* selector)
+{
+  return reinterpret_cast<id (*)(id, SEL)>(&objc_msgSend)(receiver, sel_registerName(selector));
+}
+
+private id objcObject(id receiver, const char* selector, id argument)
+{
+  return reinterpret_cast<id (*)(id, SEL, id)>(&objc_msgSend)(receiver, sel_registerName(selector), argument);
+}
+
+private id objcObjectAt(id receiver, const char* selector, u64 index)
+{
+  return reinterpret_cast<id (*)(id, SEL, u64)>(&objc_msgSend)(receiver, sel_registerName(selector), index);
+}
+
+// [NSString stringWithUTF8String:text]
+private id objcString(const char* text)
+{
+  return reinterpret_cast<id (*)(id, SEL, const char*)>(&objc_msgSend)(objcClass("NSString"),
+                                                                        sel_registerName("stringWithUTF8String:"), text);
+}
+
+// [string UTF8String]
+private const char* objcUTF8(id string)
+{
+  return reinterpret_cast<const char* (*)(id, SEL)>(&objc_msgSend)(string, sel_registerName("UTF8String"));
+}
+
+/**
+ * Get the version of the MacOS we are running under.
+ * @return Tuple with major, minor and patch of the MacOS version.
+ */
+std::Tuple<i32, i32, i32> GetMacOSVersion()
+{
+  char text[32] = {};
+  usize size = sizeof(text);
+  release_assert(sysctlbyname("kern.osproductversion", text, &size, nullptr, 0) == 0, "macos.kpp: no kern.osproductversion");
+  // "15.8.2", or "26.0" (a part left out is 0, as operatingSystemVersion has it)
+  i32 parts[3] = {0, 0, 0};
+  i32 part = 0;
+  for (const char* c = text; *c != '\0' && part < 3; ++c)
+  {
+    if (*c == '.')
+    {
+      ++part;
+      continue;
+    }
+    release_assert(*c >= '0' && *c <= '9', "macos.kpp: kern.osproductversion is not a version: ", text);
+    parts[part] = parts[part] * 10 + (*c - '0');
+  }
+  return { parts[0], parts[1], parts[2] };
+}
+
+/**
+ * Show the system dialogue message, uses Cocoa if available and console otherwise.
+ * @param title Window title.
+ * @param message Message text.
+ */
+void ShowMacDialog(std::StringView title, std::StringView message, std::StringView)
+{
+  std::print(stderr, title, ": ", message, "\n");
+}
+
+/**
+ * Show an error message.
+ * @param buf Text with error message.
+ * @param system Whether message text originates from OS.
+ */
+void ShowOSErrorBox(std::StringView buf, bool system)
+{
+  /* Display the error in the best way possible. */
+  if (system)
+  {
+    ShowMacDialog("OpenTTD has encountered an error", buf, "Quit");
+    return;
+  }
+  ShowMacDialog(buf, "See the readme for more info.", "Quit");
+}
+
+/**
+ * Opens browser on MacOS.
+ * @param url Web page address to open.
+ */
+void OSOpenBrowser(const std::String &url)
+{
+  id workspace = objcObject(objcClass("NSWorkspace"), "sharedWorkspace");
+  id address = objcObject(objcClass("NSURL"), "URLWithString:", objcString(url.c_str()));
+  reinterpret_cast<bool (*)(id, SEL, id)>(&objc_msgSend)(workspace, sel_registerName("openURL:"), address);
+}
+
+/**
+ * Determine and return the current user's charset.
+ * @return String containing current charset, or std::nullopt if not-determinable.
+ */
+std::Optional<std::String> GetCurrentLocale(const char *)
+{
+  id defs = objcObject(objcClass("NSUserDefaults"), "standardUserDefaults");
+  id languages = objcObject(defs, "objectForKey:", objcString("AppleLanguages"));
+  id preferredLang = objcObjectAt(languages, "objectAtIndex:", 0);
+  /* preferredLang is either 2 or 5 characters long ("xx" or "xx_YY"). */
+
+  // macos.mm's buffer is `std::string retbuf{32, '\0'}`, which C++ makes the two characters 32 and 0 (the constructor of
+  // an initializer list): the name is read into those 2 bytes, as the C++ build reads it.
+  std::String retbuf;
+  retbuf.push_back(' ');
+  retbuf.push_back('\0');
+  auto getCString = reinterpret_cast<bool (*)(id, SEL, char*, u64, u64)>(&objc_msgSend);
+  getCString(preferredLang, sel_registerName("getCString:maxLength:encoding:"), retbuf.data(), retbuf.size(),
+             1); // NSASCIIStringEncoding
+  auto end = retbuf.find('\0');
+  if (end == 0)
+    return std::nullopt;
+  if (end != std::String::npos)
+    retbuf.erase(end);
+  return retbuf;
+}
+
+/**
+ * Return the contents of the clipboard (COCOA).
+ *
+ * @return The (optional) clipboard contents.
+ */
+std::Optional<std::String> GetClipboardContents()
+{
+  id pb = objcObject(objcClass("NSPasteboard"), "generalPasteboard");
+  id stringType = objcString("public.utf8-plain-text"); // NSPasteboardTypeString
+  id types = objcObject(objcClass("NSArray"), "arrayWithObject:", stringType);
+  id bestType = objcObject(pb, "availableTypeFromArray:", types);
+
+  /* Clipboard has no text data available. */
+  if (bestType == nullptr)
+    return std::nullopt;
+
+  id string = objcObject(pb, "stringForType:", stringType);
+  if (string == nullptr || reinterpret_cast<u64 (*)(id, SEL)>(&objc_msgSend)(string, sel_registerName("length")) == 0)
+    return std::nullopt;
+
+  return std::String(objcUTF8(string));
+}
+
+/** Set the application's bundle directory.
+ *
+ * This is needed since OS X application bundles do not have a
+ * current directory and the data files are 'somewhere' in the bundle.
+ */
+void CocoaSetApplicationBundleDir()
+{
+  char tmp[MAXPATHLEN];
+  CFURLRef url = CFBundleCopyResourcesDirectoryURL(CFBundleGetMainBundle());
+  if (CFURLGetFileSystemRepresentation(url, Boolean(true), (UInt8*)tmp, MAXPATHLEN))
+  {
+    _searchpaths[Searchpath::ApplicationBundleDir] = tmp;
+    AppendPathSeparator(_searchpaths[Searchpath::ApplicationBundleDir]);
+  }
+  else
+    _searchpaths[Searchpath::ApplicationBundleDir].clear();
+  if (url != nullptr) // (macos.mm's CFAutoRelease)
+    CFRelease(url);
+}
+
+/**
+ * Returns the path to the user's Application Support folder.
+ */
+std::String CocoaGetAppSupportDir()
+{
+  // Foundation's NSSearchPathForDirectoriesInDomains, a C function of an Objective-C header: by its symbol
+  void* function = dlsym(RTLD_DEFAULT, "NSSearchPathForDirectoriesInDomains");
+  release_assert(function != nullptr, "macos.kpp: no NSSearchPathForDirectoriesInDomains (the Cocoa framework is not linked)");
+  // NSApplicationSupportDirectory (14), NSUserDomainMask (1), YES
+  id paths = reinterpret_cast<id (*)(u64, u64, bool)>(function)(14, 1, true);
+  id appSupportPath = objcObject(paths, "firstObject");
+
+  return std::String(objcUTF8(appSupportPath));
+}
+
+/**
+ * Setup autorelease for the application pool.
+ *
+ * These are called from main() to prevent a _NSAutoreleaseNoPool error when
+ * exiting before the cocoa video driver has been loaded
+ */
+void CocoaSetupAutoreleasePool()
+{
+  ottdAutoreleasePool = objcObject(objcObject(objcClass("NSAutoreleasePool"), "alloc"), "init");
+}
+
+/**
+ * Autorelease the application pool.
+ */
+void CocoaReleaseAutoreleasePool()
+{
+  reinterpret_cast<void (*)(id, SEL)>(&objc_msgSend)(ottdAutoreleasePool, sel_registerName("release"));
+}
+
+/**
+ * Set the name of the current thread for the debugger.
+ * @param name The new name of the current thread.
+ */
+void MacOSSetThreadName(const std::String &name)
+{
+  pthread_setname_np(name.c_str());
+
+  id cur = objcObject(objcClass("NSThread"), "currentThread");
+  if (cur != nullptr && reinterpret_cast<bool (*)(id, SEL, SEL)>(&objc_msgSend)(cur, sel_registerName("respondsToSelector:"),
+                                                                                 sel_registerName("setName:")))
+    reinterpret_cast<id (*)(id, SEL, SEL, id)>(&objc_msgSend)(cur, sel_registerName("performSelector:withObject:"),
+                                                              sel_registerName("setName:"), objcString(name.c_str()));
+}
+
+/**
+ * Ask OS how much RAM it has physically attached.
+ * @return Number of available bytes.
+ */
+u64 MacOSGetPhysicalMemory()
+{
+  id processInfo = objcObject(objcClass("NSProcessInfo"), "processInfo");
+  return reinterpret_cast<u64 (*)(id, SEL)>(&objc_msgSend)(processInfo, sel_registerName("physicalMemory"));
+}

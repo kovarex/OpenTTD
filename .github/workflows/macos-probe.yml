@@ -1,6 +1,6 @@
-# A probe, not CI: kpp/run.sh --macos on GitHub's Mac runner (Apple silicon) with kpp's latest release for macOS, and
-# the errors of its check and of its build of the IR, by kind. It runs on a push to its own branch only, and publishes
-# nothing; once the tree converts with no error, kpp.yml gets a macOS job and this goes.
+# A probe, not CI: kpp/ci.sh --macos on GitHub's Mac runner (Apple silicon) with kpp's latest release for macOS, as
+# kpp.yml's macos job runs it, and then the errors of the conversion's check and build of the IR, by kind, and of the
+# builds. It runs on a push to its own branch only, and publishes nothing; once the macOS job is green, this goes.
 name: macos-probe
 
 on:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   probe:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
@@ -21,6 +21,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: openttd
+
+      - name: Tools
+        run: |
+          brew install ninja xz libpng coreutils gnu-sed findutils grep gnu-tar 2>&1 | tail -n 3
+          for tool in coreutils gnu-sed findutils grep gnu-tar; do echo "$(brew --prefix $tool)/libexec/gnubin" >> "$GITHUB_PATH"; done
+          sw_vers
+          clang --version | head -n 1
+          ls -l "$(brew --prefix xz)/lib" "$(brew --prefix libpng)/lib"
 
       - name: kpp
         env:
@@ -37,15 +45,6 @@ jobs:
           [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
           echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
 
-      # GNU's tools first on PATH (run.sh's sed -i, realpath -m, date +%N), Ninja, and the libraries OpenTTD's CMake finds
-      # besides the SDK's zlib: Homebrew's xz (liblzma) and libpng.
-      - name: Tools
-        run: |
-          brew install ninja xz libpng coreutils gnu-sed findutils grep 2>&1 | tail -n 3
-          for tool in coreutils gnu-sed findutils grep; do echo "$(brew --prefix $tool)/libexec/gnubin" >> "$GITHUB_PATH"; done
-          sw_vers -productVersion
-          clang --version | head -n 1
-
       - uses: actions/checkout@v4
         with:
           repository: kovarex/kpp
@@ -56,16 +55,27 @@ jobs:
             tools/ports
             tools/unused
 
-      - name: run.sh --macos
+      - name: OpenGFX
+        run: |
+          mkdir -p "$RUNNER_TEMP/opengfx"
+          cd "$RUNNER_TEMP/opengfx"
+          curl -fsSL --retry 3 https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip -o opengfx.zip
+          echo "d419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774  opengfx.zip" | sha256sum -c -
+          unzip -q opengfx.zip
+          rm opengfx.zip
+
+      - name: ci.sh --macos
         env:
           KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+          OPENGFX: ${{ runner.temp }}/opengfx
         shell: bash --noprofile --norc {0}
         run: |
           W="$RUNNER_TEMP/work"
-          bash openttd/kpp/run.sh "$RUNNER_TEMP/kpp/kpp" "$W" --macos 2>&1 | tee "$RUNNER_TEMP/run.log"
-          status=${PIPESTATUS[0]}
-          echo "run.sh exit $status"
-          for log in check-raw check-final codegen; do
+          bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$W" --macos
+          status=$?
+          cat "$W/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "ci.sh exit $status"
+          for log in check-raw check-final codegen build-server-debug build-server-release build-unit-tests; do
             [ -f "$W/logs/$log.log" ] || continue
             echo "::group::$log: $(grep -c ': error: ' "$W/logs/$log.log") errors, by message"
             grep ': error: ' "$W/logs/$log.log" | sed -E 's/^[^:]*:[0-9]+:([0-9]+:)? error: //' | sed -E "s/'[^']*'/'X'/g" | sort | uniq -c | sort -rn | head -n 60
@@ -74,8 +84,14 @@ jobs:
             grep ': error: ' "$W/logs/$log.log" | sed "s|$W/out/||" | head -n 150
             echo "::endgroup::"
           done
+          for log in build-server-debug build-unit-tests unit-tests help-debug; do
+            [ -f "$W/logs/$log.log" ] || [ -f "$W/logs/$log.txt" ] || continue
+            f="$W/logs/$log.log"; [ -f "$f" ] || f="$W/logs/$log.txt"
+            echo "::group::$log, its last 60 lines"
+            tail -n 60 "$f"
+            echo "::endgroup::"
+          done
           [ -f "$W/summary.txt" ] && cat "$W/summary.txt"
-          [ -f "$W/logs/convert.log" ] && { echo "::group::convert.log, its last 40 lines"; tail -n 40 "$W/logs/convert.log"; echo "::endgroup::"; }
           exit $status
 
       - name: Logs

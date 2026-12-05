@@ -1,8 +1,9 @@
 # OpenTTD in kpp (kpp/README.md) on GitHub's runners: kpp's latest release converts this commit's OpenTTD to kpp, builds
-# the dedicated server and OpenTTD's unit tests, and runs them and OpenTTD's regression tests, for Linux (kpp/ci.sh) and
-# for Windows (kpp/ci-windows.sh: the Windows tree converted on Linux, built and tested on Windows by kpp's Windows
-# release); a push to the kpp branch then publishes both servers as a release of this repository. OpenTTD's own
-# workflows are not on this branch: they build OpenTTD's C++ and publish to OpenTTD's services.
+# the dedicated server and OpenTTD's unit tests, and runs them and OpenTTD's regression tests, for Linux (kpp/ci.sh), for
+# Windows (kpp/ci-windows.sh: the Windows tree converted on Linux, built and tested on Windows by kpp's Windows release)
+# and for macOS (kpp/ci.sh --macos, on a Mac by kpp's release for macOS); a push to the kpp branch then publishes the
+# three servers as a release of this repository. OpenTTD's own workflows are not on this branch: they build OpenTTD's
+# C++ and publish to OpenTTD's services.
 # Every night it runs again with kpp's latest release and publishes nothing: a red night is kpp's newest release
 # breaking OpenTTD.
 name: kpp
@@ -287,11 +288,100 @@ jobs:
             ${{ runner.temp }}/work/package/notes-windows.md
           if-no-files-found: error
 
-  # The release, after a push to kpp (or a run started by hand with publish): both packages, named by OpenTTD's revision
+  # macOS: the macOS tree, converted, built and tested on a Mac (Apple silicon) by kpp's release for macOS with its
+  # bundled toolchain (kpp/ci.sh --macos): OpenTTD's CMake configured there gives the macOS sources and flags, liblzma and
+  # libpng are Homebrew's, linked statically, and GNU's tools come first on PATH for run.sh's scripts (Homebrew's
+  # coreutils, sed, findutils, grep and tar, as on Linux).
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openttd
+
+      - name: Tools
+        run: |
+          brew install ninja xz libpng coreutils gnu-sed findutils grep gnu-tar
+          for tool in coreutils gnu-sed findutils grep gnu-tar; do echo "$(brew --prefix $tool)/libexec/gnubin" >> "$GITHUB_PATH"; done
+          sw_vers
+          clang --version | head -n 1
+          cmake --version | head -n 1
+          echo "CPUs: $(sysctl -n hw.ncpu), memory: $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
+      # kpp: its release for macOS (the binary beside its stdlib and its bundled clang and lld), and kovarex/kpp's
+      # scripts at the release's commit (KPP_ROOT), as for Linux.
+      - name: kpp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KPP_WANTED: ${{ inputs.kpp }}
+        run: |
+          if [ -n "$KPP_WANTED" ]; then tag="v$KPP_WANTED"; else tag=$(gh api repos/kovarex/kpp/releases/latest --jq .tag_name); fi
+          echo "kpp's release: $tag"
+          gh release download "$tag" --repo kovarex/kpp --pattern 'kpp-*-macos-arm64.tar.xz' --output "$RUNNER_TEMP/kpp.tar.xz"
+          mkdir -p "$RUNNER_TEMP/kpp"
+          tar -xJf "$RUNNER_TEMP/kpp.tar.xz" -C "$RUNNER_TEMP/kpp" --strip-components=1
+          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
+          echo "$version"
+          commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
+          [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
+          echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kovarex/kpp
+          ref: ${{ env.KPP_COMMIT }}
+          path: kpp-scripts
+          sparse-checkout: |
+            programs/factorio
+            tools/ports
+            tools/unused
+
+      - name: OpenGFX
+        run: |
+          mkdir -p "$RUNNER_TEMP/opengfx"
+          cd "$RUNNER_TEMP/opengfx"
+          curl -fsSL --retry 3 https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip -o opengfx.zip
+          echo "d419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774  opengfx.zip" | sha256sum -c -
+          unzip -q opengfx.zip
+          rm opengfx.zip
+          ls -l
+
+      - name: Convert, build and test
+        env:
+          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+          OPENGFX: ${{ runner.temp }}/opengfx
+        run: |
+          status=0
+          bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --macos || status=$?
+          cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit $status
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-macos
+          path: ${{ runner.temp }}/work/logs
+          if-no-files-found: ignore
+
+      - name: Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-macos
+          path: |
+            ${{ runner.temp }}/work/package/*.tar.xz
+            ${{ runner.temp }}/work/package/notes-macos.md
+          if-no-files-found: error
+
+  # The release, after a push to kpp (or a run started by hand with publish): the three packages, named by OpenTTD's revision
   # of the build (its commit's date, the branch and the commit, as OpenTTD names a build of a branch), marked latest.
   # When the release is there already (the same commit built again), its files and notes are replaced.
   publish:
-    needs: [linux, windows]
+    needs: [linux, windows, macos]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-24.04
     permissions:
@@ -307,6 +397,11 @@ jobs:
           name: package-windows
           path: package
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-macos
+          path: package
+
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -315,7 +410,7 @@ jobs:
           . package/release.env
           tag=$OPENTTD_REVISION
           title="OpenTTD $OPENTTD_REVISION, kpp $KPP_VERSION"
-          cat package/notes-windows.md >> package/notes.md
+          cat package/notes-windows.md package/notes-macos.md >> package/notes.md
           echo >> package/notes.md
           echo "Built and tested by [run $GITHUB_RUN_NUMBER]($RUN_URL)." >> package/notes.md
           (cd package && sha256sum *.tar.xz *.zip > SHA256SUMS)
