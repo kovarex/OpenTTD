@@ -29,6 +29,8 @@ MODE=$1
 WHAT=server
 # (paths as Windows and Git Bash both read them, D:/a/..., where Git Bash's cygpath is: kpp.exe and cmake take them)
 mixed() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
+# (and as Git Bash's PATH takes them, /d/a/...: D:/a/... there is two folders, D and /a/...)
+unix() { if command -v cygpath > /dev/null; then cygpath -u "$1"; else echo "$1"; fi; }
 K=$(mixed "$(realpath "$2")"); W=$(mixed "$(realpath -m "$3")")
 case $MODE in
   tree) [ $# -eq 3 ] || { [ $# -eq 4 ] && [ "$4" = --game ]; } || usage; [ $# -eq 3 ] || WHAT=game ;;
@@ -283,23 +285,27 @@ if [ "$WHAT" = game ]; then
   start=$(date +%s%N)
   C=$W/cpp
   rm -rf "$C"; mkdir -p "$C"
-  # (the resource compiler: LIBRARIES' windres, LLVM's in MSYS2's CLANG64, where it is)
+  # (LIBRARIES' tools named by their paths: a runner's own CMake, Ninja and LLVM (whose clang builds for MSVC) are in
+  # PATH; and LIBRARIES' bin/ first in PATH, for what the tools run in turn. The resource compiler: LIBRARIES' windres,
+  # LLVM's in MSYS2's CLANG64, where it is.)
+  B=$LIBRARIES/bin
   RC=()
   for rc in windres llvm-windres; do
-    [ ! -f "$LIBRARIES/bin/$rc.exe" ] || { RC=(-DCMAKE_RC_COMPILER="$LIBRARIES/bin/$rc.exe"); break; }
+    [ ! -f "$B/$rc.exe" ] || { RC=(-DCMAKE_RC_COMPILER="$B/$rc.exe"); break; }
   done
-  (export PATH="$LIBRARIES/bin:$PATH"
-   cmake -G Ninja -S "$(mixed "$O")" -B "$C" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-     "${RC[@]}" -DCMAKE_PREFIX_PATH="$LIBRARIES" -DOPTION_DEDICATED=OFF -DSSE_FOUND=OFF -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON \
-     -DCMAKE_DISABLE_FIND_PACKAGE_Xaudio2=ON -DCMAKE_DISABLE_FIND_PACKAGE_D3D11=ON -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=ON \
-     -DCMAKE_DISABLE_FIND_PACKAGE_OpusFile=ON -DCMAKE_DISABLE_FIND_PACKAGE_Soxr=ON > "$L/cpp-configure.log" 2>&1 &&
-   ninja -C "$C" openttd > "$L/cpp-game.log" 2>&1)
+  (export PATH="$(unix "$B"):$PATH"
+   "$B/cmake.exe" -G Ninja -S "$(mixed "$O")" -B "$C" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_MAKE_PROGRAM="$B/ninja.exe" \
+     -DCMAKE_C_COMPILER="$B/clang.exe" -DCMAKE_CXX_COMPILER="$B/clang++.exe" "${RC[@]}" -DCMAKE_PREFIX_PATH="$LIBRARIES" \
+     -DOPTION_DEDICATED=OFF -DSSE_FOUND=OFF -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON -DCMAKE_DISABLE_FIND_PACKAGE_Xaudio2=ON \
+     -DCMAKE_DISABLE_FIND_PACKAGE_D3D11=ON -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=ON -DCMAKE_DISABLE_FIND_PACKAGE_OpusFile=ON \
+     -DCMAKE_DISABLE_FIND_PACKAGE_Soxr=ON > "$L/cpp-configure.log" 2>&1 &&
+   "$B/ninja.exe" -C "$C" openttd > "$L/cpp-game.log" 2>&1)
   status=$?
   if [ "$status" -ne 0 ]; then
     failed "Screens" "OpenTTD's C++ build of the game: exit $status (logs/cpp-configure.log, logs/cpp-game.log)"
     tail -n 30 "$L/cpp-configure.log" "$L/cpp-game.log"
-    echo "-- $LIBRARIES/bin's compilers and resource compilers:"
-    ls "$LIBRARIES/bin" | grep -i -E '^(clang|windres|llvm-windres|llvm-rc|ld\.lld|cmake|ninja)' | tr '\n' ' '; echo
+    echo "-- $B's compilers and resource compilers:"
+    ls "$B" | grep -i -E '^(clang|windres|llvm-windres|llvm-rc|ld\.lld|cmake|ninja)' | tr '\n' ' '; echo
     finish
   fi
   built=$(seconds $start)
