@@ -19,3 +19,11 @@ extern "C" define GlyphID = OTTDGlyphID;
 extern "C" define GetString = OTTDGetString;
 extern "C" define DrawString = OTTDDrawString;
 extern "C" define CloseConnection = OTTDCloseConnection;
+
+// SDL3's SDL_stdinc.h makes alloca a macro of __builtin_alloca where no header has made it one (`#define alloca
+// __builtin_alloca`, for clang), and this tree imports SDL3's headers before stdlib.h: macOS's alloca.h, which stdlib.h
+// includes, declares `void *alloca(size_t)` before it takes the macro away (glibc's takes it away first), a declaration
+// of __builtin_alloca with kpp's size_t (u64) beside the import's own (`__SIZE_TYPE__`, C's unsigned long): kpp's
+// "the C function __builtin_alloca is declared with two types". OpenTTD's code calls __builtin_alloca itself (its
+// SDL_stack_alloc written out, sound/sdl3_s.kpp), so SDL3 makes no macro of alloca here.
+extern "C" define SDL_DISABLE_ALLOCA;
