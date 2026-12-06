@@ -22,6 +22,8 @@
 #   reference and gives the regression tests their folders, and its Regression.cmake runs them.
 #   OPENGFX: a folder whose contents go into each test's baseset/: OpenGFX, as its .tar or as Ubuntu's openttd-opengfx
 #   installs it (OpenGFX 7.1, /usr/share/games/openttd/baseset). The GUI test needs Xvfb, xdotool, xwd and ImageMagick.
+#   SCREEN_ROUNDS (1 when not set): how many times each build makes step 3's screenshot, the C++ build's too, each
+#   compared with the C++ build's first: whether a difference is the same every time.
 # Writes WORKDIR/summary.md (the workflow shows it), WORKDIR/logs/ and WORKDIR/package/: the package
 # (openttd-linux-x64.tar.xz) and the release's names (release.env). The exit status is 0 only when every step passed.
 set -uo pipefail
@@ -199,29 +201,44 @@ screen() {
   wait "$pid" 2> /dev/null
   whole && cp "$png" "$L/screen-$name.png"
 }
+# A screenshot that differs from the C++ build's: what differs, in the job's log (kpp/tools/png-diff.py: the pixels, the
+# palette, the PNG's text), and the end of that game's log.
 start=$(date +%s%N)
 rm -f "$L"/screen-*.png
 screen cpp "$B/openttd"
 [ -f "$L/screen-cpp.png" ] || { failed "Screens" "OpenTTD's C++ build made no screenshot (logs/screen-cpp.log)"; finish; }
+rounds=${SCREEN_ROUNDS:-1}
 differ=()
-for build in kpp-debug kpp-release; do
-  screen $build "$B/openttd-$build"
-  if [ ! -f "$L/screen-$build.png" ]; then
-    differ+=("the ${build#kpp-} build made none (logs/screen-$build.log)")
-  elif cmp -s "$L/screen-cpp.png" "$L/screen-$build.png"; then
-    continue
-  elif command -v compare > /dev/null; then
-    differ+=("the ${build#kpp-} build's differs: $(compare -metric AE "$L/screen-cpp.png" "$L/screen-$build.png" null: 2>&1) pixels")
-  else
-    differ+=("the ${build#kpp-} build's differs")
-  fi
+for ((round = 1; round <= rounds; ++round)); do
+  builds=(kpp-debug kpp-release)
+  [ "$round" -eq 1 ] || builds+=(cpp)
+  for build in "${builds[@]}"; do
+    name=$build binary=$B/openttd-$build label="the ${build#kpp-} build"
+    [ "$build" != cpp ] || binary=$B/openttd label="the C++ build"
+    [ "$round" -eq 1 ] || name=$build-$round label="$label (round $round)"
+    screen "$name" "$binary"
+    if [ ! -f "$L/screen-$name.png" ]; then
+      differ+=("$label made none (logs/screen-$name.log)")
+    elif ! cmp -s "$L/screen-cpp.png" "$L/screen-$name.png"; then
+      if command -v compare > /dev/null; then
+        differ+=("$label's differs: $(compare -metric AE "$L/screen-cpp.png" "$L/screen-$name.png" null: 2>&1) pixels")
+      else
+        differ+=("$label's differs")
+      fi
+      echo "== Screens: $label's screenshot (logs/screen-$name.png), against the C++ build's (logs/screen-cpp.png):"
+      python3 -I "$HERE/tools/png-diff.py" "$L/screen-cpp.png" "$L/screen-$name.png" 2>&1 | head -n 60
+      echo "== Screens: the end of its log (logs/screen-$name.log):"
+      tail -n 15 "$L/screen-$name.log"
+    fi
+  done
 done
 size=$(file "$L/screen-cpp.png" | sed -n 's/.*, \([0-9]* x [0-9]*\),.*/\1/p')
 if [ ${#differ[@]} -ne 0 ]; then
   failed "Screens" "$(IFS=';'; echo "${differ[*]}" | sed 's/;/; /g'), from the C++ build's (logs/screen-*.png)"
 else
-  row "Screens" "a new game's first view ($size), the debug and the release build's byte for byte the C++ build's \
-(logs/screen-*.png, $(seconds $start))"
+  what="the debug and the release build's byte for byte the C++ build's"
+  [ "$rounds" -eq 1 ] || what="in each of $rounds rounds, the debug, the release and the C++ build's byte for byte the C++ build's first"
+  row "Screens" "a new game's first view ($size), $what (logs/screen-*.png, $(seconds $start))"
 fi
 
 # 4. The GUI, clicked through: both builds from bin/, where a person runs them, beside the committed data files.
