@@ -1,0 +1,262 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file gamelog_internal.h Declaration shared among gamelog.cpp and saveload/gamelog_sl.cpp. */
+
+// macro written out at its uses: GAMELOG_INTERNAL_H
+
+/**
+ * Information about the presence of a Grf at a certain point during gamelog history
+ * Note about missing Grfs:
+ * Changes to missing Grfs are not logged including manual removal of the Grf.
+ * So if the gamelog tells a Grf is missing we do not know whether it was re-added or completely removed
+ * at some later point.
+ */
+struct GRFPresence {
+	const GRFConfig *gc = nullptr; ///< GRFConfig, if known
+	bool was_missing = false; ///< Grf was missing during some gameload in the past
+
+	/**
+	 * Create the presence.
+	 * @param gc The configuration of the NewGRF.
+	 */
+	implicit GRFPresence(const GRFConfig *gc) : gc(gc) {}
+
+	/** Create an empty presence. */
+	GRFPresence() = default;
+};
+
+using GrfIDMapping = std::Map<GrfID, GRFPresence>; ///< A mapping from \c GrfID to the \c GRFPresence.
+
+/** Container for any change that we deem needs to be logged. */
+class LoggedChange {
+public:
+	/**
+	 * Create the log entry.
+	 * @param type The type of change to log.
+	 */
+	implicit LoggedChange(GamelogChangeType type = GamelogChangeType::None) : ct(type) {}
+
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~LoggedChange() = default;
+
+	/**
+	 * Format the content of this change into the given output.
+	 * @param output_iterator Destination of the formatted content.
+	 * @param grf_names Cache/mapping of names of NewGRFs seen in the logs.
+	 * @param action_type The context in which this method was called.
+	 */
+	virtual void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) = 0;
+
+	GamelogChangeType ct{}; ///< The type of change.
+};
+
+/** Log element for the change of the game mode and landscape. */
+class LoggedChangeMode : public LoggedChange {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeMode() : LoggedChange(GamelogChangeType::Mode) {}
+
+	/**
+	 * Create the log for changing the game mode.
+	 * @param mode The new GameMode.
+	 * @param landscape The new landscape.
+	 */
+	LoggedChangeMode(GameMode mode, LandscapeType landscape) :
+		LoggedChange(GamelogChangeType::Mode), mode(mode), landscape(landscape) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+
+	GameMode mode{}; ///< new game mode - Editor x Game
+	LandscapeType landscape{}; ///< landscape (temperate, arctic, ...)
+};
+
+/** A log entry for a change in OpenTTD version. */
+class LoggedChangeRevision : public LoggedChange {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeRevision() : LoggedChange(GamelogChangeType::Revision) {}
+
+	/**
+	 * Create the new log entry.
+	 * @param text The string representation of the version.
+	 * @param newgrf The NewGRF version.
+	 * @param slver The savegame version.
+	 * @param modified Whether the executable was modified.
+	 */
+	LoggedChangeRevision(const std::String &text, u32 newgrf, u16 slver, u8 modified) :
+		LoggedChange(GamelogChangeType::Revision), text(text), newgrf(newgrf), slver(slver), modified(modified) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+
+	std::String text{}; ///< revision string, _openttd_revision
+	u32 newgrf = 0; ///< _openttd_newgrf_version
+	u16 slver = 0; ///< _sl_version
+	u8 modified = 0; ///< _openttd_revision_modified
+};
+
+/** A log entry for loading a really old savegame. */
+class LoggedChangeOldVersion : public LoggedChange {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeOldVersion() : LoggedChange(GamelogChangeType::OldVer) {}
+
+	/**
+	 * Create the entry.
+	 * @param type The \c SavegameType.
+	 * @param version The TTDP or ancient OpenTTD version if available.
+	 */
+	LoggedChangeOldVersion(u32 type, u32 version) :
+		LoggedChange(GamelogChangeType::OldVer), type(type), version(version) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+
+	u32 type = 0; ///< type of savegame, @see SavegameType
+	u32 version = 0; ///< major and minor version OR ttdp version
+};
+
+/** A log entry for a NewGRF that was added. */
+class LoggedChangeGRFAdd : public LoggedChange, public GRFIdentifier {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeGRFAdd() : LoggedChange(GamelogChangeType::GRFAdd) {}
+
+	/**
+	 * Create a log entry for an added NewGRF.
+	 * @param ident The NewGRF that is added.
+	 */
+	implicit LoggedChangeGRFAdd(const GRFIdentifier &ident) :
+		LoggedChange(GamelogChangeType::GRFAdd), GRFIdentifier(ident) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+};
+
+/** A log entry for a NewGRF that was removed. */
+class LoggedChangeGRFRemoved : public LoggedChange {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeGRFRemoved() : LoggedChange(GamelogChangeType::GRFRem) {}
+
+	/**
+	 * Create a log entry for a removed NewGRF.
+	 * @param grfid The NewGRF that is removed.
+	 */
+	implicit LoggedChangeGRFRemoved(GrfID grfid) :
+		LoggedChange(GamelogChangeType::GRFRem), grfid(grfid) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+
+	GrfID grfid{}; ///< ID of removed GRF
+};
+
+/** A log entry for a NewGRF that was changed. */
+class LoggedChangeGRFChanged : public LoggedChange, public GRFIdentifier {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeGRFChanged() : LoggedChange(GamelogChangeType::GRFCompat) {}
+
+	/**
+	 * Create a log entry for a changed NewGRF.
+	 * @param ident The NewGRF that is changed.
+	 */
+	implicit LoggedChangeGRFChanged(const GRFIdentifier &ident) :
+		LoggedChange(GamelogChangeType::GRFCompat), GRFIdentifier(ident) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+};
+
+/** A log entry for a NewGRF for which a parameter was changed. */
+class LoggedChangeGRFParameterChanged : public LoggedChange {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeGRFParameterChanged() : LoggedChange(GamelogChangeType::GRFParam) {}
+
+	/**
+	 * Create a log entry for a parameter change of a NewGRF.
+	 * @param grfid The NewGRF for which the parameter is changed.
+	 */
+	implicit LoggedChangeGRFParameterChanged(GrfID grfid) :
+		LoggedChange(GamelogChangeType::GRFParam), grfid(grfid) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+
+	GrfID grfid{}; ///< ID of GRF with changed parameters
+};
+
+/** A log entry for a NewGRF that was moved. */
+class LoggedChangeGRFMoved : public LoggedChange {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeGRFMoved() : LoggedChange(GamelogChangeType::GRFMove) {}
+
+	/**
+	 * Create a log entry for a moved NewGRF.
+	 * @param grfid The NewGRF that is moved.
+	 * @param offset The amount the NewGRF was moved.
+	 */
+	LoggedChangeGRFMoved(GrfID grfid, i32 offset) :
+		LoggedChange(GamelogChangeType::GRFMove), grfid(grfid), offset(offset) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+
+	GrfID grfid{}; ///< ID of moved GRF
+	i32 offset = 0; ///< offset, positive = move down
+};
+
+/** A log entry for changing a setting. */
+class LoggedChangeSettingChanged : public LoggedChange {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeSettingChanged() : LoggedChange(GamelogChangeType::Setting) {}
+
+	/**
+	 * Create the log entry.
+	 * @param name The name of the setting.
+	 * @param oldval The value before the change.
+	 * @param newval The value after the change.
+	 */
+	LoggedChangeSettingChanged(const std::String &name, i32 oldval, i32 newval) :
+		LoggedChange(GamelogChangeType::Setting), name(name), oldval(oldval), newval(newval) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+
+	std::String name{}; ///< name of the setting
+	i32 oldval = 0; ///< old value
+	i32 newval = 0; ///< new value
+};
+
+/** A log entry for a NewGRF bug. */
+class LoggedChangeGRFBug : public LoggedChange {
+public:
+	/** Constructor for savegame loading. */
+	LoggedChangeGRFBug() : LoggedChange(GamelogChangeType::GRFBug) {}
+
+	/**
+	 * Create a NewGRF bug log entry.
+	 * @param data Bug specific extra data for identifying the buggy entry.
+	 * @param grfid The NewGRF that is deemed buggy.
+	 * @param bug The bug that has been seen.
+	 */
+	LoggedChangeGRFBug(u64 data, GrfID grfid, GRFBug bug) :
+		LoggedChange(GamelogChangeType::GRFBug), data(data), grfid(grfid), bug(bug) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+
+	u64 data = 0; ///< additional data
+	GrfID grfid{}; ///< ID of problematic GRF
+	GRFBug bug{}; ///< type of bug, @see enum GRFBugs
+};
+
+/** A log entry denoting that this savegame was involved in an emergency (crash) save. */
+class LoggedChangeEmergencySave : public LoggedChange {
+public:
+	/** Create the entry. */
+	LoggedChangeEmergencySave() : LoggedChange(GamelogChangeType::Emergency) {}
+	void FormatTo(std::BackInsertIterator<std::String> &output_iterator, GrfIDMapping &grf_names, GamelogActionType action_type) override;
+};
+
+/** Contains information about one logged action that caused at least one logged change */
+struct LoggedAction {
+	std::Vector<std::UniquePtr<LoggedChange>> change; ///< Logged changes in this action
+	GamelogActionType at{}; ///< Type of action
+	u64 tick = 0; ///< Tick when it happened
+};
+
+/** Container for some internal data. */
+struct GamelogInternalData {
+	std::Vector<LoggedAction> action; ///< The known actions.
+};

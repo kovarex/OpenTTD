@@ -1,0 +1,36 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file textfile_type.h Types related to textfiles. */
+
+// macro written out at its uses: TEXTFILE_TYPE_H
+
+/** Additional text files accompanying Tar archives */
+enum class TextfileType : u8 {
+	ContentBegin, ///< This marker is used to generate the below three buttons in sequence by various of places in the code.
+
+	Readme = TextfileType::ContentBegin, ///< Content readme
+	Changelog, ///< Content changelog
+	License, ///< Content license
+
+	ContentEnd, ///< This marker is used to generate the above three buttons in sequence by various of places in the code.
+
+	SurveyResult = TextfileType::ContentEnd, ///< Survey result (preview)
+	GameManual, ///< Game manual/documentation file
+
+	End, ///< End marker.
+};
+
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator +(OtherEnumType m1, TextfileType m2)
+{
+  return static_cast<OtherEnumType>(to_underlying(m1) + to_underlying(m2));
+}
+
+template <typename OtherEnumType, typename = typename std::EnableIf<std::isEnum<OtherEnumType>, OtherEnumType>> constexpr OtherEnumType operator -(OtherEnumType m1, TextfileType m2)
+{
+  return static_cast<OtherEnumType>(to_underlying(m1) - to_underlying(m2));
+}

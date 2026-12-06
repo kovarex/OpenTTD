@@ -1,0 +1,220 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_subsidy.hpp Everything to query subsidies. */
+
+// macro written out at its uses: SCRIPT_SUBSIDY_HPP
+
+/**
+ * Class that handles all subsidy related functions.
+ * @api ai game
+ */
+class ScriptSubsidy : public ScriptObject {
+public:
+	/**
+	 * Enumeration for source and destination of a subsidy.
+	 * @note The list of values may grow in future.
+	 */
+	enum SubsidyParticipantType {
+		/* Values are important, as they represent the internal state of the game.
+		 *  It is originally named SourceType. SourceType::Headquarters is intentionally
+		 *  left out, as it cannot be used for Subsidies. */
+		SPT_INDUSTRY =    0, ///< Subsidy participant is an industry
+		SPT_TOWN     =    1, ///< Subsidy participant is a town
+		SPT_INVALID  = 0xFF, ///< Invalid/unknown participant type
+	};
+
+	/**
+	 * Check whether this is a valid SubsidyID.
+	 * @param subsidy_id The SubsidyID to check.
+	 * @return True if and only if this subsidy is still valid.
+	 */
+	static bool IsValidSubsidy(SubsidyID subsidy_id);
+
+	/**
+	 * Checks whether this subsidy is already awarded to some company.
+	 * @param subsidy_id The SubsidyID to check.
+	 * @pre IsValidSubsidy(subsidy).
+	 * @return True if and only if this subsidy is already awarded.
+	 */
+	static bool IsAwarded(SubsidyID subsidy_id);
+
+	/**
+	 * Create a new subsidy.
+	 * @param cargo_type The type of cargo to carry for the subsidy.
+	 * @param from_type The type of the subsidy on the 'from' side.
+	 * @param from_id The ID of the 'from' side.
+	 * @param to_type The type of the subsidy on the 'to' side.
+	 * @param to_id The ID of the 'to' side.
+	 * @return True if the action succeeded.
+	 * @pre ScriptCompanyMode::IsDeity().
+	 * @pre ScriptCargo::IsValidCargo(cargo_type)
+	 * @pre from_type == SPT_INDUSTRY || from_type == SPT_TOWN.
+	 * @pre to_type   == SPT_INDUSTRY || to_type   == SPT_TOWN.
+	 * @pre (from_type == SPT_INDUSTRY && ScriptIndustry::IsValidIndustry(from_id)) || (from_type == SPT_TOWN && ScriptTown::IsValidTown(from_id))
+	 * @pre (to_type   == SPT_INDUSTRY && ScriptIndustry::IsValidIndustry(to_id))   || (to_type   == SPT_TOWN && ScriptTown::IsValidTown(to_id))
+	 * @api -ai
+	 */
+	static bool Create(CargoType cargo_type, SubsidyParticipantType from_type, SQInteger from_id, SubsidyParticipantType to_type, SQInteger to_id);
+
+	/**
+	 * Get the company index of the company this subsidy is awarded to.
+	 * @param subsidy_id The SubsidyID to check.
+	 * @pre IsAwarded(subsidy_id).
+	 * @return The companyindex of the company this subsidy is awarded to.
+	 */
+	static ScriptCompany::CompanyID GetAwardedTo(SubsidyID subsidy_id);
+
+	/**
+	 * Get the economy-date this subsidy expires. In case the subsidy is already
+	 *  awarded, return the economy-date the subsidy expires, else, return the economy-date the
+	 *  offer expires.
+	 * @param subsidy_id The SubsidyID to check.
+	 * @pre IsValidSubsidy(subsidy_id).
+	 * @return The last valid economy-date of this subsidy.
+	 * @note The return value of this function will change if the subsidy is
+	 *  awarded.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static ScriptDate::Date GetExpireDate(SubsidyID subsidy_id);
+
+	/**
+	 * Get the cargo type that has to be transported in order to be awarded this
+	 *  subsidy.
+	 * @param subsidy_id The SubsidyID to check.
+	 * @pre IsValidSubsidy(subsidy_id).
+	 * @return The cargo type to transport.
+	 */
+	static CargoType GetCargoType(SubsidyID subsidy_id);
+
+	/**
+	 * Returns the type of source of subsidy.
+	 * @param subsidy_id The SubsidyID to check.
+	 * @pre IsValidSubsidy(subsidy_id).
+	 * @return Type of source of subsidy.
+	 */
+	static SubsidyParticipantType GetSourceType(SubsidyID subsidy_id);
+
+	/**
+	 * Return the source IndustryID/TownID the subsidy is for.
+	 * \li GetSourceType(subsidy_id) == SPT_INDUSTRY -> return the IndustryID.
+	 * \li GetSourceType(subsidy_id) == SPT_TOWN -> return the TownID.
+	 * @param subsidy_id The SubsidyID to check.
+	 * @pre IsValidSubsidy(subsidy_id).
+	 * @return One of TownID/IndustryID.
+	 */
+	static SQInteger GetSourceIndex(SubsidyID subsidy_id);
+
+	/**
+	 * Returns the type of destination of subsidy.
+	 * @param subsidy_id The SubsidyID to check.
+	 * @pre IsValidSubsidy(subsidy_id).
+	 * @return Type of destination of subsidy.
+	 */
+	static SubsidyParticipantType GetDestinationType(SubsidyID subsidy_id);
+
+	/**
+	 * Return the destination IndustryID/TownID the subsidy is for.
+	 * \li GetDestinationType(subsidy_id) == SPT_INDUSTRY -> return the IndustryID.
+	 * \li GetDestinationType(subsidy_id) == SPT_TOWN -> return the TownID.
+	 * @param subsidy_id the SubsidyID to check.
+	 * @pre IsValidSubsidy(subsidy_id).
+	 * @return One of TownID/IndustryID.
+	 */
+	static SQInteger GetDestinationIndex(SubsidyID subsidy_id);
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_subsidy.cpp Implementation of ScriptSubsidy. */
+
+/* static */ bool ScriptSubsidy::IsValidSubsidy(SubsidyID subsidy_id)
+{
+	return ::Subsidy::IsValidID(subsidy_id);
+}
+
+/* static */ bool ScriptSubsidy::IsAwarded(SubsidyID subsidy_id)
+{
+	if (!This::IsValidSubsidy(subsidy_id)) return false;
+
+	return ::Subsidy::Get(subsidy_id)->IsAwarded();
+}
+
+/* static */ bool ScriptSubsidy::Create(CargoType cargo_type, SubsidyParticipantType from_type, SQInteger from_id, SubsidyParticipantType to_type, SQInteger to_id)
+{
+	if (!(ScriptCompanyMode::IsDeity())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; };
+	if (!(ScriptCargo::IsValidCargo(cargo_type))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+	if (!(from_type == SPT_INDUSTRY || from_type == SPT_TOWN)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+	if (!(to_type == SPT_INDUSTRY || to_type == SPT_TOWN)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+	if (!((from_type == SPT_INDUSTRY && ScriptIndustry::IsValidIndustry(static_cast<IndustryID>(from_id))) || (from_type == SPT_TOWN && ScriptTown::IsValidTown(static_cast<TownID>(from_id))))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+	if (!((to_type == SPT_INDUSTRY && ScriptIndustry::IsValidIndustry(static_cast<IndustryID>(to_id))) || (to_type == SPT_TOWN && ScriptTown::IsValidTown(static_cast<TownID>(to_id))))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; };
+
+	Source from{static_cast<SourceID>(from_id), static_cast<SourceType>(from_type)};
+	Source to{static_cast<SourceID>(to_id), static_cast<SourceType>(to_type)};
+
+	return ScriptObject::Command<Commands::CreateSubsidy>::Do(cargo_type, from, to);
+}
+
+/* static */ ScriptCompany::CompanyID ScriptSubsidy::GetAwardedTo(SubsidyID subsidy_id)
+{
+	if (!This::IsAwarded(subsidy_id)) return ScriptCompany::COMPANY_INVALID;
+
+	return ScriptCompany::ToScriptCompanyID(::Subsidy::Get(subsidy_id)->awarded);
+}
+
+/* static */ ScriptDate::Date ScriptSubsidy::GetExpireDate(SubsidyID subsidy_id)
+{
+	if (!This::IsValidSubsidy(subsidy_id)) return ScriptDate::DATE_INVALID;
+
+	TimerGameEconomy::YearMonthDay ymd = TimerGameEconomy::ConvertDateToYMD(TimerGameEconomy::date);
+	ymd.day = 1;
+	auto m = ymd.month + ::Subsidy::Get(subsidy_id)->remaining;
+	ymd.month = m % 12;
+	ymd.year += TimerGameEconomy::Year{m / 12};
+
+	return (ScriptDate::Date)TimerGameEconomy::ConvertYMDToDate(ymd.year, ymd.month, ymd.day).base();
+}
+
+/* static */ CargoType ScriptSubsidy::GetCargoType(SubsidyID subsidy_id)
+{
+	if (!This::IsValidSubsidy(subsidy_id)) return INVALID_CARGO;
+
+	return ::Subsidy::Get(subsidy_id)->cargo_type;
+}
+
+/* static */ ScriptSubsidy::SubsidyParticipantType ScriptSubsidy::GetSourceType(SubsidyID subsidy_id)
+{
+	if (!This::IsValidSubsidy(subsidy_id)) return SPT_INVALID;
+
+	return static_cast<SubsidyParticipantType>(::Subsidy::Get(subsidy_id)->src.type);
+}
+
+/* static */ SQInteger ScriptSubsidy::GetSourceIndex(SubsidyID subsidy_id)
+{
+	if (!This::IsValidSubsidy(subsidy_id)) return Source::Invalid;
+
+	return ::Subsidy::Get(subsidy_id)->src.id;
+}
+
+/* static */ ScriptSubsidy::SubsidyParticipantType ScriptSubsidy::GetDestinationType(SubsidyID subsidy_id)
+{
+	if (!This::IsValidSubsidy(subsidy_id)) return SPT_INVALID;
+
+	return static_cast<SubsidyParticipantType>(::Subsidy::Get(subsidy_id)->dst.type);
+}
+
+/* static */ SQInteger ScriptSubsidy::GetDestinationIndex(SubsidyID subsidy_id)
+{
+	if (!This::IsValidSubsidy(subsidy_id)) return Source::Invalid;
+
+	return ::Subsidy::Get(subsidy_id)->dst.id;
+}

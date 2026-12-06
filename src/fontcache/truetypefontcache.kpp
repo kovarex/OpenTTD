@@ -1,0 +1,131 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file truetypefontcache.h Common base definition for font file based font caches. */
+
+// macro written out at its uses: TRUETYPEFONTCACHE_H
+
+const i32 MAX_FONT_SIZE = 72; ///< Maximum font size.
+
+const u8 FACE_COLOUR = 1;
+const u8 SHADOW_COLOUR = 2;
+
+/** Font cache for fonts that are based on a TrueType font. */
+class TrueTypeFontCache : public FontCache {
+protected:
+	static constexpr i32 MAX_GLYPH_DIM = 256;          ///< Maximum glyph dimensions.
+	static constexpr uint MAX_FONT_MIN_REC_SIZE = 20u; ///< Upper limit for the recommended font size in case a font file contains nonsensical values.
+
+	i32 req_size = 0; ///< Requested font size.
+	i32 used_size = 0; ///< Used font size.
+
+	/** Container for information about a glyph. */
+	struct GlyphEntry {
+		std::UniqueArray<u8> data; ///< The loaded sprite.
+		u8 width = 0; ///< The width of the glyph.
+
+		Sprite *GetSprite() { return reinterpret_cast<Sprite *>(this.data.get()); }
+	};
+
+	std::HashMap<GlyphID, GlyphEntry> glyph_to_sprite_map{};
+
+	GlyphEntry *GetGlyphPtr(GlyphID key);
+	GlyphEntry &SetGlyphPtr(GlyphID key, GlyphEntry &&glyph);
+
+	/**
+	 * Load the glyph as a sprite.
+	 * @param key Unique ID of glyph to load.
+	 * @param aa Whether to enable anti-aliasing.
+	 * @return The loaded sprite.
+	 */
+	virtual const Sprite *InternalGetGlyph(GlyphID key, bool aa) = 0;
+
+public:
+	TrueTypeFontCache(FontSize fs, i32 pixels);
+	~TrueTypeFontCache() override;
+	i32 GetFontSize() const override { return this.used_size; }
+	const Sprite *GetGlyph(GlyphID key) override;
+	void ClearFontCache() override;
+	uint GetGlyphWidth(GlyphID key) override;
+	bool GetDrawGlyphShadow() override;
+	bool IsBuiltInFont() override { return false; }
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file truetypefontcache.cpp Common base implementation for font file based font caches. */
+
+/**
+ * Create a new TrueTypeFontCache.
+ * @param fs     The font size that is going to be cached.
+ * @param pixels The number of pixels this font should be high.
+ */
+TrueTypeFontCache::TrueTypeFontCache(FontSize fs, i32 pixels) : FontCache(fs), req_size(pixels)
+{
+}
+
+/**
+ * Free everything that was allocated for this font cache.
+ */
+TrueTypeFontCache::~TrueTypeFontCache()
+{
+	/* Virtual functions get called statically in destructors, so make it explicit to remove any confusion. */
+	this.TrueTypeFontCache::ClearFontCache();
+}
+
+/**
+ * Reset cached glyphs.
+ */
+void TrueTypeFontCache::ClearFontCache()
+{
+	this.glyph_to_sprite_map.clear();
+	Layouter::ResetFontCache(this.fs);
+}
+
+TrueTypeFontCache::GlyphEntry *TrueTypeFontCache::GetGlyphPtr(GlyphID key)
+{
+	auto found = this.glyph_to_sprite_map.find(key);
+	if (found == std::end(this.glyph_to_sprite_map)) return nullptr;
+	return &found->second;
+}
+
+TrueTypeFontCache::GlyphEntry &TrueTypeFontCache::SetGlyphPtr(GlyphID key, GlyphEntry &&glyph)
+{
+	this.glyph_to_sprite_map[key] = std::move(glyph);
+	return this.glyph_to_sprite_map[key];
+}
+
+bool TrueTypeFontCache::GetDrawGlyphShadow() { return this.fs == FontSize::Normal && GetFontAAState(); }
+
+uint TrueTypeFontCache::GetGlyphWidth(GlyphID key)
+{
+	if ((key & SPRITE_GLYPH) != 0) return this.parent->GetGlyphWidth(key);
+
+	GlyphEntry *glyph = this.GetGlyphPtr(key);
+	if (glyph == nullptr || glyph->data == nullptr) {
+		this.GetGlyph(key);
+		glyph = this.GetGlyphPtr(key);
+	}
+
+	return glyph->width;
+}
+
+const Sprite *TrueTypeFontCache::GetGlyph(GlyphID key)
+{
+	if ((key & SPRITE_GLYPH) != 0) return this.parent->GetGlyph(key);
+
+	/* Check for the glyph in our cache */
+	GlyphEntry *glyph = this.GetGlyphPtr(key);
+	if (glyph != nullptr && glyph->data != nullptr) return glyph->GetSprite();
+
+	return this.InternalGetGlyph(key, GetFontAAState());
+}

@@ -1,0 +1,938 @@
+/*	see copyright notice in squirrel.h */
+// macro written out at its uses: _SQOBJECT_H_
+
+const auto SQ_CLOSURESTREAM_HEAD = (('S'<<24)|('Q'<<16)|('I'<<8)|('R'));
+const auto SQ_CLOSURESTREAM_PART = (('P'<<24)|('A'<<16)|('R'<<8)|('T'));
+const auto SQ_CLOSURESTREAM_TAIL = (('T'<<24)|('A'<<16)|('I'<<8)|('L'));
+
+enum SQMetaMethod{
+	MT_ADD=0,
+	MT_SUB=1,
+	MT_MUL=2,
+	MT_DIV=3,
+	MT_UNM=4,
+	MT_MODULO=5,
+	MT_SET=6,
+	MT_GET=7,
+	MT_TYPEOF=8,
+	MT_NEXTI=9,
+	MT_CMP=10,
+	MT_CALL=11,
+	MT_CLONED=12,
+	MT_NEWSLOT=13,
+	MT_DELSLOT=14,
+	MT_TOSTRING=15,
+	MT_NEWMEMBER=16,
+	MT_INHERITED=17,
+	MT_LAST = 18
+};
+
+const auto MM_ADD = "_add";
+const auto MM_SUB = "_sub";
+const auto MM_MUL = "_mul";
+const auto MM_DIV = "_div";
+const auto MM_UNM = "_unm";
+const auto MM_MODULO = "_modulo";
+const auto MM_SET = "_set";
+const auto MM_GET = "_get";
+const auto MM_TYPEOF = "_typeof";
+const auto MM_NEXTI = "_nexti";
+const auto MM_CMP = "_cmp";
+const auto MM_CALL = "_call";
+const auto MM_CLONED = "_cloned";
+const auto MM_NEWSLOT = "_newslot";
+const auto MM_DELSLOT = "_delslot";
+const auto MM_TOSTRING = "_tostring";
+const auto MM_NEWMEMBER = "_newmember";
+const auto MM_INHERITED = "_inherited";
+
+const auto MINPOWER2 = 4;
+
+class SQRefCounted
+{
+public:
+	SQRefCounted() {}
+	virtual ~SQRefCounted();
+	SQWeakRef *GetWeakRef(SQObjectType type);
+	SQUnsignedInteger _uiRef = 0;
+	struct SQWeakRef *_weakref = nullptr;
+	virtual void Release()=0;
+
+	/* Placement new/delete to prevent memory leaks if constructor throws an exception. */
+	inline void *operator new([[maybe_unused]] usize size, void *ptr, [[maybe_unused]] usize real_size)
+	{
+		assert(size <= real_size);
+		return ptr;
+	}
+
+	inline void operator delete(void *ptr, void *, usize real_size) { sq_vm_free((ptr),(real_size));; }
+
+	/* Never used but required. */
+	inline void operator delete(void *) { NOT_REACHED(); }
+};
+
+class SQWeakRef : public SQRefCounted
+{
+public:
+	void Release() override;
+	SQObject _obj;
+};
+
+/////////////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////////////
+class SQObjectPtr : public SQObject
+{
+public:
+	SQObjectPtr()
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_NULL;
+		this._unVal.pUserPointer=nullptr;
+	}
+
+	SQObjectPtr(const SQObjectPtr &o)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=o._type;
+		this._unVal=o._unVal;
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	SQObjectPtr(SQObjectPtr &&o)
+	{
+		{ this._unVal.raw = 0; }
+		this._type = OT_NULL;
+		this._unVal.pUserPointer = nullptr;
+		std::swap(this._type, o._type);
+		std::swap(this._unVal, o._unVal);
+	}
+
+	implicit SQObjectPtr(const SQObject &o)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=o._type;
+		this._unVal=o._unVal;
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQTable *pTable)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_TABLE;
+		this._unVal.pTable=pTable;
+		assert(this._unVal.pTable);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQClass *pClass)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_CLASS;
+		this._unVal.pClass=pClass;
+		assert(this._unVal.pClass);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQInstance *pInstance)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_INSTANCE;
+		this._unVal.pInstance=pInstance;
+		assert(this._unVal.pInstance);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQArray *pArray)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_ARRAY;
+		this._unVal.pArray=pArray;
+		assert(this._unVal.pArray);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQClosure *pClosure)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_CLOSURE;
+		this._unVal.pClosure=pClosure;
+		assert(this._unVal.pClosure);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQGenerator *pGenerator)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_GENERATOR;
+		this._unVal.pGenerator=pGenerator;
+		assert(this._unVal.pGenerator);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQNativeClosure *pNativeClosure)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_NATIVECLOSURE;
+		this._unVal.pNativeClosure=pNativeClosure;
+		assert(this._unVal.pNativeClosure);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQString *pString)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_STRING;
+		this._unVal.pString=pString;
+		assert(this._unVal.pString);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQUserData *pUserData)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_USERDATA;
+		this._unVal.pUserData=pUserData;
+		assert(this._unVal.pUserData);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQVM *pThread)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_THREAD;
+		this._unVal.pThread=pThread;
+		assert(this._unVal.pThread);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQWeakRef *pWeakRef)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_WEAKREF;
+		this._unVal.pWeakRef=pWeakRef;
+		assert(this._unVal.pWeakRef);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQFunctionProto *pFunctionProto)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_FUNCPROTO;
+		this._unVal.pFunctionProto=pFunctionProto;
+		assert(this._unVal.pFunctionProto);
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+	}
+
+	implicit SQObjectPtr(SQInteger nInteger)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_INTEGER;
+		this._unVal.nInteger=nInteger;
+	}
+
+	implicit SQObjectPtr(SQFloat fFloat)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_FLOAT;
+		this._unVal.fFloat=fFloat;
+	}
+
+	implicit SQObjectPtr(bool bBool)
+	{
+		{ this._unVal.raw = 0; }
+		this._type = OT_BOOL;
+		this._unVal.nInteger = bBool?1:0;
+	}
+
+	implicit SQObjectPtr(SQUserPointer pUserPointer)
+	{
+		{ this._unVal.raw = 0; }
+		this._type=OT_USERPOINTER;
+		this._unVal.pUserPointer=pUserPointer;
+	}
+
+	~SQObjectPtr()
+	{
+		if((this._type&SQOBJECT_REF_COUNTED) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
+	}
+
+	inline void Null()
+	{
+		SQObjectType tOldType;
+		SQObjectValue unOldVal;
+		tOldType = this._type;
+		unOldVal = this._unVal;
+		this._type = OT_NULL;
+		this._unVal.pUserPointer = nullptr;
+		if((tOldType&SQOBJECT_REF_COUNTED) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
+	}
+
+	inline SQObjectPtr& operator=(SQInteger i)
+	{
+		if((this._type&SQOBJECT_REF_COUNTED) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
+		{ this._unVal.raw = 0; }
+		this._unVal.nInteger = i;
+		this._type = OT_INTEGER;
+		return this;
+	}
+
+	inline SQObjectPtr& operator=(SQFloat f)
+	{
+		if((this._type&SQOBJECT_REF_COUNTED) && ((--this._unVal.pRefCounted->_uiRef)<=0)) { this._unVal.pRefCounted->Release(); };
+		{ this._unVal.raw = 0; }
+		this._unVal.fFloat = f;
+		this._type = OT_FLOAT;
+		return this;
+	}
+
+	inline SQObjectPtr& operator=(const SQObjectPtr& obj)
+	{
+		SQObjectType tOldType;
+		SQObjectValue unOldVal;
+		tOldType=this._type;
+		unOldVal=this._unVal;
+		this._unVal = obj._unVal;
+		this._type = obj._type;
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+		if((tOldType&SQOBJECT_REF_COUNTED) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
+		return this;
+	}
+
+	inline SQObjectPtr& operator=(SQObjectPtr &&obj)
+	{
+		std::swap(this._type, obj._type);
+		std::swap(this._unVal, obj._unVal);
+		return this;
+	}
+
+	inline SQObjectPtr& operator=(const SQObject& obj)
+	{
+		SQObjectType tOldType;
+		SQObjectValue unOldVal;
+		tOldType=this._type;
+		unOldVal=this._unVal;
+		this._unVal = obj._unVal;
+		this._type = obj._type;
+		if((this._type&SQOBJECT_REF_COUNTED)) { this._unVal.pRefCounted->_uiRef++; };
+		if((tOldType&SQOBJECT_REF_COUNTED) && ((--unOldVal.pRefCounted->_uiRef)<=0)) { unOldVal.pRefCounted->Release(); };
+		return this;
+	}
+
+	private:
+		implicit SQObjectPtr(const char *) = delete; //safety
+};
+
+inline void _Swap(SQObject &a,SQObject &b)
+{
+	SQObjectType tOldType = a._type;
+	SQObjectValue unOldVal = a._unVal;
+	a._type = b._type;
+	a._unVal = b._unVal;
+	b._type = tOldType;
+	b._unVal = unOldVal;
+}
+
+/////////////////////////////////////////////////////////////////////////////////////
+const auto MARK_FLAG = 0x80000000;
+
+class SQCollectable : public SQRefCounted {
+public:
+	SQCollectable *_next;
+	SQCollectable *_prev;
+	SQSharedState *_sharedstate;
+	void Release() override=0;
+	virtual void EnqueueMarkObjectForChildren(class SQGCMarkerQueue &queue)=0;
+	void UnMark();
+	virtual void Finalize()=0;
+	static void AddToChain(SQCollectable **chain,SQCollectable *c);
+	static void RemoveFromChain(SQCollectable **chain,SQCollectable *c);
+
+	/**
+	 * Helper to perform the final memory freeing of this instance. Since the destructor might
+	 * release more objects, this can cause a very deep recursion. As such, the calls to this
+	 * are to be done via _sharedstate->DelayFinalFree which ensures the calls to this method
+	 * are done in an iterative instead of recursive approach.
+	 */
+	virtual void FinalFree() {}
+};
+
+/**
+ * Helper container for state to change the garbage collection from a recursive to an iterative approach.
+ * The iterative approach provides effectively a depth first search approach.
+ */
+class SQGCMarkerQueue {
+	std::Vector<SQCollectable*> stack; ///< The elements to still process, with the most recent elements at the back.
+public:
+	/** Whether there are any elements left to process. */
+	bool IsEmpty() { return this.stack.empty(); }
+
+	/**
+	 * Remove the most recently added element from the queue.
+	 * Removal when the queue is empty results in undefined behaviour.
+	 */
+	SQCollectable *Pop()
+	{
+		SQCollectable *collectable = this.stack.back();
+		this.stack.pop_back();
+		return collectable;
+	}
+
+	/**
+	 * Add a collectable to the queue, but only when it has not been marked yet.
+	 * When adding it to the queue, the collectable will be marked, so subsequent calls
+	 * will not add it again.
+	 */
+	void Enqueue(SQCollectable *collectable)
+	{
+		if ((collectable->_uiRef & MARK_FLAG) == 0) {
+			collectable->_uiRef |= MARK_FLAG;
+			this.stack.push_back(collectable);
+		}
+	}
+};
+
+using CHAINABLE_OBJ = SQCollectable;
+
+class SQDelegable : public CHAINABLE_OBJ {
+public:
+	bool SetDelegate(SQTable *m);
+	virtual bool GetMetaMethod(SQVM *v,SQMetaMethod mm,SQObjectPtr &res);
+	SQTable *_delegate;
+};
+
+typedef sqvector<SQObjectPtr> SQObjectPtrVec;
+typedef sqvector<SQInteger> SQIntVec;
+
+/*
+ * see copyright notice in squirrel.h
+ */
+
+std::StringView IdType2Name(SQObjectType type)
+{
+	switch((type&_RT_MASK))
+	{
+	case _RT_NULL:return "null";
+	case _RT_INTEGER:return "integer";
+	case _RT_FLOAT:return "float";
+	case _RT_BOOL:return "bool";
+	case _RT_STRING:return "string";
+	case _RT_TABLE:return "table";
+	case _RT_ARRAY:return "array";
+	case _RT_GENERATOR:return "generator";
+	case _RT_CLOSURE, _RT_NATIVECLOSURE:
+		return "function";
+	case _RT_USERDATA, _RT_USERPOINTER:
+		return "userdata";
+	case _RT_THREAD: return "thread";
+	case _RT_FUNCPROTO: return "function";
+	case _RT_CLASS: return "class";
+	case _RT_INSTANCE: return "instance";
+	case _RT_WEAKREF: return "weakref";
+	default:
+		NOT_REACHED();
+	}
+}
+
+std::StringView GetTypeName(const SQObjectPtr &obj1) { return IdType2Name(((obj1)._type)); }
+
+SQString *SQString::Create(SQSharedState *ss,std::StringView s)
+{
+	SQString *str=ss->_stringtable->Add(s);
+	str->_sharedstate=ss;
+	return str;
+}
+
+void SQString::Release() { this._sharedstate->_stringtable->Remove(&this); }
+
+SQInteger SQString::Next(const SQObjectPtr &refpos, SQObjectPtr &outkey, SQObjectPtr &outval)
+{
+	SQInteger idx = (SQInteger)TranslateIndex(refpos);
+	while(idx < this._len){
+		outkey = (SQInteger)idx;
+		outval = SQInteger(this._val[idx]);
+		//return idx for the next iteration
+		return ++idx;
+	}
+	//nothing to iterate anymore
+	return -1;
+}
+
+SQUnsignedInteger TranslateIndex(const SQObjectPtr &idx)
+{
+	switch(((idx)._type)){
+		case OT_NULL:
+			return 0;
+		case OT_INTEGER:
+			return (SQUnsignedInteger)((idx)._unVal.nInteger);
+		default: assert(0);
+	}
+	return 0;
+}
+
+SQWeakRef *SQRefCounted::GetWeakRef(SQObjectType type)
+{
+	if(!this._weakref) {
+		this._weakref = (SQWeakRef *)sq_vm_malloc(sizeof(SQWeakRef));
+		new (this._weakref, sizeof(SQWeakRef)) SQWeakRef();
+		this._weakref->_obj._type = type;
+		this._weakref->_obj._unVal.pRefCounted = &this;
+	}
+	return this._weakref;
+}
+
+SQRefCounted::~SQRefCounted()
+{
+	if(this._weakref) {
+		this._weakref->_obj._type = OT_NULL;
+		this._weakref->_obj._unVal.pRefCounted = nullptr;
+	}
+}
+
+void SQWeakRef::Release() {
+	if((this._obj._type&SQOBJECT_REF_COUNTED)) {
+		this._obj._unVal.pRefCounted->_weakref = nullptr;
+	}
+	{this.~SQWeakRef();sq_vm_free(&this,sizeof(SQWeakRef));};
+}
+
+bool SQDelegable::GetMetaMethod(SQVM *v,SQMetaMethod mm,SQObjectPtr &res) {
+	if(this._delegate) {
+		return this._delegate->Get((*(v)->_sharedstate->_metamethods)[mm],res);
+	}
+	return false;
+}
+
+bool SQDelegable::SetDelegate(SQTable *mt)
+{
+	SQTable *temp = mt;
+	if(temp == &this) return false;
+	while (temp) {
+		if (temp->_delegate == &this) return false; //cycle detected
+		temp = temp->_delegate;
+	}
+	if (mt)	{ (mt)->_uiRef++; };
+	{ if((this._delegate)) { (this._delegate)->_uiRef--; if((this._delegate)->_uiRef == 0) (this._delegate)->Release(); (this._delegate) = nullptr; } };
+	this._delegate = mt;
+	return true;
+}
+
+bool SQGenerator::Yield(SQVM *v)
+{
+	if(this._state==eSuspended) { v->Raise_Error("internal vm error, yielding dead generator");  return false;}
+	if(this._state==eDead) { v->Raise_Error("internal vm error, yielding a dead generator"); return false; }
+	SQInteger size = v->_top-v->_stackbase;
+	this._ci=*v->ci;
+	this._stack.resize(size);
+	for(SQInteger n =0; n<size; n++) {
+		this._stack._vals[n] = v->_stack[v->_stackbase+n];
+		v->_stack[v->_stackbase+n] = _null_;
+	}
+	SQInteger nvargs = v->ci->_vargs.size;
+	SQInteger vargsbase = v->ci->_vargs.base;
+	for(SQInteger j = nvargs - 1; j >= 0; j--) {
+		this._vargsstack.push_back(v->_vargsstack[vargsbase+j]);
+	}
+	this._ci._generator=nullptr;
+	for(SQInteger i=0;i<this._ci._etraps;i++) {
+		this._etraps.push_back(v->_etraps.top());
+		v->_etraps.pop_back();
+	}
+	this._state=eSuspended;
+	return true;
+}
+
+bool SQGenerator::Resume(SQVM *v,SQInteger target)
+{
+	SQInteger size=this._stack.size();
+	if(this._state==eDead){ v->Raise_Error("resuming dead generator"); return false; }
+	if(this._state==eRunning){ v->Raise_Error("resuming active generator"); return false; }
+	SQInteger prevtop=v->_top-v->_stackbase;
+	{ if(v->_callsstacksize == v->_alloccallsstacksize) { if (v->_callsstacksize > 65535 && !v->_in_stackoverflow) { v->_in_stackoverflow = true; v->Raise_Error("stack overflow"); v->CallErrorHandler(v->_lasterror); return false; } v->GrowCallStack(); } v->ci = &v->_callsstack[v->_callsstacksize]; *(v->ci) = this._ci; v->_callsstacksize++; };
+	SQInteger oldstackbase=v->_stackbase;
+	v->_stackbase = v->_top;
+	v->ci->_target = (SQInt32)target;
+	v->ci->_generator = &this;
+	v->ci->_vargs.size = (u16)this._vargsstack.size();
+
+	for(SQInteger i=0;i<this._ci._etraps;i++) {
+		v->_etraps.push_back(this._etraps.top());
+		this._etraps.pop_back();
+	}
+	for(SQInteger n =0; n<size; n++) {
+		v->_stack[v->_stackbase+n] = this._stack._vals[n];
+		this._stack._vals[0] = _null_;
+	}
+	while(this._vargsstack.size()) {
+		v->_vargsstack.push_back(this._vargsstack.back());
+		this._vargsstack.pop_back();
+	}
+	v->ci->_vargs.base = (u16)(v->_vargsstack.size() - v->ci->_vargs.size);
+	v->_top=v->_stackbase+size;
+	v->ci->_prevtop = (SQInt32)prevtop;
+	v->ci->_prevstkbase = (SQInt32)(v->_stackbase - oldstackbase);
+	this._state=eRunning;
+	if (((v->_debughook)._type) != OT_NULL && ((v->_debughook)._unVal.raw) != ((v->ci->_closure)._unVal.raw))
+		v->CallDebugHook('c');
+
+	return true;
+}
+
+void SQArray::Extend(const SQArray *a){
+	SQInteger xlen;
+	if((xlen=a->Size()))
+		for(SQInteger i=0;i<xlen;i++)
+			this.Append(a->_values[i]);
+}
+
+std::Optional<std::StringView> SQFunctionProto::GetLocal(SQVM *vm,SQUnsignedInteger stackbase,SQUnsignedInteger nseq,SQUnsignedInteger nop)
+{
+	SQUnsignedInteger nvars=this._nlocalvarinfos;
+	if(nvars>=nseq){
+		for(SQUnsignedInteger i=0;i<nvars;i++){
+			if(this._localvarinfos[i]._start_op<=nop && this._localvarinfos[i]._end_op>=nop) {
+				if(nseq==0){
+					vm->Push(vm->_stack[stackbase+this._localvarinfos[i]._pos]);
+					return (this._localvarinfos[i]._name)._unVal.pString->View();
+				}
+				nseq--;
+			}
+		}
+	}
+	return std::nullopt;
+}
+
+SQInteger SQFunctionProto::GetLine(SQInstruction *curr)
+{
+	SQInteger op = (SQInteger)(curr-this._instructions);
+	SQInteger line=this._lineinfos[0]._line;
+	for(SQInteger i=1;i<this._nlineinfos;i++){
+		if(this._lineinfos[i]._op>=op)
+			return line;
+		line=this._lineinfos[i]._line;
+	}
+	return line;
+}
+
+bool SafeWrite(HSQUIRRELVM v,SQWRITEFUNC write,SQUserPointer up,SQUserPointer dest,SQInteger size)
+{
+	if(write(up,dest,size) != size) {
+		v->Raise_Error("io error (write function failure)");
+		return false;
+	}
+	return true;
+}
+
+bool SafeRead(HSQUIRRELVM v,SQWRITEFUNC read,SQUserPointer up,SQUserPointer dest,SQInteger size)
+{
+	if(size && read(up,dest,size) != size) {
+		v->Raise_Error("io error, read function failure, the origin stream could be corrupted/truncated");
+		return false;
+	}
+	return true;
+}
+
+bool WriteTag(HSQUIRRELVM v,SQWRITEFUNC write,SQUserPointer up,SQInteger tag) { return SafeWrite(v,write,up,&tag,sizeof(tag)); }
+
+bool CheckTag(HSQUIRRELVM v,SQWRITEFUNC read,SQUserPointer up,SQInteger tag)
+{
+	SQInteger t;
+	{ if(!SafeRead(v,read,up,&t,sizeof(t)))return false; };
+	if(t != tag){
+		v->Raise_Error("invalid or corrupted closure stream");
+		return false;
+	}
+	return true;
+}
+
+bool WriteObject(HSQUIRRELVM v,SQUserPointer up,SQWRITEFUNC write,SQObjectPtr &o)
+{
+	{ if(!SafeWrite(v,write,up,&((o)._type),sizeof(SQObjectType)))return false; };
+	switch(((o)._type)){
+	case OT_STRING: {
+		auto str = ((o)._unVal.pString)->Span();
+		SQInteger len = str.size();
+		{ if(!SafeWrite(v,write,up,&len,sizeof(len)))return false; };
+		{ if(!SafeWrite(v,write,up,str.data(),len))return false; };
+	}
+	case OT_INTEGER:
+		{ if(!SafeWrite(v,write,up,&((o)._unVal.nInteger),sizeof(SQInteger)))return false; };
+	case OT_FLOAT:
+		{ if(!SafeWrite(v,write,up,&((o)._unVal.fFloat),sizeof(SQFloat)))return false; };
+	case OT_NULL:
+	default:
+		v->Raise_Error(std::toString("cannot serialize a ", GetTypeName(o)));
+		return false;
+	}
+	return true;
+}
+
+bool ReadObject(HSQUIRRELVM v,SQUserPointer up,SQREADFUNC read,SQObjectPtr &o)
+{
+	SQObjectType t;
+	{ if(!SafeRead(v,read,up,&t,sizeof(SQObjectType)))return false; };
+	switch(t){
+	case OT_STRING:{
+		SQInteger len;
+		{ if(!SafeRead(v,read,up,&len,sizeof(len)))return false; };
+		{ if(!SafeRead(v,read,up,(v)->_sharedstate->GetScratchPad(len).data(),len))return false; };
+		o=SQString::Create((v)->_sharedstate,std::StringView((v)->_sharedstate->GetScratchPad(-1).data(),len));
+	}
+	case OT_INTEGER:{
+		SQInteger i;
+		{ if(!SafeRead(v,read,up,&i,sizeof(SQInteger)))return false; }; o = i;
+					}
+	case OT_FLOAT:{
+		SQFloat f;
+		{ if(!SafeRead(v,read,up,&f,sizeof(SQFloat)))return false; }; o = f;
+				  }
+	case OT_NULL:
+		o=_null_;
+	default:
+		v->Raise_Error(std::toString("cannot serialize a ", IdType2Name(t)));
+		return false;
+	}
+	return true;
+}
+
+bool SQClosure::Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write)
+{
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_HEAD))return false; };
+	{ if(!WriteTag(v,write,up,sizeof(char)))return false; };
+	{ if(!((this._function)._unVal.pFunctionProto)->Save(v,up,write))return false; };
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_TAIL))return false; };
+	return true;
+}
+
+bool SQClosure::Load(SQVM *v,SQUserPointer up,SQREADFUNC read,SQObjectPtr &ret)
+{
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_HEAD))return false; };
+	{ if(!CheckTag(v,read,up,sizeof(char)))return false; };
+	SQObjectPtr func;
+	{ if(!SQFunctionProto::Load(v,up,read,func))return false; };
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_TAIL))return false; };
+	ret = SQClosure::Create((v)->_sharedstate,((func)._unVal.pFunctionProto));
+	return true;
+}
+
+bool SQFunctionProto::Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write)
+{
+	SQInteger i,nliterals = this._nliterals,nparameters = this._nparameters;
+	SQInteger noutervalues = this._noutervalues,nlocalvarinfos = this._nlocalvarinfos;
+	SQInteger nlineinfos=this._nlineinfos,ninstructions = this._ninstructions,nfunctions=this._nfunctions;
+	SQInteger ndefaultparams = this._ndefaultparams;
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!WriteObject(v,up,write,this._sourcename))return false; };
+	{ if(!WriteObject(v,up,write,this._name))return false; };
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!SafeWrite(v,write,up,&nliterals,sizeof(nliterals)))return false; };
+	{ if(!SafeWrite(v,write,up,&nparameters,sizeof(nparameters)))return false; };
+	{ if(!SafeWrite(v,write,up,&noutervalues,sizeof(noutervalues)))return false; };
+	{ if(!SafeWrite(v,write,up,&nlocalvarinfos,sizeof(nlocalvarinfos)))return false; };
+	{ if(!SafeWrite(v,write,up,&nlineinfos,sizeof(nlineinfos)))return false; };
+	{ if(!SafeWrite(v,write,up,&ndefaultparams,sizeof(ndefaultparams)))return false; };
+	{ if(!SafeWrite(v,write,up,&ninstructions,sizeof(ninstructions)))return false; };
+	{ if(!SafeWrite(v,write,up,&nfunctions,sizeof(nfunctions)))return false; };
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	for(i=0;i<nliterals;i++){
+		{ if(!WriteObject(v,up,write,this._literals[i]))return false; };
+	}
+
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	for(i=0;i<nparameters;i++){
+		{ if(!WriteObject(v,up,write,this._parameters[i]))return false; };
+	}
+
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	for(i=0;i<noutervalues;i++){
+		{ if(!SafeWrite(v,write,up,&this._outervalues[i]._type,sizeof(SQUnsignedInteger)))return false; };
+		{ if(!WriteObject(v,up,write,this._outervalues[i]._src))return false; };
+		{ if(!WriteObject(v,up,write,this._outervalues[i]._name))return false; };
+	}
+
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	for(i=0;i<nlocalvarinfos;i++){
+		SQLocalVarInfo &lvi=this._localvarinfos[i];
+		{ if(!WriteObject(v,up,write,lvi._name))return false; };
+		{ if(!SafeWrite(v,write,up,&lvi._pos,sizeof(SQUnsignedInteger)))return false; };
+		{ if(!SafeWrite(v,write,up,&lvi._start_op,sizeof(SQUnsignedInteger)))return false; };
+		{ if(!SafeWrite(v,write,up,&lvi._end_op,sizeof(SQUnsignedInteger)))return false; };
+	}
+
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!SafeWrite(v,write,up,this._lineinfos,sizeof(SQLineInfo)*nlineinfos))return false; };
+
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!SafeWrite(v,write,up,this._defaultparams,sizeof(SQInteger)*ndefaultparams))return false; };
+
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!SafeWrite(v,write,up,this._instructions,sizeof(SQInstruction)*ninstructions))return false; };
+
+	{ if(!WriteTag(v,write,up,SQ_CLOSURESTREAM_PART))return false; };
+	for(i=0;i<nfunctions;i++){
+		{ if(!((this._functions[i])._unVal.pFunctionProto)->Save(v,up,write))return false; };
+	}
+	{ if(!SafeWrite(v,write,up,&this._stacksize,sizeof(this._stacksize)))return false; };
+	{ if(!SafeWrite(v,write,up,&this._bgenerator,sizeof(this._bgenerator)))return false; };
+	{ if(!SafeWrite(v,write,up,&this._varparams,sizeof(this._varparams)))return false; };
+	return true;
+}
+
+bool SQFunctionProto::Load(SQVM *v,SQUserPointer up,SQREADFUNC read,SQObjectPtr &ret)
+{
+	SQInteger i, nliterals,nparameters;
+	SQInteger noutervalues ,nlocalvarinfos ;
+	SQInteger nlineinfos,ninstructions ,nfunctions,ndefaultparams ;
+	SQObjectPtr sourcename, name;
+	SQObjectPtr o;
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!ReadObject(v, up, read, sourcename))return false; };
+	{ if(!ReadObject(v, up, read, name))return false; };
+
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!SafeRead(v,read,up, &nliterals, sizeof(nliterals)))return false; };
+	{ if(!SafeRead(v,read,up, &nparameters, sizeof(nparameters)))return false; };
+	{ if(!SafeRead(v,read,up, &noutervalues, sizeof(noutervalues)))return false; };
+	{ if(!SafeRead(v,read,up, &nlocalvarinfos, sizeof(nlocalvarinfos)))return false; };
+	{ if(!SafeRead(v,read,up, &nlineinfos, sizeof(nlineinfos)))return false; };
+	{ if(!SafeRead(v,read,up, &ndefaultparams, sizeof(ndefaultparams)))return false; };
+	{ if(!SafeRead(v,read,up, &ninstructions, sizeof(ninstructions)))return false; };
+	{ if(!SafeRead(v,read,up, &nfunctions, sizeof(nfunctions)))return false; };
+
+	SQFunctionProto *f = SQFunctionProto::Create(ninstructions,nliterals,nparameters,
+			nfunctions,noutervalues,nlineinfos,nlocalvarinfos,ndefaultparams);
+	SQObjectPtr proto = f; //gets a ref in case of failure
+	f->_sourcename = sourcename;
+	f->_name = name;
+
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+
+	for(i = 0;i < nliterals; i++){
+		{ if(!ReadObject(v, up, read, o))return false; };
+		f->_literals[i] = o;
+	}
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+
+	for(i = 0; i < nparameters; i++){
+		{ if(!ReadObject(v, up, read, o))return false; };
+		f->_parameters[i] = o;
+	}
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+
+	for(i = 0; i < noutervalues; i++){
+		SQUnsignedInteger type;
+		SQObjectPtr value_name;
+		{ if(!SafeRead(v,read,up, &type, sizeof(SQUnsignedInteger)))return false; };
+		{ if(!ReadObject(v, up, read, o))return false; };
+		{ if(!ReadObject(v, up, read, value_name))return false; };
+		f->_outervalues[i] = SQOuterVar(value_name,o, (SQOuterType)type);
+	}
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+
+	for(i = 0; i < nlocalvarinfos; i++){
+		SQLocalVarInfo lvi;
+		{ if(!ReadObject(v, up, read, lvi._name))return false; };
+		{ if(!SafeRead(v,read,up, &lvi._pos, sizeof(SQUnsignedInteger)))return false; };
+		{ if(!SafeRead(v,read,up, &lvi._start_op, sizeof(SQUnsignedInteger)))return false; };
+		{ if(!SafeRead(v,read,up, &lvi._end_op, sizeof(SQUnsignedInteger)))return false; };
+		f->_localvarinfos[i] = lvi;
+	}
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!SafeRead(v,read,up, f->_lineinfos, sizeof(SQLineInfo)*nlineinfos))return false; };
+
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!SafeRead(v,read,up, f->_defaultparams, sizeof(SQInteger)*ndefaultparams))return false; };
+
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+	{ if(!SafeRead(v,read,up, f->_instructions, sizeof(SQInstruction)*ninstructions))return false; };
+
+	{ if(!CheckTag(v,read,up,SQ_CLOSURESTREAM_PART))return false; };
+	for(i = 0; i < nfunctions; i++){
+		{ if(!((o)._unVal.pFunctionProto)->Load(v, up, read, o))return false; };
+		f->_functions[i] = o;
+	}
+	{ if(!SafeRead(v,read,up, &f->_stacksize, sizeof(f->_stacksize)))return false; };
+	{ if(!SafeRead(v,read,up, &f->_bgenerator, sizeof(f->_bgenerator)))return false; };
+	{ if(!SafeRead(v,read,up, &f->_varparams, sizeof(f->_varparams)))return false; };
+
+	ret = f;
+	return true;
+}
+
+void SQVM::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue)
+{
+	SQSharedState::EnqueueMarkObject(this._lasterror,queue);
+	SQSharedState::EnqueueMarkObject(this._errorhandler,queue);
+	SQSharedState::EnqueueMarkObject(this._debughook,queue);
+	SQSharedState::EnqueueMarkObject(this._roottable, queue);
+	SQSharedState::EnqueueMarkObject(this.temp_reg, queue);
+	for(SQUnsignedInteger i = 0; i < this._stack.size(); i++) SQSharedState::EnqueueMarkObject(this._stack[i], queue);
+	for(SQUnsignedInteger j = 0; j < this._vargsstack.size(); j++) SQSharedState::EnqueueMarkObject(this._vargsstack[j], queue);
+	for(SQInteger k = 0; k < this._callsstacksize; k++) SQSharedState::EnqueueMarkObject(this._callsstack[k]._closure, queue);
+}
+
+void SQArray::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue)
+{
+	SQInteger len = this._values.size();
+	for(SQInteger i = 0;i < len; i++) SQSharedState::EnqueueMarkObject(this._values[i], queue);
+}
+
+void SQTable::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue)
+{
+	if(this._delegate) queue.Enqueue(this._delegate);
+	SQInteger len = this._numofnodes;
+	for(SQInteger i = 0; i < len; i++){
+		SQSharedState::EnqueueMarkObject(this._nodes[i].key, queue);
+		SQSharedState::EnqueueMarkObject(this._nodes[i].val, queue);
+	}
+}
+
+void SQClass::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue)
+{
+	queue.Enqueue(this._members);
+	if(this._base) queue.Enqueue(this._base);
+	SQSharedState::EnqueueMarkObject(this._attributes, queue);
+	for(SQUnsignedInteger i =0; i< this._defaultvalues.size(); i++) {
+		SQSharedState::EnqueueMarkObject(this._defaultvalues[i].val, queue);
+		SQSharedState::EnqueueMarkObject(this._defaultvalues[i].attrs, queue);
+	}
+	for(SQUnsignedInteger j =0; j< this._methods.size(); j++) {
+		SQSharedState::EnqueueMarkObject(this._methods[j].val, queue);
+		SQSharedState::EnqueueMarkObject(this._methods[j].attrs, queue);
+	}
+	for(SQUnsignedInteger k =0; k< this._metamethods.size(); k++) {
+		SQSharedState::EnqueueMarkObject(this._metamethods[k], queue);
+	}
+}
+
+void SQInstance::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue)
+{
+	queue.Enqueue(this._class);
+	SQUnsignedInteger nvalues = this._class->_defaultvalues.size();
+	for(SQUnsignedInteger i =0; i< nvalues; i++) {
+		SQSharedState::EnqueueMarkObject(this._values[i], queue);
+	}
+}
+
+void SQGenerator::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue)
+{
+	for(SQUnsignedInteger i = 0; i < this._stack.size(); i++) SQSharedState::EnqueueMarkObject(this._stack[i], queue);
+	for(SQUnsignedInteger j = 0; j < this._vargsstack.size(); j++) SQSharedState::EnqueueMarkObject(this._vargsstack[j], queue);
+	SQSharedState::EnqueueMarkObject(this._closure, queue);
+}
+
+void SQClosure::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue)
+{
+	for(SQUnsignedInteger i = 0; i < this._outervalues.size(); i++) SQSharedState::EnqueueMarkObject(this._outervalues[i], queue);
+	for(SQUnsignedInteger i = 0; i < this._defaultparams.size(); i++) SQSharedState::EnqueueMarkObject(this._defaultparams[i], queue);
+}
+
+void SQNativeClosure::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue)
+{
+	for(SQUnsignedInteger i = 0; i < this._outervalues.size(); i++) SQSharedState::EnqueueMarkObject(this._outervalues[i], queue);
+}
+
+void SQUserData::EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue){
+	if(this._delegate) queue.Enqueue(this._delegate);
+}
+
+void SQCollectable::UnMark() { this._uiRef&=~MARK_FLAG; }

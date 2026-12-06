@@ -1,0 +1,27 @@
+requires config::platform == Platform::Windows; // (Windows' alone: OpenTTD's Windows code)
+// What OpenTTD's Windows build gives the Windows headers, for kpp's C import of them, and winsock2.h's FD_SET, which
+// the C import cannot take (kpp's docs/design.md 5). kpp/run.sh copies this directory into the converted tree.
+extern "C" import "winsock2.h";
+
+// The build's UNICODE and _UNICODE (OpenTTD's CMake defines them for Windows): the headers' wide names, LOGFONT as
+// LOGFONTW, as the converted code has them.
+extern "C" define UNICODE;
+extern "C" define _UNICODE;
+
+// The UCRT's headers: kpp's Windows toolchain (llvm-mingw) is the UCRT's, whose _mingw.h defines _UCRT too. Said for a
+// check of the tree with MinGW-w64 headers that are msvcrt's by default (Ubuntu's: run.sh --windows), which define
+// msvcrt's strtod and strtof inline instead, bodies whose local declarations kpp's code generation refuses.
+extern "C" define _UCRT;
+
+// winsock2.h's FD_SET, a statement macro, as a function, which the converter writes `kppFdSet(fd, set)`: as the macro
+// does, a socket already in the set is not added again, and none is added to a full set.
+void kppFdSet(SOCKET fd, fd_set* set)
+{
+  u_int i = 0;
+  while (i < set->fd_count && set->fd_array[i] != fd)
+    ++i;
+  if (i < set->fd_count || set->fd_count >= FD_SETSIZE)
+    return;
+  set->fd_array[i] = fd;
+  set->fd_count++;
+}

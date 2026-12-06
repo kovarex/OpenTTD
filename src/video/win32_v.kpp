@@ -1,0 +1,1352 @@
+requires config::platform == Platform::Windows;
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file win32_v.h Base of the Windows video driver. */
+
+// macro written out at its uses: VIDEO_WIN32_H
+
+/** Base class for Windows video drivers. */
+class VideoDriver_Win32Base : public VideoDriver {
+public:
+	/**
+	 * Create the video driver.
+	 * @param uses_hardware_acceleration Whether hardware acceleration is used by this driver.
+	 * @param supports_animation_buffer Whether this driver supports a hardware accelerated animation buffer.
+	 */
+	implicit VideoDriver_Win32Base(bool uses_hardware_acceleration = false, bool supports_animation_buffer = false) :
+			VideoDriver(uses_hardware_acceleration, supports_animation_buffer) {}
+
+	void Stop() override;
+
+	void MakeDirty(i32 left, i32 top, i32 width, i32 height) override;
+
+	void MainLoop() override;
+
+	bool ChangeResolution(i32 w, i32 h) override;
+
+	bool ToggleFullscreen(bool fullscreen) override;
+
+	void ClaimMousePointer() override;
+
+	void EditBoxLostFocus() override;
+
+	std::Vector<i32> GetListOfMonitorRefreshRates() override;
+
+protected:
+	HWND main_wnd = nullptr; ///< Handle to system window.
+	bool fullscreen = false; ///< Whether to use (true) fullscreen mode.
+	bool has_focus = false; ///< Does our window have system focus?
+	Rect dirty_rect;        ///< Region of the screen that needs redrawing.
+	i32 width = 0;          ///< Width in pixels of our display surface.
+	i32 height = 0;         ///< Height in pixels of our display surface.
+	i32 width_org = 0;      ///< Original monitor resolution width, before we changed it.
+	i32 height_org = 0;     ///< Original monitor resolution height, before we changed it.
+
+	bool buffer_locked = false; ///< Video buffer was locked by the main thread.
+	Palette local_palette; ///< Current palette to use for drawing.
+
+	Dimension GetScreenSize() const override;
+	void InputLoop() override;
+	bool LockVideoBuffer() override;
+	void UnlockVideoBuffer() override;
+	void CheckPaletteAnim() override;
+	bool PollEvent() override;
+
+	std::Optional<std::StringView> Initialize();
+	bool MakeWindow(bool full_screen, bool resize = true);
+	void ClientSizeChanged(i32 w, i32 h, bool force = false);
+
+	virtual u8 GetFullscreenBpp();
+
+	/**
+	 * (Re-)create the backing store.
+	 * @param w The width of the window.
+	 * @param h The height of the window.
+	 * @param force Whether to force full reallocation, instead of not reallocating when size did not change.
+	 * @return Whether the backing store was (re-)created.
+	 */
+	virtual bool AllocateBackingStore(i32 w, i32 h, bool force = false) = 0;
+
+	/**
+	 * Get a pointer to the video buffer.
+	 * @return The pointer.
+	 */
+	virtual void *GetVideoPointer() = 0;
+
+	/** Hand video buffer back to the painting backend. */
+	virtual void ReleaseVideoPointer() {}
+
+	/**
+	 * Palette of the window has changed.
+	 * @param hWnd The window handle of the changed window.
+	 */
+	virtual void PaletteChanged(HWND hWnd) = 0;
+
+	/**
+	 * Whether minimising and restoring fullscreen windows uses ToggleFullscreen.
+	 * @return True if ToggleFullscreen should be used.
+	 */
+	virtual bool MinimiseRestoreWithToggleFullscreen() const { return false; }
+
+private:
+	friend LRESULT  WndProcGdi(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+};
+
+/** The GDI video driver for windows. */
+class VideoDriver_Win32GDI : public VideoDriver_Win32Base {
+public:
+	std::Optional<std::StringView> Start(const StringList &param) override;
+
+	void Stop() override;
+
+	bool AfterBlitterChange() override;
+
+	std::StringView GetName() const override { return "win32"; }
+
+protected:
+	HBITMAP dib_sect = nullptr; ///< System bitmap object referencing our rendering buffer.
+	HPALETTE gdi_palette = nullptr; ///< Palette object for 8bpp blitter.
+	void *buffer_bits = nullptr;  ///< Internal rendering buffer.
+
+	void Paint() override;
+	void *GetVideoPointer() override { return this.buffer_bits; }
+
+	bool AllocateBackingStore(i32 w, i32 h, bool force = false) override;
+	void PaletteChanged(HWND hWnd) override;
+	void MakePalette();
+	void UpdatePalette(HDC dc, uint start, uint count);
+
+public:
+	static i32 RedrawScreenDebug();
+};
+
+/** The factory for Windows' video driver. */
+class FVideoDriver_Win32GDI : public DriverFactoryBase {
+public:
+	FVideoDriver_Win32GDI() : DriverFactoryBase(Driver::Type::Video, 8, "win32", "Win32 GDI Video Driver") {}
+	std::UniquePtr<Driver> CreateInstance() const override { return std::makeUnique<VideoDriver_Win32GDI>(); }
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file win32_v.cpp Implementation of the Windows (GDI) video driver. */
+
+/* Missing define in MinGW headers. */
+private const auto MAPVK_VK_TO_CHAR = (2);
+
+private const auto PM_QS_INPUT = 0x20000;
+
+private const auto WM_DPICHANGED = 0x02E0;
+
+bool _window_maximize;
+private Dimension _bck_resolution;
+DWORD _imm_props;
+
+void VideoDriver_Win32Base::ClaimMousePointer() { MyShowCursor(false, true); }
+
+struct Win32VkMapping {
+	u8 vk_from;
+	u8 vk_count;
+	u8 map_to;
+};
+
+private const Win32VkMapping _vk_mapping[] = {
+	/* Pageup stuff + up/down */
+	{VK_PRIOR, VK_DOWN - VK_PRIOR + 1, WKC_PAGEUP},
+	/* Map letters & digits */
+	{'A', 'Z' - 'A' + 1, 'A'},
+	{'0', '9' - '0' + 1, '0'},
+
+	{VK_ESCAPE, 1, WKC_ESC},
+	{VK_PAUSE, 1, WKC_PAUSE},
+	{VK_BACK, 1, WKC_BACKSPACE},
+	{VK_INSERT, VK_DELETE - VK_INSERT + 1, WKC_INSERT},
+
+	{VK_SPACE, 1, WKC_SPACE},
+	{VK_RETURN, 1, WKC_RETURN},
+	{VK_TAB, 1, WKC_TAB},
+
+	/* Function keys */
+	{VK_F1, VK_F12 - VK_F1 + 1, WKC_F1},
+
+	/* Numeric part */
+	{VK_NUMPAD0, VK_NUMPAD9 - VK_NUMPAD0 + 1, '0'},
+	{VK_DIVIDE, 1, WKC_NUM_DIV},
+	{VK_MULTIPLY, 1, WKC_NUM_MUL},
+	{VK_SUBTRACT, 1, WKC_NUM_MINUS},
+	{VK_ADD, 1, WKC_NUM_PLUS},
+	{VK_DECIMAL, 1, WKC_NUM_DECIMAL},
+
+	/* Other non-letter keys */
+	{0xBF, 1, WKC_SLASH},
+	{0xBA, 1, WKC_SEMICOLON},
+	{0xBB, 1, WKC_EQUALS},
+	{0xDB, 1, WKC_L_BRACKET},
+	{0xDC, 1, WKC_BACKSLASH},
+	{0xDD, 1, WKC_R_BRACKET},
+
+	{0xDE, 1, WKC_SINGLEQUOTE},
+	{0xBC, 1, WKC_COMMA},
+	{0xBD, 1, WKC_MINUS},
+	{0xBE, 1, WKC_PERIOD}
+};
+
+private uint MapWindowsKey(uint sym)
+{
+	uint key = 0;
+
+	for (const auto &map : _vk_mapping) {
+		if (IsInsideBS(sym, map.vk_from, map.vk_count)) {
+			key = sym - map.vk_from + map.map_to;
+			break;
+		}
+	}
+
+	if (GetAsyncKeyState(VK_SHIFT)   < 0) key |= WKC_SHIFT;
+	if (GetAsyncKeyState(VK_CONTROL) < 0) key |= WKC_CTRL;
+	if (GetAsyncKeyState(VK_MENU)    < 0) key |= WKC_ALT;
+	return key;
+}
+
+/**
+ * Colour depth to use for fullscreen display modes.
+ * @return The colour depth in bits per pixel.
+ */
+u8 VideoDriver_Win32Base::GetFullscreenBpp()
+{
+	/* Check modes for the relevant fullscreen bpp */
+	return _support8bpp != Support8bpp::Hardware ? 32 : BlitterFactory::GetCurrentBlitter()->GetScreenDepth();
+}
+
+/**
+ * Instantiate a new window.
+ * @param full_screen Whether to make a full screen window or not.
+ * @param resize Whether to change window size.
+ * @return True if the window could be created.
+ */
+bool VideoDriver_Win32Base::MakeWindow(bool full_screen, bool resize)
+{
+	/* full_screen is whether the new window should be fullscreen,
+	 * _wnd.fullscreen is whether the current window is. */
+	_fullscreen = full_screen;
+
+	/* recreate window? */
+	if ((full_screen != this.fullscreen) && this.main_wnd) {
+		DestroyWindow(this.main_wnd);
+		this.main_wnd = nullptr;
+	}
+
+	if (full_screen) {
+		DEVMODE settings{};
+		settings.dmSize = sizeof(settings);
+		settings.dmFields =
+			DM_BITSPERPEL |
+			DM_PELSWIDTH |
+			DM_PELSHEIGHT;
+		settings.dmBitsPerPel = this.GetFullscreenBpp();
+		settings.dmPelsWidth  = this.width_org;
+		settings.dmPelsHeight = this.height_org;
+
+		/* Check for 8 bpp support. */
+		if (settings.dmBitsPerPel == 8 && ChangeDisplaySettings(&settings, CDS_FULLSCREEN | CDS_TEST) != DISP_CHANGE_SUCCESSFUL) {
+			settings.dmBitsPerPel = 32;
+		}
+
+		/* Test fullscreen with current resolution, if it fails use desktop resolution. */
+		if (ChangeDisplaySettings(&settings, CDS_FULLSCREEN | CDS_TEST) != DISP_CHANGE_SUCCESSFUL) {
+			RECT r;
+			GetWindowRect(GetDesktopWindow(), &r);
+			/* Guard against recursion. If we already failed here once, just fall through to
+			 * the next ChangeDisplaySettings call which will fail and error out appropriately. */
+			if ((i32)settings.dmPelsWidth != r.right - r.left || (i32)settings.dmPelsHeight != r.bottom - r.top) {
+				return this.ChangeResolution(r.right - r.left, r.bottom - r.top);
+			}
+		}
+
+		if (ChangeDisplaySettings(&settings, CDS_FULLSCREEN) != DISP_CHANGE_SUCCESSFUL) {
+			this.MakeWindow(false, resize);  // don't care about the result
+			return false;  // the request failed
+		}
+	} else if (this.fullscreen) {
+		/* restore display? */
+		ChangeDisplaySettings(nullptr, 0);
+		/* restore the resolution */
+		this.width = _bck_resolution.width;
+		this.height = _bck_resolution.height;
+	}
+
+	{
+		RECT r;
+		DWORD style, showstyle;
+		i32 w, h;
+
+		showstyle = SW_SHOWNORMAL;
+		this.fullscreen = full_screen;
+		if (this.fullscreen) {
+			style = WS_POPUP;
+			SetRect(&r, 0, 0, this.width_org, this.height_org);
+		} else {
+			style = WS_OVERLAPPEDWINDOW;
+			/* On window creation, check if we were in maximize mode before */
+			if (_window_maximize) showstyle = SW_SHOWMAXIMIZED;
+			SetRect(&r, 0, 0, this.width, this.height);
+		}
+
+		AdjustWindowRect(&r, style, FALSE);
+		w = r.right - r.left;
+		h = r.bottom - r.top;
+
+		if (this.main_wnd != nullptr) {
+			if (!_window_maximize && resize) SetWindowPos(this.main_wnd, nullptr, 0, 0, w, h, SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER | SWP_NOMOVE);
+		} else {
+			i32 x = 0;
+			i32 y = 0;
+
+			/* For windowed mode, center on the workspace of the primary display. */
+			if (!this.fullscreen) {
+				MONITORINFO mi;
+				mi.cbSize = sizeof(mi);
+				GetMonitorInfoW(MonitorFromWindow(nullptr, MONITOR_DEFAULTTOPRIMARY), &mi);
+
+				x = (mi.rcWork.right - mi.rcWork.left - w) / 2;
+				y = (mi.rcWork.bottom - mi.rcWork.top - h) / 2;
+			}
+
+			std::String caption = VideoDriver::GetCaption();
+			this.main_wnd = CreateWindow(L"OTTD", OTTD2FS(caption).c_str(), style, x, y, w, h, nullptr, nullptr, GetModuleHandleW(nullptr), &this);
+			if (this.main_wnd == nullptr) UserErrorI(std::toString("CreateWindow failed"));
+			ShowWindow(this.main_wnd, showstyle);
+		}
+	}
+
+	BlitterFactory::GetCurrentBlitter()->PostResize();
+
+	GameSizeChanged();
+	return true;
+}
+
+/**
+ * Forward key presses to the window system.
+ * @param keycode The pressed key code.
+ * @param charcode The pressed char code.
+ * @return Always \c \0 to denote it was handled.
+ */
+private LRESULT HandleCharMsg(uint keycode, char32_t charcode)
+{
+	static char32_t prev_char = 0;
+
+	/* Did we get a lead surrogate? If yes, store and exit. */
+	if (Utf16IsLeadSurrogate(charcode)) {
+		if (prev_char != 0) if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Got two UTF-16 lead surrogates, dropping the first one"));
+		prev_char = charcode;
+		return 0;
+	}
+
+	/* Stored lead surrogate and incoming trail surrogate? Combine and forward to input handling. */
+	if (prev_char != 0) {
+		if (Utf16IsTrailSurrogate(charcode)) {
+			charcode = Utf16DecodeSurrogate(prev_char, charcode);
+		} else {
+			if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Got an UTF-16 lead surrogate without a trail surrogate, dropping the lead surrogate"));
+		}
+	}
+	prev_char = 0;
+
+	HandleKeypress(keycode, charcode);
+
+	return 0;
+}
+
+/**
+ * Should we draw the composition string ourself, i.e is this a normal IME?
+ * @return \c true when the window is at the caret and does not a non-standard UI.
+ */
+private bool DrawIMECompositionString() { return (_imm_props & IME_PROP_AT_CARET) && !(_imm_props & IME_PROP_SPECIAL_UI); }
+
+/**
+ * Set position of the composition window to the caret position.
+ * @param hwnd Handle to the window.
+ */
+private void SetCompositionPos(HWND hwnd)
+{
+	HIMC hIMC = ImmGetContext(hwnd);
+	if (hIMC != nullptr) {
+		COMPOSITIONFORM cf;
+		cf.dwStyle = CFS_POINT;
+
+		if (EditBoxInGlobalFocus()) {
+			/* Get caret position. */
+			Point pt = _focused_window->GetCaretPosition();
+			cf.ptCurrentPos.x = _focused_window->left + pt.x;
+			cf.ptCurrentPos.y = _focused_window->top  + pt.y;
+		} else {
+			cf.ptCurrentPos.x = 0;
+			cf.ptCurrentPos.y = 0;
+		}
+		ImmSetCompositionWindow(hIMC, &cf);
+	}
+	ImmReleaseContext(hwnd, hIMC);
+}
+
+/**
+ * Set the position of the candidate window.
+ * @param hwnd Handle to the window.
+ */
+private void SetCandidatePos(HWND hwnd)
+{
+	HIMC hIMC = ImmGetContext(hwnd);
+	if (hIMC != nullptr) {
+		CANDIDATEFORM cf;
+		cf.dwIndex = 0;
+		cf.dwStyle = CFS_EXCLUDE;
+
+		if (EditBoxInGlobalFocus()) {
+			Point pt = _focused_window->GetCaretPosition();
+			cf.ptCurrentPos.x = _focused_window->left + pt.x;
+			cf.ptCurrentPos.y = _focused_window->top  + pt.y;
+			if (_focused_window->window_class == WindowClass::Console) {
+				cf.rcArea.left   = _focused_window->left;
+				cf.rcArea.top    = _focused_window->top;
+				cf.rcArea.right  = _focused_window->left + _focused_window->width;
+				cf.rcArea.bottom = _focused_window->top  + _focused_window->height;
+			} else {
+				cf.rcArea.left   = _focused_window->left + _focused_window->nested_focus->pos_x;
+				cf.rcArea.top    = _focused_window->top  + _focused_window->nested_focus->pos_y;
+				cf.rcArea.right  = cf.rcArea.left + _focused_window->nested_focus->current_x;
+				cf.rcArea.bottom = cf.rcArea.top  + _focused_window->nested_focus->current_y;
+			}
+		} else {
+			cf.ptCurrentPos.x = 0;
+			cf.ptCurrentPos.y = 0;
+			SetRectEmpty(&cf.rcArea);
+		}
+		ImmSetCandidateWindow(hIMC, &cf);
+	}
+	ImmReleaseContext(hwnd, hIMC);
+}
+
+/**
+ * Handle WM_IME_COMPOSITION messages.
+ * @param hwnd The handle to the window.
+ * @param wParam The latest change in the composition.
+ * @param lParam How the composition was changed.
+ * @return Always \0 to denote it was handled.
+ */
+private LRESULT HandleIMEComposition(HWND hwnd, WPARAM wParam, LPARAM lParam)
+{
+	HIMC hIMC = ImmGetContext(hwnd);
+
+	if (hIMC != nullptr) {
+		if (lParam & GCS_RESULTSTR) {
+			/* Read result string from the IME. */
+			LONG len = ImmGetCompositionString(hIMC, GCS_RESULTSTR, nullptr, 0); // Length is always in bytes, even in UNICODE build.
+			std::WString str(len + 1, L'\0');
+			len = ImmGetCompositionString(hIMC, GCS_RESULTSTR, str.data(), len);
+			str[len / sizeof(wchar_t)] = L'\0';
+
+			/* Transmit text to windowing system. */
+			if (len > 0) {
+				HandleTextInput(std::StringView{}, true); // Clear marked string.
+				HandleTextInput(FS2OTTD(str));
+			}
+			SetCompositionPos(hwnd);
+
+			/* Don't pass the result string on to the default window proc. */
+			lParam &= ~(GCS_RESULTSTR | GCS_RESULTCLAUSE | GCS_RESULTREADCLAUSE | GCS_RESULTREADSTR);
+		}
+
+		if ((lParam & GCS_COMPSTR) && DrawIMECompositionString()) {
+			/* Read composition string from the IME. */
+			LONG len = ImmGetCompositionString(hIMC, GCS_COMPSTR, nullptr, 0); // Length is always in bytes, even in UNICODE build.
+			std::WString str(len + 1, L'\0');
+			len = ImmGetCompositionString(hIMC, GCS_COMPSTR, str.data(), len);
+			str[len / sizeof(wchar_t)] = L'\0';
+
+			if (len > 0) {
+				static char utf8_buf[1024];
+				convert_from_fs(str, utf8_buf);
+
+				/* Convert caret position from bytes in the input string to a position in the UTF-8 encoded string. */
+				LONG caret_bytes = ImmGetCompositionString(hIMC, GCS_CURSORPOS, nullptr, 0);
+				Utf8View view(utf8_buf);
+				auto caret = view.begin();
+				const auto end = view.end();
+				for (const wchar_t *c = str.c_str(); *c != '\0' && caret != end && caret_bytes > 0; c++, caret_bytes--) {
+					/* Skip DBCS lead bytes or leading surrogates. */
+					if (Utf16IsLeadSurrogate(*c)) {
+						c++;
+						caret_bytes--;
+					}
+					++caret;
+				}
+
+				HandleTextInput(utf8_buf, true, caret.GetByteOffset());
+			} else {
+				HandleTextInput(std::StringView{}, true);
+			}
+
+			lParam &= ~(GCS_COMPSTR | GCS_COMPATTR | GCS_COMPCLAUSE | GCS_CURSORPOS | GCS_DELTASTART);
+		}
+	}
+	ImmReleaseContext(hwnd, hIMC);
+
+	return lParam != 0 ? DefWindowProc(hwnd, WM_IME_COMPOSITION, wParam, lParam) : 0;
+}
+
+/**
+ * Clear the current composition string.
+ * @param hwnd Handle to the window to cancel the composition for.
+ */
+private void CancelIMEComposition(HWND hwnd)
+{
+	HIMC hIMC = ImmGetContext(hwnd);
+	if (hIMC != nullptr) ImmNotifyIME(hIMC, NI_COMPOSITIONSTR, CPS_CANCEL, 0);
+	ImmReleaseContext(hwnd, hIMC);
+	/* Clear any marked string from the current edit box. */
+	HandleTextInput(std::StringView{}, true);
+}
+
+private bool IsDarkModeEnabled()
+{
+	/* Only build if SDK is Windows 10 1803 or later. */
+
+	return false;
+}
+
+private void SetDarkModeForWindow(HWND hWnd, bool dark_mode)
+{
+	/* Only build if SDK is Windows 10+. */
+}
+
+private const auto WM_MOUSEWHEEL = 0x020A;
+private const auto WM_MOUSEHWHEEL = 0x020E;
+
+LRESULT  WndProcGdi(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+	static u32 keycode = 0;
+	static bool console = false;
+
+	const f32 SCROLL_BUILTIN_MULTIPLIER = 14.0f / WHEEL_DELTA;
+
+	VideoDriver_Win32Base *video_driver = (VideoDriver_Win32Base *)GetWindowLongPtr(hwnd, GWLP_USERDATA);
+
+	switch (msg) {
+		case WM_CREATE:
+			/* kpp: the cast of the whole postfix expression, as C++ reads `(T)(x)->m`, written out: kpp reads it so too, but
+			 * refuses it unsaid (the converter says it where T is a type it knows, not a Windows header's LONG_PTR). */
+			SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)(((LPCREATESTRUCT)lParam)->lpCreateParams));
+			_cursor.in_window = false; // Win32 has mouse tracking.
+			SetCompositionPos(hwnd);
+			_imm_props = ImmGetProperty(GetKeyboardLayout(0), IGP_PROPERTY);
+
+			/* Enable dark mode theming for window chrome. */
+			SetDarkModeForWindow(hwnd, IsDarkModeEnabled());
+
+		case WM_SETTINGCHANGE:
+			/* Synchronize dark mode theming state. */
+			SetDarkModeForWindow(hwnd, IsDarkModeEnabled());
+
+		case WM_PAINT: {
+			RECT r;
+			GetUpdateRect(hwnd, &r, FALSE);
+			video_driver->MakeDirty(r.left, r.top, r.right - r.left, r.bottom - r.top);
+
+			ValidateRect(hwnd, nullptr);
+			return 0;
+		}
+
+		case WM_PALETTECHANGED:
+			if ((HWND)wParam == hwnd) return 0;
+			fallthrough;
+
+		case WM_QUERYNEWPALETTE:
+			video_driver->PaletteChanged(hwnd);
+			return 0;
+
+		case WM_CLOSE:
+			HandleExitGameRequest();
+			return 0;
+
+		case WM_DESTROY:
+			if (_window_maximize) _cur_resolution = _bck_resolution;
+			return 0;
+
+		case WM_LBUTTONDOWN:
+			SetCapture(hwnd);
+			_input_pressed.Set(ControlInput::Left);
+			HandleMouseEvents();
+			return 0;
+
+		case WM_LBUTTONUP:
+			ReleaseCapture();
+			_input_pressed.Reset(ControlInput::Left);
+			_input_clicked.Reset(ControlInput::Left);
+			HandleMouseEvents();
+			return 0;
+
+		case WM_RBUTTONDOWN:
+			SetCapture(hwnd);
+			_input_pressed.Set(ControlInput::Right);
+			_input_clicked.Set(ControlInput::Right);
+			HandleMouseEvents();
+			return 0;
+
+		case WM_RBUTTONUP:
+			ReleaseCapture();
+			_input_pressed.Reset(ControlInput::Right);
+			HandleMouseEvents();
+			return 0;
+
+		case WM_MBUTTONDOWN:
+			SetCapture(hwnd);
+			_input_pressed.Set(ControlInput::Middle);
+			_input_clicked.Set(ControlInput::Middle);
+			HandleMouseEvents();
+			return 0;
+
+		case WM_MBUTTONUP:
+			ReleaseCapture();
+			_input_pressed.Reset(ControlInput::Middle);
+			HandleMouseEvents();
+			return 0;
+
+		case WM_XBUTTONDOWN:
+			SetCapture(hwnd);
+			if ((wParam & MK_XBUTTON1) != 0) {
+				_input_pressed.Set(ControlInput::X1);
+				_input_clicked.Set(ControlInput::X1);
+				HandleMouseEvents();
+			}
+			if ((wParam & MK_XBUTTON2) != 0) {
+				_input_pressed.Set(ControlInput::X2);
+				_input_clicked.Set(ControlInput::X2);
+				HandleMouseEvents();
+			}
+			return TRUE;
+
+		case WM_XBUTTONUP:
+			ReleaseCapture();
+			if ((wParam & MK_XBUTTON1) == 0) {
+				_input_pressed.Reset(ControlInput::X1);
+				HandleMouseEvents();
+			}
+			if ((wParam & MK_XBUTTON2) == 0) {
+				_input_pressed.Reset(ControlInput::X2);
+				HandleMouseEvents();
+			}
+			return TRUE;
+
+		case WM_MOUSELEAVE:
+			UndrawMouseCursor();
+			_cursor.in_window = false;
+
+			if (!_input_pressed.Any({ControlInput::Left, ControlInput::Right})) MyShowCursor(true);
+			return 0;
+
+		case WM_MOUSEMOVE: {
+			i32 x = (i16)((WORD)(((DWORD_PTR)(lParam)) & 0xffff));
+			i32 y = (i16)((WORD)((((DWORD_PTR)(lParam)) >> 16) & 0xffff));
+
+			/* If the mouse was not in the window and it has moved it means it has
+			 * come into the window, so start drawing the mouse. Also start
+			 * tracking the mouse for exiting the window */
+			if (!_cursor.in_window) {
+				_cursor.in_window = true;
+				TRACKMOUSEEVENT tme;
+				tme.cbSize = sizeof(tme);
+				tme.dwFlags = TME_LEAVE;
+				tme.hwndTrack = hwnd;
+
+				TrackMouseEvent(&tme);
+			}
+
+			if (_cursor.fix_at) {
+				/* Get all queued mouse events now in case we have to warp the cursor. In the
+				 * end, we only care about the current mouse position and not bygone events. */
+				MSG m;
+				while (PeekMessage(&m, hwnd, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_REMOVE | PM_NOYIELD | PM_QS_INPUT)) {
+					x = (i16)((WORD)(((DWORD_PTR)(m.lParam)) & 0xffff));
+					y = (i16)((WORD)((((DWORD_PTR)(m.lParam)) >> 16) & 0xffff));
+				}
+			}
+
+			if (_cursor.UpdateCursorPosition(x, y)) {
+				POINT pt;
+				pt.x = _cursor.pos.x;
+				pt.y = _cursor.pos.y;
+				ClientToScreen(hwnd, &pt);
+				SetCursorPos(pt.x, pt.y);
+			}
+			MyShowCursor(false);
+			HandleMouseEvents();
+			return 0;
+		}
+
+		case WM_INPUTLANGCHANGE:
+			_imm_props = ImmGetProperty(GetKeyboardLayout(0), IGP_PROPERTY);
+
+		case WM_IME_SETCONTEXT:
+			/* Don't show the composition window if we draw the string ourself. */
+			if (DrawIMECompositionString()) lParam &= ~ISC_SHOWUICOMPOSITIONWINDOW;
+
+		case WM_IME_STARTCOMPOSITION:
+			SetCompositionPos(hwnd);
+			if (DrawIMECompositionString()) return 0;
+
+		case WM_IME_COMPOSITION:
+			return HandleIMEComposition(hwnd, wParam, lParam);
+
+		case WM_IME_ENDCOMPOSITION:
+			/* Clear any pending composition string. */
+			HandleTextInput(std::StringView{}, true);
+			if (DrawIMECompositionString()) return 0;
+
+		case WM_IME_NOTIFY:
+			if (wParam == IMN_OPENCANDIDATE) SetCandidatePos(hwnd);
+
+		case WM_DEADCHAR:
+			console = GB(lParam, 16, 8) == 41;
+			return 0;
+
+		case WM_CHAR: {
+			uint scancode = GB(lParam, 16, 8);
+			uint charcode = wParam;
+
+			/* If the console key is a dead-key, we need to press it twice to get a WM_CHAR message.
+			 * But we then get two WM_CHAR messages, so ignore the first one */
+			if (console && scancode == 41) {
+				console = false;
+				return 0;
+			}
+
+			/* IMEs and other input methods sometimes send a WM_CHAR without a WM_KEYDOWN,
+			 * clear the keycode so a previous WM_KEYDOWN doesn't become 'stuck'. */
+			uint cur_keycode = keycode;
+			keycode = 0;
+
+			return HandleCharMsg(cur_keycode, charcode);
+		}
+
+		case WM_KEYDOWN: {
+			/* No matter the keyboard layout, we will map the '~' to the console. */
+			uint scancode = GB(lParam, 16, 8);
+			keycode = scancode == 41 ? (uint)WKC_BACKQUOTE : MapWindowsKey(wParam);
+
+			uint charcode = MapVirtualKeyW(wParam, MAPVK_VK_TO_CHAR);
+
+			/* No character translation? */
+			if (charcode == 0) {
+				HandleKeypress(keycode, 0);
+				return 0;
+			}
+
+			/* If an edit box is in focus, wait for the corresponding WM_CHAR message. */
+			if (!EditBoxInGlobalFocus()) {
+				/* Is the console key a dead key? If yes, ignore the first key down event. */
+				if (HasBit(charcode, 31) && !console) {
+					if (scancode == 41) {
+						console = true;
+						return 0;
+					}
+				}
+				console = false;
+
+				/* IMEs and other input methods sometimes send a WM_CHAR without a WM_KEYDOWN,
+				 * clear the keycode so a previous WM_KEYDOWN doesn't become 'stuck'. */
+				uint cur_keycode = keycode;
+				keycode = 0;
+
+				return HandleCharMsg(cur_keycode, ((WORD)(((DWORD_PTR)(charcode)) & 0xffff)));
+			}
+
+			return 0;
+		}
+
+		case WM_SYSKEYDOWN: // user presses F10 or Alt, both activating the title-menu
+			switch (wParam) {
+				case VK_RETURN, 'F': // Full Screen on ALT + ENTER/F
+					ToggleFullScreen(!video_driver->fullscreen);
+					return 0;
+
+				case VK_MENU: // Just ALT
+					return 0; // do nothing
+
+				case VK_F10: // F10, ignore activation of menu
+					HandleKeypress(MapWindowsKey(wParam), 0);
+					return 0;
+
+				default: // ALT in combination with something else
+					HandleKeypress(MapWindowsKey(wParam), 0);
+			}
+
+		case WM_SIZE:
+			if (wParam != SIZE_MINIMIZED) {
+				/* Set maximized flag when we maximize (obviously), but also when we
+				 * switched to fullscreen from a maximized state */
+				_window_maximize = (wParam == SIZE_MAXIMIZED || (_window_maximize && _fullscreen));
+				if (_window_maximize || _fullscreen) _bck_resolution = _cur_resolution;
+				video_driver->ClientSizeChanged(((WORD)(((DWORD_PTR)(lParam)) & 0xffff)), ((WORD)((((DWORD_PTR)(lParam)) >> 16) & 0xffff)));
+			}
+			return 0;
+
+		case WM_SIZING: {
+			RECT *r = (RECT*)lParam;
+			RECT r2;
+			i32 w, h;
+
+			SetRect(&r2, 0, 0, 0, 0);
+			AdjustWindowRect(&r2, GetWindowLong(hwnd, GWL_STYLE), FALSE);
+
+			w = r->right - r->left - (r2.right - r2.left);
+			h = r->bottom - r->top - (r2.bottom - r2.top);
+			w = std::max(w, 64);
+			h = std::max(h, 64);
+			SetRect(&r2, 0, 0, w, h);
+
+			AdjustWindowRect(&r2, GetWindowLong(hwnd, GWL_STYLE), FALSE);
+			w = r2.right - r2.left;
+			h = r2.bottom - r2.top;
+
+			switch (wParam) {
+				case WMSZ_BOTTOM:
+					r->bottom = r->top + h;
+
+				case WMSZ_BOTTOMLEFT:
+					r->bottom = r->top + h;
+					r->left = r->right - w;
+
+				case WMSZ_BOTTOMRIGHT:
+					r->bottom = r->top + h;
+					r->right = r->left + w;
+
+				case WMSZ_LEFT:
+					r->left = r->right - w;
+
+				case WMSZ_RIGHT:
+					r->right = r->left + w;
+
+				case WMSZ_TOP:
+					r->top = r->bottom - h;
+
+				case WMSZ_TOPLEFT:
+					r->top = r->bottom - h;
+					r->left = r->right - w;
+
+				case WMSZ_TOPRIGHT:
+					r->top = r->bottom - h;
+					r->right = r->left + w;
+			}
+			return TRUE;
+		}
+
+		case WM_DPICHANGED: {
+			auto did_adjust = AdjustGUIZoom(true);
+
+			/* Resize the window to match the new DPI setting. */
+			RECT *prcNewWindow = (RECT *)lParam;
+			SetWindowPos(hwnd,
+				nullptr,
+				prcNewWindow->left,
+				prcNewWindow->top,
+				prcNewWindow->right - prcNewWindow->left,
+				prcNewWindow->bottom - prcNewWindow->top,
+				SWP_NOZORDER | SWP_NOACTIVATE);
+
+			if (did_adjust) ReInitAllWindows(true);
+
+			return 0;
+		}
+
+/* needed for wheel */
+
+		case WM_MOUSEWHEEL: {
+			i32 delta = ((i16)((WORD)((((DWORD_PTR)(wParam)) >> 16) & 0xffff)));
+
+			if (delta < 0) {
+				_cursor.wheel++;
+			} else if (delta > 0) {
+				_cursor.wheel--;
+			}
+
+			_cursor.v_wheel -= static_cast<f32>(delta) * SCROLL_BUILTIN_MULTIPLIER * _settings_client.gui.scrollwheel_multiplier;
+			_cursor.wheel_moved = true;
+			HandleMouseEvents();
+			return 0;
+		}
+
+		case WM_MOUSEHWHEEL: {
+			i32 delta = ((i16)((WORD)((((DWORD_PTR)(wParam)) >> 16) & 0xffff)));
+
+			_cursor.h_wheel += static_cast<f32>(delta) * SCROLL_BUILTIN_MULTIPLIER * _settings_client.gui.scrollwheel_multiplier;
+			_cursor.wheel_moved = true;
+			HandleMouseEvents();
+			return 0;
+		}
+
+		case WM_SETFOCUS:
+			video_driver->has_focus = true;
+			SetCompositionPos(hwnd);
+
+		case WM_KILLFOCUS:
+			video_driver->has_focus = false;
+
+		case WM_ACTIVATE: {
+			/* Don't do anything if we are closing openttd */
+			if (_exit_game) break;
+
+			bool active = (((WORD)(((DWORD_PTR)(wParam)) & 0xffff)) != WA_INACTIVE);
+			bool minimized = (((WORD)((((DWORD_PTR)(wParam)) >> 16) & 0xffff)) != 0);
+			if (video_driver->fullscreen) {
+				if (active && minimized) {
+					/* Restore the game window */
+					Dimension d = _bck_resolution; // Save current non-fullscreen window size as it will be overwritten by ShowWindow.
+					ShowWindow(hwnd, SW_RESTORE);
+					_bck_resolution = d;
+					if (video_driver->MinimiseRestoreWithToggleFullscreen()) {
+						video_driver->ToggleFullscreen(true);
+					} else {
+						video_driver->MakeWindow(true);
+					}
+				} else if (!active && !minimized) {
+					/* Minimise the window and restore desktop */
+					if (video_driver->MinimiseRestoreWithToggleFullscreen()) {
+						video_driver->ToggleFullscreen(false);
+						video_driver->fullscreen = true;
+					}
+					ShowWindow(hwnd, SW_MINIMIZE);
+					if (!video_driver->MinimiseRestoreWithToggleFullscreen()) ChangeDisplaySettings(nullptr, 0);
+				}
+			}
+		}
+	}
+
+	return DefWindowProc(hwnd, msg, wParam, lParam);
+}
+
+private void RegisterWndClass()
+{
+	static bool registered = false;
+
+	if (registered) return;
+
+	HINSTANCE hinst = GetModuleHandleW(nullptr);
+	WNDCLASS wnd = {
+		CS_OWNDC,
+		WndProcGdi,
+		0,
+		0,
+		hinst,
+		LoadIcon(hinst, ((LPWSTR)((ULONG_PTR)((WORD)(100))))),
+		LoadCursor(nullptr, IDC_ARROW),
+		static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)),
+		nullptr,
+		L"OTTD"
+	};
+
+	registered = true;
+	if (!RegisterClass(&wnd)) UserErrorI(std::toString("RegisterClass failed"));
+}
+
+private const Dimension default_resolutions[] = {
+	{  640,  480 },
+	{  800,  600 },
+	{ 1024,  768 },
+	{ 1152,  864 },
+	{ 1280,  800 },
+	{ 1280,  960 },
+	{ 1280, 1024 },
+	{ 1400, 1050 },
+	{ 1600, 1200 },
+	{ 1680, 1050 },
+	{ 1920, 1200 }
+};
+
+private void FindResolutions(u8 bpp)
+{
+	_resolutions.clear();
+
+	DEVMODE dm;
+	for (uint i = 0; EnumDisplaySettingsW(nullptr, i, &dm) != 0; i++) {
+		if (dm.dmBitsPerPel != bpp || dm.dmPelsWidth < 640 || dm.dmPelsHeight < 480) continue;
+		if (std::ranges::find(_resolutions, Dimension(dm.dmPelsWidth, dm.dmPelsHeight)) != _resolutions.end()) continue;
+		_resolutions.emplace_back(dm.dmPelsWidth, dm.dmPelsHeight);
+	}
+
+	/* We have found no resolutions, show the default list */
+	if (_resolutions.empty()) {
+		_resolutions.assign(std::begin(default_resolutions), std::end(default_resolutions));
+	}
+
+	SortResolutions();
+}
+
+std::Optional<std::StringView> VideoDriver_Win32Base::Initialize()
+{
+	/* Initialize COM */
+	if ((((HRESULT)(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) < 0)) return "COM initialization failed";
+
+	this.UpdateAutoResolution();
+
+	RegisterWndClass();
+	FindResolutions(this.GetFullscreenBpp());
+
+	/* fullscreen uses those */
+	this.width  = this.width_org  = _cur_resolution.width;
+	this.height = this.height_org = _cur_resolution.height;
+
+	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Warning))) DebugPrint(Facility::Driver, Severity::Warning, std::toString("Resolution for display: ", _cur_resolution.width, "x", _cur_resolution.height));
+	return std::nullopt;
+}
+
+void VideoDriver_Win32Base::Stop()
+{
+	DestroyWindow(this.main_wnd);
+
+	if (this.fullscreen && this.MinimiseRestoreWithToggleFullscreen()) ChangeDisplaySettings(nullptr, 0);
+	MyShowCursor(true);
+}
+
+void VideoDriver_Win32Base::MakeDirty(i32 left, i32 top, i32 width, i32 height)
+{
+	Rect r = {left, top, left + width, top + height};
+	this.dirty_rect = BoundingRect(this.dirty_rect, r);
+}
+
+void VideoDriver_Win32Base::CheckPaletteAnim()
+{
+	if (!CopyPalette(this.local_palette)) return;
+	this.MakeDirty(0, 0, _screen.width, _screen.height);
+}
+
+void VideoDriver_Win32Base::InputLoop()
+{
+	bool old_ctrl_pressed = IsCtrlPressed();
+
+	_input_pressed.Set(ControlInput::Ctrl, this.has_focus && GetAsyncKeyState(VK_CONTROL) < 0);
+	_input_pressed.Set(ControlInput::Shift, this.has_focus && GetAsyncKeyState(VK_SHIFT) < 0);
+
+	/* Speedup when pressing tab, except when using ALT+TAB
+	 * to switch to another application. */
+	this.fast_forward_key_pressed = this.has_focus && GetAsyncKeyState(VK_TAB) < 0 && GetAsyncKeyState(VK_MENU) >= 0;
+
+	/* Determine which directional keys are down. */
+	if (this.has_focus) {
+		_dirkeys.Set(DirectionKey::Left, GetAsyncKeyState(VK_LEFT));
+		_dirkeys.Set(DirectionKey::Up, GetAsyncKeyState(VK_UP));
+		_dirkeys.Set(DirectionKey::Right, GetAsyncKeyState(VK_RIGHT));
+		_dirkeys.Set(DirectionKey::Down, GetAsyncKeyState(VK_DOWN));
+	} else {
+		_dirkeys.Reset();
+	}
+
+	if (old_ctrl_pressed != IsCtrlPressed()) HandleCtrlChanged();
+}
+
+bool VideoDriver_Win32Base::PollEvent()
+{
+	MSG mesg;
+
+	if (!PeekMessage(&mesg, nullptr, 0, 0, PM_REMOVE)) return false;
+
+	/* Convert key messages to char messages if we want text input. */
+	if (EditBoxInGlobalFocus()) TranslateMessage(&mesg);
+	DispatchMessage(&mesg);
+
+	return true;
+}
+
+void VideoDriver_Win32Base::MainLoop()
+{
+	this.StartGameThread();
+
+	for (;;) {
+		if (_exit_game) break;
+
+		this.Tick();
+		this.SleepTillNextTick();
+	}
+
+	this.StopGameThread();
+}
+
+/**
+ * Indicate to the driver the client-size might have changed.
+ * @param w The new width of the window.
+ * @param h The new height of the window.
+ * @param force Whether to force full reallocation, instead of not reallocating when size did not change.
+ */
+void VideoDriver_Win32Base::ClientSizeChanged(i32 w, i32 h, bool force)
+{
+	/* Allocate backing store of the new size. */
+	if (this.AllocateBackingStore(w, h, force)) {
+		CopyPalette(this.local_palette, true);
+
+		BlitterFactory::GetCurrentBlitter()->PostResize();
+
+		GameSizeChanged();
+	}
+}
+
+bool VideoDriver_Win32Base::ChangeResolution(i32 w, i32 h)
+{
+	if (_window_maximize) ShowWindow(this.main_wnd, SW_SHOWNORMAL);
+
+	this.width = this.width_org = w;
+	this.height = this.height_org = h;
+
+	return this.MakeWindow(_fullscreen); // _wnd.fullscreen screws up ingame resolution switching
+}
+
+bool VideoDriver_Win32Base::ToggleFullscreen(bool full_screen)
+{
+	bool res = this.MakeWindow(full_screen);
+
+	InvalidateWindowClassesData(WindowClass::GameOptions, 3);
+	return res;
+}
+
+void VideoDriver_Win32Base::EditBoxLostFocus()
+{
+	CancelIMEComposition(this.main_wnd);
+	SetCompositionPos(this.main_wnd);
+	SetCandidatePos(this.main_wnd);
+}
+
+private BOOL  MonitorEnumProc(HMONITOR hMonitor, HDC, LPRECT, LPARAM data)
+{
+	auto &list = *reinterpret_cast<std::Vector<i32>*>(data);
+
+	MONITORINFOEX monitorInfo = {};
+	monitorInfo.cbSize = sizeof(MONITORINFOEX);
+	/* kpp: a cast to the MONITORINFO GetMonitorInfo takes, as C code writes it: the C import's MONITORINFOEX is C's, a
+	 * struct of its own that begins as MONITORINFO does, where C++'s derives from MONITORINFO. */
+	GetMonitorInfoW(hMonitor, reinterpret_cast<LPMONITORINFO>(&monitorInfo));
+
+	DEVMODE devMode = {};
+	devMode.dmSize = sizeof(DEVMODE);
+	devMode.dmDriverExtra = 0;
+	EnumDisplaySettingsW(monitorInfo.szDevice, ENUM_CURRENT_SETTINGS, &devMode);
+
+	if (devMode.dmDisplayFrequency != 0) list.push_back(devMode.dmDisplayFrequency);
+	return true;
+}
+
+std::Vector<i32> VideoDriver_Win32Base::GetListOfMonitorRefreshRates()
+{
+	std::Vector<i32> rates = {};
+	EnumDisplayMonitors(nullptr, nullptr, MonitorEnumProc, reinterpret_cast<LPARAM>(&rates));
+	return rates;
+}
+
+Dimension VideoDriver_Win32Base::GetScreenSize() const
+{
+	return { static_cast<uint>(GetSystemMetrics(SM_CXSCREEN)), static_cast<uint>(GetSystemMetrics(SM_CYSCREEN)) };
+}
+
+bool VideoDriver_Win32Base::LockVideoBuffer()
+{
+	if (this.buffer_locked) return false;
+	this.buffer_locked = true;
+
+	_screen.dst_ptr = this.GetVideoPointer();
+	assert(_screen.dst_ptr != nullptr);
+
+	return true;
+}
+
+void VideoDriver_Win32Base::UnlockVideoBuffer()
+{
+	assert(_screen.dst_ptr != nullptr);
+	if (_screen.dst_ptr != nullptr) {
+		/* Hand video buffer back to the drawing backend. */
+		this.ReleaseVideoPointer();
+		_screen.dst_ptr = nullptr;
+	}
+
+	this.buffer_locked = false;
+}
+
+private FVideoDriver_Win32GDI iFVideoDriver_Win32GDI;
+
+std::Optional<std::StringView> VideoDriver_Win32GDI::Start(const StringList &param)
+{
+	if (BlitterFactory::GetCurrentBlitter()->GetScreenDepth() == 0) return "Only real blitters supported";
+
+	auto err = this.Initialize();
+	if (err) return err;
+
+	this.MakePalette();
+	this.AllocateBackingStore(_cur_resolution.width, _cur_resolution.height);
+	this.MakeWindow(_fullscreen);
+
+	MarkWholeScreenDirty();
+
+	this.is_game_threaded = !GetDriverParamBool(param, "no_threads") && !GetDriverParamBool(param, "no_thread");
+
+	return std::nullopt;
+}
+
+void VideoDriver_Win32GDI::Stop()
+{
+	DeleteObject(this.gdi_palette);
+	DeleteObject(this.dib_sect);
+
+	this.VideoDriver_Win32Base::Stop();
+}
+
+bool VideoDriver_Win32GDI::AllocateBackingStore(i32 w, i32 h, bool force)
+{
+	uint bpp = BlitterFactory::GetCurrentBlitter()->GetScreenDepth();
+
+	w = std::max(w, 64);
+	h = std::max(h, 64);
+
+	if (!force && w == _screen.width && h == _screen.height) return false;
+
+	BITMAPINFO *bi = (BITMAPINFO *)new char[sizeof(BITMAPINFOHEADER) + sizeof(RGBQUAD) * 256]();
+	bi->bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+
+	bi->bmiHeader.biWidth = this.width = w;
+	bi->bmiHeader.biHeight = -(this.height = h);
+
+	bi->bmiHeader.biPlanes = 1;
+	bi->bmiHeader.biBitCount = bpp;
+	bi->bmiHeader.biCompression = BI_RGB;
+
+	if (this.dib_sect) DeleteObject(this.dib_sect);
+
+	HDC dc = GetDC(nullptr);
+	this.dib_sect = CreateDIBSection(dc, bi, DIB_RGB_COLORS, (void **)&this.buffer_bits, nullptr, 0);
+	if (this.dib_sect == nullptr) {
+		delete[] bi;
+		UserErrorI(std::toString("CreateDIBSection failed"));
+	}
+	ReleaseDC(nullptr, dc);
+
+	_screen.width = w;
+	_screen.pitch = (bpp == 8) ? Align(w, 4) : w;
+	_screen.height = h;
+	_screen.dst_ptr = this.GetVideoPointer();
+
+	delete[] bi;
+	return true;
+}
+
+bool VideoDriver_Win32GDI::AfterBlitterChange()
+{
+	assert(BlitterFactory::GetCurrentBlitter()->GetScreenDepth() != 0);
+	return this.AllocateBackingStore(_screen.width, _screen.height, true) && this.MakeWindow(_fullscreen, false);
+}
+
+void VideoDriver_Win32GDI::MakePalette()
+{
+	CopyPalette(this.local_palette, true);
+
+	LOGPALETTE *pal = (LOGPALETTE *)new char[sizeof(LOGPALETTE) + (256 - 1) * sizeof(PALETTEENTRY)]();
+
+	pal->palVersion = 0x300;
+	pal->palNumEntries = 256;
+
+	for (uint i = 0; i != 256; i++) {
+		pal->palPalEntry[i].peRed = this.local_palette.palette[i].r;
+		pal->palPalEntry[i].peGreen = this.local_palette.palette[i].g;
+		pal->palPalEntry[i].peBlue = this.local_palette.palette[i].b;
+		pal->palPalEntry[i].peFlags = 0;
+	}
+	this.gdi_palette = CreatePalette(pal);
+	delete[] pal;
+	if (this.gdi_palette == nullptr) UserErrorI(std::toString("CreatePalette failed!\n"));
+}
+
+void VideoDriver_Win32GDI::UpdatePalette(HDC dc, uint start, uint count)
+{
+	RGBQUAD rgb[256];
+
+	for (uint i = 0; i != count; i++) {
+		rgb[i].rgbRed = this.local_palette.palette[start + i].r;
+		rgb[i].rgbGreen = this.local_palette.palette[start + i].g;
+		rgb[i].rgbBlue = this.local_palette.palette[start + i].b;
+		rgb[i].rgbReserved = 0;
+	}
+
+	SetDIBColorTable(dc, start, count, rgb);
+}
+
+void VideoDriver_Win32GDI::PaletteChanged(HWND hWnd)
+{
+	HDC hDC = GetWindowDC(hWnd);
+	HPALETTE hOldPalette = SelectPalette(hDC, this.gdi_palette, FALSE);
+	UINT nChanged = RealizePalette(hDC);
+
+	SelectPalette(hDC, hOldPalette, TRUE);
+	ReleaseDC(hWnd, hDC);
+	if (nChanged != 0) this.MakeDirty(0, 0, _screen.width, _screen.height);
+}
+
+void VideoDriver_Win32GDI::Paint()
+{
+	PerformanceMeasurer framerate(PerformanceElement::Video);
+
+	if (IsEmptyRect(this.dirty_rect)) return;
+
+	HDC dc = GetDC(this.main_wnd);
+	HDC dc2 = CreateCompatibleDC(dc);
+
+	HBITMAP old_bmp = (HBITMAP)SelectObject(dc2, this.dib_sect);
+	HPALETTE old_palette = SelectPalette(dc, this.gdi_palette, FALSE);
+
+	if (this.local_palette.count_dirty != 0) {
+		Blitter *blitter = BlitterFactory::GetCurrentBlitter();
+
+		switch (blitter->UsePaletteAnimation()) {
+			case Blitter::PaletteAnimation::VideoBackend:
+				this.UpdatePalette(dc2, this.local_palette.first_dirty, this.local_palette.count_dirty);
+
+			case Blitter::PaletteAnimation::Blitter: {
+				blitter->PaletteAnimate(this.local_palette);
+			}
+
+			case Blitter::PaletteAnimation::None:
+
+			default:
+				NOT_REACHED();
+		}
+		this.local_palette.count_dirty = 0;
+	}
+
+	BitBlt(dc, 0, 0, this.width, this.height, dc2, 0, 0, SRCCOPY);
+	SelectPalette(dc, old_palette, TRUE);
+	SelectObject(dc2, old_bmp);
+	DeleteDC(dc2);
+
+	ReleaseDC(this.main_wnd, dc);
+
+	this.dirty_rect = {};
+}
+
+/* Keep this function here..
+ * It allows you to redraw the screen from within the MSVC debugger */
+/* static */ i32 VideoDriver_Win32GDI::RedrawScreenDebug()
+{
+	static i32 _fooctr;
+
+	VideoDriver_Win32GDI *drv = static_cast<VideoDriver_Win32GDI *>(VideoDriver::GetInstance());
+
+	_screen.dst_ptr = drv->GetVideoPointer();
+	UpdateWindows();
+
+	drv->Paint();
+	GdiFlush();
+
+	return _fooctr++;
+}

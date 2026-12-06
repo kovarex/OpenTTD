@@ -1,0 +1,501 @@
+requires config::platform == Platform::Windows;
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file win32.h Declarations of functions for MS windows systems. */
+
+// macro written out at its uses: WIN32_H
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file win32.cpp Implementation of MS Windows system calls. */
+
+// macro written out at its uses: NO_SHOBJIDL_SORTDIRECTION
+
+private bool _has_console;
+private bool _cursor_disable = true;
+private bool _cursor_visible = true;
+
+bool MyShowCursor(bool show, bool toggle = false)
+{
+	if (toggle) _cursor_disable = !_cursor_disable;
+	if (_cursor_disable) return show;
+	if (_cursor_visible == show) return show;
+
+	_cursor_visible = show;
+	ShowCursor(show);
+
+	return !show;
+}
+
+void ShowOSErrorBox(std::StringView buf, bool)
+{
+	MyShowCursor(true);
+	MessageBox(GetActiveWindow(), OTTD2FS(buf).c_str(), L"Error!", MB_ICONSTOP | MB_TASKMODAL);
+}
+
+void OSOpenBrowser(const std::String &url)
+{
+	ShellExecute(GetActiveWindow(), L"open", OTTD2FS(url).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
+bool FiosIsRoot(const std::String &file)
+{
+	return file.size() == 3; // C:\...
+}
+
+void FiosGetDrives(FileList &file_list)
+{
+	wchar_t drives[256];
+	const wchar_t *s;
+
+	GetLogicalDriveStrings(static_cast<DWORD>(std::size(drives)), drives);
+	for (s = drives; *s != '\0';) {
+		FiosItem *fios = &file_list.emplace_back();
+		fios->type = FIOS_TYPE_DRIVE;
+		fios->mtime = 0;
+		fios->name << (char)(s[0] & 0xFF);
+		fios->name << ':';
+		fios->title = GetEncodedString(STR_JUST_RAW_STRING, fios->name);
+		while (*s++ != '\0') { /* Nothing */ }
+	}
+}
+
+bool FiosIsHiddenFile(const std::filesystem::path &path)
+{
+	UINT sem = SetErrorMode(SEM_FAILCRITICALERRORS); // Disable 'no-disk' message box.
+
+	DWORD attributes = GetFileAttributesW(path.c_str());
+
+	SetErrorMode(sem); // Restore previous setting.
+
+	return (attributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)) != 0;
+}
+
+std::Optional<u64> FiosGetDiskFreeSpace(const std::String &path)
+{
+	UINT sem = SetErrorMode(SEM_FAILCRITICALERRORS);  // disable 'no-disk' message box
+
+	ULARGE_INTEGER bytes_free;
+	bool retval = GetDiskFreeSpaceEx(OTTD2FS(path).c_str(), &bytes_free, nullptr, nullptr);
+
+	SetErrorMode(sem); // reset previous setting
+
+	if (retval) return bytes_free.QuadPart;
+	return std::nullopt;
+}
+
+void CreateConsole()
+{
+	HANDLE hand;
+	CONSOLE_SCREEN_BUFFER_INFO coninfo;
+
+	if (_has_console) return;
+	_has_console = true;
+
+	if (!AllocConsole()) return;
+
+	hand = GetStdHandle(STD_OUTPUT_HANDLE);
+	GetConsoleScreenBufferInfo(hand, &coninfo);
+	coninfo.dwSize.Y = 500;
+	SetConsoleScreenBufferSize(hand, coninfo.dwSize);
+
+	/* redirect unbuffered STDIN, STDOUT, STDERR to the console */
+
+	/* Check if we can open a handle to STDOUT. */
+	i32 fd = _open_osfhandle((i64)hand, _O_TEXT);
+	if (fd == -1) {
+		/* Free everything related to the console. */
+		FreeConsole();
+		_has_console = false;
+		_close(fd);
+		CloseHandle(hand);
+
+		ShowInfoI(std::toString("Unable to open an output handle to the console. Check known-bugs.md for details."));
+		return;
+	}
+
+	*stdout = *_fdopen(fd, "w");
+	*stdin = *_fdopen(_open_osfhandle((i64)GetStdHandle(STD_INPUT_HANDLE), _O_TEXT), "r" );
+	*stderr = *_fdopen(_open_osfhandle((i64)GetStdHandle(STD_ERROR_HANDLE), _O_TEXT), "w" );
+
+	setvbuf(stdin, nullptr, _IONBF, 0);
+	setvbuf(stdout, nullptr, _IONBF, 0);
+	setvbuf(stderr, nullptr, _IONBF, 0);
+}
+
+/**
+ * Replace linefeeds with carriage-return and linefeed.
+ * @param msg string with LF linefeeds.
+ * @return String with Lf linefeeds converted to CrLf linefeeds.
+ */
+private std::String ConvertLfToCrLf(std::StringView msg)
+{
+	std::String output;
+
+	usize last = 0;
+	usize next = 0;
+	while ((next = msg.find('\n', last)) != std::StringView::npos) {
+		output << msg.substr(last, next - last);
+		output << "\r\n";
+		last = next + 1;
+	}
+	output << msg.substr(last);
+
+	return output;
+}
+
+/**
+ * Callback function to handle the window.
+ *
+ * Relates to the resource with id 101 in ottdres.rc.in.
+ * @param wnd Handle to the window.
+ * @param msg The dialog message to handle.
+ * @param wParam Message specific data; for \c WM_COMMAND the id of the button.
+ * @param lParam Message specific data; for \c WM_INITDIALOG a pointer to a std::WString containing the dialog text.
+ * @return \c TRUE when the message is handled, otherwise \c FALSE.
+ */
+private INT_PTR  HelpDialogFunc(HWND wnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+	static constexpr i32 TEXT_CONTROL = 11;
+	static constexpr i32 OK_BUTTON = 12;
+
+	switch (msg) {
+		case WM_INITDIALOG: {
+			std::WString &msg = *reinterpret_cast<std::WString *>(lParam);
+			SetDlgItemText(wnd, TEXT_CONTROL, msg.c_str());
+			SendDlgItemMessage(wnd, TEXT_CONTROL, WM_SETFONT, (WPARAM)GetStockObject(ANSI_FIXED_FONT), FALSE);
+		} return TRUE;
+
+		case WM_COMMAND:
+			if (wParam == OK_BUTTON) ExitProcess(0);
+			return TRUE;
+		case WM_CLOSE:
+			ExitProcess(0);
+	}
+
+	return FALSE;
+}
+
+void ShowInfoI(std::StringView str)
+{
+	if (_has_console) {
+		std::print(stderr, str, "\n");
+	} else {
+		bool old;
+		ReleaseCapture();
+		_input_pressed.Reset(ControlInput::Left);
+		_input_clicked.Reset(ControlInput::Left);
+
+		old = MyShowCursor(true);
+		std::WString native_str = OTTD2FS(ConvertLfToCrLf(str));
+		if (native_str.size() > 2048) {
+			/* The minimum length of the help message is 2048. Other messages sent via
+			 * ShowInfo are much shorter, or so long they need this way of displaying
+			 * them anyway. */
+			DialogBoxParam(GetModuleHandleW(nullptr), ((LPWSTR)((ULONG_PTR)((WORD)(101)))), nullptr, HelpDialogFunc, reinterpret_cast<LPARAM>(&native_str));
+		} else {
+			MessageBox(GetActiveWindow(), native_str.c_str(), L"OpenTTD", MB_ICONINFORMATION | MB_OK);
+		}
+		MyShowCursor(old);
+	}
+}
+
+char *getcwd(char *buf, usize size)
+{
+	wchar_t path[MAX_PATH];
+	GetCurrentDirectory(MAX_PATH - 1, path);
+	convert_from_fs(path, std::Span<char>{buf, size});
+	return buf;
+}
+
+extern std::String _config_file;
+
+void DetermineBasePaths(std::StringView exe)
+{
+	extern EnumIndexArray<std::String, Searchpath, Searchpath::End> _searchpaths;
+
+	wchar_t path[MAX_PATH];
+	if ((((HRESULT)(SHGetFolderPath(nullptr, CSIDL_PERSONAL, nullptr, SHGFP_TYPE_CURRENT, path))) >= 0)) {
+		std::String tmp(FS2OTTD(path));
+		AppendPathSeparator(tmp);
+		tmp << "OpenTTD";
+		AppendPathSeparator(tmp);
+		_searchpaths[Searchpath::PersonalDir] = tmp;
+
+		tmp << "content_download";
+		AppendPathSeparator(tmp);
+		_searchpaths[Searchpath::AutodownloadPersonalDir] = tmp;
+	} else {
+		_searchpaths[Searchpath::PersonalDir].clear();
+	}
+
+	if ((((HRESULT)(SHGetFolderPath(nullptr, CSIDL_COMMON_DOCUMENTS, nullptr, SHGFP_TYPE_CURRENT, path))) >= 0)) {
+		std::String tmp(FS2OTTD(path));
+		AppendPathSeparator(tmp);
+		tmp << "OpenTTD";
+		AppendPathSeparator(tmp);
+		_searchpaths[Searchpath::SharedDir] = tmp;
+	} else {
+		_searchpaths[Searchpath::SharedDir].clear();
+	}
+
+	if (_config_file.empty()) {
+		char cwd[MAX_PATH];
+		getcwd(cwd, (sizeof(ArraySizeHelper(cwd))));
+		std::String cwd_s(cwd);
+		AppendPathSeparator(cwd_s);
+		_searchpaths[Searchpath::WorkingDir] = cwd_s;
+	} else {
+		/* Use the folder of the config file as working directory. */
+		wchar_t config_dir[MAX_PATH];
+		convert_to_fs(_config_file, path);
+		if (!GetFullPathName(path, static_cast<DWORD>(std::size(config_dir)), config_dir, nullptr)) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetFullPathName failed (", fmtText(GetLastError()), ")"));
+			_searchpaths[Searchpath::WorkingDir].clear();
+		} else {
+			std::String tmp(FS2OTTD(config_dir));
+			auto pos = tmp.find_last_of(PATHSEPCHAR);
+			if (pos != std::String::npos) tmp.erase(pos + 1);
+
+			_searchpaths[Searchpath::WorkingDir] = tmp;
+		}
+	}
+
+	if (!GetModuleFileNameW(nullptr, path, static_cast<DWORD>(std::size(path)))) {
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetModuleFileName failed (", fmtText(GetLastError()), ")"));
+		_searchpaths[Searchpath::BinaryDir].clear();
+	} else {
+		wchar_t exec_dir[MAX_PATH];
+		convert_to_fs(exe, path);
+		if (!GetFullPathName(path, static_cast<DWORD>(std::size(exec_dir)), exec_dir, nullptr)) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("GetFullPathName failed (", fmtText(GetLastError()), ")"));
+			_searchpaths[Searchpath::BinaryDir].clear();
+		} else {
+			std::String tmp(FS2OTTD(exec_dir));
+			auto pos = tmp.find_last_of(PATHSEPCHAR);
+			if (pos != std::String::npos) tmp.erase(pos + 1);
+
+			_searchpaths[Searchpath::BinaryDir] = tmp;
+		}
+	}
+
+	_searchpaths[Searchpath::InstallationDir].clear();
+	_searchpaths[Searchpath::ApplicationBundleDir].clear();
+	_searchpaths[Searchpath::TransportTycoonDeluxeDir].clear();
+
+	if ((((HRESULT)(SHGetFolderPath(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, path))) >= 0)) {
+		std::String config_file_path(FS2OTTD(path));
+		AppendPathSeparator(config_file_path);
+		config_file_path << "Atari\\Transport Tycoon Deluxe\\installpath.ini";
+
+		usize installpath_len;
+		std::UniqueArray<char> installpath = ReadFileToMem(config_file_path, installpath_len, MAX_PATH);
+
+		if (installpath != nullptr && installpath_len > 0) {
+			std::String ttd_path = installpath.get();
+			AppendPathSeparator(ttd_path);
+			ttd_path << "CD";
+			AppendPathSeparator(ttd_path);
+
+			if (FileExists(ttd_path)) _searchpaths[Searchpath::TransportTycoonDeluxeDir] = ttd_path;
+		}
+	}
+}
+
+std::Optional<std::String> GetClipboardContents()
+{
+	if (!IsClipboardFormatAvailable(CF_UNICODETEXT)) return std::nullopt;
+
+	OpenClipboard(nullptr);
+	HGLOBAL cbuf = GetClipboardData(CF_UNICODETEXT);
+
+	std::String result = FS2OTTD(static_cast<LPCWSTR>(GlobalLock(cbuf)));
+	GlobalUnlock(cbuf);
+	CloseClipboard();
+
+	if (result.empty()) return std::nullopt;
+	return result;
+}
+
+/**
+ * Convert to OpenTTD's encoding from a wide string.
+ * OpenTTD internal encoding is UTF8.
+ * @param name valid string that will be converted (local, or wide)
+ * @return converted string; if failed string is of zero-length
+ * @see the current code-page comes from video\win32_v.cpp, event-notification
+ * WM_INPUTLANGCHANGE
+ */
+std::String FS2OTTD(std::WStringView name)
+{
+	i32 name_len = (name.length() >= INT_MAX) ? INT_MAX : static_cast<i32>(name.length());
+	i32 len = WideCharToMultiByte(CP_UTF8, 0, name.data(), name_len, nullptr, 0, nullptr, nullptr);
+	if (len <= 0) return std::String();
+	std::String utf8_buf(len, '\0'); // len includes terminating null
+	WideCharToMultiByte(CP_UTF8, 0, name.data(), name_len, utf8_buf.data(), len, nullptr, nullptr);
+	return utf8_buf;
+}
+
+/**
+ * Convert from OpenTTD's encoding to a wide string.
+ * OpenTTD internal encoding is UTF8.
+ * @param name valid string that will be converted (UTF8)
+ * @return converted string; if failed string is of zero-length
+ */
+std::WString OTTD2FS(std::StringView name)
+{
+	i32 name_len = (name.length() >= INT_MAX) ? INT_MAX : static_cast<i32>(name.length());
+	i32 len = MultiByteToWideChar(CP_UTF8, 0, name.data(), name_len, nullptr, 0);
+	if (len <= 0) return std::WString();
+	std::WString system_buf(len, L'\0'); // len includes terminating null
+	MultiByteToWideChar(CP_UTF8, 0, name.data(), name_len, system_buf.data(), len);
+	return system_buf;
+}
+
+/**
+ * Convert to OpenTTD's encoding from that of the environment in
+ * UNICODE. OpenTTD encoding is UTF8, local is wide.
+ * @param src wide string that will be converted
+ * @param dst_buf span of valid char buffer that will receive the converted string
+ * @return pointer to dst_buf. If conversion fails the string is of zero-length
+ */
+std::StringView convert_from_fs(const std::WStringView src, std::Span<char> dst_buf)
+{
+	/* Convert UTF-16 string to UTF-8. */
+	i32 len = WideCharToMultiByte(CP_UTF8, 0, src.data(), static_cast<i32>(src.size()), dst_buf.data(), static_cast<i32>(dst_buf.size() - 1U), nullptr, nullptr);
+	dst_buf[len] = '\0';
+
+	return std::StringView(dst_buf.data(), len);
+}
+
+/**
+ * Convert from OpenTTD's encoding to that of the environment in
+ * UNICODE. OpenTTD encoding is UTF8, local is wide.
+ * @param src string that will be converted
+ * @param dst_buf span of valid wide-char buffer that will receive the converted string
+ * @return pointer to dst_buf. If conversion fails the string is of zero-length
+ */
+wchar_t *convert_to_fs(std::StringView src, std::Span<wchar_t> dst_buf)
+{
+	i32 len = MultiByteToWideChar(CP_UTF8, 0, src.data(), static_cast<i32>(src.size()), dst_buf.data(), static_cast<i32>(dst_buf.size() - 1U));
+	dst_buf[len] = '\0';
+
+	return dst_buf.data();
+}
+
+/**
+ * Determine the current user's locale.
+ * @return String containing current charset, or std::nullopt if not-determinable.
+ */
+std::Optional<std::String> GetCurrentLocale(const char *)
+{
+	const LANGID userUiLang = GetUserDefaultUILanguage();
+	const LCID userUiLocale = ((DWORD)((((DWORD)((WORD)(SORT_DEFAULT))) << 16) | ((DWORD)((WORD)(userUiLang)))));
+
+	char lang[9], country[9];
+	if (GetLocaleInfoA(userUiLocale, LOCALE_SISO639LANGNAME, lang, static_cast<i32>(std::size(lang))) == 0 ||
+	    GetLocaleInfoA(userUiLocale, LOCALE_SISO3166CTRYNAME, country, static_cast<i32>(std::size(country))) == 0) {
+		/* Unable to retrieve the locale. */
+		return std::nullopt;
+	}
+	/* Format it as 'en_us'. */
+	return std::toString(std::StringView{lang, 2}, "_", std::StringView{country, 2});
+}
+
+private WCHAR _cur_iso_locale[16] = L"";
+
+void Win32SetCurrentLocaleName(std::String iso_code)
+{
+	/* Convert the iso code into the format that windows expects. */
+	if (iso_code == "zh_TW") {
+		iso_code = "zh-Hant";
+	} else if (iso_code == "zh_CN") {
+		iso_code = "zh-Hans";
+	} else {
+		/* Windows expects a '-' between language and country code, but we use a '_'. */
+		for (char &c : iso_code) {
+			if (c == '_') c = '-';
+		}
+	}
+
+	MultiByteToWideChar(CP_UTF8, 0, iso_code.data(), static_cast<i32>(iso_code.size()), _cur_iso_locale, static_cast<i32>(std::size(_cur_iso_locale)));
+}
+
+private LibraryLoader::Function GetKernel32Function(const std::String &symbol_name)
+{
+	static LibraryLoader _kernel32("Kernel32.dll");
+	return _kernel32.GetFunction(symbol_name);
+}
+
+private const auto SORT_DIGITSASNUMBERS = 0x00000008  /**< Use digits as numbers sort method. */;
+private const auto LINGUISTIC_IGNORECASE = 0x00000010 /**< Linguistically appropriate 'ignore case'. */;
+
+i32 OTTDStringCompare(std::StringView s1, std::StringView s2)
+{
+	typedef i32 ( *PFNCOMPARESTRINGEX)(LPCWSTR, DWORD, LPCWCH, i32, LPCWCH, i32, LPVOID, LPVOID, LPARAM);
+	static const PFNCOMPARESTRINGEX _CompareStringEx = GetKernel32Function("CompareStringEx");
+
+	i32 len_s1 = MultiByteToWideChar(CP_UTF8, 0, s1.data(), (i32)s1.size(), nullptr, 0);
+	i32 len_s2 = MultiByteToWideChar(CP_UTF8, 0, s2.data(), (i32)s2.size(), nullptr, 0);
+
+	std::WString str_s1(len_s1, L'\0');
+	std::WString str_s2(len_s2, L'\0');
+
+	if (len_s1 != 0) MultiByteToWideChar(CP_UTF8, 0, s1.data(), (i32)s1.size(), str_s1.data(), len_s1);
+	if (len_s2 != 0) MultiByteToWideChar(CP_UTF8, 0, s2.data(), (i32)s2.size(), str_s2.data(), len_s2);
+
+	/* CompareStringEx takes UTF-16 strings, even in ANSI-builds. */
+	if (_CompareStringEx != nullptr) {
+		i32 result = _CompareStringEx(_cur_iso_locale, LINGUISTIC_IGNORECASE | SORT_DIGITSASNUMBERS, str_s1.data(), len_s1, str_s2.data(), len_s2, nullptr, nullptr, 0);
+		if (result != 0) return result;
+	}
+
+	return CompareString(((DWORD)((((DWORD)((WORD)(SORT_DEFAULT))) << 16) | ((DWORD)((WORD)(_current_language->winlangid))))), NORM_IGNORECASE, str_s1.data(), len_s1, str_s2.data(), len_s2);
+}
+
+/**
+ * Search if a string is contained in another string using the current locale.
+ *
+ * @param str String to search in.
+ * @param value String to search for.
+ * @param case_insensitive Search case-insensitive.
+ * @return 1 if value was found, 0 if it was not found, or -1 if not supported by the OS.
+ */
+i32 Win32StringContains(std::StringView str, std::StringView value, bool case_insensitive)
+{
+	typedef i32 ( *PFNFINDNLSSTRINGEX)(LPCWSTR, DWORD, LPCWSTR, i32, LPCWSTR, i32, LPINT, LPNLSVERSIONINFO, LPVOID, LPARAM);
+	static const PFNFINDNLSSTRINGEX _FindNLSStringEx = GetKernel32Function("FindNLSStringEx");
+
+	if (_FindNLSStringEx != nullptr) {
+		i32 len_str = MultiByteToWideChar(CP_UTF8, 0, str.data(), (i32)str.size(), nullptr, 0);
+		i32 len_value = MultiByteToWideChar(CP_UTF8, 0, value.data(), (i32)value.size(), nullptr, 0);
+
+		if (len_str != 0 && len_value != 0) {
+			std::WString str_str(len_str, L'\0');
+			std::WString str_value(len_value, L'\0');
+
+			MultiByteToWideChar(CP_UTF8, 0, str.data(), (i32)str.size(), str_str.data(), len_str);
+			MultiByteToWideChar(CP_UTF8, 0, value.data(), (i32)value.size(), str_value.data(), len_value);
+
+			return _FindNLSStringEx(_cur_iso_locale, FIND_FROMSTART | (case_insensitive ? LINGUISTIC_IGNORECASE : 0), str_str.data(), len_str, str_value.data(), len_value, nullptr, nullptr, nullptr, 0) >= 0 ? 1 : 0;
+		}
+	}
+
+	return -1; // Failure indication.
+}
+
+void SetCurrentThreadName(const std::String &name)
+{
+	using SetThreadDescriptionProc = HRESULT( *)(HANDLE, PCWSTR);
+	static const SetThreadDescriptionProc std_proc = GetKernel32Function("SetThreadDescription");
+	if (std_proc != nullptr) std_proc(GetCurrentThread(), OTTD2FS(name).c_str());
+}

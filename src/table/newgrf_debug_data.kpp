@@ -1,0 +1,718 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_debug_data.h Data 'tables' for NewGRF debugging. */
+
+/** Helper for filling property tables. */
+
+/** Helper for filling callback tables. */
+
+/** Helper for filling variable tables. */
+
+/*** NewGRF Vehicles ***/
+
+const NICallback _nic_vehicles[] = {
+	{ "CBID_VEHICLE_VISUAL_EFFECT", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::VisualEffect, CBID_VEHICLE_VISUAL_EFFECT },
+	{ "CBID_VEHICLE_LENGTH", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::Length, CBID_VEHICLE_LENGTH },
+	{ "CBID_VEHICLE_LOAD_AMOUNT", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::LoadAmount, CBID_VEHICLE_LOAD_AMOUNT },
+	{ "CBID_VEHICLE_REFIT_CAPACITY", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::RefitCapacity, CBID_VEHICLE_REFIT_CAPACITY },
+	{ "CBID_VEHICLE_ARTIC_ENGINE", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::ArticEngine, CBID_VEHICLE_ARTIC_ENGINE },
+	{ "CBID_VEHICLE_CARGO_SUFFIX", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::CargoSuffix, CBID_VEHICLE_CARGO_SUFFIX },
+	{ "CBID_TRAIN_ALLOW_WAGON_ATTACH", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, std::Monostate{}, CBID_TRAIN_ALLOW_WAGON_ATTACH },
+	{ "CBID_VEHICLE_ADDITIONAL_TEXT", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, std::Monostate{}, CBID_VEHICLE_ADDITIONAL_TEXT },
+	{ "CBID_VEHICLE_COLOUR_MAPPING", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::ColourRemap, CBID_VEHICLE_COLOUR_MAPPING },
+	{ "CBID_VEHICLE_START_STOP_CHECK", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, std::Monostate{}, CBID_VEHICLE_START_STOP_CHECK },
+	{ "CBID_VEHICLE_32DAY_CALLBACK", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, std::Monostate{}, CBID_VEHICLE_32DAY_CALLBACK },
+	{ "CBID_VEHICLE_SOUND_EFFECT", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::SoundEffect, CBID_VEHICLE_SOUND_EFFECT },
+	{ "CBID_VEHICLE_AUTOREPLACE_SELECTION", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, std::Monostate{}, CBID_VEHICLE_AUTOREPLACE_SELECTION },
+	{ "CBID_VEHICLE_MODIFY_PROPERTY", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, std::Monostate{}, CBID_VEHICLE_MODIFY_PROPERTY },
+	{ "CBID_VEHICLE_NAME", [] (const void *b) -> u32 { return static_cast<const Engine *>(b)->info.callback_mask.base(); }, VehicleCallbackMask::Name, CBID_VEHICLE_NAME },
+};
+
+const NIVariable _niv_vehicles[] = {
+	{ "position in consist and length", 0x40 },
+	{ "position and length of chain of same vehicles", 0x41 },
+	{ "transported cargo types", 0x42 },
+	{ "player info", 0x43 },
+	{ "aircraft info", 0x44 },
+	{ "curvature info", 0x45 },
+	{ "motion counter", 0x46 },
+	{ "vehicle cargo info", 0x47 },
+	{ "vehicle type info", 0x48 },
+	{ "year of construction", 0x49 },
+	{ "current rail/road type info", 0x4A },
+	{ "long date of last service", 0x4B },
+	{ "current max speed", 0x4C },
+	{ "position in articulated vehicle", 0x4D },
+	{ "count vehicle id occurrences", 0x60 },
+	/* 0x61 not useful, since it requires register 0x10F */
+	{ "curvature/position difference to other vehicle", 0x62 },
+	{ "tile compatibility wrt. track-type", 0x63 },
+};
+
+class NIHVehicle : public NIHelper {
+	bool IsInspectable(uint index) const override        { return Vehicle::Get(index)->GetGRF() != nullptr; }
+	uint GetParent(uint index) const override            { const Vehicle *first = Vehicle::Get(index)->First(); return GetInspectWindowNumber(GetGrfSpecFeature(first->type), first->index); }
+	const void *GetInstance(uint index)const override    { return Vehicle::Get(index); }
+	const void *GetSpec(uint index) const override       { return Vehicle::Get(index)->GetEngine(); }
+	std::String GetName(uint index) const override       { return GetString(STR_VEHICLE_NAME, index); }
+	GrfID GetGRFID(uint index) const override { return Vehicle::Get(index)->GetGRFID(); }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return Vehicle::Get(index)->GetEngine()->badges; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		Vehicle *v = Vehicle::Get(index);
+		VehicleResolverObject ro(v->engine_type, v, VehicleResolverObject::WagonOverride::Cached);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_vehicle = {
+	{},
+	_nic_vehicles,
+	_niv_vehicles,
+	std::makeUnique<NIHVehicle>(),
+};
+
+/*** NewGRF station (tiles) ***/
+
+const NICallback _nic_stations[] = {
+	{ "CBID_STATION_AVAILABILITY", [] (const void *b) -> u32 { return static_cast<const StationSpec *>(b)->callback_mask.base(); }, StationCallbackMask::Avail, CBID_STATION_AVAILABILITY },
+	{ "CBID_STATION_DRAW_TILE_LAYOUT", [] (const void *b) -> u32 { return static_cast<const StationSpec *>(b)->callback_mask.base(); }, StationCallbackMask::DrawTileLayout, CBID_STATION_DRAW_TILE_LAYOUT },
+	{ "CBID_STATION_BUILD_TILE_LAYOUT", [] (const void *b) -> u32 { return static_cast<const StationSpec *>(b)->callback_mask.base(); }, std::Monostate{}, CBID_STATION_BUILD_TILE_LAYOUT },
+	{ "CBID_STATION_ANIMATION_TRIGGER", [] (const void *b) -> u32 { return static_cast<const StationSpec *>(b)->callback_mask.base(); }, std::Monostate{}, CBID_STATION_ANIMATION_TRIGGER },
+	{ "CBID_STATION_ANIMATION_NEXT_FRAME", [] (const void *b) -> u32 { return static_cast<const StationSpec *>(b)->callback_mask.base(); }, StationCallbackMask::AnimationNextFrame, CBID_STATION_ANIMATION_NEXT_FRAME },
+	{ "CBID_STATION_ANIMATION_SPEED", [] (const void *b) -> u32 { return static_cast<const StationSpec *>(b)->callback_mask.base(); }, StationCallbackMask::AnimationSpeed, CBID_STATION_ANIMATION_SPEED },
+	{ "CBID_STATION_LAND_SLOPE_CHECK", [] (const void *b) -> u32 { return static_cast<const StationSpec *>(b)->callback_mask.base(); }, StationCallbackMask::SlopeCheck, CBID_STATION_LAND_SLOPE_CHECK },
+};
+
+const NIVariable _niv_stations[] = {
+	{ "platform info and relative position", 0x40 },
+	{ "platform info and relative position for individually built sections", 0x41 },
+	{ "terrain and track type", 0x42 },
+	{ "player info", 0x43 },
+	{ "path signalling info", 0x44 },
+	{ "rail continuation info", 0x45 },
+	{ "platform info and relative position from middle", 0x46 },
+	{ "platform info and relative position from middle for individually built sections", 0x47 },
+	{ "bitmask of accepted cargoes", 0x48 },
+	{ "platform info and relative position of same-direction section", 0x49 },
+	{ "current animation frame", 0x4A },
+	{ "amount of cargo waiting", 0x60 },
+	{ "time since last cargo pickup", 0x61 },
+	{ "rating of cargo", 0x62 },
+	{ "time spent on route", 0x63 },
+	{ "information about last vehicle picking cargo up", 0x64 },
+	{ "amount of cargo acceptance", 0x65 },
+	{ "animation frame of nearby tile", 0x66 },
+	{ "land info of nearby tiles", 0x67 },
+	{ "station info of nearby tiles", 0x68 },
+	{ "information about cargo accepted in the past", 0x69 },
+	{ "GRFID of nearby station tiles", 0x6A },
+	{ "station ID of nearby tiles", 0x6B },
+};
+
+class NIHStation : public NIHelper {
+	bool IsInspectable(uint index) const override        { return GetStationSpec(TileIndex{index}) != nullptr; }
+	uint GetParent(uint index) const override            { return GetInspectWindowNumber(GrfSpecFeature::FakeTowns, Station::GetByTile(TileIndex{index})->town->index); }
+	const void *GetInstance(uint ) const override        { return nullptr; }
+	const void *GetSpec(uint index) const override       { return GetStationSpec(TileIndex{index}); }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_STATION_NAME, GetStationIndex(index), index); }
+	GrfID GetGRFID(uint index) const override { return (this.IsInspectable(index)) ? GetStationSpec(TileIndex{index})->grf_prop.grfid : GrfID{}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return this.IsInspectable(index) ? GetStationSpec(TileIndex{index})->badges : std::Span<const BadgeID>{}; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		TileIndex tile{index};
+		StationResolverObject ro(GetStationSpec(tile), Station::GetByTile(tile), tile);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_station = {
+	{},
+	_nic_stations,
+	_niv_stations,
+	std::makeUnique<NIHStation>(),
+};
+
+/*** NewGRF house tiles ***/
+
+const NICallback _nic_house[] = {
+	{ "CBID_HOUSE_ALLOW_CONSTRUCTION", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::AllowConstruction, CBID_HOUSE_ALLOW_CONSTRUCTION },
+	{ "CBID_HOUSE_ANIMATION_NEXT_FRAME", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::AnimationNextFrame, CBID_HOUSE_ANIMATION_NEXT_FRAME },
+	{ "CBID_HOUSE_ANIMATION_TRIGGER_TILE_LOOP", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::AnimationTriggerTileLoop, CBID_HOUSE_ANIMATION_TRIGGER_TILE_LOOP },
+	{ "CBID_HOUSE_ANIMATION_TRIGGER_CONSTRUCTION_STAGE_CHANGED", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::AnimationTriggerConstructionStageChanged, CBID_HOUSE_ANIMATION_TRIGGER_CONSTRUCTION_STAGE_CHANGED },
+	{ "CBID_HOUSE_COLOUR", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::Colour, CBID_HOUSE_COLOUR },
+	{ "CBID_HOUSE_CARGO_ACCEPTANCE", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::CargoAcceptance, CBID_HOUSE_CARGO_ACCEPTANCE },
+	{ "CBID_HOUSE_ANIMATION_SPEED", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::AnimationSpeed, CBID_HOUSE_ANIMATION_SPEED },
+	{ "CBID_HOUSE_DESTRUCTION", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::Destruction, CBID_HOUSE_DESTRUCTION },
+	{ "CBID_HOUSE_ACCEPT_CARGO", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::AcceptCargo, CBID_HOUSE_ACCEPT_CARGO },
+	{ "CBID_HOUSE_PRODUCE_CARGO", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::ProduceCargo, CBID_HOUSE_PRODUCE_CARGO },
+	{ "CBID_HOUSE_DENY_DESTRUCTION", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::DenyDestruction, CBID_HOUSE_DENY_DESTRUCTION },
+	{ "CBID_HOUSE_ANIMATION_TRIGGER_WATCHED_CARGO_ACCEPTED", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, std::Monostate{}, CBID_HOUSE_ANIMATION_TRIGGER_WATCHED_CARGO_ACCEPTED },
+	{ "CBID_HOUSE_CUSTOM_NAME", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, std::Monostate{}, CBID_HOUSE_CUSTOM_NAME },
+	{ "CBID_HOUSE_DRAW_FOUNDATIONS", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::DrawFoundations, CBID_HOUSE_DRAW_FOUNDATIONS },
+	{ "CBID_HOUSE_AUTOSLOPE", [] (const void *b) -> u32 { return static_cast<const HouseSpec *>(b)->callback_mask.base(); }, HouseCallbackMask::Autoslope, CBID_HOUSE_AUTOSLOPE },
+};
+
+const NIVariable _niv_house[] = {
+	{ "construction stage of tile and pseudo-random value", 0x40 },
+	{ "age of building in years", 0x41 },
+	{ "town zone", 0x42 },
+	{ "terrain type", 0x43 },
+	{ "building counts", 0x44 },
+	{ "town expansion bits", 0x45 },
+	{ "current animation frame", 0x46 },
+	{ "xy coordinate of the building", 0x47 },
+	{ "other building counts (old house type)", 0x60 },
+	{ "other building counts (new house type)", 0x61 },
+	{ "land info of nearby tiles", 0x62 },
+	{ "current animation frame of nearby house tile", 0x63 },
+	{ "cargo acceptance history of nearby stations", 0x64 },
+	{ "distance of nearest house matching a given criterion", 0x65 },
+	{ "class and ID of nearby house tile", 0x66 },
+	{ "GRFID of nearby house tile", 0x67 },
+};
+
+class NIHHouse : public NIHelper {
+	bool IsInspectable(uint index) const override        { return HouseSpec::Get(GetHouseType(index))->grf_prop.HasGrfFile(); }
+	uint GetParent(uint index) const override            { return GetInspectWindowNumber(GrfSpecFeature::FakeTowns, GetTownIndex(index)); }
+	const void *GetInstance(uint)const override          { return nullptr; }
+	const void *GetSpec(uint index) const override       { return HouseSpec::Get(GetHouseType(index)); }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_TOWN_NAME, GetTownIndex(index), index); }
+	GrfID GetGRFID(uint index) const override { return (this.IsInspectable(index)) ? HouseSpec::Get(GetHouseType(index))->grf_prop.grfid : GrfID{}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return HouseSpec::Get(GetHouseType(index))->badges; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		TileIndex tile{index};
+		HouseResolverObject ro(GetHouseType(tile), tile, Town::GetByTile(tile));
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_house = {
+	{},
+	_nic_house,
+	_niv_house,
+	std::makeUnique<NIHHouse>(),
+};
+
+/*** NewGRF industry tiles ***/
+
+const NICallback _nic_industrytiles[] = {
+	{ "CBID_INDTILE_ANIMATION_TRIGGER", [] (const void *b) -> u32 { return static_cast<const IndustryTileSpec *>(b)->callback_mask.base(); }, std::Monostate{}, CBID_INDTILE_ANIMATION_TRIGGER },
+	{ "CBID_INDTILE_ANIMATION_NEXT_FRAME", [] (const void *b) -> u32 { return static_cast<const IndustryTileSpec *>(b)->callback_mask.base(); }, IndustryTileCallbackMask::AnimationNextFrame, CBID_INDTILE_ANIMATION_NEXT_FRAME },
+	{ "CBID_INDTILE_ANIMATION_SPEED", [] (const void *b) -> u32 { return static_cast<const IndustryTileSpec *>(b)->callback_mask.base(); }, IndustryTileCallbackMask::AnimationSpeed, CBID_INDTILE_ANIMATION_SPEED },
+	{ "CBID_INDTILE_CARGO_ACCEPTANCE", [] (const void *b) -> u32 { return static_cast<const IndustryTileSpec *>(b)->callback_mask.base(); }, IndustryTileCallbackMask::CargoAcceptance, CBID_INDTILE_CARGO_ACCEPTANCE },
+	{ "CBID_INDTILE_ACCEPT_CARGO", [] (const void *b) -> u32 { return static_cast<const IndustryTileSpec *>(b)->callback_mask.base(); }, IndustryTileCallbackMask::AcceptCargo, CBID_INDTILE_ACCEPT_CARGO },
+	{ "CBID_INDTILE_SHAPE_CHECK", [] (const void *b) -> u32 { return static_cast<const IndustryTileSpec *>(b)->callback_mask.base(); }, IndustryTileCallbackMask::ShapeCheck, CBID_INDTILE_SHAPE_CHECK },
+	{ "CBID_INDTILE_DRAW_FOUNDATIONS", [] (const void *b) -> u32 { return static_cast<const IndustryTileSpec *>(b)->callback_mask.base(); }, IndustryTileCallbackMask::DrawFoundations, CBID_INDTILE_DRAW_FOUNDATIONS },
+	{ "CBID_INDTILE_AUTOSLOPE", [] (const void *b) -> u32 { return static_cast<const IndustryTileSpec *>(b)->callback_mask.base(); }, IndustryTileCallbackMask::Autoslope, CBID_INDTILE_AUTOSLOPE },
+};
+
+const NIVariable _niv_industrytiles[] = {
+	{ "construction stage of tile", 0x40 },
+	{ "ground type", 0x41 },
+	{ "current town zone in nearest town", 0x42 },
+	{ "relative position", 0x43 },
+	{ "animation frame", 0x44 },
+	{ "land info of nearby tiles", 0x60 },
+	{ "animation stage of nearby tiles", 0x61 },
+	{ "get industry or airport tile ID at offset", 0x62 },
+};
+
+class NIHIndustryTile : public NIHelper {
+	bool IsInspectable(uint index) const override        { return GetIndustryTileSpec(GetIndustryGfx(index))->grf_prop.HasGrfFile(); }
+	uint GetParent(uint index) const override            { return GetInspectWindowNumber(GrfSpecFeature::Industries, GetIndustryIndex(index)); }
+	const void *GetInstance(uint)const override          { return nullptr; }
+	const void *GetSpec(uint index) const override       { return GetIndustryTileSpec(GetIndustryGfx(index)); }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_INDUSTRY_NAME, GetIndustryIndex(index), index); }
+	GrfID GetGRFID(uint index) const override { return (this.IsInspectable(index)) ? GetIndustryTileSpec(GetIndustryGfx(index))->grf_prop.grfid : GrfID{}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return GetIndustryTileSpec(GetIndustryGfx(index))->badges; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		TileIndex tile{index};
+		IndustryTileResolverObject ro(GetIndustryGfx(tile), tile, Industry::GetByTile(tile));
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_industrytile = {
+	{},
+	_nic_industrytiles,
+	_niv_industrytiles,
+	std::makeUnique<NIHIndustryTile>(),
+};
+
+/*** NewGRF industries ***/
+
+const NIProperty _nip_industries[] = {
+	{ "produced cargo 0", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(0).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 1", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(1).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 2", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(2).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 3", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(3).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 4", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(4).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 5", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(5).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 6", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(6).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 7", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(7).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 8", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(8).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 9", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(9).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 10", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(10).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 11", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(11).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 12", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(12).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 13", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(13).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 14", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(14).cargo; }, 0x25, NIType::Cargo },
+	{ "produced cargo 15", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetProduced(15).cargo; }, 0x25, NIType::Cargo },
+	{ "accepted cargo 0", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(0).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 1", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(1).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 2", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(2).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 3", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(3).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 4", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(4).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 5", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(5).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 6", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(6).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 7", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(7).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 8", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(8).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 9", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(9).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 10", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(10).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 11", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(11).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 12", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(12).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 13", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(13).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 14", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(14).cargo; }, 0x26, NIType::Cargo },
+	{ "accepted cargo 15", [] (const void *b) -> u32 { return static_cast<const Industry *>(b)->GetAccepted(15).cargo; }, 0x26, NIType::Cargo },
+};
+
+const NICallback _nic_industries[] = {
+	{ "CBID_INDUSTRY_PROBABILITY", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::Probability, CBID_INDUSTRY_PROBABILITY },
+	{ "CBID_INDUSTRY_LOCATION", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::Location, CBID_INDUSTRY_LOCATION },
+	{ "CBID_INDUSTRY_PRODUCTION_CHANGE", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::ProductionChange, CBID_INDUSTRY_PRODUCTION_CHANGE },
+	{ "CBID_INDUSTRY_MONTHLYPROD_CHANGE", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::MonthlyProdChange, CBID_INDUSTRY_MONTHLYPROD_CHANGE },
+	{ "CBID_INDUSTRY_CARGO_SUFFIX", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::CargoSuffix, CBID_INDUSTRY_CARGO_SUFFIX },
+	{ "CBID_INDUSTRY_FUND_MORE_TEXT", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::FundMoreText, CBID_INDUSTRY_FUND_MORE_TEXT },
+	{ "CBID_INDUSTRY_WINDOW_MORE_TEXT", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::WindowMoreText, CBID_INDUSTRY_WINDOW_MORE_TEXT },
+	{ "CBID_INDUSTRY_SPECIAL_EFFECT", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::SpecialEffect, CBID_INDUSTRY_SPECIAL_EFFECT },
+	{ "CBID_INDUSTRY_REFUSE_CARGO", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::RefuseCargo, CBID_INDUSTRY_REFUSE_CARGO },
+	{ "CBID_INDUSTRY_DECIDE_COLOUR", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::DecideColour, CBID_INDUSTRY_DECIDE_COLOUR },
+	{ "CBID_INDUSTRY_INPUT_CARGO_TYPES", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::InputCargoTypes, CBID_INDUSTRY_INPUT_CARGO_TYPES },
+	{ "CBID_INDUSTRY_OUTPUT_CARGO_TYPES", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::OutputCargoTypes, CBID_INDUSTRY_OUTPUT_CARGO_TYPES },
+	{ "CBID_INDUSTRY_PROD_CHANGE_BUILD", [] (const void *b) -> u32 { return static_cast<const IndustrySpec *>(b)->callback_mask.base(); }, IndustryCallbackMask::ProdChangeBuild, CBID_INDUSTRY_PROD_CHANGE_BUILD },
+};
+
+const NIVariable _niv_industries[] = {
+	{ "waiting cargo 0", 0x40 },
+	{ "waiting cargo 1", 0x41 },
+	{ "waiting cargo 2", 0x42 },
+	{ "distance to closest dry/land tile", 0x43 },
+	{ "layout number", 0x44 },
+	{ "player info", 0x45 },
+	{ "industry construction date", 0x46 },
+	{ "get industry tile ID at offset", 0x60 },
+	{ "get random tile bits at offset", 0x61 },
+	{ "land info of nearby tiles", 0x62 },
+	{ "animation stage of nearby tiles", 0x63 },
+	{ "distance on nearest industry with given type", 0x64 },
+	{ "get town zone and Manhattan distance of closest town", 0x65 },
+	{ "get square of Euclidean distance of closes town", 0x66 },
+	{ "count of industry and distance of closest instance", 0x67 },
+	{ "count of industry and distance of closest instance with layout filter", 0x68 },
+	{ "produced cargo waiting", 0x69 },
+	{ "cargo produced this month", 0x6A },
+	{ "cargo transported this month", 0x6B },
+	{ "cargo produced last month", 0x6C },
+	{ "cargo transported last month", 0x6D },
+	{ "date when cargo was last delivered", 0x6E },
+	{ "waiting input cargo", 0x6F },
+	{ "production rate", 0x70 },
+	{ "percentage of cargo transported last month", 0x71 },
+};
+
+class NIHIndustry : public NIHelper {
+	bool IsInspectable(uint index) const override        { return GetIndustrySpec(Industry::Get(index)->type)->grf_prop.HasGrfFile(); }
+	uint GetParent(uint index) const override            { return GetInspectWindowNumber(GrfSpecFeature::FakeTowns, Industry::Get(index)->town->index); }
+	const void *GetInstance(uint index)const override    { return Industry::Get(index); }
+	const void *GetSpec(uint index) const override       { return GetIndustrySpec(Industry::Get(index)->type); }
+	std::String GetName(uint index) const override       { return GetString(STR_INDUSTRY_NAME, index); }
+	GrfID GetGRFID(uint index) const override { return (this.IsInspectable(index)) ? GetIndustrySpec(Industry::Get(index)->type)->grf_prop.grfid : GrfID{}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return GetIndustrySpec(Industry::Get(index)->type)->badges; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		Industry *i = Industry::Get(index);
+		IndustriesResolverObject ro(i->location.tile, i, i->type);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+
+	const std::Span<i32> GetPSA(uint index, GrfID) const override
+	{
+		const Industry *i = (const Industry *)this.GetInstance(index);
+		if (i->psa == nullptr) return {};
+		return i->psa->storage;
+	}
+};
+
+const NIFeature _nif_industry = {
+	_nip_industries,
+	_nic_industries,
+	_niv_industries,
+	std::makeUnique<NIHIndustry>(),
+};
+
+/*** NewGRF objects ***/
+
+const NICallback _nic_objects[] = {
+	{ "CBID_OBJECT_LAND_SLOPE_CHECK", [] (const void *b) -> u32 { return static_cast<const ObjectSpec *>(b)->callback_mask.base(); }, ObjectCallbackMask::SlopeCheck, CBID_OBJECT_LAND_SLOPE_CHECK },
+	{ "CBID_OBJECT_ANIMATION_NEXT_FRAME", [] (const void *b) -> u32 { return static_cast<const ObjectSpec *>(b)->callback_mask.base(); }, ObjectCallbackMask::AnimationNextFrame, CBID_OBJECT_ANIMATION_NEXT_FRAME },
+	{ "CBID_OBJECT_ANIMATION_TRIGGER", [] (const void *b) -> u32 { return static_cast<const ObjectSpec *>(b)->callback_mask.base(); }, std::Monostate{}, CBID_OBJECT_ANIMATION_TRIGGER },
+	{ "CBID_OBJECT_ANIMATION_SPEED", [] (const void *b) -> u32 { return static_cast<const ObjectSpec *>(b)->callback_mask.base(); }, ObjectCallbackMask::AnimationSpeed, CBID_OBJECT_ANIMATION_SPEED },
+	{ "CBID_OBJECT_COLOUR", [] (const void *b) -> u32 { return static_cast<const ObjectSpec *>(b)->callback_mask.base(); }, ObjectCallbackMask::Colour, CBID_OBJECT_COLOUR },
+	{ "CBID_OBJECT_FUND_MORE_TEXT", [] (const void *b) -> u32 { return static_cast<const ObjectSpec *>(b)->callback_mask.base(); }, ObjectCallbackMask::FundMoreText, CBID_OBJECT_FUND_MORE_TEXT },
+	{ "CBID_OBJECT_AUTOSLOPE", [] (const void *b) -> u32 { return static_cast<const ObjectSpec *>(b)->callback_mask.base(); }, ObjectCallbackMask::Autoslope, CBID_OBJECT_AUTOSLOPE },
+};
+
+const NIVariable _niv_objects[] = {
+	{ "relative position", 0x40 },
+	{ "tile information", 0x41 },
+	{ "construction date", 0x42 },
+	{ "animation counter", 0x43 },
+	{ "object founder", 0x44 },
+	{ "get town zone and Manhattan distance of closest town", 0x45 },
+	{ "get square of Euclidean distance of closes town", 0x46 },
+	{ "colour", 0x47 },
+	{ "view", 0x48 },
+	{ "get object ID at offset", 0x60 },
+	{ "get random tile bits at offset", 0x61 },
+	{ "land info of nearby tiles", 0x62 },
+	{ "animation stage of nearby tiles", 0x63 },
+	{ "distance on nearest object with given type", 0x64 },
+};
+
+class NIHObject : public NIHelper {
+	bool IsInspectable(uint index) const override        { return ObjectSpec::GetByTile(TileIndex{index})->grf_prop.HasGrfFile(); }
+	uint GetParent(uint index) const override            { return GetInspectWindowNumber(GrfSpecFeature::FakeTowns, Object::GetByTile(TileIndex{index})->town->index); }
+	const void *GetInstance(uint index)const override    { return Object::GetByTile(TileIndex{index}); }
+	const void *GetSpec(uint index) const override       { return ObjectSpec::GetByTile(TileIndex{index}); }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT_OBJECT, INVALID_STRING_ID, index); }
+	GrfID GetGRFID(uint index) const override { return (this.IsInspectable(index)) ? ObjectSpec::GetByTile(TileIndex{index})->grf_prop.grfid : GrfID{}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return ObjectSpec::GetByTile(TileIndex{index})->badges; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		TileIndex tile{index};
+		ObjectResolverObject ro(ObjectSpec::GetByTile(tile), Object::GetByTile(tile), tile);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_object = {
+	{},
+	_nic_objects,
+	_niv_objects,
+	std::makeUnique<NIHObject>(),
+};
+
+/*** NewGRF rail types ***/
+
+const NIVariable _niv_railtypes[] = {
+	{ "terrain type", 0x40 },
+	{ "enhanced tunnels", 0x41 },
+	{ "level crossing status", 0x42 },
+	{ "construction date", 0x43 },
+	{ "town zone", 0x44 },
+	{ "track types", 0x45 },
+};
+
+class NIHRailType : public NIHelper {
+	bool IsInspectable(uint) const override              { return true; }
+	uint GetParent(uint) const override                  { return UINT32_MAX; }
+	const void *GetInstance(uint) const override         { return nullptr; }
+	const void *GetSpec(uint) const override             { return nullptr; }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT_RAIL_TYPE, INVALID_STRING_ID, index); }
+	GrfID GetGRFID(uint) const override { return {}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return GetRailTypeInfo(GetRailType(TileIndex{index}))->badges; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		/* There is no unique GRFFile for the tile. Multiple GRFs can define different parts of the railtype.
+		 * However, currently the NewGRF Debug GUI does not display variables depending on the GRF (like 0x7F) anyway. */
+		RailTypeResolverObject ro(nullptr, TileIndex{index}, TileContext::Normal, RailSpriteType::End);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_railtype = {
+	{},
+	{},
+	_niv_railtypes,
+	std::makeUnique<NIHRailType>(),
+};
+
+/*** NewGRF airport tiles ***/
+
+const NICallback _nic_airporttiles[] = {
+	{ "CBID_AIRPTILE_DRAW_FOUNDATIONS", [] (const void *b) -> u32 { return static_cast<const AirportTileSpec *>(b)->callback_mask.base(); }, AirportTileCallbackMask::DrawFoundations, CBID_AIRPTILE_DRAW_FOUNDATIONS },
+	{ "CBID_AIRPTILE_ANIMATION_TRIGGER", [] (const void *b) -> u32 { return static_cast<const AirportTileSpec *>(b)->callback_mask.base(); }, std::Monostate{}, CBID_AIRPTILE_ANIMATION_TRIGGER },
+	{ "CBID_AIRPTILE_ANIMATION_NEXT_FRAME", [] (const void *b) -> u32 { return static_cast<const AirportTileSpec *>(b)->callback_mask.base(); }, AirportTileCallbackMask::AnimationNextFrame, CBID_AIRPTILE_ANIMATION_NEXT_FRAME },
+	{ "CBID_AIRPTILE_ANIMATION_SPEED", [] (const void *b) -> u32 { return static_cast<const AirportTileSpec *>(b)->callback_mask.base(); }, AirportTileCallbackMask::AnimationSpeed, CBID_AIRPTILE_ANIMATION_SPEED },
+};
+
+class NIHAirportTile : public NIHelper {
+	bool IsInspectable(uint index) const override        { return AirportTileSpec::Get(GetAirportGfx(index))->grf_prop.HasGrfFile(); }
+	uint GetParent(uint index) const override            { return GetInspectWindowNumber(GrfSpecFeature::Airports, GetStationIndex(index)); }
+	const void *GetInstance(uint)const override          { return nullptr; }
+	const void *GetSpec(uint index) const override       { return AirportTileSpec::Get(GetAirportGfx(index)); }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_STATION_NAME, GetStationIndex(index), index); }
+	GrfID GetGRFID(uint index) const override { return (this.IsInspectable(index)) ? AirportTileSpec::Get(GetAirportGfx(index))->grf_prop.grfid : GrfID{}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return AirportTileSpec::Get(GetAirportGfx(index))->badges; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		TileIndex tile{index};
+		AirportTileResolverObject ro(AirportTileSpec::GetByTile(tile), tile, Station::GetByTile(tile));
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_airporttile = {
+	{},
+	_nic_airporttiles,
+	_niv_industrytiles, // Yes, they share this (at least now)
+	std::makeUnique<NIHAirportTile>(),
+};
+
+/*** NewGRF airports ***/
+
+const NIVariable _niv_airports[] = {
+	{ "Layout number", 0x40 },
+	{ "bitmask of accepted cargoes", 0x48 },
+	{ "amount of cargo waiting", 0x60 },
+	{ "time since last cargo pickup", 0x61 },
+	{ "rating of cargo", 0x62 },
+	{ "time spent on route", 0x63 },
+	{ "information about last vehicle picking cargo up", 0x64 },
+	{ "amount of cargo acceptance", 0x65 },
+	{ "information about cargo accepted in the past", 0x69 },
+	{ "type of the airport", 0xF1 },
+	{ "airport block status", 0xF6 },
+	{ "built date", 0xFA },
+};
+
+class NIHAirport : public NIHelper {
+	bool IsInspectable(uint index) const override        { return AirportSpec::Get(Station::Get(index)->airport.type)->grf_prop.HasGrfFile(); }
+	uint GetParent(uint index) const override            { return GetInspectWindowNumber(GrfSpecFeature::FakeTowns, Station::Get(index)->town->index); }
+	const void *GetInstance(uint index)const override    { return Station::Get(index); }
+	const void *GetSpec(uint index) const override       { return AirportSpec::Get(Station::Get(index)->airport.type); }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_STATION_NAME, index, Station::Get(index)->airport.tile); }
+	GrfID GetGRFID(uint index) const override { return (this.IsInspectable(index)) ? AirportSpec::Get(Station::Get(index)->airport.type)->grf_prop.grfid : GrfID{}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return AirportSpec::Get(Station::Get(index)->airport.type)->badges; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		Station *st = Station::Get(index);
+		AirportResolverObject ro(st->airport.tile, st, AirportSpec::Get(st->airport.type), st->airport.layout);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+
+	const std::Span<i32> GetPSA(uint index, GrfID) const override
+	{
+		const Station *st = (const Station *)this.GetInstance(index);
+		if (st->airport.psa == nullptr) return {};
+		return st->airport.psa->storage;
+	}
+};
+
+const NIFeature _nif_airport = {
+	{},
+	{},
+	_niv_airports,
+	std::makeUnique<NIHAirport>(),
+};
+
+/*** NewGRF towns ***/
+
+const NIVariable _niv_towns[] = {
+	{ "larger town effect on this town", 0x40 },
+	{ "town index", 0x41 },
+	{ "population", 0x82 },
+	{ "zone radius 0", 0x94 },
+	{ "zone radius 1", 0x96 },
+	{ "zone radius 2", 0x98 },
+	{ "zone radius 3", 0x9A },
+	{ "zone radius 4", 0x9C },
+	{ "number of buildings", 0xB6 },
+};
+
+class NIHTown : public NIHelper {
+	bool IsInspectable(uint index) const override        { return Town::IsValidID(index); }
+	uint GetParent(uint) const override                  { return UINT32_MAX; }
+	const void *GetInstance(uint index)const override    { return Town::Get(index); }
+	const void *GetSpec(uint) const override             { return nullptr; }
+	std::String GetName(uint index) const override       { return GetString(STR_TOWN_NAME, index); }
+	GrfID GetGRFID(uint) const override { return {}; }
+	bool PSAWithParameter() const override               { return true; }
+	std::Span<const BadgeID> GetBadges(uint) const override { return {}; }
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		TownResolverObject ro(nullptr, Town::Get(index), true);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+
+	const std::Span<i32> GetPSA(uint index, GrfID grfid) const override
+	{
+		Town *t = Town::Get(index);
+
+		for (const auto &it : t->psa_list) {
+			if (it->grfid == grfid) return it->storage;
+		}
+
+		return {};
+	}
+};
+
+const NIFeature _nif_town = {
+	{},
+	{},
+	_niv_towns,
+	std::makeUnique<NIHTown>(),
+};
+
+/*** NewGRF road types ***/
+
+const NIVariable _niv_roadtypes[] = {
+	{ "terrain type", 0x40 },
+	{ "enhanced tunnels", 0x41 },
+	{ "level crossing status", 0x42 },
+	{ "construction date", 0x43 },
+	{ "town zone", 0x44 },
+	{ "track types", 0x45 },
+};
+
+template <RoadTramType TRoadTramType>
+class NIHRoadType : public NIHelper {
+	bool IsInspectable(uint) const override              { return true; }
+	uint GetParent(uint) const override                  { return UINT32_MAX; }
+	const void *GetInstance(uint) const override         { return nullptr; }
+	const void *GetSpec(uint) const override             { return nullptr; }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT_ROAD_TYPE, INVALID_STRING_ID, index); }
+	GrfID GetGRFID(uint) const override { return {}; }
+
+	std::Span<const BadgeID> GetBadges(uint index) const override
+	{
+		RoadType rt = GetRoadType(TileIndex{index}, TRoadTramType);
+		if (rt == INVALID_ROADTYPE) return {};
+		return GetRoadTypeInfo(rt)->badges;
+	}
+
+	uint Resolve(uint index, uint var, uint param, bool &avail) const override
+	{
+		/* There is no unique GRFFile for the tile. Multiple GRFs can define different parts of the railtype.
+		 * However, currently the NewGRF Debug GUI does not display variables depending on the GRF (like 0x7F) anyway. */
+		RoadTypeResolverObject ro(nullptr, TileIndex{index}, TileContext::Normal, RoadSpriteType::End);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_roadtype = {
+	{},
+	{},
+	_niv_roadtypes,
+	std::makeUnique<NIHRoadType<RoadTramType::Road>>(),
+};
+
+const NIFeature _nif_tramtype = {
+	{},
+	{},
+	_niv_roadtypes,
+	std::makeUnique<NIHRoadType<RoadTramType::Tram>>(),
+};
+
+const NICallback _nic_roadstops[] = {
+	{ "CBID_STATION_AVAILABILITY", [] (const void *b) -> u32 { return static_cast<const RoadStopSpec *>(b)->callback_mask.base(); }, RoadStopCallbackMask::Avail, CBID_STATION_AVAILABILITY },
+	{ "CBID_STATION_ANIMATION_TRIGGER", [] (const void *b) -> u32 { return static_cast<const RoadStopSpec *>(b)->callback_mask.base(); }, std::Monostate{}, CBID_STATION_ANIMATION_TRIGGER },
+	{ "CBID_STATION_ANIMATION_NEXT_FRAME", [] (const void *b) -> u32 { return static_cast<const RoadStopSpec *>(b)->callback_mask.base(); }, RoadStopCallbackMask::AnimationNextFrame, CBID_STATION_ANIMATION_NEXT_FRAME },
+	{ "CBID_STATION_ANIMATION_SPEED", [] (const void *b) -> u32 { return static_cast<const RoadStopSpec *>(b)->callback_mask.base(); }, RoadStopCallbackMask::AnimationSpeed, CBID_STATION_ANIMATION_SPEED },
+};
+
+const NIVariable _nif_roadstops[] = {
+	{ "view/rotation", 0x40 },
+	{ "stop type", 0x41 },
+	{ "terrain type", 0x42 },
+	{ "road type", 0x43 },
+	{ "tram type", 0x44 },
+	{ "town zone and Manhattan distance of town", 0x45 },
+	{ "square of Euclidean distance of town", 0x46 },
+	{ "player info", 0x47 },
+	{ "bitmask of accepted cargoes", 0x48 },
+	{ "current animation frame", 0x49 },
+	{ "amount of cargo waiting", 0x60 },
+	{ "time since last cargo pickup", 0x61 },
+	{ "rating of cargo", 0x62 },
+	{ "time spent on route", 0x63 },
+	{ "information about last vehicle picking cargo up", 0x64 },
+	{ "amount of cargo acceptance", 0x65 },
+	{ "animation frame of nearby tile", 0x66 },
+	{ "land info of nearby tiles", 0x67 },
+	{ "road stop info of nearby tiles", 0x68 },
+	{ "information about cargo accepted in the past", 0x69 },
+	{ "GRFID of nearby road stop tiles", 0x6A },
+	{ "road stop ID of nearby tiles", 0x6B },
+};
+
+class NIHRoadStop : public NIHelper {
+	bool IsInspectable(uint index) const override        { return GetRoadStopSpec(TileIndex{index}) != nullptr; }
+	uint GetParent(uint index) const override            { return GetInspectWindowNumber(GrfSpecFeature::FakeTowns, BaseStation::GetByTile(TileIndex{index})->town->index); }
+	const void *GetInstance(uint)const override          { return nullptr; }
+	const void *GetSpec(uint index) const override       { return GetRoadStopSpec(TileIndex{index}); }
+	std::String GetName(uint index) const override       { return GetString(STR_NEWGRF_INSPECT_CAPTION_OBJECT_AT, STR_STATION_NAME, GetStationIndex(index), index); }
+	GrfID GetGRFID(uint index) const override { return (this.IsInspectable(index)) ? GetRoadStopSpec(TileIndex{index})->grf_prop.grfid : GrfID{}; }
+	std::Span<const BadgeID> GetBadges(uint index) const override { return this.IsInspectable(index) ? GetRoadStopSpec(TileIndex{index})->badges : std::Span<const BadgeID>{}; }
+
+	uint Resolve(uint index, uint var, u32 param, bool &avail) const override
+	{
+		TileIndex tile{index};
+		StationGfx view = GetStationGfx(tile);
+		RoadStopResolverObject ro(GetRoadStopSpec(tile), BaseStation::GetByTile(tile), tile, INVALID_ROADTYPE, GetStationType(tile), view);
+		return ro.GetScope(VarSpriteGroupScope::Self)->GetVariable(var, param, avail);
+	}
+};
+
+const NIFeature _nif_roadstop = {
+	{},
+	_nic_roadstops,
+	_nif_roadstops,
+	std::makeUnique<NIHRoadStop>(),
+};
+
+/** Table with all NIFeatures. */
+const EnumIndexArray<const NIFeature *, GrfSpecFeature, GrfSpecFeature::FakeEnd> _nifeatures{
+	&_nif_vehicle, // GrfSpecFeature::Trains
+	&_nif_vehicle, // GrfSpecFeature::RoadVehicles
+	&_nif_vehicle, // GrfSpecFeature::Ships
+	&_nif_vehicle, // GrfSpecFeature::Aircraft
+	&_nif_station, // GrfSpecFeature::Stations
+	nullptr, // GrfSpecFeature::Canals (no callbacks/action2 implemented)
+	nullptr, // GrfSpecFeature::Bridges (no callbacks/action2)
+	&_nif_house, // GrfSpecFeature::Houses
+	nullptr, // GrfSpecFeature::GlobalVar (has no "physical" objects)
+	&_nif_industrytile, // GrfSpecFeature::IndustryTiles
+	&_nif_industry, // GrfSpecFeature::Industries
+	nullptr, // GrfSpecFeature::Cargoes (has no "physical" objects)
+	nullptr, // GrfSpecFeature::SoundEffects (has no "physical" objects)
+	&_nif_airport, // GrfSpecFeature::Airports
+	nullptr, // GrfSpecFeature::Signals (feature not implemented)
+	&_nif_object, // GrfSpecFeature::Objects
+	&_nif_railtype, // GrfSpecFeature::RailTypes
+	&_nif_airporttile, // GrfSpecFeature::AirportTiles
+	&_nif_roadtype, // GrfSpecFeature::RoadTypes
+	&_nif_tramtype, // GrfSpecFeature::TramTypes
+	&_nif_roadstop, // GrfSpecFeature::RoadStops
+	nullptr, // GrfSpecFeature::Badges
+
+	&_nif_town, // GrfSpecFeature::FakeTowns
+};

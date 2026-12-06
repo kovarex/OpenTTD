@@ -1,3 +1,37 @@
+# OpenTTD in kpp
+
+This branch is OpenTTD converted to [kpp](https://github.com/kovarex/kpp), a C++-like language whose compiler is
+designed for much faster builds ([what kpp changes from C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)).
+`src/` is the game and `tests/` its unit tests, in kpp, and [build.kpp](build.kpp) builds them: OpenTTD's C++ of commit
+5bf68af4 converted for Windows and for Linux and made one tree, each difference between the two chosen by
+`config::platform`. [kpp/convert.sh](kpp/convert.sh) writes them again from OpenTTD's C++, and
+[kpp/README.md](kpp/README.md) says how the conversion works. From its heading `# OpenTTD` on, this file is OpenTTD's
+own README.
+
+## Building it
+
+kpp 0.2.2196 or newer ([its releases](https://github.com/kovarex/kpp/releases): the installer on Windows, the
+archive on Linux). In this folder:
+
+| Command | Does |
+|---|---|
+| `kpp` | builds both targets in debug: `bin/openttd-debug`, the game, and `bin/openttd_test-debug`, its unit tests |
+| `kpp openttd release` | builds the game in release: `bin/openttd` |
+| `kpp openttd --run` | builds the game in debug and starts it |
+| `kpp openttd_test --run` | builds OpenTTD's unit tests and runs them |
+| `kpp --generate-visual-studio-files` | writes `build/visual-studio/openttd.sln`, a project per target: F5 starts the game in `bin/` |
+
+On Windows the executables are `.exe`, each with its `.pdb`. The game runs from `bin/`, beside its data (`lang/`,
+`baseset/`, `ai/` and `game/`); without a graphics set it offers to download OpenGFX, and it keeps its configuration and
+saves where OpenTTD does (`Documents\OpenTTD` on Windows, `~/.local/share/openttd` on Linux).
+
+- **Windows:** nothing else to install. kpp's bundled toolchain builds the game for windows-gnu, as a windowed program
+  as OpenTTD's Windows build is, and zlib, libpng and liblzma from [libraries/](libraries/).
+- **Linux:** clang and lld 19 (`KPP_CLANG=/usr/bin/clang-19` where `clang` is another version), and the development
+  packages of zlib, liblzma, libpng, FreeType, Fontconfig, curl and SDL3. Where the system has no SDL3 (Ubuntu 24.04),
+  build it from its source and give each command its install prefix, before a `--run` (whose arguments are the
+  program's): `kpp --set SDL3=PREFIX openttd --run`.
+
 # OpenTTD
 
 ## Table of contents
@@ -199,9 +233,6 @@ See `src/3rdparty/monocypher/LICENSE.md` for the complete license text.
 
 The OpenTTD Social Integration API in `src/3rdparty/openttd_social_integration_api` is licensed under the MIT license.
 See `src/3rdparty/openttd_social_integration_api/LICENSE` for the complete license text.
-
-The atomic datatype support detection in `cmake/3rdparty/llvm/CheckAtomic.cmake` is licensed under the Apache 2.0 license.
-See `cmake/3rdparty/llvm/LICENSE.txt` for the complete license text.
 
 ## 4.0) Credits
 

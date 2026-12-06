@@ -25,7 +25,9 @@
 # notes (notes.md) and its names (release.env). The exit status is 0 only when every step passed.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-O=$(dirname "$HERE")
+# (OpenTTD's C++: OPENTTD, a checkout of the commit kpp/upstream.txt names, which kpp/convert.sh makes; this checkout
+# has its kpp)
+O=$(realpath "${OPENTTD:?OPENTTD names the C++ checkout of OpenTTD, which kpp/convert.sh makes}")
 usage() { echo "usage: kpp/ci.sh KPP WORKDIR [--game] [--macos]"; exit 2; }
 [ $# -ge 2 ] || usage
 K=$(realpath "$1"); W=$(realpath -m "$2"); shift 2
@@ -337,7 +339,7 @@ if [ -n "$MACOS" ] && [ -n "$GAME" ]; then
   cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: the game for macOS on Apple silicon (arm64), built by $version
 from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
-https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
+https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$HERE" rev-parse HEAD).
 
 Run it as OpenTTD, from a terminal (it is a program, not an application bundle): ./openttd starts the
 game, ./openttd -D a dedicated server. It needs a graphics set, as OpenTTD does: OpenGFX
@@ -361,7 +363,7 @@ elif [ -n "$MACOS" ]; then
   cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: its dedicated server for macOS on Apple silicon (arm64), built by $version
 from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
-https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
+https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$HERE" rev-parse HEAD).
 
 Run it as OpenTTD: ./openttd -D starts a dedicated server. It needs a graphics set, as OpenTTD does:
 OpenGFX (https://www.openttd.org/downloads/opengfx-releases/latest), unpacked into baseset/ or
@@ -379,7 +381,7 @@ elif [ -n "$GAME" ]; then
   cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: the game for Linux x86-64, built by $version
 from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
-https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
+https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$HERE" rev-parse HEAD).
 
 Run it as OpenTTD: ./openttd starts the game, ./openttd -D a dedicated server. It needs a graphics
 set, as OpenTTD does: OpenGFX (https://www.openttd.org/downloads/opengfx-releases/latest), unpacked
@@ -400,7 +402,7 @@ else
   cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: its dedicated server for Linux x86-64, built by $version
 from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
-https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
+https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$HERE" rev-parse HEAD).
 
 Run it as OpenTTD: ./openttd -D starts a dedicated server. It needs a graphics set, as OpenTTD does:
 OpenGFX (https://www.openttd.org/downloads/opengfx-releases/latest), unpacked into baseset/ or

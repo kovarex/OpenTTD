@@ -1,0 +1,377 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file airport.h Various declarations for airports. */
+
+// macro written out at its uses: AIRPORT_H
+
+/** Some airport-related constants */
+const uint MAX_TERMINALS =   8;                       ///< maximum number of terminals per airport
+const uint MAX_HELIPADS  =   3;                       ///< maximum number of helipads per airport
+const uint MAX_ELEMENTS  = 255;                       ///< maximum number of aircraft positions at airport
+
+const uint NUM_AIRPORTTILES_PER_GRF = 255;            ///< Number of airport tiles per NewGRF; limited to 255 to allow extending Action3 with an extended byte later on.
+
+const uint NUM_AIRPORTTILES       = 256;              ///< Total number of airport tiles.
+const uint NEW_AIRPORTTILE_OFFSET = 74;               ///< offset of first newgrf airport tile
+const uint INVALID_AIRPORTTILE    = NUM_AIRPORTTILES; ///< id for an invalid airport tile
+
+/** Airport types */
+enum AirportTypes : u8 {
+	AT_SMALL           =   0, ///< Small airport.
+	AT_LARGE           =   1, ///< Large airport.
+	AT_HELIPORT        =   2, ///< Heli port.
+	AT_METROPOLITAN    =   3, ///< Metropolitan airport.
+	AT_INTERNATIONAL   =   4, ///< International airport.
+	AT_COMMUTER        =   5, ///< Commuter airport.
+	AT_HELIDEPOT       =   6, ///< Heli depot.
+	AT_INTERCON        =   7, ///< Intercontinental airport.
+	AT_HELISTATION     =   8, ///< Heli station airport.
+	AT_OILRIG          =   9, ///< Oilrig airport.
+	NEW_AIRPORT_OFFSET =  10, ///< Number of the first newgrf airport.
+	NUM_AIRPORTS_PER_GRF = 128, ///< Maximal number of airports per NewGRF.
+	NUM_AIRPORTS       = 128, ///< Maximal number of airports in total.
+	AT_INVALID         = 254, ///< Invalid airport.
+	AT_DUMMY           = 255, ///< Dummy airport.
+};
+
+/** Flags for airport movement data. */
+enum class AirportMovingDataFlag : u8 {
+	NoSpeedClamp, ///< No speed restrictions.
+	Takeoff, ///< Takeoff movement.
+	SlowTurn, ///< Turn slowly (mostly used in the air).
+	Land, ///< Landing onto landing strip.
+	ExactPosition, ///< Go exactly to the destination coordinates.
+	Brake, ///< Taxiing at the airport.
+	HeliRaise, ///< Helicopter take-off.
+	HeliLower, ///< Helicopter landing.
+	Hold, ///< Holding pattern movement (above the airport).
+};
+
+/** Bitset of \c AirportMovingDataFlag elements. */
+using AirportMovingDataFlags = EnumBitSet<AirportMovingDataFlag, u16>;
+
+/** Movement States on Airports (headings target) */
+enum AirportMovementStates : u8 {
+	TO_ALL         =   0, ///< Go in this direction for every target.
+	HANGAR         =   1, ///< Heading for hangar.
+	TERM1          =   2, ///< Heading for terminal 1.
+	TERM2          =   3, ///< Heading for terminal 2.
+	TERM3          =   4, ///< Heading for terminal 3.
+	TERM4          =   5, ///< Heading for terminal 4.
+	TERM5          =   6, ///< Heading for terminal 5.
+	TERM6          =   7, ///< Heading for terminal 6.
+	HELIPAD1       =   8, ///< Heading for helipad 1.
+	HELIPAD2       =   9, ///< Heading for helipad 2.
+	TAKEOFF        =  10, ///< Airplane wants to leave the airport.
+	STARTTAKEOFF   =  11, ///< Airplane has arrived at a runway for take-off.
+	ENDTAKEOFF     =  12, ///< Airplane has reached end-point of the take-off runway.
+	HELITAKEOFF    =  13, ///< Helicopter wants to leave the airport.
+	FLYING         =  14, ///< %Vehicle is flying in the air.
+	LANDING        =  15, ///< Airplane wants to land.
+	ENDLANDING     =  16, ///< Airplane wants to finish landing.
+	HELILANDING    =  17, ///< Helicopter wants to land.
+	HELIENDLANDING =  18, ///< Helicopter wants to finish landing.
+	TERM7          =  19, ///< Heading for terminal 7.
+	TERM8          =  20, ///< Heading for terminal 8.
+	HELIPAD3       =  21, ///< Heading for helipad 3.
+	MAX_HEADINGS   =  21, ///< Last valid target to head for.
+	TERMGROUP      = 255, ///< Aircraft is looking for a free terminal in a terminalgroup.
+};
+
+/** Movement Blocks on Airports blocks (eg_airport_flags). */
+enum class AirportBlock : u8 {
+	Term1            =  0, ///< Block belonging to terminal 1.
+	Term2            =  1, ///< Block belonging to terminal 2.
+	Term3            =  2, ///< Block belonging to terminal 3.
+	Term4            =  3, ///< Block belonging to terminal 4.
+	Term5            =  4, ///< Block belonging to terminal 5.
+	Term6            =  5, ///< Block belonging to terminal 6.
+	Helipad1         =  6, ///< Block belonging to helipad 1.
+	Helipad2         =  7, ///< Block belonging to helipad 2.
+	RunwayInOut      =  8, ///< Runway used for landing and take-off (commuter / city airports).
+	RunwayIn         =  8, ///< Runway used for landing (metropolitan / international / intercontinental airports).
+	AirportBusy      =  8, ///< Complete airport is busy (small airport / heliport).
+	RunwayOut        =  9, ///< Runway used for take off.
+	TaxiwayBusy      = 10, ///< Taxiway is occupied (commuter / city airports / helistation).
+	OutWay           = 11, ///< Holding point just before take off.
+	InWay            = 12, ///< Holding point just after take off.
+	AirportEntrance  = 13, ///< Entrance point before terminals.
+	TermGroup1       = 14, ///< First set of terminals.
+	TermGroup2       = 15, ///< Second set of terminals.
+	Hangar2Area      = 16, ///< Area in front of the second hangar.
+	TermGroup2Enter1 = 17, ///< First holding point before terminal.
+	TermGroup2Enter2 = 18, ///< Second holding point before terminal.
+	TermGroup2Exit1  = 19, ///< First holding point after terminal.
+	TermGroup2Exit2  = 20, ///< Second holding point after terminal.
+	PreHelipad       = 21, ///< Holding point for helicopter landings.
+
+	/* blocks for new airports */
+	Term7            = 22, ///< Block belonging to terminal 7.
+	Term8            = 23, ///< Block belonging to terminal 8.
+	Helipad3         = 24, ///< Block belonging to helipad 3.
+	Hangar1Area      = 26, ///< Area in front of the first hangar.
+	OutWay2          = 27, ///< Second holding point just before take off.
+	InWay2           = 28, ///< Second holding point just after take off.
+	RunwayIn2        = 29, ///< Second runway for landing.
+	RunwayOut2       = 10, ///< Second runway for take off. @note re-uses #AirportBlock::TaxiwayBusy
+	OutWay3          = 31, ///< Third holding point just before take off.
+	/* end of new blocks */
+
+	Nothing          = 30, ///< Nothing is blocked, for example being in the hanger.
+	Zeppeliner       = 62, ///< Block for the zeppeliner disaster vehicle.
+	AirportClosed    = 63, ///< Dummy block for indicating a closed airport.
+};
+
+/** Bitset of \c AirportBlock elements. */
+using AirportBlocks = EnumBitSet<AirportBlock, u64>;
+
+/** A single location on an airport where aircraft can move to. */
+struct AirportMovingData {
+	i16 x;             ///< x-coordinate of the destination.
+	i16 y;             ///< y-coordinate of the destination.
+	AirportMovingDataFlags flags; ///< special flags when moving towards the destination.
+	Direction direction; ///< Direction to turn the aircraft after reaching the destination.
+};
+
+/** Internal structure used in openttd - Finite sTate mAchine --> FTA */
+struct AirportFTA {
+	implicit AirportFTA(const AirportFTAbuildup&);
+
+	std::UniquePtr<AirportFTA> next; ///< possible extra movement choices from this position
+	AirportBlocks blocks; ///< bitmap of blocks that could be reserved
+	u8 position; ///< the position that an airplane is at
+	u8 next_position; ///< next position from this position
+	u8 heading; ///< heading (current orders), guiding an airplane to its target on an airport
+};
+
+/** Finite sTate mAchine (FTA) of an airport. */
+struct AirportFTAClass {
+public:
+	/** Bitmask of airport flags. */
+	enum class Flag : u8 {
+		Airplanes   = 0, ///< Can planes land on this airport type?
+		Helicopters = 1, ///< Can helicopters land on this airport type?
+		ShortStrip  = 2, ///< This airport has a short landing strip, dangerous for fast aircraft.
+	};
+
+	/** Bitset of \c Flag elements. */
+	using Flags = EnumBitSet<Flag, u8>;
+
+	AirportFTAClass(
+		const AirportMovingData *moving_data,
+		const u8 *terminals,
+		const u8 num_helipads,
+		const u8 *entry_points,
+		Flags flags,
+		const AirportFTAbuildup *apFA,
+		u8 delta_z
+	);
+
+	/**
+	 * Get movement data at a position.
+	 * @param position Element number to get movement data about.
+	 * @return Pointer to the movement data.
+	 */
+	const AirportMovingData *MovingData(u8 position) const
+	{
+		assert(position < this.nofelements);
+		return &this.moving_data[position];
+	}
+
+	const AirportMovingData *moving_data; ///< Movement data.
+	std::Vector<AirportFTA> layout; ///< state machine for airport
+	const u8 *terminals;                ///< %Array with the number of terminal groups, followed by the number of terminals in each group.
+	const u8 num_helipads;              ///< Number of helipads on this airport. When 0 helicopters will go to normal terminals.
+	Flags flags;                          ///< Flags for this airport type.
+	u8 nofelements;                     ///< number of positions the airport consists of
+	const u8 *entry_points;             ///< when an airplane arrives at this airport, enter it at position entry_point, index depends on direction
+	u8 delta_z;                         ///< Z adjustment for helicopter pads
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file airport.cpp Functions related to airports. */
+
+/**
+ * Define a generic airport.
+ * @param name Suffix of the names of the airport data.
+ * @param terminals The terminals.
+ * @param num_helipads Number of heli pads.
+ * @param flags Information about the class of FTA.
+ * @param delta_z Height of the airport above the land.
+ */
+
+/**
+ * Define an airport.
+ * @param name Suffix of the names of the airport data.
+ * @param num_helipads Number of heli pads.
+ * @param short_strip Airport has a short land/take-off strip.
+ */
+
+/**
+ * Define a heliport.
+ * @param name Suffix of the names of the helipad data.
+ * @param num_helipads Number of heli pads.
+ * @param delta_z Height of the airport above the land.
+ */
+
+const AirportFTAClass _airportfta_country{_airport_moving_data_country, _airport_terminal_country, 0, _airport_entries_country, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (true ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_country, 0};
+const AirportFTAClass _airportfta_city{_airport_moving_data_city, _airport_terminal_city, 0, _airport_entries_city, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (false ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_city, 0};
+const AirportFTAClass _airportfta_heliport{_airport_moving_data_heliport, nullptr, 1, _airport_entries_heliport, AirportFTAClass::Flag::Helicopters, _airport_fta_heliport, 60};
+const AirportFTAClass _airportfta_metropolitan{_airport_moving_data_metropolitan, _airport_terminal_metropolitan, 0, _airport_entries_metropolitan, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (false ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_metropolitan, 0};
+const AirportFTAClass _airportfta_international{_airport_moving_data_international, _airport_terminal_international, 2, _airport_entries_international, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (false ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_international, 0};
+const AirportFTAClass _airportfta_commuter{_airport_moving_data_commuter, _airport_terminal_commuter, 2, _airport_entries_commuter, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (true ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_commuter, 0};
+const AirportFTAClass _airportfta_helidepot{_airport_moving_data_helidepot, nullptr, 1, _airport_entries_helidepot, AirportFTAClass::Flag::Helicopters, _airport_fta_helidepot, 0};
+const AirportFTAClass _airportfta_intercontinental{_airport_moving_data_intercontinental, _airport_terminal_intercontinental, 2, _airport_entries_intercontinental, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}) | (false ? AirportFTAClass::Flags{AirportFTAClass::Flag::ShortStrip} : AirportFTAClass::Flags{}), _airport_fta_intercontinental, 0};
+const AirportFTAClass _airportfta_helistation{_airport_moving_data_helistation, nullptr, 3, _airport_entries_helistation, AirportFTAClass::Flag::Helicopters, _airport_fta_helistation, 0};
+const AirportFTAClass _airportfta_oilrig{_airport_moving_data_oilrig, nullptr, 1, _airport_entries_heliport, AirportFTAClass::Flag::Helicopters, _airport_fta_heliport, 54};
+const AirportFTAClass _airportfta_dummy{_airport_moving_data_dummy, nullptr, 0, _airport_entries_dummy, AirportFTAClass::Flags({AirportFTAClass::Flag::Airplanes, AirportFTAClass::Flag::Helicopters}), _airport_fta_dummy, 0};
+
+/**
+ * Rotate the airport moving data to another rotation.
+ * @param orig Pointer to the moving data to rotate.
+ * @param rotation How to rotate the moving data.
+ * @param num_tiles_x Number of tiles in x direction.
+ * @param num_tiles_y Number of tiles in y direction.
+ * @return The rotated moving data.
+ */
+AirportMovingData RotateAirportMovingData(const AirportMovingData *orig, Direction rotation, uint num_tiles_x, uint num_tiles_y)
+{
+	AirportMovingData amd;
+	amd.flags = orig->flags;
+	amd.direction = ChangeDir(orig->direction, static_cast<DirDiff>(rotation));
+	switch (rotation) {
+		case Direction::N:
+			amd.x = orig->x;
+			amd.y = orig->y;
+
+		case Direction::E:
+			amd.x = orig->y;
+			amd.y = num_tiles_y * TILE_SIZE - orig->x - 1;
+
+		case Direction::S:
+			amd.x = num_tiles_x * TILE_SIZE - orig->x - 1;
+			amd.y = num_tiles_y * TILE_SIZE - orig->y - 1;
+
+		case Direction::W:
+			amd.x = num_tiles_x * TILE_SIZE - orig->y - 1;
+			amd.y = orig->x;
+
+		default: NOT_REACHED();
+	}
+	return amd;
+}
+
+AirportFTAClass::AirportFTAClass(
+	const AirportMovingData *moving_data_,
+	const u8 *terminals_,
+	const u8 num_helipads_,
+	const u8 *entry_points_,
+	Flags flags_,
+	const AirportFTAbuildup *apFA,
+	u8 delta_z_
+) :
+	moving_data(moving_data_),
+	terminals(terminals_),
+	num_helipads(num_helipads_),
+	flags(flags_),
+	nofelements(AirportGetNofElements(apFA)),
+	entry_points(entry_points_),
+	delta_z(delta_z_)
+{
+	/* Build the state machine itself */
+	AirportBuildAutomata(this.layout, this.nofelements, apFA);
+}
+
+/**
+ * Get the number of elements of a source Airport state automata
+ * Since it is actually just a big array of AirportFTA types, we only
+ * know one element from the other by differing 'position' identifiers
+ * @param apFA The state machine builder.
+ * @return The number of elements.
+ */
+private u16 AirportGetNofElements(const AirportFTAbuildup *apFA)
+{
+	u16 nofelements = 0;
+	i32 temp = apFA[0].position;
+
+	for (uint i = 0; i < MAX_ELEMENTS; i++) {
+		if (temp != apFA[i].position) {
+			nofelements++;
+			temp = apFA[i].position;
+		}
+		if (apFA[i].position == MAX_ELEMENTS) break;
+	}
+	return nofelements;
+}
+
+implicit AirportFTA::AirportFTA(const AirportFTAbuildup &buildup) : blocks(buildup.blocks), position(buildup.position), next_position(buildup.next), heading(buildup.heading)
+{
+}
+
+/**
+ * Construct the FTA given a description.
+ * @param layout The vector to write the automata to.
+ * @param nofelements The number of elements in the FTA.
+ * @param apFA The description of the FTA.
+ */
+private void AirportBuildAutomata(std::Vector<AirportFTA> &layout, u8 nofelements, const AirportFTAbuildup *apFA)
+{
+	u16 internalcounter = 0;
+
+	layout.reserve(nofelements);
+	for (uint i = 0; i < nofelements; i++) {
+		AirportFTA *current = &layout.emplace_back(apFA[internalcounter]);
+
+		/* outgoing nodes from the same position, create linked list */
+		while (current->position == apFA[internalcounter + 1].position) {
+			current->next = std::makeUnique<AirportFTA>(apFA[internalcounter + 1]);
+			current = current->next.get();
+			internalcounter++;
+		}
+		internalcounter++;
+	}
+}
+
+/**
+ * Get the finite state machine of an airport type.
+ * @param airport_type %Airport type to query FTA from. @see AirportTypes
+ * @return Finite state machine of the airport.
+ */
+const AirportFTAClass *GetAirport(const u8 airport_type)
+{
+	if (airport_type == AT_DUMMY) return &_airportfta_dummy;
+	return AirportSpec::Get(airport_type)->fsm;
+}
+
+/**
+ * Get the vehicle position when an aircraft is build at the given tile
+ * @param hangar_tile The tile on which the vehicle is build
+ * @return The position (index in airport node array) where the aircraft ends up
+ */
+u8 GetVehiclePosOnBuild(TileIndex hangar_tile)
+{
+	const Station *st = Station::GetByTile(hangar_tile);
+	const AirportFTAClass *apc = st->airport.GetFTA();
+	/* When we click on hangar we know the tile it is on. By that we know
+	 * its position in the array of depots the airport has.....we can search
+	 * layout for #th position of depot. Since layout must start with a listing
+	 * of all depots, it is simple */
+	for (uint i = 0;; i++) {
+		if (st->airport.GetHangarTile(i) == hangar_tile) {
+			assert(apc->layout[i].heading == HANGAR);
+			return apc->layout[i].position;
+		}
+	}
+	NOT_REACHED();
+}

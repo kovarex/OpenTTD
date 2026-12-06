@@ -1,0 +1,279 @@
+/*	see copyright notice in squirrel.h */
+// macro written out at its uses: _SQTABLE_H_
+/*
+ * The following code is based on Lua 4.0 (Copyright 1994-2002 Tecgraf, PUC-Rio.)
+ * http://www.lua.org/copyright.html#4
+ * http://www.lua.org/source/4.0.1/src_ltable.c.html
+ */
+
+inline SQHash HashObj(const SQObjectPtr &key)
+{
+	switch(((key)._type)) {
+		case OT_STRING:		return ((key)._unVal.pString)->_hash;
+		case OT_FLOAT:		return (SQHash)((SQInteger)((key)._unVal.fFloat));
+		case OT_BOOL, OT_INTEGER:	return (SQHash)((SQInteger)((key)._unVal.nInteger));
+		default:			return ((SQHash)(((SQInteger)key._unVal.pRefCounted) >> 3));
+	}
+}
+
+class SQTable : public SQDelegable
+{
+public:
+private:
+	struct _HashNode
+	{
+		_HashNode() { this.next = nullptr; }
+		SQObjectPtr val;
+		SQObjectPtr key;
+		_HashNode *next;
+	};
+
+	_HashNode *_firstfree;
+	_HashNode *_nodes;
+	SQInteger _numofnodes;
+	SQInteger _usednodes;
+
+///////////////////////////
+	void AllocNodes(SQInteger nSize);
+	void Rehash(bool force);
+	SQTable(SQSharedState *ss, SQInteger nInitialSize);
+	void _ClearNodes();
+public:
+	static SQTable* Create(SQSharedState *ss,SQInteger nInitialSize)
+	{
+		SQTable *newtable = (SQTable*)sq_vm_malloc((sizeof(SQTable)));;
+		new (newtable, sizeof(SQTable)) SQTable(ss, nInitialSize);
+		newtable->_delegate = nullptr;
+		return newtable;
+	}
+
+	void Finalize() override;
+	SQTable *Clone();
+
+	~SQTable()
+	{
+		this.SetDelegate(nullptr);
+		{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&this._sharedstate->_gc_chain,&this);};
+		for (SQInteger i = 0; i < this._numofnodes; i++) this._nodes[i].~_HashNode();
+		sq_vm_free((this._nodes),(this._numofnodes * sizeof(_HashNode)));;
+	}
+
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+
+	inline _HashNode *_Get(const SQObjectPtr &key,SQHash hash)
+	{
+		_HashNode *n = &this._nodes[hash];
+		do{
+			if(((n->key)._unVal.raw) == ((key)._unVal.raw) && ((n->key)._type) == ((key)._type)){
+				return n;
+			}
+		}while((n = n->next));
+		return nullptr;
+	}
+
+	bool Get(const SQObjectPtr &key,SQObjectPtr &val);
+	void Remove(const SQObjectPtr &key);
+	bool Set(const SQObjectPtr &key, const SQObjectPtr &val);
+	//returns true if a new slot has been created false if it was already present
+	bool NewSlot(const SQObjectPtr &key,const SQObjectPtr &val);
+	SQInteger Next(bool getweakrefs,const SQObjectPtr &refpos, SQObjectPtr &outkey, SQObjectPtr &outval);
+
+	SQInteger CountUsed(){ return this._usednodes;}
+	void Clear();
+	void Release() override { this._sharedstate->DelayFinalFree(&this); }
+
+	void FinalFree() override
+	{
+		{this.~SQTable();sq_vm_free(&this,sizeof(SQTable));};
+	}
+};
+
+/*
+ * see copyright notice in squirrel.h
+ */
+
+SQTable::SQTable(SQSharedState *ss,SQInteger nInitialSize)
+{
+	SQInteger pow2size=MINPOWER2;
+	while(nInitialSize>pow2size)pow2size=pow2size<<1;
+	this.AllocNodes(pow2size);
+	this._usednodes = 0;
+	this._delegate = nullptr;
+	{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;};
+	This::AddToChain(&this._sharedstate->_gc_chain,&this);
+}
+
+void SQTable::Remove(const SQObjectPtr &key)
+{
+	_HashNode *n = this._Get(key, HashObj(key) & (this._numofnodes - 1));
+	if (n) {
+		n->val = n->key = _null_;
+		this._usednodes--;
+		this.Rehash(false);
+	}
+}
+
+void SQTable::AllocNodes(SQInteger nSize)
+{
+	_HashNode *nodes=(_HashNode *)sq_vm_malloc((sizeof(_HashNode)*nSize));;
+	for(SQInteger i=0;i<nSize;i++){
+		new (&nodes[i]) _HashNode;
+		nodes[i].next=nullptr;
+	}
+	this._numofnodes=nSize;
+	this._nodes=nodes;
+	this._firstfree=&this._nodes[this._numofnodes-1];
+}
+
+void SQTable::Rehash(bool force)
+{
+	SQInteger oldsize=this._numofnodes;
+	//prevent problems with the integer division
+	if(oldsize<4)oldsize=4;
+	_HashNode *nold=this._nodes;
+	SQInteger nelems=this.CountUsed();
+	if (nelems >= oldsize-oldsize/4)  /* using more than 3/4? */
+		this.AllocNodes(oldsize*2);
+	else if (nelems <= oldsize/4 &&  /* less than 1/4? */
+		oldsize > MINPOWER2)
+		this.AllocNodes(oldsize/2);
+	else if(force)
+		this.AllocNodes(oldsize);
+	else
+		return;
+	this._usednodes = 0;
+	for (SQInteger i=0; i<oldsize; i++) {
+		_HashNode *old = nold+i;
+		if (((old->key)._type) != OT_NULL)
+			this.NewSlot(old->key,old->val);
+	}
+	for(SQInteger k=0;k<oldsize;k++)
+		nold[k].~_HashNode();
+	sq_vm_free((nold),(oldsize*sizeof(_HashNode)));;
+}
+
+SQTable *SQTable::Clone()
+{
+	SQTable *nt=This::Create((&this)->_sharedstate,this._numofnodes);
+	SQInteger ridx=0;
+	SQObjectPtr key,val;
+	while((ridx=this.Next(true,ridx,key,val))!=-1){
+		nt->NewSlot(key,val);
+	}
+	nt->SetDelegate(this._delegate);
+	return nt;
+}
+
+bool SQTable::Get(const SQObjectPtr &key,SQObjectPtr &val)
+{
+	if(((key)._type) == OT_NULL)
+		return false;
+	_HashNode *n = this._Get(key, HashObj(key) & (this._numofnodes - 1));
+	if (n) {
+		val = ((((n->val))._type) != OT_WEAKREF?(SQObject)n->val:((n->val)._unVal.pWeakRef)->_obj);
+		return true;
+	}
+	return false;
+}
+
+bool SQTable::NewSlot(const SQObjectPtr &key,const SQObjectPtr &val)
+{
+	assert(((key)._type) != OT_NULL);
+	SQHash h = HashObj(key) & (this._numofnodes - 1);
+	_HashNode *n = this._Get(key, h);
+	if (n) {
+		n->val = val;
+		return false;
+	}
+	_HashNode *mp = &this._nodes[h];
+	n = mp;
+
+	//key not found I'll insert it
+	//main pos is not free
+
+	if(((mp->key)._type) != OT_NULL) {
+		n = this._firstfree;  /* get a free place */
+		SQHash mph = HashObj(mp->key) & (this._numofnodes - 1);
+		_HashNode *othern;  /* main position of colliding node */
+
+		if (mp > n && (othern = &this._nodes[mph]) != mp){
+			/* yes; move colliding node into free position */
+			while (othern->next != mp){
+				assert(othern->next != nullptr);
+				othern = othern->next;  /* find previous */
+			}
+			othern->next = n;  /* redo the chain with `n' in place of `mp' */
+			n->key = mp->key;
+			n->val = mp->val;/* copy colliding node into free pos. (mp->next also goes) */
+			n->next = mp->next;
+			mp->key = _null_;
+			mp->val = _null_;
+			mp->next = nullptr;  /* now `mp' is free */
+		}
+		else{
+			/* new node will go into free position */
+			n->next = mp->next;  /* chain new position */
+			mp->next = n;
+			mp = n;
+		}
+	}
+	mp->key = key;
+
+	for (;;) {  /* correct `firstfree' */
+		if (((this._firstfree->key)._type) == OT_NULL && this._firstfree->next == nullptr) {
+			mp->val = val;
+			this._usednodes++;
+			return true;  /* OK; table still has a free place */
+		}
+		else if (this._firstfree == this._nodes) break;  /* cannot decrement from here */
+		else (this._firstfree)--;
+	}
+	this.Rehash(true);
+	return this.NewSlot(key, val);
+}
+
+SQInteger SQTable::Next(bool getweakrefs,const SQObjectPtr &refpos, SQObjectPtr &outkey, SQObjectPtr &outval)
+{
+	SQInteger idx = (SQInteger)TranslateIndex(refpos);
+	while (idx < this._numofnodes) {
+		if(((this._nodes[idx].key)._type) != OT_NULL) {
+			//first found
+			_HashNode &n = this._nodes[idx];
+			outkey = n.key;
+			outval = getweakrefs?(SQObject)n.val:((((n.val))._type) != OT_WEAKREF?(SQObject)n.val:((n.val)._unVal.pWeakRef)->_obj);
+			//return idx for the next iteration
+			return ++idx;
+		}
+		++idx;
+	}
+	//nothing to iterate anymore
+	return -1;
+}
+
+bool SQTable::Set(const SQObjectPtr &key, const SQObjectPtr &val)
+{
+	_HashNode *n = this._Get(key, HashObj(key) & (this._numofnodes - 1));
+	if (n) {
+		n->val = val;
+		return true;
+	}
+	return false;
+}
+
+void SQTable::_ClearNodes()
+{
+	for(SQInteger i = 0;i < this._numofnodes; i++) { this._nodes[i].key = _null_; this._nodes[i].val = _null_; }
+}
+
+void SQTable::Finalize()
+{
+	this._ClearNodes();
+	this.SetDelegate(nullptr);
+}
+
+void SQTable::Clear()
+{
+	this._ClearNodes();
+	this._usednodes = 0;
+	this.Rehash(true);
+}

@@ -1,0 +1,244 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file dedicated_v.h Base for the dedicated video driver. */
+
+// macro written out at its uses: VIDEO_DEDICATED_H
+
+/** The dedicated server video driver. */
+class VideoDriver_Dedicated : public VideoDriver {
+public:
+	std::Optional<std::StringView> Start(const StringList &param) override;
+
+	void Stop() override;
+
+	void MakeDirty(i32 left, i32 top, i32 width, i32 height) override;
+
+	void MainLoop() override;
+
+	bool ChangeResolution(i32 w, i32 h) override;
+
+	bool ToggleFullscreen(bool fullscreen) override;
+	std::StringView GetName() const override { return "dedicated"; }
+	bool HasGUI() const override { return false; }
+};
+
+/** Factory for the dedicated server video driver. */
+class FVideoDriver_Dedicated : public DriverFactoryBase {
+public:
+	static const i32 PRIORITY = 0;
+	FVideoDriver_Dedicated() : DriverFactoryBase(Driver::Type::Video, This::PRIORITY, "dedicated", "Dedicated Video Driver") {}
+	std::UniquePtr<Driver> CreateInstance() const override { return std::makeUnique<VideoDriver_Dedicated>(); }
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file dedicated_v.cpp Dedicated server video 'driver'. */
+
+if constexpr (config::platform == Platform::Linux)
+{
+  private const auto STDIN = 0  /* file descriptor for standard input */;
+}
+
+/** Dedicated exit requested. */
+when (config::platform == Platform::Linux) std::Atomic<bool> _dedicated_exit_requested;
+
+if constexpr (config::platform == Platform::Linux)
+{
+  /* Signal handlers */
+  private void DedicatedSignalHandler(i32 sig)
+  {
+  	_dedicated_exit_requested = true;
+  	signal(sig, DedicatedSignalHandler);
+  }
+}
+
+if constexpr (config::platform == Platform::Windows)
+{
+  private HANDLE _hInputReady, _hWaitForInputHandling;
+  private HANDLE _hThread; // Thread to close
+  private std::String _win_console_thread_buffer;
+
+  /* Windows Console thread. Just loop and signal when input has been received */
+  private void  CheckForConsoleInput()
+  {
+  	SetCurrentThreadName("ottd:win-console");
+
+  	for (;;) {
+  		/* kpp: a line of C's stdin, as std::getline reads one from std::cin, which kpp's standard library does not have
+  		 * (as the UNIX one below): up to a newline, which is not kept, or the end of the input. */
+  		_win_console_thread_buffer.clear();
+  		i32 c;
+  		while ((c = getchar()) != EOF && c != '\n') _win_console_thread_buffer << static_cast<char>(c);
+
+  		/* Signal input waiting that input is read and wait for it being handled. */
+  		SignalObjectAndWait(_hInputReady, _hWaitForInputHandling, INFINITE, FALSE);
+  	}
+  }
+
+  private void CreateWindowsConsoleThread()
+  {
+  	DWORD dwThreadId;
+  	/* Create event to signal when console input is ready */
+  	_hInputReady = CreateEvent(nullptr, false, false, nullptr);
+  	_hWaitForInputHandling = CreateEvent(nullptr, false, false, nullptr);
+  	if (_hInputReady == nullptr || _hWaitForInputHandling == nullptr) UserErrorI(std::toString("Cannot create console event!"));
+
+  	_hThread = CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)CheckForConsoleInput, nullptr, 0, &dwThreadId);
+  	if (_hThread == nullptr) UserErrorI(std::toString("Cannot create console thread!"));
+
+  	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Warning))) DebugPrint(Facility::Driver, Severity::Warning, std::toString("Windows console thread started"));
+  }
+
+  private void CloseWindowsConsoleThread()
+  {
+  	CloseHandle(_hThread);
+  	CloseHandle(_hInputReady);
+  	CloseHandle(_hWaitForInputHandling);
+  	if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Warning))) DebugPrint(Facility::Driver, Severity::Warning, std::toString("Windows console thread shut down"));
+  }
+}
+
+private std::UniqueArray<u8> _dedicated_video_mem;
+
+/** Whether a fork has been done. */
+bool _dedicated_forks;
+
+private FVideoDriver_Dedicated iFVideoDriver_Dedicated;
+
+std::Optional<std::StringView> VideoDriver_Dedicated::Start(const StringList &)
+{
+	this.UpdateAutoResolution();
+
+	i32 bpp = BlitterFactory::GetCurrentBlitter()->GetScreenDepth();
+	if (bpp != 0) _dedicated_video_mem = std::makeUniqueArray<u8>(static_cast<usize>(_cur_resolution.width) * _cur_resolution.height * (bpp / 8));
+
+	_screen.width  = _screen.pitch = _cur_resolution.width;
+	_screen.height = _cur_resolution.height;
+	_screen.dst_ptr = _dedicated_video_mem.get();
+	ScreenSizeChanged();
+	BlitterFactory::GetCurrentBlitter()->PostResize();
+
+	if constexpr (config::platform == Platform::Windows)
+	{
+  	/* For win32 we need to allocate a console (debug mode does the same) */
+  	CreateConsole();
+  	CreateWindowsConsoleThread();
+  	SetConsoleTitle(L"OpenTTD Dedicated Server");
+	}
+
+	if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Loading dedicated server"));
+	return std::nullopt;
+}
+
+void VideoDriver_Dedicated::Stop()
+{
+	if constexpr (config::platform == Platform::Windows)
+  CloseWindowsConsoleThread();
+	_dedicated_video_mem = nullptr;
+}
+
+void VideoDriver_Dedicated::MakeDirty(i32, i32, i32, i32) {}
+bool VideoDriver_Dedicated::ChangeResolution(i32, i32) { return false; }
+bool VideoDriver_Dedicated::ToggleFullscreen(bool) { return false; }
+
+if constexpr (config::platform == Platform::Windows)
+{
+  private bool InputWaiting() { return WaitForSingleObject(_hInputReady, 1) == WAIT_OBJECT_0; }
+}
+
+if constexpr (config::platform == Platform::Linux)
+{
+  private bool InputWaiting()
+  {
+  	struct timeval tv;
+  	fd_set readfds;
+
+  	tv.tv_sec = 0;
+  	tv.tv_usec = 1;
+
+  	(*(fd_set*)(&readfds) = fd_set{});
+  	((void)(((__fd_mask*)(&readfds))[(STDIN) / (8 * (i32)sizeof(__fd_mask))] |= (__fd_mask)1 << ((STDIN) % (8 * (i32)sizeof(__fd_mask)))));
+
+  	/* don't care about writefds and exceptfds: */
+  	return select(STDIN + 1, &readfds, nullptr, nullptr, &tv) > 0;
+  }
+}
+
+private void DedicatedHandleKeyInput()
+{
+	if (!InputWaiting()) return;
+
+	if (_exit_game) return;
+
+	std::String input_line;
+	if constexpr (config::platform == Platform::Windows)
+	{
+  	/* Handle console input, and signal console thread, it can accept input again */
+  	std::swap(input_line, _win_console_thread_buffer);
+  	SetEvent(_hWaitForInputHandling);
+	}
+	/* kpp: a line of C's stdin, as std::getline reads one from std::cin, which kpp's standard library does not have:
+	 * up to a newline, which is not kept, or the end of the input, and nothing at all is a failure. */
+	when (config::platform == Platform::Linux) i32 c;
+	if constexpr (config::platform == Platform::Linux)
+	{
+  	while ((c = getchar()) != EOF && c != '\n') input_line << static_cast<char>(c);
+  	if (c == EOF && input_line.empty()) return;
+	}
+
+	/* Remove any trailing \r or \n, and ensure the string is valid. */
+	auto p = input_line.find_last_not_of("\r\n");
+	if (p != std::String::npos) p++;
+	IConsoleCmdExec(StrMakeValid(input_line.substr(0, p)));
+}
+
+void VideoDriver_Dedicated::MainLoop()
+{
+	/* Signal handlers */
+	if constexpr (config::platform == Platform::Linux)
+	{
+  	signal(SIGTERM, DedicatedSignalHandler);
+  	signal(SIGINT, DedicatedSignalHandler);
+  	signal(SIGQUIT, DedicatedSignalHandler);
+	}
+
+	/* Load the dedicated server stuff */
+	_is_network_server = true;
+	_network_dedicated = true;
+	_current_company = _local_company = COMPANY_SPECTATOR;
+
+	/* If SwitchMode is SwitchMode::LoadGame / SwitchMode::StartHeightmap, it means that the user used the '-g' options */
+	if (_switch_mode != SwitchMode::LoadGame && _switch_mode != SwitchMode::StartHeightmap) {
+		StartNewGameWithoutGUI(GENERATE_NEW_SEED);
+	}
+
+	this.is_game_threaded = false;
+
+	/* Done loading, start game! */
+
+	while (!_exit_game) {
+		if (!_dedicated_forks) DedicatedHandleKeyInput();
+		this.DrainCommandQueue();
+
+		this.Tick();
+		this.SleepTillNextTick();
+
+		if constexpr (config::platform == Platform::Linux)
+		{
+  		if (_dedicated_exit_requested) {
+  			if (_game_mode == GameMode::Normal && _settings_client.gui.autosave_on_exit) DoExitSave();
+  			_exit_game = true;
+  		}
+		}
+	}
+}

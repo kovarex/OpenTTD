@@ -1,0 +1,403 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file crashlog.h Functions to be called to log a crash. */
+
+// macro written out at its uses: CRASHLOG_H
+
+/**
+ * Helper class for creating crash logs.
+ */
+class CrashLog {
+private:
+	/** Error message coming from #FatalError(format, ...). */
+	static std::String message;
+
+	/**
+	 * Convert system crash reason to JSON.
+	 *
+	 * @param survey The JSON object.
+	 */
+	virtual void SurveyCrash(nlohmann::json &survey) const = 0;
+
+	/**
+	 * Convert stacktrace to JSON.
+	 *
+	 * @param survey The JSON object.
+	 */
+	virtual void SurveyStacktrace(nlohmann::json &survey) const = 0;
+
+	/**
+	 * Execute the func() and return its value. If any exception / signal / crash happens,
+	 * catch it and return false. This function should, in theory, never not return, even
+	 * in the worst conditions.
+	 *
+	 * @param section_name The name of the section to be executed. Printed when a crash happens.
+	 * @param func The function to call.
+	 * @return true iff the function returned true.
+	 */
+	virtual bool TryExecute(std::StringView section_name, std::Function<bool()> &&func) = 0;
+
+protected:
+	std::String CreateFileName(std::StringView ext, bool with_dir = true) const;
+
+public:
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~CrashLog() = default;
+
+	nlohmann::json survey;
+	std::String crashlog_filename;
+	std::String crashdump_filename;
+	std::String savegame_filename;
+	std::String screenshot_filename;
+
+	void FillCrashLog();
+	void PrintCrashLog() const;
+
+	bool WriteCrashLog();
+	virtual bool WriteCrashDump();
+	bool WriteSavegame();
+	bool WriteScreenshot();
+
+	void SendSurvey() const;
+
+	void MakeCrashLog();
+
+	/**
+	 * Initialiser for crash logs; do the appropriate things so crashes are
+	 * handled by our crash handler instead of returning straight to the OS.
+	 * @note must be implemented by all implementers of CrashLog.
+	 */
+	static void InitialiseCrashLog();
+
+	/**
+	 * Prepare crash log handler for a newly started thread.
+	 * @note must be implemented by all implementers of CrashLog.
+	 */
+	static void InitThread();
+
+	static void SetErrorMessage(const std::String &message);
+	static void AfterCrashLogCleanup();
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file crashlog.cpp Implementation of generic function to be called to log a crash. */
+
+/* static */ std::String CrashLog::message{};
+
+/** The version of the schema of the JSON information. */
+constexpr u8 CRASHLOG_SURVEY_VERSION = 1;
+
+/**
+ * Writes the gamelog data to the given JSON object.
+ * @param json The object to write to.
+ */
+private void SurveyGamelog(nlohmann::json &json)
+{
+	json = nlohmann::json::array();
+
+	_gamelog.Print([&json](const std::String &s) {
+		json.push_back(s);
+	});
+}
+
+/**
+ * Writes up to 32 recent news messages to the given JSON object, with the most recent first.
+ * @param json The object to write to.
+ */
+private void SurveyRecentNews(nlohmann::json &json)
+{
+	json = nlohmann::json::array();
+
+	i32 i = 0;
+	for (const auto &news : GetNews()) {
+		TimerGameCalendar::YearMonthDay ymd = TimerGameCalendar::ConvertDateToYMD(news.date);
+		json.push_back(std::toString("(", ymd.year, "-", std::zeroPadded(fmtText(ymd.month + 1), 2), "-", std::zeroPadded(ymd.day, 2), ") String: ", fmtText(news.GetStatusText()), ", Type: ", fmtText(news.type), ", Ref1: ", fmtText(news.ref1.index()), ", ", SerialiseNewsReference(news.ref1), ", Ref2: ", fmtText(news.ref2.index()), ", ", SerialiseNewsReference(news.ref2)));
+		if (++i > 32) break;
+	}
+}
+
+/**
+ * Create a timestamped filename.
+ * @param ext           The extension for the filename.
+ * @param with_dir      Whether to prepend the filename with the personal directory.
+ * @return The filename
+ */
+std::String CrashLog::CreateFileName(std::StringView ext, bool with_dir) const
+{
+	static std::String crashname;
+
+	if (crashname.empty()) {
+		crashname = std::toString("crash", std::utcTime(time(nullptr), "%Y%m%d%H%M%S"));
+	}
+	return std::toString(with_dir ? _personal_dir : std::String{}, crashname, ext);
+}
+
+/**
+ * Fill the crash log buffer with all data of a crash log.
+ */
+void CrashLog::FillCrashLog()
+{
+	/* Reminder: this JSON is read in an automated fashion.
+	 * If any structural changes are applied, please bump the version. */
+	this.survey["schema"] = CRASHLOG_SURVEY_VERSION;
+	this.survey["date"] = std::toString(std::utcTime(time(nullptr), "%Y-%m-%d %H:%M:%S"), " (UTC)");
+
+	/* If no internal reason was logged, it must be a crash. */
+	if (CrashLog::message.empty()) {
+		this.SurveyCrash(this.survey["crash"]);
+	} else {
+		this.survey["crash"]["reason"] = CrashLog::message;
+		CrashLog::message.clear();
+	}
+
+	if (!this.TryExecute("stacktrace", [&this]() { this.SurveyStacktrace(this.survey["stacktrace"]); return true; })) {
+		this.survey["stacktrace"] = "crashed while gathering information";
+	}
+
+	if (!this.TryExecute("session", [&this]() { SurveyGameSession(this.survey["session"]); return true; })) {
+		this.survey["session"] = "crashed while gathering information";
+	}
+
+	{
+		auto &info = this.survey["info"];
+		if (!this.TryExecute("os", [&info]() { SurveyOS(info["os"]); return true; })) {
+			info["os"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("openttd", [&info]() { SurveyOpenTTD(info["openttd"]); return true; })) {
+			info["openttd"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("configuration", [&info]() { SurveyConfiguration(info["configuration"]); return true; })) {
+			info["configuration"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("font", [&info]() { SurveyFont(info["font"]); return true; })) {
+			info["font"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("compiler", [&info]() { SurveyCompiler(info["compiler"]); return true; })) {
+			info["compiler"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("libraries", [&info]() { SurveyLibraries(info["libraries"]); return true; })) {
+			info["libraries"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("plugins", [&info]() { SurveyPlugins(info["plugins"]); return true; })) {
+			info["plugins"] = "crashed while gathering information";
+		}
+	}
+
+	{
+		auto &game = this.survey["game"];
+		game["local_company"] = _local_company.base();
+		game["current_company"] = _current_company.base();
+
+		if (!this.TryExecute("timers", [&game]() { SurveyTimers(game["timers"]); return true; })) {
+			game["libraries"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("companies", [&game]() { SurveyCompanies(game["companies"]); return true; })) {
+			game["companies"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("settings", [&game]() { SurveySettings(game["settings_changed"], true); return true; })) {
+			game["settings"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("grfs", [&game]() { SurveyGrfs(game["grfs"]); return true; })) {
+			game["grfs"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("game_script", [&game]() { SurveyGameScript(game["game_script"]); return true; })) {
+			game["game_script"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("gamelog", [&game]() { SurveyGamelog(game["gamelog"]); return true; })) {
+			game["gamelog"] = "crashed while gathering information";
+		}
+		if (!this.TryExecute("news", [&game]() { SurveyRecentNews(game["news"]); return true; })) {
+			game["news"] = "crashed while gathering information";
+		}
+	}
+}
+
+void CrashLog::PrintCrashLog() const
+{
+	std::print("  OpenTTD version:\n");
+	std::print("    Version: ", fmtText(this.survey["info"]["openttd"]["version"]["revision"].get<std::String>()), "\n");
+	std::print("    Hash: ", fmtText(this.survey["info"]["openttd"]["version"]["hash"].get<std::String>()), "\n");
+	std::print("    NewGRF ver: ", fmtText(this.survey["info"]["openttd"]["version"]["newgrf"].get<std::String>()), "\n");
+	std::print("    Content ver: ", fmtText(this.survey["info"]["openttd"]["version"]["content"].get<std::String>()), "\n");
+	std::print("\n");
+
+	std::print("  Crash:\n");
+	std::print("    Reason: ", fmtText(this.survey["crash"]["reason"].get<std::String>()), "\n");
+	std::print("\n");
+
+	std::print("  Stacktrace:\n");
+	for (const auto &line : this.survey["stacktrace"]) {
+		std::print("    ", fmtText(line.get<std::String>()), "\n");
+	}
+	std::print("\n");
+}
+
+/**
+ * Write the crash log to a file.
+ * @note The filename will be written to \c crashlog_filename.
+ * @return true when the crash log was successfully written.
+ */
+bool CrashLog::WriteCrashLog()
+{
+	this.crashlog_filename = this.CreateFileName(".json.log");
+
+	auto file = FioFOpenFile(this.crashlog_filename, "w", Subdirectory::None);
+	if (!file.has_value()) return false;
+
+	std::String survey_json = this.survey.dump(4);
+
+	usize len = survey_json.size();
+	usize written = fwrite(survey_json.data(), 1, len, *file);
+
+	return len == written;
+}
+
+/**
+ * Write the (crash) dump to a file.
+ *
+ * @note Sets \c crashdump_filename when there is a successful return.
+ * @return True iff the crashdump was successfully created.
+ */
+/* virtual */ bool CrashLog::WriteCrashDump()
+{
+	std::print("No method to create a crash.dmp available.\n");
+	return false;
+}
+
+/**
+ * Write the (crash) savegame to a file.
+ * @note The filename will be written to \c savegame_filename.
+ * @return true when the crash save was successfully made.
+ */
+bool CrashLog::WriteSavegame()
+{
+	/* If the map doesn't exist, saving will fail too. If the map got
+	 * initialised, there is a big chance the rest is initialised too. */
+	if (!Map::IsInitialized()) return false;
+
+	try {
+		_gamelog.Emergency();
+
+		this.savegame_filename = this.CreateFileName(".sav");
+
+		/* Don't do a threaded saveload. */
+		return SaveOrLoad(this.savegame_filename, SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::None, false) == SaveLoadResult::Ok;
+	} catch (...) {
+		return false;
+	}
+}
+
+/**
+ * Write the (crash) screenshot to a file.
+ * @note The filename will be written to \c screenshot_filename.
+ * @return std::nullopt when the crash screenshot could not be made, otherwise the filename.
+ */
+bool CrashLog::WriteScreenshot()
+{
+	/* Don't draw when we have invalid screen size */
+	if (_screen.width < 1 || _screen.height < 1 || _screen.dst_ptr == nullptr) return false;
+
+	std::String filename = this.CreateFileName("", false);
+	bool res = MakeScreenshot(SC_CRASHLOG, std::move(filename));
+	if (res) this.screenshot_filename = _full_screenshot_path;
+	return res;
+}
+
+/**
+ * Send the survey result, noting it was a crash.
+ */
+void CrashLog::SendSurvey() const
+{
+	if (_game_mode == GameMode::Normal) {
+		_survey.Transmit(NetworkSurveyHandler::Reason::Crash, true);
+	}
+}
+
+/**
+ * Makes the crash log, writes it to a file and then subsequently tries
+ * to make a crash dump and crash savegame. It uses DEBUG to write
+ * information like paths to the console.
+ */
+void CrashLog::MakeCrashLog()
+{
+	/* Don't keep looping logging crashes. */
+	static bool crashlogged = false;
+	if (crashlogged) return;
+	crashlogged = true;
+
+	std::print("Crash encountered, generating crash log...\n");
+	this.FillCrashLog();
+	std::print("Crash log generated.\n\n");
+
+	std::print("Crash in summary:\n");
+	this.TryExecute("crashlog", [&this]() { this.PrintCrashLog(); return true; });
+
+	std::print("Writing crash log to disk...\n");
+	bool ret = this.TryExecute("crashlog", [&this]() { return this.WriteCrashLog(); });
+	if (ret) {
+		std::print("Crash log written to ", this.crashlog_filename, ". Please add this file to any bug reports.\n\n");
+	} else {
+		std::print("Writing crash log failed. Please attach the output above to any bug reports.\n\n");
+		this.crashlog_filename = "(failed to write crash log)";
+	}
+
+	std::print("Writing crash dump to disk...\n");
+	ret = this.TryExecute("crashdump", [&this]() { return this.WriteCrashDump(); });
+	if (ret) {
+		std::print("Crash dump written to ", this.crashdump_filename, ". Please add this file to any bug reports.\n\n");
+	} else {
+		std::print("Writing crash dump failed.\n\n");
+		this.crashdump_filename = "(failed to write crash dump)";
+	}
+
+	std::print("Writing crash savegame...\n");
+	ret = this.TryExecute("savegame", [&this]() { return this.WriteSavegame(); });
+	if (ret) {
+		std::print("Crash savegame written to ", this.savegame_filename, ". Please add this file and the last (auto)save to any bug reports.\n\n");
+	} else {
+		std::print("Writing crash savegame failed. Please attach the last (auto)save to any bug reports.\n\n");
+		this.savegame_filename = "(failed to write crash savegame)";
+	}
+
+	std::print("Writing crash screenshot...\n");
+	ret = this.TryExecute("screenshot", [&this]() { return this.WriteScreenshot(); });
+	if (ret) {
+		std::print("Crash screenshot written to ", this.screenshot_filename, ". Please add this file to any bug reports.\n\n");
+	} else {
+		std::print("Writing crash screenshot failed.\n\n");
+		this.screenshot_filename = "(failed to write crash screenshot)";
+	}
+
+	this.TryExecute("survey", [&this]() { this.SendSurvey(); return true; });
+}
+
+/**
+ * Sets a message for the error message handler.
+ * @param message The error message of the error.
+ */
+/* static */ void CrashLog::SetErrorMessage(const std::String &message)
+{
+	CrashLog::message = message;
+}
+
+/**
+ * Try to close the sound/video stuff so it doesn't keep lingering around
+ * incorrect video states or so, e.g. keeping dpmi disabled.
+ */
+/* static */ void CrashLog::AfterCrashLogCleanup()
+{
+	if (MusicDriver::GetInstance() != nullptr) MusicDriver::GetInstance()->Stop();
+	if (SoundDriver::GetInstance() != nullptr) SoundDriver::GetInstance()->Stop();
+	if (VideoDriver::GetInstance() != nullptr) VideoDriver::GetInstance()->Stop();
+}

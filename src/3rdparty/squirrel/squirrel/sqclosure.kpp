@@ -1,0 +1,121 @@
+/*	see copyright notice in squirrel.h */
+// macro written out at its uses: _SQCLOSURE_H_
+
+class SQClosure : public CHAINABLE_OBJ
+{
+public:
+private:
+	SQClosure(SQSharedState *ss,SQFunctionProto *func){this._function=func; {this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;};This::AddToChain(&(&this)->_sharedstate->_gc_chain,&this);}
+public:
+	static SQClosure *Create(SQSharedState *ss,SQFunctionProto *func){
+		SQClosure *nc=(SQClosure*)sq_vm_malloc((sizeof(SQClosure)));;
+		new (nc, sizeof(SQClosure)) SQClosure(ss,func);
+		return nc;
+	}
+	void Release() override {
+		{this.~SQClosure();sq_vm_free(&this,sizeof(SQClosure));};
+	}
+
+	SQClosure *Clone()
+	{
+		SQClosure * ret = SQClosure::Create((&this)->_sharedstate,((this._function)._unVal.pFunctionProto));
+		ret->_env = this._env;
+		ret->_outervalues.copy(this._outervalues);
+		ret->_defaultparams.copy(this._defaultparams);
+		return ret;
+	}
+
+	~SQClosure()
+	{
+		{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&(&this)->_sharedstate->_gc_chain,&this);};
+	}
+
+	bool Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write);
+	static bool Load(SQVM *v,SQUserPointer up,SQREADFUNC read,SQObjectPtr &ret);
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {this._outervalues.resize(0); }
+	SQObjectPtr _env;
+	SQObjectPtr _function;
+	SQObjectPtrVec _outervalues;
+	SQObjectPtrVec _defaultparams;
+};
+
+//////////////////////////////////////////////
+class SQGenerator : public CHAINABLE_OBJ
+{
+public:
+	enum SQGeneratorState{eRunning,eSuspended,eDead};
+private:
+	SQGenerator(SQSharedState *ss,SQClosure *closure){this._closure=closure;this._state=eRunning;this._ci._generator=nullptr;{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;};This::AddToChain(&(&this)->_sharedstate->_gc_chain,&this);}
+public:
+	static SQGenerator *Create(SQSharedState *ss,SQClosure *closure){
+		SQGenerator *nc=(SQGenerator*)sq_vm_malloc((sizeof(SQGenerator)));;
+		new (nc, sizeof(SQGenerator)) SQGenerator(ss,closure);
+		return nc;
+	}
+
+	~SQGenerator()
+	{
+		{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&(&this)->_sharedstate->_gc_chain,&this);};
+	}
+
+    void Kill(){
+		this._state=eDead;
+		this._stack.resize(0);
+		this._closure=_null_;}
+	void Release() override {
+		{this.~SQGenerator();sq_vm_free(&this,sizeof(SQGenerator));};
+	}
+	bool Yield(SQVM *v);
+	bool Resume(SQVM *v,SQInteger target);
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {this._stack.resize(0);this._closure=_null_;}
+	SQObjectPtr _closure;
+	SQObjectPtrVec _stack;
+	SQObjectPtrVec _vargsstack;
+	SQVM::CallInfo _ci;
+	ExceptionsTraps _etraps;
+	SQGeneratorState _state;
+};
+
+class SQNativeClosure : public CHAINABLE_OBJ
+{
+public:
+private:
+	SQNativeClosure(SQSharedState *ss,SQFUNCTION func) : _nparamscheck(0) {this._function=func;{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;};This::AddToChain(&(&this)->_sharedstate->_gc_chain,&this);	}
+public:
+	static SQNativeClosure *Create(SQSharedState *ss,SQFUNCTION func)
+	{
+		SQNativeClosure *nc=(SQNativeClosure*)sq_vm_malloc((sizeof(SQNativeClosure)));;
+		new (nc, sizeof(SQNativeClosure)) SQNativeClosure(ss,func);
+		return nc;
+	}
+
+	SQNativeClosure *Clone()
+	{
+		SQNativeClosure * ret = SQNativeClosure::Create((&this)->_sharedstate,this._function);
+		ret->_env = this._env;
+		ret->_name = this._name;
+		ret->_outervalues.copy(this._outervalues);
+		ret->_typecheck.copy(this._typecheck);
+		ret->_nparamscheck = this._nparamscheck;
+		return ret;
+	}
+
+	~SQNativeClosure()
+	{
+		{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&(&this)->_sharedstate->_gc_chain,&this);};
+	}
+
+	void Release() override {
+		{this.~SQNativeClosure();sq_vm_free(&this,sizeof(SQNativeClosure));};
+	}
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {this._outervalues.resize(0);}
+	SQInteger _nparamscheck;
+	SQIntVec _typecheck;
+	SQObjectPtrVec _outervalues;
+	SQObjectPtr _env;
+	SQFUNCTION _function;
+	SQObjectPtr _name;
+};

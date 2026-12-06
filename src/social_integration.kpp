@@ -1,0 +1,317 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file social_integration.h Interface definitions for game to report/respond to social integration. */
+
+// macro written out at its uses: SOCIAL_INTEGRATION_H
+
+class SocialIntegrationPlugin {
+public:
+	enum State : u8 {
+		RUNNING, ///< The plugin is successfully loaded and running.
+
+		FAILED, ///< The plugin failed to initialize.
+		PLATFORM_NOT_RUNNING, ///< The plugin failed to initialize because the Social Platform is not running.
+		UNLOADED, ///< The plugin is unloaded upon request.
+		DUPLICATE, ///< Another plugin of the same Social Platform is already loaded.
+		UNSUPPORTED_API, ///< The plugin does not support the current API version.
+		INVALID_SIGNATURE, ///< The signature of the plugin is invalid.
+	};
+
+	std::String basepath; ///< Base path of the plugin.
+
+	std::String social_platform = "unknown"; ///< Social platform this plugin is for.
+	std::String name = ""; ///< Name of the plugin.
+	std::String version = ""; ///< Version of the plugin.
+
+	State state = FAILED; ///< Result of the plugin's init function.
+
+	implicit SocialIntegrationPlugin(const std::String &basepath) : basepath(basepath) {}
+};
+
+class SocialIntegration {
+public:
+	/**
+	 * Get the list of loaded social integration plugins.
+	 * @return The loaded plugins.
+	 */
+	static std::Vector<SocialIntegrationPlugin *> GetPlugins();
+
+	/**
+	 * Initialize the social integration system, loading any social integration plugins that are available.
+	 */
+	static void Initialize();
+
+	/**
+	 * Shutdown the social integration system, and all social integration plugins that are loaded.
+	 */
+	static void Shutdown();
+
+	/**
+	 * Allow any social integration library to handle their own events.
+	 */
+	static void RunCallbacks();
+
+	/**
+	 * Event: user entered the main menu.
+	 */
+	static void EventEnterMainMenu();
+
+	/**
+	 * Event: user entered the Scenario Editor.
+	 * @param map_width The width of the entered scenario.
+	 * @param map_height The width of the entered scenario.
+	 */
+	static void EventEnterScenarioEditor(uint map_width, uint map_height);
+
+	/**
+	 * Event: user entered a singleplayer game.
+	 * @param map_width The width of the entered map.
+	 * @param map_height The width of the entered map.
+	 */
+	static void EventEnterSingleplayer(uint map_width, uint map_height);
+
+	/**
+	 * Event: user entered a multiplayer game.
+	 * @param map_width The width of the entered map.
+	 * @param map_height The width of the entered map.
+	 */
+	static void EventEnterMultiplayer(uint map_width, uint map_height);
+
+	/**
+	 * Event: user is joining a multiplayer game.
+	 */
+	static void EventJoiningMultiplayer();
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file social_integration.cpp Base implementation of social integration support. */
+
+/**
+ * Container to track information per plugin.
+ */
+class InternalSocialIntegrationPlugin {
+public:
+	InternalSocialIntegrationPlugin(const std::String &filename, const std::String &basepath) : library(nullptr), external(basepath)
+	{
+		this.openttd_info.openttd_version = _openttd_revision.c_str();
+
+		if (!ValidateSignatureFile(std::toString(filename, ".sig"))) {
+			this.external.state = SocialIntegrationPlugin::INVALID_SIGNATURE;
+			return;
+		}
+
+		this.library = std::makeUnique<LibraryLoader>(filename);
+	}
+
+	OpenTTD_SocialIntegration_v1_PluginInfo plugin_info = {}; ///< Information supplied by plugin.
+	OpenTTD_SocialIntegration_v1_PluginApi plugin_api = {}; ///< API supplied by plugin.
+	OpenTTD_SocialIntegration_v1_OpenTTDInfo openttd_info = {}; ///< Information supplied by OpenTTD.
+
+	std::UniquePtr<LibraryLoader> library = nullptr; ///< Library handle.
+
+	SocialIntegrationPlugin external; ///< Information of the plugin to be used by other parts of our codebase.
+};
+
+private std::Vector<std::UniquePtr<InternalSocialIntegrationPlugin>> _plugins; ///< List of loaded plugins.
+private std::Set<std::String> _loaded_social_platform; ///< List of Social Platform plugins already loaded. Used to prevent loading a plugin for the same Social Platform twice.
+
+/** Helper for scanning for files with SocialIntegration as extension */
+class SocialIntegrationFileScanner : FileScanner {
+public:
+	void Scan()
+	{
+		std::String extension = config::platform == Platform::Windows ? "-social.dll" : "-social.so";
+
+		this.FileScanner::Scan(extension, Subdirectory::SocialIntegration, false);
+	}
+
+	bool AddFile(const std::String &filename, usize basepath_length, const std::String &) override
+	{
+		std::String basepath = filename.substr(basepath_length);
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[Social Integration: ", basepath, "] Loading ..."));
+
+		auto &plugin = _plugins.emplace_back(std::makeUnique<InternalSocialIntegrationPlugin>(filename, basepath));
+
+		/* Validation failed, so no library was loaded. */
+		if (plugin->library == nullptr) {
+			return false;
+		}
+
+		if (plugin->library->HasError()) {
+			plugin->external.state = SocialIntegrationPlugin::FAILED;
+
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Failed to load library: ", fmtText(plugin->library->GetLastError())));
+			return false;
+		}
+
+		OpenTTD_SocialIntegration_v1_GetInfo getinfo_func = plugin->library->GetFunction("SocialIntegration_v1_GetInfo");
+		if (plugin->library->HasError()) {
+			plugin->external.state = SocialIntegrationPlugin::UNSUPPORTED_API;
+
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Failed to find symbol SocialPlugin_v1_GetInfo: ", fmtText(plugin->library->GetLastError())));
+			return false;
+		}
+
+		OpenTTD_SocialIntegration_v1_Init init_func = plugin->library->GetFunction("SocialIntegration_v1_Init");
+		if (plugin->library->HasError()) {
+			plugin->external.state = SocialIntegrationPlugin::UNSUPPORTED_API;
+
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Failed to find symbol SocialPlugin_v1_Init: ", fmtText(plugin->library->GetLastError())));
+			return false;
+		}
+
+		getinfo_func(&plugin->plugin_info);
+		/* Setup the information for the outside world to see. */
+		plugin->external.social_platform = plugin->plugin_info.social_platform;
+		plugin->external.name = plugin->plugin_info.name;
+		plugin->external.version = plugin->plugin_info.version;
+
+		/* Lowercase the string for comparison. */
+		std::String lc_social_platform = plugin->plugin_info.social_platform;
+		strtolower(lc_social_platform);
+
+		/* Prevent more than one plugin for a certain Social Platform to be loaded, as that never ends well. */
+		if (_loaded_social_platform.find(lc_social_platform) != _loaded_social_platform.end()) {
+			plugin->external.state = SocialIntegrationPlugin::DUPLICATE;
+
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Another plugin for ", fmtText(plugin->plugin_info.social_platform), " is already loaded"));
+			return false;
+		}
+		_loaded_social_platform.insert(std::move(lc_social_platform));
+
+		auto state = init_func(&plugin->plugin_api, &plugin->openttd_info);
+		switch (state) {
+			case OTTD_SOCIAL_INTEGRATION_V1_INIT_SUCCESS:
+				plugin->external.state = SocialIntegrationPlugin::RUNNING;
+
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[Social Integration: ", basepath, "] Loaded for ", fmtText(plugin->plugin_info.social_platform), ": ", fmtText(plugin->plugin_info.name), " (", fmtText(plugin->plugin_info.version), ")"));
+				return true;
+
+			case OTTD_SOCIAL_INTEGRATION_V1_INIT_FAILED:
+				plugin->external.state = SocialIntegrationPlugin::FAILED;
+
+				if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[Social Integration: ", basepath, "] Failed to initialize"));
+				return false;
+
+			case OTTD_SOCIAL_INTEGRATION_V1_INIT_PLATFORM_NOT_RUNNING:
+				plugin->external.state = SocialIntegrationPlugin::PLATFORM_NOT_RUNNING;
+
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[Social Integration: ", basepath, "] Failed to initialize: ", fmtText(plugin->plugin_info.social_platform), " is not running"));
+				return false;
+
+			default:
+				NOT_REACHED();
+		}
+	}
+};
+
+std::Vector<SocialIntegrationPlugin *> SocialIntegration::GetPlugins()
+{
+	std::Vector<SocialIntegrationPlugin *> plugins;
+
+	for (auto &plugin : _plugins) {
+		plugins.push_back(&plugin->external);
+	}
+
+	return plugins;
+}
+
+void SocialIntegration::Initialize()
+{
+	SocialIntegrationFileScanner fs;
+	fs.Scan();
+}
+
+/**
+ * Wrapper to call a function pointer of a plugin if it isn't a nullptr.
+ *
+ * @param plugin Plugin to call the function pointer on.
+ * @param func   Function pointer to call.
+ * @param args The arguments to pass to the given function pointer.
+ */
+private template <typename T, typename... Ts>
+void PluginCall(std::UniquePtr<InternalSocialIntegrationPlugin> &plugin, T func, Ts... args)
+{
+	if (plugin->external.state != SocialIntegrationPlugin::RUNNING) {
+		return;
+	}
+
+	if (func != nullptr) {
+		func(args...);
+	}
+}
+
+void SocialIntegration::Shutdown()
+{
+	for (auto &plugin : _plugins) {
+		PluginCall(plugin, plugin->plugin_api.shutdown);
+	}
+
+	_plugins.clear();
+	_loaded_social_platform.clear();
+}
+
+void SocialIntegration::RunCallbacks()
+{
+	for (auto &plugin : _plugins) {
+		if (plugin->external.state != SocialIntegrationPlugin::RUNNING) {
+			continue;
+		}
+
+		if (plugin->plugin_api.run_callbacks != nullptr) {
+			if (!plugin->plugin_api.run_callbacks()) {
+				if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Error))) DebugPrint(Facility::Misc, Severity::Error, std::toString("[Social Plugin: ", fmtText(plugin->external.basepath), "] Requested to be unloaded"));
+
+				_loaded_social_platform.erase(plugin->plugin_info.social_platform);
+				plugin->external.state = SocialIntegrationPlugin::UNLOADED;
+				PluginCall(plugin, plugin->plugin_api.shutdown);
+			}
+		}
+	}
+}
+
+void SocialIntegration::EventEnterMainMenu()
+{
+	for (auto &plugin : _plugins) {
+		PluginCall(plugin, plugin->plugin_api.event_enter_main_menu);
+	}
+}
+
+void SocialIntegration::EventEnterScenarioEditor(uint map_width, uint map_height)
+{
+	for (auto &plugin : _plugins) {
+		PluginCall(plugin, plugin->plugin_api.event_enter_scenario_editor, map_width, map_height);
+	}
+}
+
+void SocialIntegration::EventEnterSingleplayer(uint map_width, uint map_height)
+{
+	for (auto &plugin : _plugins) {
+		PluginCall(plugin, plugin->plugin_api.event_enter_singleplayer, map_width, map_height);
+	}
+}
+
+void SocialIntegration::EventEnterMultiplayer(uint map_width, uint map_height)
+{
+	for (auto &plugin : _plugins) {
+		PluginCall(plugin, plugin->plugin_api.event_enter_multiplayer, map_width, map_height);
+	}
+}
+
+void SocialIntegration::EventJoiningMultiplayer()
+{
+	for (auto &plugin : _plugins) {
+		PluginCall(plugin, plugin->plugin_api.event_joining_multiplayer);
+	}
+}

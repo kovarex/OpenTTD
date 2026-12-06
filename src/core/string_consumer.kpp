@@ -1,0 +1,1211 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file string_consumer.hpp Parse strings. */
+
+// macro written out at its uses: STRING_CONSUMER_HPP
+
+/**
+ * Parse data from a string / buffer.
+ *
+ * There are generally four operations for each data type:
+ * - Peek: Check and return validity and value. Do not advance read position.
+ * - TryRead: Check and return validity and value. Advance reader, if valid.
+ * - Read: Check validity, return value or fallback-value. Advance reader, even if value is invalid, to avoid deadlocks/stalling.
+ * - Skip: Discard value. Advance reader, even if value is invalid, to avoid deadlocks/stalling.
+ */
+class StringConsumer {
+public:
+	/** The type of the size of our strings. */
+	using size_type = std::StringView::size_type;
+
+	/**
+	 * Special value for "end of data".
+	 */
+	static constexpr size_type npos = std::StringView::npos;
+
+	/**
+	 * ASCII whitespace characters, excluding new-line.
+	 * Usable in FindChar(In|NotIn), (Peek|Read|Skip)(If|Until)Char(In|NotIn)
+	 */
+	static const std::StringView WHITESPACE_NO_NEWLINE;
+	/**
+	 * ASCII whitespace characters, including new-line.
+	 * Usable in FindChar(In|NotIn), (Peek|Read|Skip)(If|Until)Char(In|NotIn)
+	 */
+	static const std::StringView WHITESPACE_OR_NEWLINE;
+
+private:
+	std::StringView src; ///< The string to parse.
+	size_type position = 0; ///< The current parsing position in the string.
+
+	static void LogError(std::String &&msg);
+
+public:
+	/**
+	 * Construct parser with data from string.
+	 * @param src The source string to read from..
+	 */
+	StringConsumer(std::StringView src) : src(src) {}
+	/**
+	 * Construct parser with data from string.
+	 * @param src The source string to read from..
+	 */
+	StringConsumer(const std::String &src) : src(src) {}
+	/**
+	 * Construct parser with data from span.
+	 * @param src The source string to read from..
+	 */
+	StringConsumer(std::Span<const char> src) : src(src.data(), src.size()) {}
+
+	/**
+	 * Check whether any bytes left to read.
+	 * @return \c true iff there are any bytes to read.
+	 */
+	[[nodiscard]] bool AnyBytesLeft() const noexcept { return this.position < this.src.size(); }
+	/**
+	 * Get number of bytes left to read.
+	 * @return The number of bytes to read.
+	 */
+	[[nodiscard]] size_type GetBytesLeft() const noexcept { return this.src.size() - this.position; }
+
+	/**
+	 * Check whether any bytes were already read.
+	 * @return \c true iff there were any bytes read.
+	 */
+	[[nodiscard]] bool AnyBytesRead() const noexcept { return this.position > 0; }
+	/**
+	 * Get number of already read bytes.
+	 * @return The number of bytes read so far.
+	 */
+	[[nodiscard]] size_type GetBytesRead() const noexcept { return this.position; }
+
+	/**
+	 * Get the original data, as passed to the constructor.
+	 * @return The original string.
+	 */
+	[[nodiscard]] std::StringView GetOrigData() const noexcept { return this.src; }
+	/**
+	 * Get already read data.
+	 * @return The part of the original string we have already read.
+	 */
+	[[nodiscard]] std::StringView GetReadData() const noexcept { return this.src.substr(0, this.position); }
+	/**
+	 * Get data left to read.
+	 * @return The part of the original string that we have not read yet.
+	 */
+	[[nodiscard]] std::StringView GetLeftData() const noexcept { return this.src.substr(this.position); }
+
+	/**
+	 * Discard all remaining data.
+	 */
+	void SkipAll() { this.position = this.src.size(); }
+
+	/**
+	 * Peek binary uint8.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<u8> PeekUint8() const;
+
+	/**
+	 * Try to read binary uint8, and then advance reader.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<u8> TryReadUint8()
+	{
+		auto value = this.PeekUint8();
+		if (value.has_value()) this.SkipUint8();
+		return value;
+	}
+
+	/**
+	 * Read binary uint8, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read integer, 'def' if not enough data.
+	 */
+	[[nodiscard]] u8 ReadUint8(u8 def = 0)
+	{
+		auto value = this.PeekUint8();
+		this.SkipUint8(); // always advance
+		return value.value_or(def);
+	}
+
+	/**
+	 * Skip binary uint8.
+	 */
+	void SkipUint8() { this.Skip(1); }
+
+	/**
+	 * Peek binary int8.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<i8> PeekSint8() const
+	{
+		auto result = this.PeekUint8();
+		if (!result.has_value()) return std::nullopt;
+		return static_cast<i8>(*result);
+	}
+
+	/**
+	 * Try to read binary int8, and then advance reader.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<i8> TryReadSint8()
+	{
+		auto value = this.PeekSint8();
+		if (value.has_value()) this.SkipSint8();
+		return value;
+	}
+
+	/**
+	 * Read binary int8, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read integer, 'def' if not enough data.
+	 */
+	[[nodiscard]] i8 ReadSint8(i8 def = 0)
+	{
+		auto value = this.PeekSint8();
+		this.SkipSint8(); // always advance
+		return value.value_or(def);
+	}
+
+	/**
+	 * Skip binary int8.
+	 */
+	void SkipSint8() { this.Skip(1); }
+
+	/**
+	 * Peek binary uint16 using little endian.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<u16> PeekUint16LE() const;
+
+	/**
+	 * Try to read binary uint16, and then advance reader.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<u16> TryReadUint16LE()
+	{
+		auto value = this.PeekUint16LE();
+		if (value.has_value()) this.SkipUint16LE();
+		return value;
+	}
+
+	/**
+	 * Read binary uint16 using little endian, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read integer, 'def' if not enough data.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	[[nodiscard]] u16 ReadUint16LE(u16 def = 0)
+	{
+		auto value = this.PeekUint16LE();
+		this.SkipUint16LE(); // always advance
+		return value.value_or(def);
+	}
+
+	/**
+	 * Skip binary uint16, and advance reader.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	void SkipUint16LE() { this.Skip(2); }
+
+	/**
+	 * Peek binary int16 using little endian.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<i16> PeekSint16LE() const
+	{
+		auto result = this.PeekUint16LE();
+		if (!result.has_value()) return std::nullopt;
+		return static_cast<i16>(*result);
+	}
+
+	/**
+	 * Try to read binary int16, and then advance reader.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<i16> TryReadSint16LE()
+	{
+		auto value = this.PeekSint16LE();
+		if (value.has_value()) this.SkipSint16LE();
+		return value;
+	}
+
+	/**
+	 * Read binary int16 using little endian, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read integer, 'def' if not enough data.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	[[nodiscard]] i16 ReadSint16LE(i16 def = 0)
+	{
+		auto value = this.PeekSint16LE();
+		this.SkipSint16LE(); // always advance
+		return value.value_or(def);
+	}
+
+	/**
+	 * Skip binary int16, and advance reader.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	void SkipSint16LE() { this.Skip(2); }
+
+	/**
+	 * Peek binary uint32 using little endian.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<u32> PeekUint32LE() const;
+
+	/**
+	 * Try to read binary uint32, and then advance reader.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<u32> TryReadUint32LE()
+	{
+		auto value = this.PeekUint32LE();
+		if (value.has_value()) this.SkipUint32LE();
+		return value;
+	}
+
+	/**
+	 * Read binary uint32 using little endian, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read integer, 'def' if not enough data.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	[[nodiscard]] u32 ReadUint32LE(u32 def = 0)
+	{
+		auto value = this.PeekUint32LE();
+		this.SkipUint32LE(); // always advance
+		return value.value_or(def);
+	}
+
+	/**
+	 * Skip binary uint32, and advance reader.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	void SkipUint32LE() { this.Skip(4); }
+
+	/**
+	 * Peek binary int32 using little endian.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<i32> PeekSint32LE() const
+	{
+		auto result = this.PeekUint32LE();
+		if (!result.has_value()) return std::nullopt;
+		return static_cast<i32>(*result);
+	}
+
+	/**
+	 * Try to read binary int32, and then advance reader.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<i32> TryReadSint32LE()
+	{
+		auto value = this.PeekSint32LE();
+		if (value.has_value()) this.SkipSint32LE();
+		return value;
+	}
+
+	/**
+	 * Read binary int32 using little endian, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read integer, 'def' if not enough data.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	[[nodiscard]] i32 ReadSint32LE(i32 def = 0)
+	{
+		auto value = this.PeekSint32LE();
+		this.SkipSint32LE(); // always advance
+		return value.value_or(def);
+	}
+
+	/**
+	 * Skip binary int32, and advance reader.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	void SkipSint32LE() { this.Skip(4); }
+
+	/**
+	 * Peek binary uint64 using little endian.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<u64> PeekUint64LE() const;
+
+	/**
+	 * Try to read binary uint64, and then advance reader.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<u64> TryReadUint64LE()
+	{
+		auto value = this.PeekUint64LE();
+		if (value.has_value()) this.SkipUint64LE();
+		return value;
+	}
+
+	/**
+	 * Read binary uint64 using little endian, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read integer, 'def' if not enough data.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	[[nodiscard]] u64 ReadUint64LE(u64 def = 0)
+	{
+		auto value = this.PeekUint64LE();
+		this.SkipUint64LE(); // always advance
+		return value.value_or(def);
+	}
+
+	/**
+	 * Skip binary uint64, and advance reader.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	void SkipUint64LE() { this.Skip(8); }
+
+	/**
+	 * Peek binary int64 using little endian.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<i64> PeekSint64LE() const
+	{
+		auto result = this.PeekUint64LE();
+		if (!result.has_value()) return std::nullopt;
+		return static_cast<i64>(*result);
+	}
+
+	/**
+	 * Try to read binary int64, and then advance reader.
+	 * @return Read integer, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<i64> TryReadSint64LE()
+	{
+		auto value = this.PeekSint64LE();
+		if (value.has_value()) this.SkipSint64LE();
+		return value;
+	}
+
+	/**
+	 * Read binary int64 using little endian, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read integer, 'def' if not enough data.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	[[nodiscard]] i64 ReadSint64LE(i64 def = 0)
+	{
+		auto value = this.PeekSint64LE();
+		this.SkipSint64LE(); // always advance
+		return value.value_or(def);
+	}
+
+	/**
+	 * Skip binary int64, and advance reader.
+	 * @note The reader is advanced, even if not enough data was present.
+	 */
+	void SkipSint64LE() { this.Skip(8); }
+
+	/**
+	 * Peek 8-bit character.
+	 * @return Read char, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<char> PeekChar() const;
+
+	/**
+	 * Try to read a 8-bit character, and then advance reader.
+	 * @return Read character, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<char> TryReadChar()
+	{
+		auto value = this.PeekChar();
+		if (value.has_value()) this.SkipChar();
+		return value;
+	}
+
+	/**
+	 * Read 8-bit character, and advance reader.
+	 * @param def Default value to return, if not enough data.
+	 * @return Read character, 'def' if not enough data.
+	 */
+	[[nodiscard]] char ReadChar(char def = '?') {
+		auto value = this.PeekChar();
+		this.SkipChar(); // always advance
+		return value.value_or(def);
+	}
+	/**
+	 * Skip 8-bit character, and advance reader.
+	 */
+	void SkipChar() { this.Skip(1); }
+
+	/**
+	 * Peek UTF-8 character.
+	 * @return Length and read char, {0, 0} if no valid data.
+	 */
+	[[nodiscard]] std::Pair<size_type, char32_t> PeekUtf8() const;
+
+	/**
+	 * Try to read a UTF-8 character, and then advance reader.
+	 * @return Read character, std::nullopt if not enough data.
+	 */
+	[[nodiscard]] std::Optional<char32_t> TryReadUtf8()
+	{
+		auto [len, value] = this.PeekUtf8();
+		if (len == 0) return std::nullopt;
+		this.Skip(len);
+		return value;
+	}
+
+	/**
+	 * Read UTF-8 character, and advance reader.
+	 * @param def Default value to return, if no valid data.
+	 * @return Read char, 'def' if no valid data.
+	 * @note The reader is advanced, even if no valid data was present.
+	 */
+	[[nodiscard]] char32_t ReadUtf8(char32_t def = '?')
+	{
+		auto [len, value] = this.PeekUtf8();
+		this.Skip(len > 0 ? len : 1); // advance at least one byte
+		return len > 0 ? value : def;
+	}
+
+	/**
+	 * Skip UTF-8 character, and advance reader.
+	 * @note The reader is advanced, even if no valid data was present.
+	 * @note This behaves different to Utf8View::iterator.
+	 *       Here we do not skip overlong encodings, because we want to
+	 *       allow binary data to follow UTF-8 data.
+	 */
+	void SkipUtf8()
+	{
+		auto len = this.PeekUtf8().first;
+		this.Skip(len > 0 ? len : 1); // advance at least one byte
+	}
+
+	/**
+	 * Check whether the next data matches 'str'.
+	 * @param str String to compare to.
+	 * @return \c true iff the next data is equal to the string.
+	 */
+	[[nodiscard]] bool PeekIf(std::StringView str) const { return this.src.compare(this.position, str.size(), str) == 0; }
+
+	/**
+	 * Check whether the next data matches 'str', and skip it.
+	 * @param str String to compare to.
+	 * @return \c true iff the next data is equal to the string.
+	 */
+	[[nodiscard]] bool ReadIf(std::StringView str)
+	{
+		bool result = this.PeekIf(str);
+		if (result) this.Skip(str.size());
+		return result;
+	}
+
+	/**
+	 * If the next data matches 'str', then skip it.
+	 * @param str String to compare to.
+	 */
+	void SkipIf(std::StringView str)
+	{
+		if (this.PeekIf(str)) this.Skip(str.size());
+	}
+
+	/**
+	 * Check whether the next 8-bit char matches 'c'.
+	 * @param c The character to match.
+	 * @return \c true iff the next character is equal to the given character.
+	 */
+	[[nodiscard]] bool PeekCharIf(char c) const
+	{
+		return this.PeekIf(std::StringView{&c, 1});
+	}
+
+	/**
+	 * Check whether the next 8-bit char matches 'c', and skip it.
+	 * @param c The character to match.
+	 * @return \c true iff the next character is equal to the given character.
+	 */
+	[[nodiscard]] bool ReadCharIf(char c)
+	{
+		return this.ReadIf(std::StringView{&c, 1});
+	}
+
+	/**
+	 * If the next data matches the 8-bit char 'c', then skip it.
+	 * @param c The character to match.
+	 */
+	void SkipCharIf(char c)
+	{
+		return this.SkipIf(std::StringView{&c, 1});
+	}
+
+	/**
+	 * Check whether the next UTF-8 char matches 'c'.
+	 * @param c The character to match.
+	 * @return \c true iff the next character is equal to the given character.
+	 */
+	[[nodiscard]] bool PeekUtf8If(char32_t c) const
+	{
+		auto [len, result] = this.PeekUtf8();
+		return len > 0 && result == c;
+	}
+
+	/**
+	 * Check whether the next UTF-8 char matches 'c', and skip it.
+	 * @param c The character to match.
+	 * @return \c true iff the next character is equal to the given character.
+	 */
+	[[nodiscard]] bool ReadUtf8If(char32_t c)
+	{
+		auto [len, result] = this.PeekUtf8();
+		if (len == 0 || result != c) return false;
+		this.Skip(len);
+		return true;
+	}
+
+	/**
+	 * If the next data matches the UTF-8 char 'c', then skip it.
+	 * @param c The character to match.
+	 */
+	void SkipUtf8If(char32_t c)
+	{
+		auto [len, result] = this.PeekUtf8();
+		if (len > 0 && result == c) {
+			this.Skip(len);
+		}
+	}
+
+	/**
+	 * Peek the next 'len' bytes.
+	 * @param len Bytes to read, 'npos' to read all.
+	 * @return Up to 'len' bytes.
+	 */
+	[[nodiscard]] std::StringView Peek(size_type len) const;
+
+	/**
+	 * Read the next 'len' bytes, and advance reader.
+	 * @param len Bytes to read, 'npos' to read all.
+	 * @return Up to 'len' bytes.
+	 */
+	[[nodiscard]] std::StringView Read(size_type len)
+	{
+		auto result = this.Peek(len);
+		if (len != This::npos && len != result.size()) {
+			This::LogError(std::toString("Source buffer too short: ", fmtText(len), " > ", fmtText(result.size())));
+		}
+		this.Skip(result.size());
+		return result;
+	}
+
+	/**
+	 * Discard some bytes.
+	 * @param len Number of bytes to skip, 'npos' to skip all.
+	 */
+	void Skip(size_type len);
+
+	/**
+	 * Find first occurrence of 'str'.
+	 * @param str The string to search for.
+	 * @return Offset from current reader position. 'npos' if no match found.
+	 */
+	[[nodiscard]] size_type Find(std::StringView str) const;
+
+	/**
+	 * Find first occurrence of 8-bit char 'c'.
+	 * @param c The character to search for.
+	 * @return Offset from current reader position. 'npos' if no match found.
+	 */
+	[[nodiscard]] size_type FindChar(char c) const
+	{
+		return this.Find(std::StringView{&c, 1});
+	}
+
+	/**
+	 * Find first occurrence of UTF-8 char 'c'.
+	 * @param c The character to search for.
+	 * @return Offset from current reader position. 'npos' if no match found.
+	 */
+	[[nodiscard]] size_type FindUtf8(char32_t c) const;
+
+	/**
+	 * Find first occurrence of any 8-bit char in 'chars'.
+	 * @param chars The set of characters to find an occurrence for.
+	 * @return Offset from current reader position. 'npos' if no match found.
+	 */
+	[[nodiscard]] size_type FindCharIn(std::StringView chars) const;
+	/**
+	 * Find first occurrence of any 8-bit char not in 'chars'.
+	 * @param chars The set of characters to not find an occurrence for.
+	 * @return Offset from current reader position. 'npos' if no match found.
+	 */
+	[[nodiscard]] size_type FindCharNotIn(std::StringView chars) const;
+
+	/**
+	 * Check whether the next 8-bit char is in 'chars'.
+	 * @param chars The set of characters to find an occurrence for.
+	 * @return Matching char, std::nullopt if no match.
+	 */
+	[[nodiscard]] std::Optional<char> PeekCharIfIn(std::StringView chars) const
+	{
+		assert(!chars.empty());
+		std::Optional<char> c = this.PeekChar();
+		if (c.has_value() && chars.find(*c) != std::StringView::npos) return c;
+		return std::nullopt;
+	}
+
+	/**
+	 * Read next 8-bit char, check whether it is in 'chars', and advance reader.
+	 * @param chars The set of characters to find an occurrence for.
+	 * @return Matching char, std::nullopt if no match.
+	 */
+	[[nodiscard]] std::Optional<char> ReadCharIfIn(std::StringView chars)
+	{
+		auto result = this.PeekCharIfIn(chars);
+		if (result.has_value()) this.Skip(1);
+		return result;
+	}
+
+	/**
+	 * If the next 8-bit char is in 'chars', skip it.
+	 * @param chars The set of characters to find an occurrence for.
+	 */
+	void SkipCharIfIn(std::StringView chars)
+	{
+		auto result = this.PeekCharIfIn(chars);
+		if (result.has_value()) this.Skip(1);
+	}
+
+	/**
+	 * Check whether the next 8-bit char is not in 'chars'.
+	 * @param chars The set of characters to not find an occurrence for.
+	 * @return Non-matching char, std::nullopt if match.
+	 */
+	[[nodiscard]] std::Optional<char> PeekCharIfNotIn(std::StringView chars) const
+	{
+		assert(!chars.empty());
+		std::Optional<char> c = this.PeekChar();
+		if (c.has_value() && chars.find(*c) == std::StringView::npos) return c;
+		return std::nullopt;
+	}
+
+	/**
+	 * Read next 8-bit char, check whether it is not in 'chars', and advance reader.
+	 * @param chars The set of characters to not find an occurrence for.
+	 * @return Non-matching char, std::nullopt if match.
+	 */
+	[[nodiscard]] std::Optional<char> ReadCharIfNotIn(std::StringView chars)
+	{
+		auto result = this.PeekCharIfNotIn(chars);
+		if (result.has_value()) this.Skip(1);
+		return result;
+	}
+
+	/**
+	 * If the next 8-bit char is not in 'chars', skip it.
+	 * @param chars The set of characters to not find an occurrence for.
+	 */
+	void SkipCharIfNotIn(std::StringView chars)
+	{
+		auto result = this.PeekCharIfNotIn(chars);
+		if (result.has_value()) this.Skip(1);
+	}
+
+	/**
+	 * Peek 8-bit chars, while they are not in 'chars', until they are.
+	 * @param chars The set of characters to find an occurrence for.
+	 * @return Non-matching chars.
+	 */
+	[[nodiscard]] std::StringView PeekUntilCharIn(std::StringView chars) const
+	{
+		size_type len = this.FindCharIn(chars);
+		return this.Peek(len);
+	}
+
+	/**
+	 * Read 8-bit chars, while they are not in 'chars', until they are; and advance reader.
+	 * @param chars The set of characters to find an occurrence for.
+	 * @return Non-matching chars.
+	 */
+	[[nodiscard]] std::StringView ReadUntilCharIn(std::StringView chars)
+	{
+		size_type len = this.FindCharIn(chars);
+		return this.Read(len);
+	}
+
+	/**
+	 * Skip 8-bit chars, while they are not in 'chars', until they are.
+	 * @param chars The set of characters to find an occurrence for.
+	 */
+	void SkipUntilCharIn(std::StringView chars)
+	{
+		size_type len = this.FindCharIn(chars);
+		this.Skip(len);
+	}
+
+	/**
+	 * Peek 8-bit chars, while they are in 'chars', until they are not.
+	 * @param chars The set of characters to not find an occurrence for.
+	 * @return Matching chars.
+	 */
+	[[nodiscard]] std::StringView PeekUntilCharNotIn(std::StringView chars) const
+	{
+		size_type len = this.FindCharNotIn(chars);
+		return this.Peek(len);
+	}
+
+	/**
+	 * Read 8-bit chars, while they are in 'chars', until they are not; and advance reader.
+	 * @param chars The set of characters to not find an occurrence for.
+	 * @return Matching chars.
+	 */
+	[[nodiscard]] std::StringView ReadUntilCharNotIn(std::StringView chars)
+	{
+		size_type len = this.FindCharNotIn(chars);
+		return this.Read(len);
+	}
+
+	/**
+	 * Skip 8-bit chars, while they are in 'chars', until they are not.
+	 * @param chars The set of characters to not find an occurrence for.
+	 */
+	void SkipUntilCharNotIn(std::StringView chars)
+	{
+		size_type len = this.FindCharNotIn(chars);
+		this.Skip(len);
+	}
+
+	/**
+	 * Treatment of separator characters.
+	 */
+	enum SeparatorUsage {
+		READ_ALL_SEPARATORS, ///< Read all consecutive separators, and include them all in the result
+		READ_ONE_SEPARATOR,  ///< Read one separator, and include it in the result
+		KEEP_SEPARATOR,      ///< Keep the separator in the data as next value to be read.
+		SKIP_ONE_SEPARATOR,  ///< Read and discard one separator, do not include it in the result.
+		SKIP_ALL_SEPARATORS, ///< Read and discard all consecutive separators, do not include any in the result.
+	};
+
+	/**
+	 * Peek data until the first occurrence of 'str'.
+	 * @param str Separator string.
+	 * @param sep Whether to include/exclude 'str' from the result.
+	 * @return The string up to the separator.
+	 */
+	[[nodiscard]] std::StringView PeekUntil(std::StringView str, SeparatorUsage sep) const;
+
+	/**
+	 * Read data until the first occurrence of 'str', and advance reader.
+	 * @param str Separator string.
+	 * @param sep Whether to include/exclude 'str' from the result, and/or skip it.
+	 * @return The string up to the separator.
+	 */
+	[[nodiscard]] std::StringView ReadUntil(std::StringView str, SeparatorUsage sep)
+	{
+		assert(!str.empty());
+		auto result = this.PeekUntil(str, sep);
+		this.Skip(result.size());
+		switch (sep) {
+			default:
+			case SKIP_ONE_SEPARATOR:
+				this.SkipIf(str);
+			case SKIP_ALL_SEPARATORS:
+				while (this.ReadIf(str)) {}
+		}
+		return result;
+	}
+
+	/**
+	 * Skip data until the first occurrence of 'str'.
+	 * @param str Separator string.
+	 * @param sep Whether to also skip 'str'.
+	 */
+	void SkipUntil(std::StringView str, SeparatorUsage sep)
+	{
+		assert(!str.empty());
+		this.Skip(this.Find(str));
+		switch (sep) {
+			default:
+			case READ_ONE_SEPARATOR, SKIP_ONE_SEPARATOR:
+				this.SkipIf(str);
+			case READ_ALL_SEPARATORS, SKIP_ALL_SEPARATORS:
+				while (this.ReadIf(str)) {}
+		}
+	}
+
+	/**
+	 * Peek data until the first occurrence of 8-bit char 'c'.
+	 * @param c Separator char.
+	 * @param sep Whether to include/exclude 'c' from the result.
+	 * @return The string up to the character.
+	 */
+	[[nodiscard]] std::StringView PeekUntilChar(char c, SeparatorUsage sep) const
+	{
+		return this.PeekUntil(std::StringView{&c, 1}, sep);
+	}
+
+	/**
+	 * Read data until the first occurrence of 8-bit char 'c', and advance reader.
+	 * @param c Separator char.
+	 * @param sep Whether to include/exclude 'c' from the result, and/or skip it.
+	 * @return The string up to the character.
+	 */
+	[[nodiscard]] std::StringView ReadUntilChar(char c, SeparatorUsage sep)
+	{
+		return this.ReadUntil(std::StringView{&c, 1}, sep);
+	}
+
+	/**
+	 * Skip data until the first occurrence of 8-bit char 'c'.
+	 * @param c Separator char.
+	 * @param sep Whether to also skip 'c'.
+	 */
+	void SkipUntilChar(char c, SeparatorUsage sep)
+	{
+		this.SkipUntil(std::StringView{&c, 1}, sep);
+	}
+
+	/**
+	 * Peek data until the first occurrence of UTF-8 char 'c'.
+	 * @param c Separator char.
+	 * @param sep Whether to include/exclude 'c' from the result.
+	 * @return The string up to the character.
+	 */
+	[[nodiscard]] std::StringView PeekUntilUtf8(char32_t c, SeparatorUsage sep) const;
+	/**
+	 * Read data until the first occurrence of UTF-8 char 'c', and advance reader.
+	 * @param c Separator char.
+	 * @param sep Whether to include/exclude 'c' from the result, and/or skip it.
+	 * @return The string up to the character.
+	 */
+	[[nodiscard]] std::StringView ReadUntilUtf8(char32_t c, SeparatorUsage sep);
+	/**
+	 * Skip data until the first occurrence of UTF-8 char 'c'.
+	 * @param c Separator char.
+	 * @param sep Whether to also skip 'c'.
+	 */
+	void SkipUntilUtf8(char32_t c, SeparatorUsage sep);
+
+private:
+	/**
+	 * Parse an integer from the given string.
+	 * @param src The source string to read from.
+	 * @param base The base of the integer, or 0 to auto detect.
+	 * @param clamp Whether to automatically clamp the number to be within the types range.
+	 * @param log_errors Whether to log errors encountered during parsing.
+	 * @tparam T The type of integer to parse.
+	 * @return The numbers of bytes parsed and the parsed integer. When the number of parsed bytes is 0, the integer is invalid as well.
+	 */
+	template <class T>
+	[[nodiscard]] static std::Pair<size_type, T> ParseIntegerBase(std::StringView src, i32 base, bool clamp, bool log_errors)
+	{
+		if (base == 0) {
+			/* Try positive hex */
+			if (src.starts_with("0x") || src.starts_with("0X")) {
+				auto [len, value] = This::ParseIntegerBase<T>(src.substr(2), 16, clamp, log_errors);
+				if (len == 0) return {};
+				return {len + 2, value};
+			}
+
+			/* Try negative hex */
+			if (std::isSigned<T> && (src.starts_with("-0x") || src.starts_with("-0X"))) {
+				using Unsigned = std::MakeUnsigned<T>;
+				auto [len, uvalue] = This::ParseIntegerBase<Unsigned>(src.substr(3), 16, clamp, log_errors);
+				if (len == 0) return {};
+				T value = static_cast<T>(0 - uvalue);
+				if (value > 0) {
+					if (!clamp) {
+						if (log_errors) This::LogError(std::toString("Integer out of range: '", fmtText(src.substr(0, len + 3)), "'"));
+						return {};
+					}
+					value = std::Limits<T>::lowest();
+				}
+				return {len + 3, value};
+			}
+
+			/* Try decimal */
+			return This::ParseIntegerBase<T>(src, 10, clamp, log_errors);
+		}
+
+		T value{};
+		assert(base == 8 || base == 10 || base == 16); // we only support these bases when skipping
+		auto result = std::fromChars(src.data(), src.data() + src.size(), value, base);
+		auto len = result.ptr - src.data();
+		if (result.ec == std::Errc::result_out_of_range) {
+			if (!clamp) {
+				if (log_errors) This::LogError(std::toString("Integer out of range: '", fmtText(src.substr(0, len)), "'+'", fmtText(src.substr(len, 4)), "'"));
+				return {};
+			}
+			if (src.starts_with("-")) {
+				value = std::Limits<T>::lowest();
+			} else {
+				value = std::Limits<T>::max();
+			}
+		} else if (result.ec != std::Errc{}) {
+			if (log_errors) This::LogError(std::toString("Cannot parse integer: '", fmtText(src.substr(0, len)), "'+'", fmtText(src.substr(len, 4)), "'"));
+			return {};
+		}
+		return {len, value};
+	}
+
+public:
+	/**
+	 * Peek and parse an integer in number 'base'.
+	 * If 'base == 0', then a prefix '0x' decides between base 16 or base 10.
+	 * @param base The base to interpret the string as.
+	 * @param clamp If the value is a valid number, but out of range for T, return the maximum representable value.
+	 *              Negative values for unsigned results are still treated as invalid.
+	 * @return Length of string match, and parsed value.
+	 * @note The parser rejects leading whitespace and unary plus.
+	 */
+	template <class T>
+	[[nodiscard]] std::Pair<size_type, T> PeekIntegerBase(i32 base, bool clamp = false) const
+	{
+		return This::ParseIntegerBase<T>(this.src.substr(this.position), base, clamp, false);
+	}
+
+	/**
+	 * Try to read and parse an integer in number 'base', and then advance the reader.
+	 * If 'base == 0', then a prefix '0x' decides between base 16 or base 10.
+	 * @param base The base to interpret the string as.
+	 * @param clamp If the value is a valid number, but out of range for T, return the maximum representable value.
+	 *              Negative values for unsigned results are still treated as invalid.
+	 * @return Parsed value, if valid.
+	 * @note The parser rejects leading whitespace and unary plus.
+	 */
+	template <class T>
+	[[nodiscard]] std::Optional<T> TryReadIntegerBase(i32 base, bool clamp = false)
+	{
+		auto [len, value] = this.PeekIntegerBase<T>(base, clamp);
+		if (len == 0) return std::nullopt;
+		this.SkipIntegerBase(base);
+		return value;
+	}
+
+	/**
+	 * Read and parse an integer in number 'base', and advance the reader.
+	 * If 'base == 0', then a prefix '0x' decides between base 16 or base 10.
+	 * @param base The base to interpret the string as.
+	 * @param def The default when no valid integer could be parsed.
+	 * @param clamp If the value is a valid number, but out of range for T, return the maximum representable value.
+	 *              Negative values for unsigned results are still treated as invalid.
+	 * @return Parsed value, or 'def' if invalid.
+	 * @note The reader is advanced, even if no valid data was present.
+	 * @note The parser rejects leading whitespace and unary plus.
+	 */
+	template <class T>
+	[[nodiscard]] T ReadIntegerBase(i32 base, T def = 0, bool clamp = false)
+	{
+		auto [len, value] = This::ParseIntegerBase<T>(this.src.substr(this.position), base, clamp, true);
+		this.SkipIntegerBase(base); // always advance
+		return len > 0 ? value : def;
+	}
+
+	/**
+	 * Skip an integer in number 'base'.
+	 * If 'base == 0', then a prefix '0x' decides between base 16 or base 10.
+	 * @param base The base to interpret the string as.
+	 * @note The reader is advanced, even if no valid data was present.
+	 * @note The parser rejects leading whitespace and unary plus.
+	 */
+	void SkipIntegerBase(i32 base);
+};
+
+/**
+ * Change a string into its number representation.
+ * Supports decimal and hexadecimal numbers.
+ * Accepts leading and trailing whitespace. Trailing junk is an error.
+ * @param arg The string to be converted.
+ * @param base The base for parsing the number, defaults to only decimal numbers. Use 0 to also allow hexadecimal.
+ * @param clamp If the value is a valid number, but out of range for T, return the maximum representable value.
+ *              Negative values for unsigned results are still treated as invalid.
+ * @return The number, or std::nullopt if it could not be parsed.
+ */
+template <class T = u32>
+inline std::Optional<T> ParseInteger(std::StringView arg, i32 base = 10, bool clamp = false)
+{
+	StringConsumer consumer{arg};
+	consumer.SkipUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE);
+	auto result = consumer.TryReadIntegerBase<T>(base, clamp);
+	consumer.SkipUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE);
+	if (consumer.AnyBytesLeft()) return std::nullopt;
+	return result;
+}
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file string_consumer.cpp Implementation of string parsing. */
+
+/* static */ const std::StringView StringConsumer::WHITESPACE_NO_NEWLINE = "\t\v\f\r ";
+/* static */ const std::StringView StringConsumer::WHITESPACE_OR_NEWLINE = "\t\n\v\f\r ";
+
+/**
+ * Log an error in the processing (too small buffer, integer out of range, etc.).
+ * @param msg The message to log.
+ */
+/* static */ void StringConsumer::LogError(std::String &&msg)
+{
+	DebugPrint(Facility::Misc, Severity::Critical, std::move(msg));
+}
+
+std::Optional<u8> StringConsumer::PeekUint8() const
+{
+	if (this.GetBytesLeft() < 1) return std::nullopt;
+	return static_cast<u8>(this.src[this.position]);
+}
+
+std::Optional<u16> StringConsumer::PeekUint16LE() const
+{
+	if (this.GetBytesLeft() < 2) return std::nullopt;
+	return static_cast<u8>(this.src[this.position]) |
+		static_cast<u8>(this.src[this.position + 1]) << 8;
+}
+
+std::Optional<u32> StringConsumer::PeekUint32LE() const
+{
+	if (this.GetBytesLeft() < 4) return std::nullopt;
+	return static_cast<u8>(this.src[this.position]) |
+		static_cast<u8>(this.src[this.position + 1]) << 8 |
+		static_cast<u8>(this.src[this.position + 2]) << 16 |
+		static_cast<u8>(this.src[this.position + 3]) << 24;
+}
+
+std::Optional<u64> StringConsumer::PeekUint64LE() const
+{
+	if (this.GetBytesLeft() < 8) return std::nullopt;
+	return static_cast<u64>(static_cast<u8>(this.src[this.position])) |
+		static_cast<u64>(static_cast<u8>(this.src[this.position + 1])) << 8 |
+		static_cast<u64>(static_cast<u8>(this.src[this.position + 2])) << 16 |
+		static_cast<u64>(static_cast<u8>(this.src[this.position + 3])) << 24 |
+		static_cast<u64>(static_cast<u8>(this.src[this.position + 4])) << 32 |
+		static_cast<u64>(static_cast<u8>(this.src[this.position + 5])) << 40 |
+		static_cast<u64>(static_cast<u8>(this.src[this.position + 6])) << 48 |
+		static_cast<u64>(static_cast<u8>(this.src[this.position + 7])) << 56;
+}
+
+std::Optional<char> StringConsumer::PeekChar() const
+{
+	auto result = this.PeekUint8();
+	if (!result.has_value()) return {};
+	return static_cast<char>(*result);
+}
+
+std::Pair<StringConsumer::size_type, char32_t> StringConsumer::PeekUtf8() const
+{
+	auto buf = this.src.substr(this.position);
+	return DecodeUtf8(buf);
+}
+
+std::StringView StringConsumer::Peek(size_type len) const
+{
+	auto buf = this.src.substr(this.position);
+	if (len == std::StringView::npos) {
+		len = buf.size();
+	} else if (len > buf.size()) {
+		len = buf.size();
+	}
+	return buf.substr(0, len);
+}
+
+void StringConsumer::Skip(size_type len)
+{
+	if (len == std::StringView::npos) {
+		this.position = this.src.size();
+	} else if (size_type max_len = this.GetBytesLeft(); len > max_len) {
+		This::LogError(std::toString("Source buffer too short: ", fmtText(len), " > ", fmtText(max_len)));
+		this.position = this.src.size();
+	} else {
+		this.position += len;
+	}
+}
+
+StringConsumer::size_type StringConsumer::Find(std::StringView str) const
+{
+	assert(!str.empty());
+	auto buf = this.src.substr(this.position);
+	return buf.find(str);
+}
+
+StringConsumer::size_type StringConsumer::FindUtf8(char32_t c) const
+{
+	auto [data, len] = EncodeUtf8(c);
+	return this.Find(std::StringView{data, len});
+}
+
+StringConsumer::size_type StringConsumer::FindCharIn(std::StringView chars) const
+{
+	assert(!chars.empty());
+	auto buf = this.src.substr(this.position);
+	return buf.find_first_of(chars);
+}
+
+StringConsumer::size_type StringConsumer::FindCharNotIn(std::StringView chars) const
+{
+	assert(!chars.empty());
+	auto buf = this.src.substr(this.position);
+	return buf.find_first_not_of(chars);
+}
+
+std::StringView StringConsumer::PeekUntil(std::StringView str, SeparatorUsage sep) const
+{
+	assert(!str.empty());
+	auto buf = this.src.substr(this.position);
+	auto len = buf.find(str);
+	if (len != std::StringView::npos) {
+		switch (sep) {
+			case READ_ONE_SEPARATOR:
+				if (buf.compare(len, str.size(), str) == 0) len += str.size();
+			case READ_ALL_SEPARATORS:
+				while (buf.compare(len, str.size(), str) == 0) len += str.size();
+			default:
+		}
+	}
+	return buf.substr(0, len);
+}
+
+std::StringView StringConsumer::PeekUntilUtf8(char32_t c, SeparatorUsage sep) const
+{
+	auto [data, len] = EncodeUtf8(c);
+	return this.PeekUntil(std::StringView{data, len}, sep);
+}
+
+std::StringView StringConsumer::ReadUntilUtf8(char32_t c, SeparatorUsage sep)
+{
+	auto [data, len] = EncodeUtf8(c);
+	return this.ReadUntil(std::StringView{data, len}, sep);
+}
+
+void StringConsumer::SkipUntilUtf8(char32_t c, SeparatorUsage sep)
+{
+	auto [data, len] = EncodeUtf8(c);
+	return this.SkipUntil(std::StringView{data, len}, sep);
+}
+
+void StringConsumer::SkipIntegerBase(i32 base)
+{
+	this.SkipIf("-");
+	if (base == 0) {
+		if (this.ReadIf("0x") || this.ReadIf("0X")) { // boolean short-circuit ensures only one prefix is read
+			base = 16;
+		} else {
+			base = 10;
+		}
+	}
+	switch (base) {
+		default:
+			assert(false);
+		case 8:
+			this.SkipUntilCharNotIn("01234567");
+		case 10:
+			this.SkipUntilCharNotIn("0123456789");
+		case 16:
+			this.SkipUntilCharNotIn("0123456789abcdefABCDEF");
+	}
+}

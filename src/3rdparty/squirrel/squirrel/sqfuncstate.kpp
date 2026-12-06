@@ -1,0 +1,427 @@
+/*	see copyright notice in squirrel.h */
+// macro written out at its uses: _SQFUNCSTATE_H_
+///////////////////////////////////
+
+struct SQFuncState
+{
+	SQFuncState(SQSharedState *ss,SQFuncState *parent);
+	~SQFuncState();
+	SQFuncState *PushChildState(SQSharedState *ss);
+	void PopChildState();
+	void AddInstruction(SQOpcode _op,SQInteger arg0=0,SQInteger arg1=0,SQInteger arg2=0,SQInteger arg3=0){SQInstruction i(_op,arg0,arg1,arg2,arg3);this.AddInstruction(i);}
+	void AddInstruction(SQInstruction &i);
+	void SetIntructionParams(SQInteger pos,SQInteger arg0,SQInteger arg1,SQInteger arg2=0,SQInteger arg3=0);
+	void SetIntructionParam(SQInteger pos,SQInteger arg,SQInteger val);
+	SQInstruction &GetInstruction(SQInteger pos){return this._instructions[pos];}
+	void PopInstructions(SQInteger size){for(SQInteger i=0;i<size;i++)this._instructions.pop_back();}
+	void SetStackSize(SQInteger n);
+	void SnoozeOpt(){this._optimization=false;}
+	void AddDefaultParam(SQInteger trg) { this._defaultparams.push_back(trg); }
+	SQInteger GetDefaultParamCount() { return this._defaultparams.size(); }
+	SQInteger GetCurrentPos(){return this._instructions.size()-1;}
+	SQInteger GetNumericConstant(const SQInteger cons);
+	SQInteger GetNumericConstant(const SQFloat cons);
+	SQInteger PushLocalVariable(const SQObject &name);
+	void AddParameter(const SQObject &name);
+	void AddOuterValue(const SQObject &name);
+	SQInteger GetLocalVariable(const SQObject &name);
+	SQInteger GetOuterVariable(const SQObject &name);
+	SQInteger GenerateCode();
+	SQInteger GetStackSize();
+	SQInteger CalcStackFrameSize();
+	void AddLineInfos(SQInteger line,bool lineop,bool force=false);
+	SQFunctionProto *BuildProto();
+	SQInteger AllocStackPos();
+	SQInteger PushTarget(SQInteger n=-1);
+	SQInteger PopTarget();
+	SQInteger TopTarget();
+	SQInteger GetUpTarget(SQInteger n);
+	bool IsLocal(SQUnsignedInteger stkpos);
+	SQObject CreateString(std::StringView s);
+	SQObject CreateTable();
+	bool IsConstant(const SQObject &name,SQObject &e);
+	SQInteger _returnexp;
+	SQLocalVarInfoVec _vlocals;
+	SQIntVec _targetstack;
+	SQInteger _stacksize;
+	bool _varparams;
+	bool _bgenerator;
+	SQIntVec _unresolvedbreaks;
+	SQIntVec _unresolvedcontinues;
+	SQObjectPtrVec _functions;
+	SQObjectPtrVec _parameters;
+	SQOuterVarVec _outervalues;
+	SQInstructionVec _instructions;
+	SQLocalVarInfoVec _localvarinfos;
+	SQObjectPtr _literals;
+	SQObjectPtr _strings;
+	SQObjectPtr _name;
+	SQObjectPtr _sourcename;
+	SQInteger _nliterals;
+	SQLineInfoVec _lineinfos;
+	SQFuncState *_parent;
+	SQIntVec _breaktargets;
+	SQIntVec _continuetargets;
+	SQIntVec _defaultparams;
+	SQInteger _lastline;
+	SQInteger _traps; //contains number of nested exception traps
+	bool _optimization;
+	SQSharedState *_sharedstate;
+	sqvector<SQFuncState*> _childstates;
+	SQInteger GetConstant(const SQObject &cons);
+};
+
+/*
+ * see copyright notice in squirrel.h
+ */
+
+SQFuncState::SQFuncState(SQSharedState *ss,SQFuncState *parent)
+{
+		this._nliterals = 0;
+		this._literals = SQTable::Create(ss,0);
+		this._strings =  SQTable::Create(ss,0);
+		this._sharedstate = ss;
+		this._lastline = 0;
+		this._optimization = true;
+		this._parent = parent;
+		this._stacksize = 0;
+		this._traps = 0;
+		this._returnexp = 0;
+		this._varparams = false;
+		this._bgenerator = false;
+}
+
+SQInteger SQFuncState::GetNumericConstant(const SQInteger cons) { return this.GetConstant(SQObjectPtr(cons)); }
+SQInteger SQFuncState::GetNumericConstant(const SQFloat cons) { return this.GetConstant(SQObjectPtr(cons)); }
+
+SQInteger SQFuncState::GetConstant(const SQObject &cons)
+{
+	SQObjectPtr val;
+	if(!((this._literals)._unVal.pTable)->Get(cons,val))
+	{
+		val = this._nliterals;
+		((this._literals)._unVal.pTable)->NewSlot(cons,val);
+		this._nliterals++;
+		if(this._nliterals > MAX_LITERALS) {
+			val.Null();
+			throw CompileException("internal compiler error: too many literals");
+		}
+	}
+	return ((val)._unVal.nInteger);
+}
+
+void SQFuncState::SetIntructionParams(SQInteger pos,SQInteger arg0,SQInteger arg1,SQInteger arg2,SQInteger arg3)
+{
+	this._instructions[pos]._arg0 = (u8)std::bitCast<SQUnsignedInteger>(arg0);
+	this._instructions[pos]._arg1 = (SQInt32)std::bitCast<SQUnsignedInteger>(arg1);
+	this._instructions[pos]._arg2 = (u8)std::bitCast<SQUnsignedInteger>(arg2);
+	this._instructions[pos]._arg3 = (u8)std::bitCast<SQUnsignedInteger>(arg3);
+}
+
+void SQFuncState::SetIntructionParam(SQInteger pos,SQInteger arg,SQInteger val)
+{
+	switch(arg){
+		case 0: this._instructions[pos]._arg0 = (u8)std::bitCast<SQUnsignedInteger>(val);
+		case 1, 4: this._instructions[pos]._arg1 = (SQInt32)std::bitCast<SQUnsignedInteger>(val);
+		case 2: this._instructions[pos]._arg2 = (u8)std::bitCast<SQUnsignedInteger>(val);
+		case 3: this._instructions[pos]._arg3 = (u8)std::bitCast<SQUnsignedInteger>(val);
+	};
+}
+
+SQInteger SQFuncState::AllocStackPos()
+{
+	SQInteger npos=this._vlocals.size();
+	this._vlocals.push_back(SQLocalVarInfo());
+	if(this._vlocals.size()>((SQUnsignedInteger)this._stacksize)) {
+		if(this._stacksize>MAX_FUNC_STACKSIZE) throw CompileException("internal compiler error: too many locals");
+		this._stacksize=this._vlocals.size();
+	}
+	return npos;
+}
+
+SQInteger SQFuncState::PushTarget(SQInteger n)
+{
+	if(n!=-1){
+		this._targetstack.push_back(n);
+		return n;
+	}
+	n=this.AllocStackPos();
+	this._targetstack.push_back(n);
+	return n;
+}
+
+SQInteger SQFuncState::GetUpTarget(SQInteger n){
+	return this._targetstack[((this._targetstack.size()-1)-n)];
+}
+
+SQInteger SQFuncState::TopTarget(){
+	return this._targetstack.back();
+}
+
+SQInteger SQFuncState::PopTarget()
+{
+	SQInteger npos=this._targetstack.back();
+	SQLocalVarInfo t=this._vlocals[this._targetstack.back()];
+	if(((t._name)._type)==OT_NULL){
+		this._vlocals.pop_back();
+	}
+	this._targetstack.pop_back();
+	return npos;
+}
+
+SQInteger SQFuncState::GetStackSize() { return this._vlocals.size(); }
+
+void SQFuncState::SetStackSize(SQInteger n)
+{
+	SQInteger size=this._vlocals.size();
+	while(size>n){
+		size--;
+		SQLocalVarInfo lvi=this._vlocals.back();
+		if(((lvi._name)._type)!=OT_NULL){
+			lvi._end_op=this.GetCurrentPos();
+			this._localvarinfos.push_back(lvi);
+		}
+		this._vlocals.pop_back();
+	}
+}
+
+bool SQFuncState::IsConstant(const SQObject &name,SQObject &e)
+{
+	SQObjectPtr val;
+	if(((this._sharedstate->_consts)._unVal.pTable)->Get(name,val)) {
+		e = val;
+		return true;
+	}
+	return false;
+}
+
+bool SQFuncState::IsLocal(SQUnsignedInteger stkpos)
+{
+	if(stkpos>=this._vlocals.size())return false;
+	else if(((this._vlocals[stkpos]._name)._type)!=OT_NULL)return true;
+	return false;
+}
+
+SQInteger SQFuncState::PushLocalVariable(const SQObject &name)
+{
+	SQInteger pos=this._vlocals.size();
+	SQLocalVarInfo lvi;
+	lvi._name=name;
+	lvi._start_op=this.GetCurrentPos()+1;
+	lvi._pos=this._vlocals.size();
+	this._vlocals.push_back(lvi);
+	if(this._vlocals.size()>((SQUnsignedInteger)this._stacksize))this._stacksize=this._vlocals.size();
+
+	return pos;
+}
+
+SQInteger SQFuncState::GetLocalVariable(const SQObject &name)
+{
+	SQInteger locals=this._vlocals.size();
+	while(locals>=1){
+		if(((this._vlocals[locals-1]._name)._type)==OT_STRING && ((this._vlocals[locals-1]._name)._unVal.pString)==((name)._unVal.pString)){
+			return locals-1;
+		}
+		locals--;
+	}
+	return -1;
+}
+
+SQInteger SQFuncState::GetOuterVariable(const SQObject &name)
+{
+	SQInteger outers = this._outervalues.size();
+	for(SQInteger i = 0; i<outers; i++) {
+		if(((this._outervalues[i]._name)._unVal.pString) == ((name)._unVal.pString))
+			return i;
+	}
+	return -1;
+}
+
+void SQFuncState::AddOuterValue(const SQObject &name)
+{
+	SQInteger pos=-1;
+	if(this._parent) {
+		pos = this._parent->GetLocalVariable(name);
+		if(pos == -1) {
+			pos = this._parent->GetOuterVariable(name);
+			if(pos != -1) {
+				this._outervalues.push_back(SQOuterVar(name,SQObjectPtr(SQInteger(pos)),otOUTER)); //local
+				return;
+			}
+		}
+		else {
+			this._outervalues.push_back(SQOuterVar(name,SQObjectPtr(SQInteger(pos)),otLOCAL)); //local
+			return;
+		}
+	}
+	this._outervalues.push_back(SQOuterVar(name,name,otSYMBOL)); //global
+}
+
+void SQFuncState::AddParameter(const SQObject &name)
+{
+	this.PushLocalVariable(name);
+	this._parameters.push_back(name);
+}
+
+void SQFuncState::AddLineInfos(SQInteger line,bool lineop,bool force)
+{
+	if(this._lastline!=line || force){
+		SQLineInfo li;
+		li._line=line;li._op=(this.GetCurrentPos()+1);
+		if(lineop)this.AddInstruction(_OP_LINE,0,line);
+		this._lineinfos.push_back(li);
+		this._lastline=line;
+	}
+}
+
+void SQFuncState::AddInstruction(SQInstruction &i)
+{
+	SQInteger size = this._instructions.size();
+	if(size > 0 && this._optimization){ //simple optimizer
+		SQInstruction &pi = this._instructions[size-1];//previous instruction
+		switch(i.op) {
+		case _OP_RETURN:
+			if( this._parent && i._arg0 != MAX_FUNC_STACKSIZE && pi.op == _OP_CALL && this._returnexp < size-1) {
+				pi.op = _OP_TAILCALL;
+			}
+		case _OP_GET:
+			if( pi.op == _OP_LOAD && pi._arg0 == i._arg2 && (!this.IsLocal(pi._arg0))){
+				pi._arg2 = (u8)i._arg1;
+				pi.op = _OP_GETK;
+				pi._arg0 = i._arg0;
+
+				return;
+			}
+		case _OP_PREPCALL:
+			if( pi.op == _OP_LOAD  && pi._arg0 == i._arg1 && (!this.IsLocal(pi._arg0))){
+				pi.op = _OP_PREPCALLK;
+				pi._arg0 = i._arg0;
+				pi._arg2 = i._arg2;
+				pi._arg3 = i._arg3;
+				return;
+			}
+		case _OP_APPENDARRAY:
+			if(pi.op == _OP_LOAD && pi._arg0 == i._arg1 && (!this.IsLocal(pi._arg0))){
+				pi.op = _OP_APPENDARRAY;
+				pi._arg0 = i._arg0;
+				pi._arg2 = MAX_FUNC_STACKSIZE;
+				pi._arg3 = MAX_FUNC_STACKSIZE;
+				return;
+			}
+		case _OP_MOVE:
+			if((pi.op == _OP_GET || pi.op == _OP_ARITH || pi.op == _OP_BITW) && (pi._arg0 == i._arg1))
+			{
+				pi._arg0 = i._arg0;
+				this._optimization = false;
+				return;
+			}
+
+			if(pi.op == _OP_MOVE)
+			{
+				pi.op = _OP_DMOVE;
+				pi._arg2 = i._arg0;
+				pi._arg3 = (u8)i._arg1;
+				return;
+			}
+		case _OP_LOAD:
+			if(pi.op == _OP_LOAD && i._arg1 < 256) {
+				pi.op = _OP_DLOAD;
+				pi._arg2 = i._arg0;
+				pi._arg3 = (u8)i._arg1;
+				return;
+			}
+		case _OP_EQ, _OP_NE:
+			if(pi.op == _OP_LOAD && pi._arg0 == i._arg1 && (!this.IsLocal(pi._arg0) ))
+			{
+				pi.op = i.op;
+				pi._arg0 = i._arg0;
+				pi._arg2 = i._arg2;
+				pi._arg3 = MAX_FUNC_STACKSIZE;
+				return;
+			}
+		case _OP_LOADNULLS:
+			if((pi.op == _OP_LOADNULLS && pi._arg0+pi._arg1 == i._arg0)) {
+				pi._arg1 = pi._arg1 + 1;
+				pi.op = _OP_LOADNULLS;
+				return;
+			}
+		case _OP_LINE:
+			if(pi.op == _OP_LINE) {
+				this._instructions.pop_back();
+				this._lineinfos.pop_back();
+			}
+		}
+	}
+	this._optimization = true;
+	this._instructions.push_back(i);
+}
+
+SQObject SQFuncState::CreateString(std::StringView s)
+{
+	SQObjectPtr ns(SQString::Create(this._sharedstate,s));
+	((this._strings)._unVal.pTable)->NewSlot(ns,(SQInteger)1);
+	return std::move(ns);
+}
+
+SQObject SQFuncState::CreateTable()
+{
+	SQObjectPtr nt(SQTable::Create(this._sharedstate,0));
+	((this._strings)._unVal.pTable)->NewSlot(nt,(SQInteger)1);
+	return std::move(nt);
+}
+
+SQFunctionProto *SQFuncState::BuildProto()
+{
+	SQFunctionProto *f=SQFunctionProto::Create(this._instructions.size(),
+		this._nliterals,this._parameters.size(),this._functions.size(),this._outervalues.size(),
+		this._lineinfos.size(),this._localvarinfos.size(),this._defaultparams.size());
+
+	SQObjectPtr refidx,key,val;
+	SQInteger idx;
+
+	f->_stacksize = this._stacksize;
+	f->_sourcename = this._sourcename;
+	f->_bgenerator = this._bgenerator;
+	f->_name = this._name;
+
+	while((idx=((this._literals)._unVal.pTable)->Next(false,refidx,key,val))!=-1) {
+		f->_literals[((val)._unVal.nInteger)]=key;
+		refidx=idx;
+	}
+
+	for(SQUnsignedInteger nf = 0; nf < this._functions.size(); nf++) f->_functions[nf] = this._functions[nf];
+	for(SQUnsignedInteger np = 0; np < this._parameters.size(); np++) f->_parameters[np] = this._parameters[np];
+	for(SQUnsignedInteger no = 0; no < this._outervalues.size(); no++) f->_outervalues[no] = this._outervalues[no];
+	for(SQUnsignedInteger no = 0; no < this._localvarinfos.size(); no++) f->_localvarinfos[no] = this._localvarinfos[no];
+	for(SQUnsignedInteger no = 0; no < this._lineinfos.size(); no++) f->_lineinfos[no] = this._lineinfos[no];
+	for(SQUnsignedInteger no = 0; no < this._defaultparams.size(); no++) f->_defaultparams[no] = this._defaultparams[no];
+
+	std::copyN(&this._instructions[0], this._instructions.size(), f->_instructions);
+
+	f->_varparams = this._varparams;
+
+	return f;
+}
+
+SQFuncState *SQFuncState::PushChildState(SQSharedState *ss)
+{
+	SQFuncState *child = (SQFuncState *)sq_malloc(sizeof(SQFuncState));
+	new (child) SQFuncState(ss,&this);
+	this._childstates.push_back(child);
+	return child;
+}
+
+void SQFuncState::PopChildState()
+{
+	SQFuncState *child = this._childstates.back();
+	{child->~SQFuncState();sq_vm_free(child,sizeof(SQFuncState));};
+	this._childstates.pop_back();
+}
+
+SQFuncState::~SQFuncState()
+{
+	while(!this._childstates.empty())
+	{
+		this.PopChildState();
+	}
+}

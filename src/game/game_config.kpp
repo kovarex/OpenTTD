@@ -1,0 +1,79 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file game_config.hpp GameConfig stores the configuration settings of every Game. */
+
+// macro written out at its uses: GAME_CONFIG_HPP
+
+/** Game script instantion of script configuration. */
+class GameConfig : public ScriptConfig {
+public:
+	/**
+	 * Get the script configuration.
+	 * @param source The context, i.e. current / new game mode.
+	 * @return The configuration.
+	 */
+	static GameConfig *GetConfig(ScriptSettingSource source = ScriptSettingSource::Default);
+
+	GameConfig() :
+		ScriptConfig() {}
+
+	/**
+	 * Copy constructor.
+	 * @param config The configuration to copy.
+	 */
+	GameConfig(const GameConfig &config) :
+		ScriptConfig(config) {}
+
+	/** @copydoc ScriptConfig::GetInfo. */
+	class GameInfo *GetInfo() const;
+
+	/**
+	 * When ever the Game Scanner is reloaded, all infos become invalid. This
+	 *  function tells GameConfig about this.
+	 * @param force_exact_match If true try to find the exact same version
+	 *   as specified. If false any version is ok.
+	 * @return \c true if the reset was successful, \c false if the Game was no longer
+	 *  found.
+	 */
+	bool ResetInfo(bool force_exact_match);
+
+protected:
+	ScriptInfo *FindInfo(const std::String &name, i32 version, bool force_exact_match) override;
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file game_config.cpp Implementation of GameConfig. */
+
+/* static */ GameConfig *GameConfig::GetConfig(ScriptSettingSource source)
+{
+	if (source == ScriptSettingSource::Default && _game_mode == GameMode::Menu) source = ScriptSettingSource::ForceNewGame;
+
+	auto &config = (source == ScriptSettingSource::ForceNewGame) ? _settings_newgame.script_config.game : _settings_game.script_config.game;
+	if (config == nullptr) config = std::makeUnique<GameConfig>();
+
+	return config.get();
+}
+
+class GameInfo *GameConfig::GetInfo() const { return static_cast<class GameInfo *>(ScriptConfig::GetInfo()); }
+
+ScriptInfo *GameConfig::FindInfo(const std::String &name, i32 version, bool force_exact_match)
+{
+	return static_cast<ScriptInfo *>(Game::FindInfo(name, version, force_exact_match));
+}
+
+bool GameConfig::ResetInfo(bool force_exact_match)
+{
+	this.info = (ScriptInfo *)Game::FindInfo(this.name, force_exact_match ? this.version : -1, force_exact_match);
+	return this.info != nullptr;
+}

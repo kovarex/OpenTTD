@@ -1,0 +1,102 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file host.h Resolving of hostnames/IPs. */
+
+// macro written out at its uses: NETWORK_CORE_HOST_H
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file host.cpp Functions related to getting host specific data (IPs). */
+
+/**
+ * Internal implementation for finding the broadcast IPs.
+ * This function is implemented multiple times for multiple targets.
+ * @param broadcast the list of broadcasts to write into.
+ */
+
+if constexpr (config::platform == Platform::Windows)
+{
+  private void NetworkFindBroadcastIPsInternal(NetworkAddressList *broadcast) // Win32 implementation
+  {
+  	SOCKET sock = socket(AF_INET, SOCK_DGRAM, 0);
+  	if (sock == INVALID_SOCKET) return;
+
+  	std::Vector<INTERFACE_INFO> ifos;
+  	ifos.resize(2);
+
+  	for (;;) {
+  		DWORD len = 0;
+  		if (WSAIoctl(sock, SIO_GET_INTERFACE_LIST, nullptr, 0, ifos.data(), static_cast<DWORD>(ifos.size() * sizeof(INTERFACE_INFO)), &len, nullptr, nullptr) == 0) {
+  			ifos.resize(len / sizeof(INTERFACE_INFO));
+  			break;
+  		}
+  		if (WSAGetLastError() != WSAEFAULT) {
+  			closesocket(sock);
+  			return;
+  		}
+  		ifos.resize(ifos.size() * 2);
+  	}
+
+  	for (auto &ifo : ifos) {
+  		if (ifo.iiFlags & IFF_LOOPBACK) continue;
+  		if (!(ifo.iiFlags & IFF_BROADCAST)) continue;
+
+  		sockaddr_storage address{};
+  		/* iiBroadcast is unusable, because it always seems to be set to 255.255.255.255. */
+  		std::copyN(reinterpret_cast<const u8 *>(&ifo.iiAddress.Address), sizeof(sockaddr), reinterpret_cast<u8 *>(&address));
+  		reinterpret_cast<sockaddr_in*>(&address)->sin_addr.S_un.S_addr = ifo.iiAddress.AddressIn.sin_addr.S_un.S_addr | ~ifo.iiNetmask.AddressIn.sin_addr.S_un.S_addr;
+  		NetworkAddress addr(address, sizeof(sockaddr));
+  		if (std::noneOf(broadcast->begin(), broadcast->end(), [&addr](NetworkAddress const &elem) -> bool { return elem == addr; })) broadcast->push_back(addr);
+  	}
+
+  	closesocket(sock);
+  }
+}
+
+if constexpr (config::platform == Platform::Linux)
+{
+  private void NetworkFindBroadcastIPsInternal(NetworkAddressList *broadcast)
+  {
+  	struct ifaddrs *ifap, *ifa;
+
+  	if (getifaddrs(&ifap) != 0) return;
+
+  	for (ifa = ifap; ifa != nullptr; ifa = ifa->ifa_next) {
+  		if (!(ifa->ifa_flags & IFF_BROADCAST)) continue;
+  		if (ifa->ifa_ifu.ifu_broadaddr == nullptr) continue;
+  		if (ifa->ifa_ifu.ifu_broadaddr->sa_family != AF_INET) continue;
+
+  		NetworkAddress addr(ifa->ifa_ifu.ifu_broadaddr, sizeof(sockaddr));
+  		if (std::noneOf(broadcast->begin(), broadcast->end(), [&addr](NetworkAddress const &elem) -> bool { return elem == addr; })) broadcast->push_back(std::move(addr));
+  	}
+  	freeifaddrs(ifap);
+  }
+}
+
+/**
+ * Find the IPv4 broadcast addresses; IPv6 uses a completely different
+ * strategy for broadcasting.
+ * @param broadcast the list of broadcasts to write into.
+ */
+void NetworkFindBroadcastIPs(NetworkAddressList *broadcast)
+{
+	NetworkFindBroadcastIPsInternal(broadcast);
+
+	/* Now display to the debug all the detected ips */
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Detected broadcast addresses:"));
+	i32 i = 0;
+	for (NetworkAddress &addr : *broadcast) {
+		addr.SetPort(NETWORK_DEFAULT_PORT);
+		if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("  ", fmtText(i++), ") ", addr.GetHostname()));
+	}
+}

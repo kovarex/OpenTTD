@@ -1,0 +1,209 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file engine_sl.cpp Code handling saving and loading of engines. */
+
+private const SaveLoad _engine_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("intro_date", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->intro_date); }, SaveLoadVersion::MinVersion, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::I32>("intro_date", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->intro_date); }, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::U16>("age", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->age); }, SaveLoadVersion::MinVersion, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::I32>("age", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->age); }, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::U16>("reliability", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->reliability); }),
+	SaveLoad::Variable<VarFileType::U16>("reliability_spd_dec", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->reliability_spd_dec); }),
+	SaveLoad::Variable<VarFileType::U16>("reliability_start", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->reliability_start); }),
+	SaveLoad::Variable<VarFileType::U16>("reliability_max", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->reliability_max); }),
+	SaveLoad::Variable<VarFileType::U16>("reliability_final", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->reliability_final); }),
+	SaveLoad::Variable<VarFileType::U16>("duration_phase_1", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->duration_phase_1); }),
+	SaveLoad::Variable<VarFileType::U16>("duration_phase_2", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->duration_phase_2); }),
+	SaveLoad::Variable<VarFileType::U16>("duration_phase_3", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->duration_phase_3); }),
+	SaveLoad::Variable<VarFileType::U8>("flags", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->flags); }),
+	SaveLoad::Variable<VarFileType::U16>("preview_asked", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->preview_asked); }, SaveLoadVersion::RobustEnginePreview),
+	SaveLoad::Variable<VarFileType::U8>("preview_company", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->preview_company); }, SaveLoadVersion::RobustEnginePreview),
+	SaveLoad::Variable<VarFileType::U8>("preview_wait", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->preview_wait); }),
+	SaveLoad::Variable<VarFileType::U8>("company_avail", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->company_avail); }, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Variable<VarFileType::U16>("company_avail", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->company_avail); }, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Variable<VarFileType::U16>("company_hidden", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->company_hidden); }, SaveLoadVersion::HideEnginesForCompany),
+	SaveLoad::String("name", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Engine *>(b)->name); }, {}, SaveLoadVersion::ReplaceCustomNameArray),
+};
+
+private TypedIndexContainer<std::Vector<Engine>, EngineID> _temp_engine;
+
+/**
+ * Get temporary engine data for loading savegame engine information.
+ * @param index Engine ID of data.
+ * @param type Vehicle type of engine.
+ * @param local_id The local index of the engine.
+ * @return A temporary engine.
+ */
+Engine *GetTempDataEngine(EngineID index, VehicleType type = VehicleType::Invalid, u16 local_id = 0)
+{
+	if (index < _temp_engine.size()) {
+		return &_temp_engine[index];
+	} else if (index == _temp_engine.size()) {
+		return &_temp_engine.emplace_back(index, type, local_id);
+	} else {
+		NOT_REACHED();
+	}
+}
+
+class ENGNChunkHandler : public ChunkHandler {
+public:
+	ENGNChunkHandler() : ChunkHandler("ENGN", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_engine_desc);
+
+		for (Engine *e : Engine::Iterate()) {
+			SlSetArrayIndex(e->index);
+			SlObject(e, _engine_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_engine_desc, _engine_sl_compat);
+
+		/* As engine data is loaded before engines are initialized we need to load
+		 * this information into a temporary array. This is then copied into the
+		 * engine pool after processing NewGRFs by CopyTempEngineData(). */
+		i32 index;
+		while ((index = SlIterateArray()) != -1) {
+			Engine *e = GetTempDataEngine(static_cast<EngineID>(index));
+			SlObject(e, slt);
+
+			if (IsSavegameVersionBefore(SaveLoadVersion::RobustEnginePreview)) {
+				/* preview_company_rank was replaced with preview_company and preview_asked.
+				 * Just cancel any previews. */
+				e->flags.Reset(EngineFlag{2}); // ENGINE_OFFER_WINDOW_OPEN
+				e->preview_company = CompanyID::Invalid();
+				e->preview_asked.Set();
+			}
+		}
+	}
+};
+
+/**
+ * Copy data from temporary engine array into the real engine pool.
+ */
+void CopyTempEngineData()
+{
+	for (Engine *e : Engine::Iterate()) {
+		if (e->index >= _temp_engine.size()) break;
+
+		const Engine *se = GetTempDataEngine(e->index);
+		e->intro_date          = se->intro_date;
+		e->age                 = se->age;
+		e->reliability         = se->reliability;
+		e->reliability_spd_dec = se->reliability_spd_dec;
+		e->reliability_start   = se->reliability_start;
+		e->reliability_max     = se->reliability_max;
+		e->reliability_final   = se->reliability_final;
+		e->duration_phase_1    = se->duration_phase_1;
+		e->duration_phase_2    = se->duration_phase_2;
+		e->duration_phase_3    = se->duration_phase_3;
+		e->flags               = se->flags;
+		e->preview_asked       = se->preview_asked;
+		e->preview_company     = se->preview_company;
+		e->preview_wait        = se->preview_wait;
+		e->company_avail       = se->company_avail;
+		e->company_hidden      = se->company_hidden;
+		e->name                = se->name;
+	}
+
+	ResetTempEngineData();
+}
+
+void ResetTempEngineData()
+{
+	_temp_engine.clear();
+	_temp_engine.shrink_to_fit();
+}
+
+class ENGSChunkHandler : public ChunkHandler {
+public:
+	ENGSChunkHandler() : ChunkHandler("ENGS", ChunkType::ReadOnly) {}
+
+	void Load() const override
+	{
+		/* Load old separate String ID list into a temporary array. This
+		 * was always 256 entries. */
+		TypedIndexContainer<std::Array<StringID, 256>, EngineID> names{};
+
+		SlCopy<VarFileType::StringID>(names);
+
+		/* Copy each string into the temporary engine array. */
+		for (EngineID engine = EngineID::Begin(); engine < std::size(names); ++engine) {
+			Engine *e = GetTempDataEngine(engine);
+			e->name = CopyFromOldName(names[engine]);
+		}
+	}
+};
+
+/** Save and load the mapping between the engine id in the pool, and the grf file it came from. */
+private const SaveLoad _engine_id_mapping_desc[] = {
+	SaveLoad::Variable<VarFileType::Label>("grfid", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const EngineIDMapping *>(b)->grfid); }),
+	SaveLoad::Variable<VarFileType::U16>("internal_id", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const EngineIDMapping *>(b)->internal_id); }),
+	SaveLoad::Variable<VarFileType::U8>("type", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const EngineIDMapping *>(b)->type); }),
+	SaveLoad::Variable<VarFileType::U8>("substitute_id", +[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const EngineIDMapping *>(b)->substitute_id); }),
+};
+
+class EIDSChunkHandler : public ChunkHandler {
+public:
+	EIDSChunkHandler() : ChunkHandler("EIDS", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_engine_id_mapping_desc);
+
+		/* Count total entries needed for combined list. */
+		usize total = 0;
+		for (const auto &mapping : _engine_mngr.mappings) {
+			total += std::size(mapping);
+		}
+
+		/* Combine per-type mappings into single list for all types. */
+		std::Vector<EngineIDMapping> temp;
+		temp.reserve(total);
+		for (const auto &mapping : _engine_mngr.mappings) {
+			temp.insert(std::end(temp), std::begin(mapping), std::end(mapping));
+		}
+
+		/* Sort combined list by EngineID */
+		std::ranges::sort(temp, std::Less{}, &EngineIDMapping::engine);
+
+		for (EngineIDMapping &eid : temp) {
+			SlSetArrayIndex(eid.engine);
+			SlObject(&eid, _engine_id_mapping_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_engine_id_mapping_desc, _engine_id_mapping_sl_compat);
+
+		_engine_mngr.mappings = {};
+
+		i32 index;
+		while ((index = SlIterateArray()) != -1) {
+			EngineIDMapping eid;
+			SlObject(&eid, slt);
+			_engine_mngr.SetID(eid.type, eid.internal_id, eid.grfid, eid.substitute_id, static_cast<EngineID>(index));
+		}
+	}
+};
+
+private const EIDSChunkHandler EIDS;
+private const ENGNChunkHandler ENGN;
+private const ENGSChunkHandler ENGS;
+private const ChunkHandlerRef engine_chunk_handlers[] = {
+	EIDS,
+	ENGN,
+	ENGS,
+};
+
+extern const ChunkHandlerTable _engine_chunk_handlers = ChunkHandlerTable(engine_chunk_handlers);

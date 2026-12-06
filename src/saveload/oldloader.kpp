@@ -1,0 +1,407 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file oldloader.h Declarations of structures and functions used in loader of old savegames. */
+
+// macro written out at its uses: OLDLOADER_H
+
+const uint BUFFER_SIZE = 4096;
+const uint OLD_MAP_SIZE = 256;
+
+struct LoadgameState {
+	std::Optional<FileHandle> file;
+
+	uint chunk_size = 0;
+
+	bool decoding = false;
+	u8 decode_char = 0;
+
+	uint buffer_count = 0;
+	uint buffer_cur = 0;
+	std::Array<u8, BUFFER_SIZE> buffer{};
+
+	uint total_read = 0;
+
+	u8 vehicle_multiplier = 1; ///< TTDPatch vehicle multiplier
+	std::Vector<StringID> vehicle_names;
+};
+
+/** OldChunk-Type. */
+enum OldChunkType : u32 {
+	OC_SIMPLE    = 0,
+	OC_NULL      = 1,
+	OC_CHUNK     = 2,
+	OC_ASSERT    = 3,
+	/* 4 bits allocated (16 max) */
+
+	OC_TTD       = 1 << 4, ///< chunk is valid ONLY for TTD savegames
+	OC_TTO       = 1 << 5, ///< -//- TTO (default is neither of these)
+	/* 4 bits allocated */
+
+	OC_VAR_I8    = 1 << 8,
+	OC_VAR_U8    = 2 << 8,
+	OC_VAR_I16   = 3 << 8,
+	OC_VAR_U16   = 4 << 8,
+	OC_VAR_I32   = 5 << 8,
+	OC_VAR_U32   = 6 << 8,
+	OC_VAR_I64   = 7 << 8,
+	OC_VAR_U64   = 8 << 8,
+	/* 8 bits allocated (256 max) */
+
+	OC_FILE_I8   = 1 << 16,
+	OC_FILE_U8   = 2 << 16,
+	OC_FILE_I16  = 3 << 16,
+	OC_FILE_U16  = 4 << 16,
+	OC_FILE_I32  = 5 << 16,
+	OC_FILE_U32  = 6 << 16,
+	/* 8 bits allocated (256 max) */
+
+	OC_INT8      = OC_VAR_I8   | OC_FILE_I8,
+	OC_UINT8     = OC_VAR_U8   | OC_FILE_U8,
+	OC_INT16     = OC_VAR_I16  | OC_FILE_I16,
+	OC_UINT16    = OC_VAR_U16  | OC_FILE_U16,
+	OC_INT32     = OC_VAR_I32  | OC_FILE_I32,
+	OC_UINT32    = OC_VAR_U32  | OC_FILE_U32,
+
+	OC_TILE      = OC_VAR_U32  | OC_FILE_U16,
+
+	OC_END       = 0, ///< End of the whole chunk, all 32 bits set to zero
+};
+
+constexpr OldChunkType operator | (OldChunkType m1, OldChunkType m2)
+{
+  return static_cast<OldChunkType>(to_underlying(m1) | to_underlying(m2));
+}
+
+constexpr OldChunkType operator & (OldChunkType m1, OldChunkType m2)
+{
+  return static_cast<OldChunkType>(to_underlying(m1) & to_underlying(m2));
+}
+
+constexpr OldChunkType operator ^ (OldChunkType m1, OldChunkType m2)
+{
+  return static_cast<OldChunkType>(to_underlying(m1) ^ to_underlying(m2));
+}
+
+constexpr OldChunkType& operator |= (OldChunkType& m1, OldChunkType m2) { m1 = m1 | m2; return m1; }
+constexpr OldChunkType& operator &= (OldChunkType& m1, OldChunkType m2) { m1 = m1 & m2; return m1; }
+constexpr OldChunkType& operator ^= (OldChunkType& m1, OldChunkType m2) { m1 = m1 ^ m2; return m1; }
+constexpr OldChunkType operator ~(OldChunkType m) { return static_cast<OldChunkType>(~to_underlying(m)); }
+
+typedef bool OldChunkProc(LoadgameState &ls, i32 num);
+typedef void *OffsetProc(void *base);
+
+struct OldChunks {
+	OldChunkType type;   ///< Type of field
+	u32 amount;       ///< Amount of fields
+
+	void *ptr;           ///< Pointer where to save the data (takes precedence over #offset)
+	OffsetProc *offset;  ///< Pointer to function that returns the actual memory address of a member (ignored if #ptr is not nullptr)
+	OldChunkProc *proc;  ///< Pointer to function that is called with OC_CHUNK
+};
+
+extern uint _bump_assert_value;
+
+inline u16 ReadUint16(LoadgameState &ls)
+{
+	u8 x = ReadByte(ls);
+	return x | ReadByte(ls) << 8;
+}
+
+inline u32 ReadUint32(LoadgameState &ls)
+{
+	u16 x = ReadUint16(ls);
+	return x | ReadUint16(ls) << 16;
+}
+
+/** Load 'type' to offset 'offset' in a struct of type 'base', which must also be given via base in LoadChunk() as real pointer. */
+/** Load 'type' to a global var. */
+/** Every struct must end with this. */
+/** To check if we are really at the place we expect to be.. because old savegames are too binary to be sure ;) */
+/** Read 'amount' of bytes and send them to /dev/null or something. */
+/** Load another proc to load a part of the savegame, 'amount' times. */
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file oldloader.cpp Functions for handling of TTO/TTD/TTDP savegames. */
+
+private const i32 TTO_HEADER_SIZE = 41;
+private const i32 TTD_HEADER_SIZE = 49;
+/** The size of the checksum in the name/header of the TTD/TTO savegames. */
+private const i32 HEADER_CHECKSUM_SIZE = 2;
+
+u32 _bump_assert_value;
+
+private inline OldChunkType GetOldChunkType(OldChunkType type)     {return (OldChunkType)GB(type, 0, 4);}
+private inline OldChunkType GetOldChunkVarType(OldChunkType type)  {return (OldChunkType)(GB(type, 8, 8) << 8);}
+private inline OldChunkType GetOldChunkFileType(OldChunkType type) {return (OldChunkType)(GB(type, 16, 8) << 16);}
+
+/**
+ * Return expected size in bytes of a OldChunkType
+ * @param type OldChunkType to get size of.
+ * @return size of type in bytes.
+ */
+private inline u8 CalcOldVarLen(OldChunkType type)
+{
+	switch (GetOldChunkVarType(type)) {
+		case OC_VAR_I8: return sizeof(i8);
+		case OC_VAR_U8: return sizeof(u8);
+		case OC_VAR_I16: return sizeof(i16);
+		case OC_VAR_U16: return sizeof(u16);
+		case OC_VAR_I32: return sizeof(i32);
+		case OC_VAR_U32: return sizeof(u32);
+		case OC_VAR_I64: return sizeof(i64);
+		case OC_VAR_U64: return sizeof(u64);
+		default: NOT_REACHED();
+	}
+}
+
+/**
+ * Reads a byte from a file (do not call yourself, use ReadByte()).
+ * @param ls The state for loading the save game.
+ * @return A single byte.
+ */
+private u8 ReadByteFromFile(LoadgameState &ls)
+{
+	/* To avoid slow reads, we read BUFFER_SIZE of bytes per time
+	and just return a byte per time */
+	if (ls.buffer_cur >= ls.buffer_count) {
+		/* Read some new bytes from the file */
+		i32 count = static_cast<i32>(fread(ls.buffer.data(), 1, ls.buffer.size(), *ls.file));
+
+		/* We tried to read, but there is nothing in the file anymore.. */
+		if (count == 0) {
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Read past end of file, loading failed"));
+			throw std::Exception();
+		}
+
+		ls.buffer_count = count;
+		ls.buffer_cur   = 0;
+	}
+
+	return ls.buffer[ls.buffer_cur++];
+}
+
+/**
+ * Reads a byte from the buffer and decompress if needed.
+ * @param ls The state for loading the save game.
+ * @return A single byte.
+ */
+u8 ReadByte(LoadgameState &ls)
+{
+	/* Old savegames have a nice compression algorithm (RLE)
+	which means that we have a chunk, which starts with a length
+	byte. If that byte is negative, we have to repeat the next byte
+	that many times ( + 1). Else, we need to read that amount of bytes.
+	Works pretty well if you have many zeros behind each other */
+
+	if (ls.chunk_size == 0) {
+		/* Read new chunk */
+		i8 new_byte = ReadByteFromFile(ls);
+
+		if (new_byte < 0) {
+			/* Repeat next char for new_byte times */
+			ls.decoding    = true;
+			ls.decode_char = ReadByteFromFile(ls);
+			ls.chunk_size  = -new_byte + 1;
+		} else {
+			ls.decoding    = false;
+			ls.chunk_size  = new_byte + 1;
+		}
+	}
+
+	ls.total_read++;
+	ls.chunk_size--;
+
+	return ls.decoding ? ls.decode_char : ReadByteFromFile(ls);
+}
+
+/**
+ * Loads a chunk from the old savegame.
+ * @param ls The state for loading the save game.
+ * @param base The pointer to the object to load the data into, or \c nullptr for global objects.
+ * @param chunks The definition of the elements to load for this object.
+ * @return \c true if the chunk was loaded without problems.
+ */
+bool LoadChunk(LoadgameState &ls, void *base, const OldChunks *chunks)
+{
+	for (const OldChunks *chunk = chunks; chunk->type != OC_END; chunk++) {
+		if (((chunk->type & OC_TTD) && _savegame_type == SavegameType::TTO) ||
+				((chunk->type & OC_TTO) && _savegame_type != SavegameType::TTO)) {
+			/* TTD(P)-only chunk, but TTO savegame || TTO-only chunk, but TTD/TTDP savegame */
+			continue;
+		}
+
+		u8 *ptr = (u8*)chunk->ptr;
+
+		for (uint i = 0; i < chunk->amount; i++) {
+			/* Handle simple types */
+			if (GetOldChunkType(chunk->type) != 0) {
+				switch (GetOldChunkType(chunk->type)) {
+					/* Just read the byte and forget about it */
+					case OC_NULL: ReadByte(ls);
+
+					case OC_CHUNK:
+						/* Call function, with 'i' as parameter to tell which item we
+						 * are going to read */
+						if (!chunk->proc(ls, i)) return false;
+
+					case OC_ASSERT:
+						if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Info))) DebugPrint(Facility::Oldloader, Severity::Info, std::toString("Assert point: 0x", std::hexUpper(ls.total_read), " / 0x", std::hexUpper(fmtText(reinterpret_cast<usize>(chunk->ptr) + _bump_assert_value))));
+						if (ls.total_read != reinterpret_cast<usize>(chunk->ptr) + _bump_assert_value) throw std::Exception();
+						fallthrough;
+					default:
+				}
+			} else {
+				u64 res = 0;
+
+				/* Reading from the file: bits 16 to 23 have the FILE type */
+				switch (GetOldChunkFileType(chunk->type)) {
+					case OC_FILE_I8:  res = (i8)ReadByte(ls);
+					case OC_FILE_U8:  res = ReadByte(ls);
+					case OC_FILE_I16: res = (i16)ReadUint16(ls);
+					case OC_FILE_U16: res = ReadUint16(ls);
+					case OC_FILE_I32: res = (i32)ReadUint32(ls);
+					case OC_FILE_U32: res = ReadUint32(ls);
+					default: NOT_REACHED();
+				}
+
+				/* When both pointers are nullptr, we are just skipping data */
+				if (base == nullptr && chunk->ptr == nullptr) continue;
+
+				/* Chunk refers to a struct member, get address in base. */
+				if (chunk->ptr == nullptr) ptr = (u8 *)chunk->offset(base);
+
+				/* Write the data */
+				switch (GetOldChunkVarType(chunk->type)) {
+					case OC_VAR_I8: *(i8  *)ptr = GB(res, 0, 8);
+					case OC_VAR_U8: *(u8 *)ptr = GB(res, 0, 8);
+					case OC_VAR_I16:*(i16 *)ptr = GB(res, 0, 16);
+					case OC_VAR_U16:*(u16*)ptr = GB(res, 0, 16);
+					case OC_VAR_I32:*(i32 *)ptr = res;
+					case OC_VAR_U32:*(u32*)ptr = res;
+					case OC_VAR_I64:*(i64 *)ptr = res;
+					case OC_VAR_U64:*(u64*)ptr = res;
+					default: NOT_REACHED();
+				}
+
+				/* Increase pointer base for arrays when looping */
+				if (chunk->amount > 1 && chunk->ptr != nullptr) ptr += CalcOldVarLen(chunk->type);
+			}
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Verifies the title has a valid checksum
+ * @param title title and checksum
+ * @param len   the length of the title to read/checksum
+ * @return true iff the title is valid
+ */
+private bool VerifyOldNameChecksum(char *title, uint len)
+{
+	u16 sum = 0;
+	for (uint i = 0; i < len - HEADER_CHECKSUM_SIZE; i++) {
+		sum += title[i];
+		sum = std::rotl(sum, 1);
+	}
+
+	sum ^= 0xAAAA; // computed checksum
+
+	u16 sum2 = title[len - HEADER_CHECKSUM_SIZE]; // checksum in file
+	SB(sum2, 8, 8, title[len - HEADER_CHECKSUM_SIZE + 1]);
+
+	return sum == sum2;
+}
+
+private std::Tuple<SavegameType, std::String> DetermineOldSavegameTypeAndName(FileHandle &f)
+{
+	long pos = ftell(f);
+	char buffer[std::max(TTO_HEADER_SIZE, TTD_HEADER_SIZE)];
+	if (pos < 0 || fread(buffer, 1, (sizeof(ArraySizeHelper(buffer))), f) != (sizeof(ArraySizeHelper(buffer)))) {
+		return { SavegameType::Invalid, "(broken) Unable to read file" };
+	}
+
+	if (VerifyOldNameChecksum(buffer, TTO_HEADER_SIZE) && fseek(f, pos + TTO_HEADER_SIZE, SEEK_SET) == 0) {
+		return { SavegameType::TTO, "(TTO) " + StrMakeValid(std::StringView{buffer, TTO_HEADER_SIZE - HEADER_CHECKSUM_SIZE}) };
+	}
+
+	if (VerifyOldNameChecksum(buffer, TTD_HEADER_SIZE) && fseek(f, pos + TTD_HEADER_SIZE, SEEK_SET) == 0) {
+		return { SavegameType::TTD, "(TTD) " + StrMakeValid(std::StringView{buffer, TTD_HEADER_SIZE - HEADER_CHECKSUM_SIZE}) };
+	}
+
+	return { SavegameType::Invalid, "(broken) Unknown" };
+}
+
+typedef bool LoadOldMainProc(LoadgameState &ls);
+
+bool LoadOldSaveGame(std::StringView file)
+{
+	LoadgameState ls{};
+
+	if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Notice))) DebugPrint(Facility::Oldloader, Severity::Notice, std::toString("Trying to load a TTD(Patch) savegame"));
+
+	_bump_assert_value = 0;
+	_settings_game.construction.freeform_edges = false; // disable so we can convert map array (SetTileType is still used)
+
+	/* Open file */
+	ls.file = FioFOpenFile(file, "rb", Subdirectory::None);
+
+	if (!ls.file.has_value()) {
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Cannot open file '", file, "'"));
+		SetSaveLoadError(STR_GAME_SAVELOAD_ERROR_FILE_NOT_READABLE);
+		return false;
+	}
+
+	SavegameType type;
+	std::tie(type, std::ignore) = DetermineOldSavegameTypeAndName(*ls.file);
+
+	LoadOldMainProc *proc = nullptr;
+
+	switch (type) {
+		case SavegameType::TTO: proc = &LoadTTOMain;
+		case SavegameType::TTD: proc = &LoadTTDMain;
+		default:
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Oldloader), (Severity::Critical))) DebugPrint(Facility::Oldloader, Severity::Critical, std::toString("Unknown savegame type; cannot be loaded"));
+	}
+
+	_savegame_type = type;
+
+	bool game_loaded;
+	try {
+		game_loaded = proc != nullptr && proc(ls);
+	} catch (...) {
+		game_loaded = false;
+	}
+
+	if (!game_loaded) {
+		SetSaveLoadError(STR_GAME_SAVELOAD_ERROR_DATA_INTEGRITY_CHECK_FAILED);
+		ls.file.reset();
+		return false;
+	}
+
+	_pause_mode = PauseMode::SaveLoad;
+
+	return true;
+}
+
+std::String GetOldSaveGameName(std::StringView file)
+{
+	auto f = FioFOpenFile(file, "rb", Subdirectory::None);
+	if (!f.has_value()) return {};
+
+	std::String name;
+	std::tie(std::ignore, name) = DetermineOldSavegameTypeAndName(*f);
+	return name;
+}

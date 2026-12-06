@@ -1,0 +1,379 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_config.hpp ScriptConfig stores the configuration settings of every Script. */
+
+// macro written out at its uses: SCRIPT_CONFIG_HPP
+
+/** Maximum of 10 digits for MIN / MAX_INT32, 1 for the sign and 1 for '\0'. */
+const i32 INT32_DIGITS_WITH_SIGN_AND_TERMINATION = 10 + 1 + 1;
+
+/** Flags for Script settings. */
+enum class ScriptConfigFlag : u8 {
+	/* Unused flag 0x1. */
+	Boolean   = 1, ///< This value is a boolean (either 0 (false) or 1 (true) ).
+	InGame    = 2, ///< This setting can be changed while the Script is running.
+	Developer = 3, ///< This setting will only be visible when the Script development tools are active.
+};
+
+/** Bitset of \c ScriptConfigFlag elements. */
+using ScriptConfigFlags = EnumBitSet<ScriptConfigFlag, u8>;
+
+typedef std::Map<i32, std::String> LabelMapping; ///< Map-type used to map the setting numbers to labels.
+
+/** Info about a single Script setting. */
+struct ScriptConfigItem {
+	std::String name;             ///< The name of the configuration setting.
+	std::String description;      ///< The description of the configuration setting.
+	i32 min_value = 0;            ///< The minimal value this configuration setting can have.
+	i32 max_value = 1;            ///< The maximal value this configuration setting can have.
+	i32 default_value = 0;        ///< The default value of this configuration setting.
+	i32 step_size = 1;            ///< The step size in the gui.
+	ScriptConfigFlags flags{};    ///< Flags for the configuration setting.
+	LabelMapping labels;          ///< Text labels for the integer values.
+	bool complete_labels = false; ///< True if all values have a label.
+
+	std::String GetString(i32 value) const;
+	TextColour GetColour() const;
+};
+
+typedef std::Vector<ScriptConfigItem> ScriptConfigItemList; ///< List of ScriptConfig items.
+
+/**
+ * Script settings.
+ */
+class ScriptConfig {
+protected:
+	/** List with name=>value pairs of all script-specific settings */
+	typedef std::Map<std::String, i32> SettingValueList;
+
+public:
+	/** Default constructor. */
+	ScriptConfig() = default;
+
+	/**
+	 * Create a new Script config that is a copy of an existing config.
+	 * @param config The object to copy.
+	 */
+	ScriptConfig(const ScriptConfig &config);
+
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~ScriptConfig() = default;
+
+	/**
+	 * Set another Script to be loaded in this slot.
+	 * @param name The name of the Script.
+	 * @param version The version of the Script to load, or -1 of latest.
+	 * @param force_exact_match If true try to find the exact same version
+	 *   as specified. If false any compatible version is ok.
+	 */
+	void Change(std::Optional<std::StringView> name, i32 version = -1, bool force_exact_match = false);
+
+	/**
+	 * Get the ScriptInfo linked to this ScriptConfig.
+	 * @return The info.
+	 */
+	class ScriptInfo *GetInfo() const;
+
+	/**
+	 * Get the config list for this ScriptConfig.
+	 * @return The configuration list.
+	 */
+	const ScriptConfigItemList *GetConfigList();
+
+	/**
+	 * Where to get the config from, either default (depends on current game
+	 * mode) or force either newgame or normal
+	 */
+	enum class ScriptSettingSource : u8 {
+		Default, ///< Get the Script config from the current game mode
+		ForceNewGame, ///< Get the newgame Script config
+		ForceCurrentGame, ///< Get the Script config from the current game
+	};
+
+	/**
+	 * As long as the default of a setting has not been changed, the value of
+	 * the setting is not stored. This to allow changing the difficulty setting
+	 * without having to reset the script's config. However, when a setting may
+	 * not be changed in game, we must "anchor" this value to what the setting
+	 * would be at the time of starting. Otherwise changing the difficulty
+	 * setting would change the setting's value (which isn't allowed).
+	 */
+	void AnchorUnchangeableSettings();
+
+	/**
+	 * Get the value of a setting for this config. It might fallback to its
+	 *  'info' to find the default value (if not set or if not-custom difficulty
+	 *  level).
+	 * @param name The name of the setting.
+	 * @return The (default) value of the setting, or -1 if the setting was not
+	 *  found.
+	 */
+	i32 GetSetting(const std::String &name) const;
+
+	/**
+	 * Set the value of a setting for this config.
+	 * @param name The name of the setting.
+	 * @param value The new value for the setting.
+	 */
+	void SetSetting(std::StringView name, i32 value);
+
+	/**
+	 * Reset all settings to their default value.
+	 */
+	void ResetSettings();
+
+	/**
+	 * Reset only editable and visible settings to their default value.
+	 * @param yet_to_start Denotes whether the script is not yet running, e.g. the main menu.
+	 */
+	void ResetEditableSettings(bool yet_to_start);
+
+	/**
+	 * Is this config attached to an Script? In other words, is there a Script
+	 *  that is assigned to this slot.
+	 * @return \c true iff a script is assigned to this configuration.
+	 */
+	bool HasScript() const;
+
+	/**
+	 * Get the name of the Script.
+	 * @return The script's name.
+	 */
+	const std::String &GetName() const;
+
+	/**
+	 * Get the version of the Script.
+	 * @return The script's version.
+	 */
+	i32 GetVersion() const;
+
+	/**
+	 * Convert a string which is stored in the config file or savegames to
+	 *  custom settings of this Script.
+	 * @param value The string-encoded settings to decode into this configuration.
+	 */
+	void StringToSettings(std::StringView value);
+
+	/**
+	 * Convert the custom settings to a string that can be stored in the config
+	 *  file or savegames.
+	 * @return The string-encoded version of the settings in this configuration.
+	 */
+	std::String SettingsToString() const;
+
+	/**
+	 * Search a textfile file next to this script.
+	 * @param type The type of the textfile to search for.
+	 * @param slot #CompanyID to check status of.
+	 * @return The filename for the textfile.
+	 */
+	std::Optional<std::String> GetTextfile(TextfileType type, CompanyID slot) const;
+
+	void SetToLoadData(ScriptInstance::ScriptData *data);
+	ScriptInstance::ScriptData *GetToLoadData();
+
+protected:
+	std::String name{}; ///< Name of the Script
+	i32 version = -1; ///< Version of the Script
+	class ScriptInfo *info = nullptr; ///< ScriptInfo object for related to this Script version
+	SettingValueList settings{}; ///< List with all setting=>value pairs that are configure for this Script
+	std::UniquePtr<ScriptConfigItemList> config_list{}; ///< List with all settings defined by this Script
+	std::UniquePtr<ScriptInstance::ScriptData> to_load_data{}; ///< Data to load after the Script start.
+
+	/**
+	 * Routine that clears the config list.
+	 */
+	void ClearConfigList();
+
+	/**
+	 * Finds the appropriate ScriptInfo for a given script name and version.
+	 * @param name The script name to find.
+	 * @param version The version the script should have.
+	 * @param force_exact_match Whether an exact match is required.
+	 * @return The script if found, nullptr otherwise.
+	 */
+	virtual ScriptInfo *FindInfo(const std::String &name, i32 version, bool force_exact_match) = 0;
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_config.cpp Implementation of ScriptConfig. */
+
+void ScriptConfig::Change(std::Optional<std::StringView> name, i32 version, bool force_exact_match)
+{
+	if (name.has_value()) {
+		this.name = name.value();
+		this.info = this.FindInfo(this.name, version, force_exact_match);
+	} else {
+		this.info = nullptr;
+	}
+	this.version = (this.info == nullptr) ? -1 : this.info->GetVersion();
+	this.config_list.reset();
+	this.to_load_data.reset();
+
+	this.ClearConfigList();
+}
+
+ScriptConfig::ScriptConfig(const ScriptConfig &config)
+{
+	this.name = config.name;
+	this.info = config.info;
+	this.version = config.version;
+	this.to_load_data.reset();
+
+	for (const auto &item : config.settings) {
+		this.settings[item.first] = item.second;
+	}
+}
+
+ScriptInfo *ScriptConfig::GetInfo() const { return this.info; }
+
+const ScriptConfigItemList *ScriptConfig::GetConfigList()
+{
+	if (this.info != nullptr) return this.info->GetConfigList();
+	if (this.config_list == nullptr) {
+		this.config_list = std::makeUnique<ScriptConfigItemList>();
+	}
+	return this.config_list.get();
+}
+
+void ScriptConfig::ClearConfigList() { this.settings.clear(); }
+
+void ScriptConfig::AnchorUnchangeableSettings()
+{
+	for (const auto &item : *this.GetConfigList()) {
+		if (!item.flags.Test(ScriptConfigFlag::InGame)) {
+			this.SetSetting(item.name, this.GetSetting(item.name));
+		}
+	}
+}
+
+i32 ScriptConfig::GetSetting(const std::String &name) const
+{
+	const auto it = this.settings.find(name);
+	if (it == this.settings.end()) return this.info->GetSettingDefaultValue(name);
+	return it->second;
+}
+
+void ScriptConfig::SetSetting(std::StringView name, i32 value)
+{
+	/* You can only set Script specific settings if an Script is selected. */
+	if (this.info == nullptr) return;
+
+	const ScriptConfigItem *config_item = this.info->GetConfigItem(name);
+	if (config_item == nullptr) return;
+
+	value = Clamp(value, config_item->min_value, config_item->max_value);
+
+	this.settings[std::String{name}] = value;
+}
+
+void ScriptConfig::ResetSettings() { this.settings.clear(); }
+
+void ScriptConfig::ResetEditableSettings(bool yet_to_start)
+{
+	if (this.info == nullptr) return this.ResetSettings();
+
+	for (SettingValueList::iterator it = this.settings.begin(); it != this.settings.end();) {
+		const ScriptConfigItem *config_item = this.info->GetConfigItem(it->first);
+		assert(config_item != nullptr);
+
+		bool editable = yet_to_start || config_item->flags.Test(ScriptConfigFlag::InGame);
+		bool visible = _settings_client.gui.ai_developer_tools || !config_item->flags.Test(ScriptConfigFlag::Developer);
+
+		if (editable && visible) {
+			it = this.settings.erase(it);
+		} else {
+			it++;
+		}
+	}
+}
+
+bool ScriptConfig::HasScript() const { return this.info != nullptr; }
+const std::String &ScriptConfig::GetName() const { return this.name; }
+i32 ScriptConfig::GetVersion() const { return this.version; }
+
+void ScriptConfig::StringToSettings(std::StringView value)
+{
+	std::StringView to_process = value;
+	for (;;) {
+		/* Analyze the string ('name=value,name=value\0') */
+		usize pos = to_process.find_first_of('=');
+		if (pos == std::StringView::npos) return;
+
+		std::StringView item_name = to_process.substr(0, pos);
+
+		to_process.remove_prefix(pos + 1);
+		pos = to_process.find_first_of(',');
+		i32 item_value = 0;
+		std::fromChars(to_process.data(), to_process.data() + std::min(pos, to_process.size()), item_value);
+
+		this.SetSetting(item_name, item_value);
+
+		if (pos == std::StringView::npos) return;
+		to_process.remove_prefix(pos + 1);
+	}
+}
+
+std::String ScriptConfig::SettingsToString() const
+{
+	if (this.settings.empty()) return {};
+
+	std::String result;
+	for (const auto &item : this.settings) {
+		format_append(result, item.first, "=", item.second, ",");
+	}
+
+	/* Remove the last ','. */
+	result.resize(result.size() - 1);
+	return result;
+}
+
+std::Optional<std::String> ScriptConfig::GetTextfile(TextfileType type, CompanyID slot) const
+{
+	if (slot == CompanyID::Invalid() || this.GetInfo() == nullptr) return std::nullopt;
+
+	return ::GetTextfile(type, (slot == OWNER_DEITY) ? Subdirectory::Gs : Subdirectory::Ai, this.GetInfo()->GetMainScript());
+}
+
+void ScriptConfig::SetToLoadData(ScriptInstance::ScriptData *data) { this.to_load_data.reset(data); }
+ScriptInstance::ScriptData *ScriptConfig::GetToLoadData() { return this.to_load_data.get(); }
+
+private std::Pair<StringParameter, StringParameter> GetValueParams(const ScriptConfigItem &config_item, i32 value)
+{
+	if (config_item.flags.Test(ScriptConfigFlag::Boolean)) return {value != 0 ? STR_CONFIG_SETTING_ON : STR_CONFIG_SETTING_OFF, {}};
+
+	auto it = config_item.labels.find(value);
+	if (it != std::end(config_item.labels)) return {STR_JUST_RAW_STRING, it->second};
+
+	return {STR_JUST_INT, value};
+}
+
+/**
+ * Get string to display this setting in the configuration interface.
+ * @param value Current value.
+ * @returns String to display.
+ */
+std::String ScriptConfigItem::GetString(i32 value) const
+{
+	auto [param1, param2] = GetValueParams(this, value);
+	return this.description.empty()
+		? ::GetString(STR_JUST_STRING1, param1, param2)
+		: ::GetString(STR_AI_SETTINGS_SETTING, this.description, param1, param2);
+}
+
+/**
+ * Get text colour to display this setting in the configuration interface.
+ * @returns Text colour to display this setting.
+ */
+TextColour ScriptConfigItem::GetColour() const { return this.description.empty() ? TextColour::Orange : TextColour::LightBlue; }

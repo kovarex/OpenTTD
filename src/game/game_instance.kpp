@@ -1,0 +1,111 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file game_instance.hpp The GameInstance tracks games. */
+
+// macro written out at its uses: GAME_INSTANCE_HPP
+
+/** Runtime information about a game script like a pointer to the squirrel vm and the current state. */
+class GameInstance : public ScriptInstance {
+public:
+	GameInstance();
+
+	/**
+	 * Initialize the script and prepare it for its first run.
+	 * @param info The GameInfo to start.
+	 */
+	void Initialize(class GameInfo *info);
+
+	i32 GetSetting(const std::String &name) override;
+	ScriptInfo *FindLibrary(const std::String &library, i32 version) override;
+
+private:
+	void RegisterAPI() override;
+	void Died() override;
+	CommandCallbackData *GetDoCommandCallback() override;
+	void LoadDummyScript() override {}
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file game_instance.cpp Implementation of GameInstance. */
+
+/* Convert all Game related classes to Squirrel data. */
+
+GameInstance::GameInstance() :
+	ScriptInstance("GS")
+{}
+
+void GameInstance::Initialize(GameInfo *info)
+{
+	this.api_version = info->GetAPIVersion();
+
+	/* Register the GameController */
+	SQGSController_Register(*this.engine);
+
+	ScriptInstance::Initialize(info->GetMainScript(), info->GetInstanceName(), OWNER_DEITY);
+}
+
+void GameInstance::RegisterAPI()
+{
+	ScriptInstance::RegisterAPI();
+
+	/* Register all classes */
+	SQGS_RegisterAll(*this.engine);
+
+	if (!this.LoadCompatibilityScripts(Subdirectory::Gs, GameInfo::ApiVersions)) this.Died();
+
+	if (this.IsAlive()) RegisterGameTranslation(*this.engine);
+}
+
+i32 GameInstance::GetSetting(const std::String &name) { return GameConfig::GetConfig()->GetSetting(name); }
+
+ScriptInfo *GameInstance::FindLibrary(const std::String &library, i32 version)
+{
+	return (ScriptInfo *)Game::FindLibrary(library, version);
+}
+
+void GameInstance::Died()
+{
+	ScriptInstance::Died();
+
+	/* Don't show errors while loading savegame. They will be shown at end of loading anyway. */
+	if (_switch_mode != SwitchMode::None) return;
+
+	ShowScriptDebugWindow(OWNER_DEITY);
+
+	const GameInfo *info = Game::GetInfo();
+	if (info != nullptr) {
+		ShowErrorMessage(GetEncodedString(STR_ERROR_AI_PLEASE_REPORT_CRASH), EncodedString{}, WarningLevel::Warning);
+
+		if (!info->GetURL().empty()) {
+			ScriptLog::Info("Please report the error to the following URL:");
+			ScriptLog::Info(info->GetURL());
+		}
+	}
+}
+
+/**
+ * DoCommand callback function for all commands executed by Game Scripts.
+ * @param cmd cmd as given to DoCommandPInternal.
+ * @param result The result of the command.
+ * @param data Command data as given to Command<>::Post.
+ * @param result_data Additional returned data from the command.
+ */
+void CcGame(Commands cmd, const CommandCost &result, const CommandDataBuffer &data, CommandDataBuffer result_data)
+{
+	if (Game::GetInstance()->DoCommandCallback(result, data, std::move(result_data), cmd)) {
+		Game::GetInstance()->Continue();
+	}
+}
+
+CommandCallbackData *GameInstance::GetDoCommandCallback() { return &CcGame; }

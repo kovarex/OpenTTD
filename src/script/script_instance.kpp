@@ -1,0 +1,1193 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_instance.hpp The ScriptInstance tracks a script. */
+
+// macro written out at its uses: SCRIPT_INSTANCE_HPP
+
+const uint SQUIRREL_MAX_DEPTH = 25; ///< The maximum recursive depth for items stored in the savegame.
+
+/** Runtime information about a script like a pointer to the squirrel vm and the current state. */
+class ScriptInstance {
+private:
+	/** The type of the data that follows in the savegame. */
+	enum SQSaveLoadType : u8 {
+		SQSL_INT             = 0x00, ///< The following data is an integer.
+		SQSL_STRING          = 0x01, ///< The following data is an string.
+		SQSL_ARRAY           = 0x02, ///< The following data is an array.
+		SQSL_TABLE           = 0x03, ///< The following data is an table.
+		SQSL_BOOL            = 0x04, ///< The following data is a boolean.
+		SQSL_NULL            = 0x05, ///< A null variable.
+		SQSL_INSTANCE        = 0x06, ///< The following data is an instance.
+		SQSL_ARRAY_TABLE_END = 0xFF, ///< Marks the end of an array or table, no data follows.
+	};
+
+public:
+	friend class ScriptObject;
+	friend class ScriptController;
+
+	union enum ScriptDataVariant
+	{
+	  { {SQInteger, ::SQInteger}, {String, std::String}, {SQBool, ::SQBool}, {SQSaveLoadType, ::ScriptInstance::SQSaveLoadType} }
+
+	  template<typename Other> requires (std::isSame<Other, ScriptDataVariant>)
+	  bool operator==(const Other& other) const
+	  {
+	    for constexpr (auto a : alternatives(ScriptDataVariant))
+	      if (this == a.tag)
+	        return other == a.tag && (this)[a] == other[a];
+	    return false;
+	  }
+
+	  template<typename T>
+	  T& get() { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  const T& get() const { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  bool holds() const { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+	  template<typename T>
+	  T* getIf() { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T>
+	  const T* getIf() const { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T, typename... Args>
+	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (std::isSame<a.type, T>) { this.~ScriptDataVariant(); new (&this) ScriptDataVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 4;
+	  template<i32 I>
+	  std::VariantAlternative<I, ScriptDataVariant>& get() & { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, ScriptDataVariant>& get() const& { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, ScriptDataVariant>&& get() && { for constexpr (auto a : alternatives(ScriptDataVariant)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
+	};
+
+	typedef std::List<ScriptDataVariant> ScriptData;
+
+	/**
+	 * Create a new script.
+	 * @param api_name The name of the API (AI/GS).
+	 */
+	implicit ScriptInstance(std::StringView api_name);
+	virtual ~ScriptInstance();
+
+	/**
+	 * Initialize the script and prepare it for its first run.
+	 * @param main_script The full path of the script to load.
+	 * @param instance_name The name of the instance out of the script to load.
+	 * @param company Which company this script is serving.
+	 */
+	void Initialize(const std::String &main_script, const std::String &instance_name, CompanyID company);
+
+	/**
+	 * Get the value of a setting of the current instance.
+	 * @param name The name of the setting.
+	 * @return the value for the setting, or -1 if the setting is not known.
+	 */
+	virtual i32 GetSetting(const std::String &name) = 0;
+
+	/**
+	 * Find a library.
+	 * @param library The library name to find.
+	 * @param version The version the library should have.
+	 * @return The library if found, nullptr otherwise.
+	 */
+	virtual class ScriptInfo *FindLibrary(const std::String &library, i32 version) = 0;
+
+	/**
+	 * A script in multiplayer waits for the server to handle its DoCommand.
+	 *  It keeps waiting for this until this function is called.
+	 */
+	void Continue();
+
+	/**
+	 * Run the GameLoop of a script.
+	 */
+	void GameLoop();
+
+	/**
+	 * Let the VM collect any garbage.
+	 */
+	void CollectGarbage();
+
+	/**
+	 * Get the storage of this script.
+	 * @return The storage associated with this script.
+	 */
+	class ScriptStorage &GetStorage();
+
+	/**
+	 * Get the log pointer of this script.
+	 * @return The logs associated with this script.
+	 */
+	ScriptLogTypes::LogData &GetLogData();
+
+	/**
+	 * Return a true/false reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturn(ScriptInstance &instance);
+
+	/**
+	 * Return a VehicleID reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturnVehicleID(ScriptInstance &instance);
+
+	/**
+	 * Return a SignID reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturnSignID(ScriptInstance &instance);
+
+	/**
+	 * Return a GroupID reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturnGroupID(ScriptInstance &instance);
+
+	/**
+	 * Return a GoalID reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturnGoalID(ScriptInstance &instance);
+
+	/**
+	 * Return a StoryPageID reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturnStoryPageID(ScriptInstance &instance);
+
+	/**
+	 * Return a StoryPageElementID reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturnStoryPageElementID(ScriptInstance &instance);
+
+	/**
+	 * Return a LeagueTableID reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturnLeagueTableID(ScriptInstance &instance);
+
+	/**
+	 * Return a LeagueTableElementID reply for a DoCommand.
+	 * @param instance The instance to return the reply to.
+	 */
+	static void DoCommandReturnLeagueTableElementID(ScriptInstance &instance);
+
+	/**
+	 * Get the controller attached to the instance.
+	 * @return The instance's controller.
+	 */
+	class ScriptController &GetController()
+	{
+		assert(this.controller != nullptr);
+		return *this.controller;
+	}
+
+	/**
+	 * Return the "this script died" value.
+	 * @return \c true iff the script is dead.
+	 */
+	inline bool IsDead() const { return this.is_dead; }
+
+	/**
+	 * Return whether the script is alive.
+	 * @return \c true iff the script not dead and not dying (being shut down).
+	 */
+	inline bool IsAlive() const { return !this.IsDead() && !this.in_shutdown; }
+
+	/**
+	 * Call the script Save function and save all data in the savegame.
+	 */
+	void Save();
+
+	/**
+	 * Don't save any data in the savegame.
+	 */
+	static void SaveEmpty();
+
+	/**
+	 * Load data from a savegame.
+	 * @param version The version of the script when saving, or -1 if this was
+	 *  not the original script saving the game.
+	 * @return a pointer to loaded data.
+	 */
+	static ScriptData *Load(i32 version);
+
+	/**
+	 * Store loaded data on the stack.
+	 * @param data The loaded data to store on the stack.
+	 */
+	void LoadOnStack(ScriptData *data);
+
+	/**
+	 * Load and discard data from a savegame.
+	 */
+	static void LoadEmpty();
+
+	/**
+	 * Suspends the script for the current tick and then pause the execution
+	 * of script. The script will not be resumed from its suspended state
+	 * until the script has been unpaused.
+	 */
+	void Pause();
+
+	/**
+	 * Checks if the script is paused.
+	 * @return true if the script is paused, otherwise false
+	 */
+	bool IsPaused();
+
+	/**
+	 * Resume execution of the script. This function will not actually execute
+	 * the script, but set a flag so that the script is executed my the usual
+	 * mechanism that executes the script.
+	 */
+	void Unpause();
+
+	/**
+	 * Get the number of operations the script can execute before being suspended.
+	 * This function is safe to call from within a function called by the script.
+	 * @return The number of operations to execute.
+	 */
+	SQInteger GetOpsTillSuspend();
+
+	/**
+	 * DoCommand callback function for all commands executed by scripts.
+	 * @param result The result of the command.
+	 * @param data Command data as given to DoCommandPInternal.
+	 * @param result_data Extra data return from the command.
+	 * @param cmd cmd as given to DoCommandPInternal.
+	 * @return true if we handled result.
+	 */
+	bool DoCommandCallback(const CommandCost &result, const CommandDataBuffer &data, CommandDataBuffer result_data, Commands cmd);
+
+	/**
+	 * Insert an event for this script.
+	 * @param event The event to insert.
+	 */
+	void InsertEvent(class ScriptEvent *event);
+
+	/**
+	 * Check if the instance is sleeping, which either happened because the
+	 *  script executed a DoCommand, executed this.Sleep() or it has been
+	 *  paused.
+	 * @return \c true iff the script is sleeping or paused.
+	 */
+	bool IsSleeping() { return this.suspend != 0; }
+
+	usize GetAllocatedMemory() const;
+
+	/**
+	 * Indicate whether this instance is currently being destroyed.
+	 * @return \c true iff being shut down.
+	 */
+	inline bool InShutdown() const { return this.in_shutdown; }
+
+	/**
+	 * Decrease the ref count of a squirrel object.
+	 * @param obj The object to release.
+	 **/
+	void ReleaseSQObject(HSQOBJECT *obj);
+
+protected:
+	std::UniquePtr<class Squirrel> engine; ///< A wrapper around the squirrel vm.
+	std::String api_version{}; ///< Current API used by this script.
+
+	/**
+	 * Register all API functions to the VM.
+	 */
+	virtual void RegisterAPI();
+
+	/**
+	 * Load squirrel scripts to emulate an older API.
+	 * @param dir Subdirectory to find the scripts in.
+	 * @param api_versions List of available versions of the script type.
+	 * @return true iff script loading should proceed.
+	 */
+	bool LoadCompatibilityScripts(Subdirectory dir, std::Span<const std::StringView> api_versions);
+
+	/**
+	 * Tell the script it died.
+	 */
+	virtual void Died();
+
+	/**
+	 * Get the callback handling DoCommands in case of networking.
+	 * @return The callback function to use to get results back to the script.
+	 */
+	virtual CommandCallbackData *GetDoCommandCallback() = 0;
+
+	/**
+	 * Load the dummy script.
+	 */
+	virtual void LoadDummyScript() = 0;
+
+private:
+	std::UniquePtr<class ScriptStorage> storage; ///< Some global information for each running script.
+	std::UniquePtr<class ScriptController> controller; ///< The script main class.
+	std::UniquePtr<SQObject> instance; ///< Squirrel-pointer to the script main class.
+
+	bool is_started = false; ///< Is the scripts constructor executed?
+	bool is_dead = false; ///< True if the script has been stopped.
+	bool is_save_data_on_stack = false; ///< Is the save data still on the squirrel stack?
+	i32 suspend = 0; ///< The amount of ticks to suspend this script before it's allowed to continue.
+	bool is_paused = false; ///< Is the script paused? (a paused script will not be executed until unpaused)
+	bool in_shutdown = false; ///< Is this instance currently being destructed?
+	Script_SuspendCallbackProc *callback = nullptr; ///< Callback that should be called in the next tick the script runs.
+	usize last_allocated_memory = 0; ///< Last known allocated memory value (for display for crashed scripts)
+
+	/**
+	 * Call the script Load function if it exists and data was loaded
+	 *  from a savegame.
+	 * @return \c true iff the load succeeded.
+	 */
+	bool CallLoad();
+
+	/**
+	 * Load squirrel script for a specific version to emulate an older API.
+	 * @param api_version: API version to load scripts for.
+	 * @param dir Subdirectory to find the scripts in.
+	 * @return true iff script loading should proceed.
+	 */
+	bool LoadCompatibilityScript(std::StringView api_version, Subdirectory dir);
+
+	/**
+	 * Save one object (int / string / array / table) to the savegame.
+	 * @param vm The virtual machine to get all the data from.
+	 * @param index The index on the squirrel stack of the element to save.
+	 * @param max_depth The maximum depth recursive arrays / tables will be stored
+	 *   with before an error is returned.
+	 * @param test If true, don't really store the data but only check if it is
+	 *   valid.
+	 * @return True if the saving was successful.
+	 */
+	static bool SaveObject(HSQUIRRELVM vm, SQInteger index, i32 max_depth, bool test);
+
+	/**
+	 * Load all objects from a savegame.
+	 * @param data The data from the savegame.
+	 * @return True if the loading was successful.
+	 */
+	static bool LoadObjects(ScriptData *data);
+
+	static bool LoadObjects(HSQUIRRELVM vm, ScriptData *data);
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_instance.cpp Implementation of ScriptInstance. */
+
+ScriptStorage::ScriptStorage() = default;
+ScriptStorage::~ScriptStorage() = default;
+
+/**
+ * Callback called by squirrel when a script uses "print" and for error messages.
+ * @param error_msg Is this an error message?
+ * @param message The actual message text.
+ */
+private void PrintFunc(bool error_msg, std::StringView message)
+{
+	/* Convert to OpenTTD internal capable string */
+	ScriptController::Print(error_msg, std::String{message});
+}
+
+implicit ScriptInstance::ScriptInstance(std::StringView api_name)
+{
+	this.storage = std::makeUnique<ScriptStorage>();
+	this.engine = std::makeUnique<Squirrel>(api_name);
+	this.engine->SetPrintFunction(&PrintFunc);
+}
+
+void ScriptInstance::Initialize(const std::String &main_script, const std::String &instance_name, CompanyID company)
+{
+	ScriptObject::ActiveInstance active(this);
+
+	this.controller = std::makeUnique<ScriptController>(company);
+
+	/* Register the API functions and classes */
+	this.engine->SetGlobalPointer(this.engine.get());
+	this.RegisterAPI();
+	if (this.IsDead()) {
+		/* Failed to register API; a message has already been logged. */
+		return;
+	}
+
+	try {
+		ScriptObject::DisableDoCommandScope disabler{};
+		/* Load and execute the script for this script */
+		if (main_script == "%_dummy") {
+			this.LoadDummyScript();
+		} else if (!this.engine->LoadScript(main_script) || this.engine->IsSuspended()) {
+			if (this.engine->IsSuspended()) ScriptLog::Error("This script took too long to load script. AI is not started.");
+			this.Died();
+			return;
+		}
+
+		/* Create the main-class */
+		this.instance = std::makeUnique<SQObject>();
+		if (!this.engine->CreateClassInstance(instance_name, this.controller.get(), this.instance.get())) {
+			/* If CreateClassInstance has returned false instance has not been
+			 * registered with squirrel, so avoid trying to Release it by clearing it now */
+			this.instance.reset();
+			this.Died();
+			return;
+		}
+	} catch (Script_FatalError &e) {
+		this.is_dead = true;
+		this.engine->ThrowError(e.GetErrorMessage());
+		this.engine->ResumeError();
+		this.Died();
+	}
+}
+
+void ScriptInstance::RegisterAPI() { squirrel_register_std(*this.engine); }
+
+bool ScriptInstance::LoadCompatibilityScript(std::StringView api_version, Subdirectory dir)
+{
+	std::String script_name = std::toString("compat_", api_version, ".nut");
+
+	for (Searchpath sp : _valid_searchpaths) {
+		std::String buf = FioGetDirectory(sp, dir);
+		buf << script_name;
+		if (!FileExists(buf)) continue;
+
+		if (this.engine->LoadScript(buf)) return true;
+
+		ScriptLog::Error(std::toString("Failed to load API compatibility script for ", api_version));
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("Error compiling / running API compatibility script: ", buf));
+		return false;
+	}
+
+	ScriptLog::Warning(std::toString("API compatibility script for ", api_version, " not found"));
+	return true;
+}
+
+bool ScriptInstance::LoadCompatibilityScripts(Subdirectory dir, std::Span<const std::StringView> api_versions)
+{
+	/* Don't try to load compatibility scripts for the current version. */
+	if (this.api_version == api_versions.back()) return true;
+
+	ScriptLog::Info(std::toString("Downgrading API to be compatible with version ", this.api_version));
+
+	HSQUIRRELVM vm = this.engine->GetVM();
+	sq_pushroottable(vm);
+	sq_pushstring(vm, "CompatScriptRootTable");
+	sq_pushroottable(vm);
+	sq_newslot(vm, -3, SQFalse);
+	sq_pop(vm, 1);
+
+	/* Downgrade the API till we are the same version as the script. The last
+	 * entry in the list is always the current version, so skip that one. */
+	for (auto it = std::rbegin(api_versions) + 1; it != std::rend(api_versions); ++it) {
+		if (!this.LoadCompatibilityScript(*it, dir)) return false;
+
+		if (*it == this.api_version) break;
+	}
+
+	sq_pushroottable(vm);
+	sq_pushstring(vm, "CompatScriptRootTable");
+	sq_deleteslot(vm, -2, SQFalse);
+	sq_pop(vm, 1);
+
+	return true;
+}
+
+/** Release our hold on the engine and reset it in the right scope. */
+ScriptInstance::~ScriptInstance()
+{
+	ScriptObject::ActiveInstance active(this);
+	this.in_shutdown = true;
+
+	if (this.instance != nullptr) this.engine->ReleaseObject(this.instance.get());
+
+	/* Engine must be reset explicitly in scope of the active instance. */
+	this.engine.reset();
+}
+
+void ScriptInstance::Continue()
+{
+	assert(this.suspend < 0);
+	this.suspend = -this.suspend - 1;
+}
+
+void ScriptInstance::Died()
+{
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The script died unexpectedly."));
+	this.is_dead = true;
+	this.in_shutdown = true;
+
+	this.last_allocated_memory = this.GetAllocatedMemory(); // Update cache
+
+	if (this.instance != nullptr) this.engine->ReleaseObject(this.instance.get());
+	this.engine.reset();
+	this.instance.reset();
+}
+
+void ScriptInstance::GameLoop()
+{
+	ScriptObject::ActiveInstance active(this);
+
+	if (this.IsDead()) return;
+	if (this.engine->HasScriptCrashed()) {
+		/* The script crashed during saving, kill it here. */
+		this.Died();
+		return;
+	}
+	if (this.is_paused) return;
+	this.controller->ticks++;
+
+	if (this.suspend   < -1) this.suspend++; // Multiplayer suspend, increase up to -1.
+	if (this.suspend   < 0)  return;          // Multiplayer suspend, wait for Continue().
+	if (--this.suspend > 0)  return;          // Singleplayer suspend, decrease to 0.
+
+	_current_company = ScriptObject::GetCompany();
+
+	/* If there is a callback to call, call that first */
+	if (this.callback != nullptr) {
+		if (this.is_save_data_on_stack) {
+			sq_poptop(this.engine->GetVM());
+			this.is_save_data_on_stack = false;
+		}
+		try {
+			this.callback(this);
+		} catch (Script_Suspend &e) {
+			this.suspend  = e.GetSuspendTime();
+			this.callback = e.GetSuspendCallback();
+
+			return;
+		}
+	}
+
+	this.suspend  = 0;
+	this.callback = nullptr;
+
+	if (!this.is_started) {
+		try {
+			{
+				ScriptObject::DisableDoCommandScope disabler{};
+				/* Run the constructor if it exists. Don't allow any DoCommands in it. */
+				if (this.engine->MethodExists(*this.instance, "constructor")) {
+					if (!this.engine->CallMethod(*this.instance, "constructor", MAX_CONSTRUCTOR_OPS) || this.engine->IsSuspended()) {
+						if (this.engine->IsSuspended()) ScriptLog::Error("This script took too long to initialize. Script is not started.");
+						this.Died();
+						return;
+					}
+				}
+				if (!this.CallLoad() || this.engine->IsSuspended()) {
+					if (this.engine->IsSuspended()) ScriptLog::Error("This script took too long in the Load function. Script is not started.");
+					this.Died();
+					return;
+				}
+			}
+			/* Start the script by calling Start() */
+			if (!this.engine->CallMethod(*this.instance, "Start",  _settings_game.script.script_max_opcode_till_suspend) || !this.engine->IsSuspended()) this.Died();
+		} catch (Script_Suspend &e) {
+			this.suspend  = e.GetSuspendTime();
+			this.callback = e.GetSuspendCallback();
+		} catch (Script_FatalError &e) {
+			this.is_dead = true;
+			this.engine->ThrowError(e.GetErrorMessage());
+			this.engine->ResumeError();
+			this.Died();
+		}
+
+		this.is_started = true;
+		return;
+	}
+	if (this.is_save_data_on_stack) {
+		sq_poptop(this.engine->GetVM());
+		this.is_save_data_on_stack = false;
+	}
+
+	/* Continue the VM */
+	try {
+		if (!this.engine->Resume(_settings_game.script.script_max_opcode_till_suspend)) this.Died();
+	} catch (Script_Suspend &e) {
+		this.suspend  = e.GetSuspendTime();
+		this.callback = e.GetSuspendCallback();
+	} catch (Script_FatalError &e) {
+		this.is_dead = true;
+		this.engine->ThrowError(e.GetErrorMessage());
+		this.engine->ResumeError();
+		this.Died();
+	}
+}
+
+void ScriptInstance::CollectGarbage()
+{
+	if (this.is_started && !this.IsDead()) {
+		ScriptObject::ActiveInstance active(this);
+		this.engine->CollectGarbage();
+	}
+}
+
+/* static */ void ScriptInstance::DoCommandReturn(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(ScriptObject::GetLastCommandRes());
+}
+
+/* static */ void ScriptInstance::DoCommandReturnVehicleID(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(EndianBufferReader::ToValue<VehicleID>(ScriptObject::GetLastCommandResData()));
+}
+
+/* static */ void ScriptInstance::DoCommandReturnSignID(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(EndianBufferReader::ToValue<SignID>(ScriptObject::GetLastCommandResData()));
+}
+
+/* static */ void ScriptInstance::DoCommandReturnGroupID(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(EndianBufferReader::ToValue<GroupID>(ScriptObject::GetLastCommandResData()));
+}
+
+/* static */ void ScriptInstance::DoCommandReturnGoalID(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(EndianBufferReader::ToValue<GoalID>(ScriptObject::GetLastCommandResData()));
+}
+
+/* static */ void ScriptInstance::DoCommandReturnStoryPageID(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(EndianBufferReader::ToValue<StoryPageID>(ScriptObject::GetLastCommandResData()));
+}
+
+/* static */ void ScriptInstance::DoCommandReturnStoryPageElementID(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(EndianBufferReader::ToValue<StoryPageElementID>(ScriptObject::GetLastCommandResData()));
+}
+
+/* static */ void ScriptInstance::DoCommandReturnLeagueTableElementID(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(EndianBufferReader::ToValue<LeagueTableElementID>(ScriptObject::GetLastCommandResData()));
+}
+
+/* static */ void ScriptInstance::DoCommandReturnLeagueTableID(ScriptInstance &instance)
+{
+	instance.engine->InsertResult(EndianBufferReader::ToValue<LeagueTableID>(ScriptObject::GetLastCommandResData()));
+}
+
+ScriptStorage &ScriptInstance::GetStorage()
+{
+	assert(this.storage != nullptr);
+	return *this.storage;
+}
+
+ScriptLogTypes::LogData &ScriptInstance::GetLogData()
+{
+	ScriptObject::ActiveInstance active(this);
+
+	return ScriptObject::GetLogData();
+}
+
+/*
+ * All data is stored in the following format:
+ * First 1 byte indicating if there is a data blob at all.
+ * 1 byte indicating the type of data.
+ * The data itself, this differs per type:
+ *  - integer: a binary representation of the integer (int32_t).
+ *  - string:  First one byte with the string length, then a 0-terminated char
+ *             array. The string can't be longer than 255 bytes (including
+ *             terminating '\0').
+ *  - array:   All data-elements of the array are saved recursive in this
+ *             format, and ended with an element of the type
+ *             SQSL_ARRAY_TABLE_END.
+ *  - table:   All key/value pairs are saved in this format (first key 1, then
+ *             value 1, then key 2, etc.). All keys and values can have an
+ *             arbitrary type (as long as it is supported by the save function
+ *             of course). The table is ended with an element of the type
+ *             SQSL_ARRAY_TABLE_END.
+ *  - bool:    A single byte with value 1 representing true and 0 false.
+ *  - null:    No data.
+ */
+
+private u8 _script_sl_byte; ///< Used as source/target by the script saveload code to store/load a single byte.
+
+/** SaveLoad array that saves/loads exactly one byte. */
+private const SaveLoad _script_byte[] = {
+	SaveLoad::Variable<VarFileType::U8>("type", +[] (const void *, usize) -> const auto * { return std::addressOf(_script_sl_byte); }),
+};
+
+/* static */ bool ScriptInstance::SaveObject(HSQUIRRELVM vm, SQInteger index, i32 max_depth, bool test)
+{
+	if (max_depth == 0) {
+		ScriptLog::Error("Savedata can only be nested to 25 deep. No data saved."); // SQUIRREL_MAX_DEPTH = 25
+		return false;
+	}
+
+	switch (sq_gettype(vm, index)) {
+		case OT_INTEGER: {
+			if (!test) {
+				_script_sl_byte = SQSL_INT;
+				SlObject(nullptr, _script_byte);
+			}
+			SQInteger res;
+			sq_getinteger(vm, index, &res);
+			if (!test) {
+				i64 value = (i64)res;
+				SlCopy(&value, 1, VarTypes::I64);
+			}
+			return true;
+		}
+
+		case OT_STRING: {
+			if (!test) {
+				_script_sl_byte = SQSL_STRING;
+				SlObject(nullptr, _script_byte);
+			}
+			std::StringView view;
+			sq_getstring(vm, index, view);
+			if (view.size() > 255) {
+				ScriptLog::Error("Maximum string length is 255 chars. No data saved.");
+				return false;
+			}
+			if (!test) {
+				_script_sl_byte = static_cast<u8>(view.size());
+				SlObject(nullptr, _script_byte);
+				SlCopy(const_cast<char *>(view.data()), view.size(), VarTypes::I8);
+			}
+			return true;
+		}
+
+		case OT_ARRAY: {
+			if (!test) {
+				_script_sl_byte = SQSL_ARRAY;
+				SlObject(nullptr, _script_byte);
+			}
+			sq_pushnull(vm);
+			while ((sq_next(vm, index - 1)>=0)) {
+				/* Store the value */
+				bool res = This::SaveObject(vm, -1, max_depth - 1, test);
+				sq_pop(vm, 2);
+				if (!res) {
+					sq_pop(vm, 1);
+					return false;
+				}
+			}
+			sq_pop(vm, 1);
+			if (!test) {
+				_script_sl_byte = SQSL_ARRAY_TABLE_END;
+				SlObject(nullptr, _script_byte);
+			}
+			return true;
+		}
+
+		case OT_TABLE: {
+			if (!test) {
+				_script_sl_byte = SQSL_TABLE;
+				SlObject(nullptr, _script_byte);
+			}
+			sq_pushnull(vm);
+			while ((sq_next(vm, index - 1)>=0)) {
+				/* Store the key + value */
+				bool res = This::SaveObject(vm, -2, max_depth - 1, test) && This::SaveObject(vm, -1, max_depth - 1, test);
+				sq_pop(vm, 2);
+				if (!res) {
+					sq_pop(vm, 1);
+					return false;
+				}
+			}
+			sq_pop(vm, 1);
+			if (!test) {
+				_script_sl_byte = SQSL_ARRAY_TABLE_END;
+				SlObject(nullptr, _script_byte);
+			}
+			return true;
+		}
+
+		case OT_BOOL: {
+			if (!test) {
+				_script_sl_byte = SQSL_BOOL;
+				SlObject(nullptr, _script_byte);
+			}
+			SQBool res;
+			sq_getbool(vm, index, &res);
+			if (!test) {
+				_script_sl_byte = res ? 1 : 0;
+				SlObject(nullptr, _script_byte);
+			}
+			return true;
+		}
+
+		case OT_NULL: {
+			if (!test) {
+				_script_sl_byte = SQSL_NULL;
+				SlObject(nullptr, _script_byte);
+			}
+			return true;
+		}
+
+		case OT_INSTANCE:{
+			if (!test) {
+				_script_sl_byte = SQSL_INSTANCE;
+				SlObject(nullptr, _script_byte);
+			}
+			SQInteger top = sq_gettop(vm);
+			try {
+				ScriptObject *obj = static_cast<ScriptObject *>(Squirrel::GetRealInstance(vm, -1, "Object"));
+				if (!obj->SaveObject(vm)) throw std::Exception();
+				if (sq_gettop(vm) != top + 2) throw std::Exception();
+				if (sq_gettype(vm, -2) != OT_STRING || !This::SaveObject(vm, -2, max_depth - 1, test)) throw std::Exception();
+				if (!This::SaveObject(vm, -1, max_depth - 1, test)) throw std::Exception();
+				sq_settop(vm, top);
+				return true;
+			} catch (...) {
+				ScriptLog::Error("You tried to save an unsupported type. No data saved.");
+				sq_settop(vm, top);
+				return false;
+			}
+		}
+
+		fallthrough;
+		default:
+			ScriptLog::Error("You tried to save an unsupported type. No data saved.");
+			return false;
+	}
+}
+
+/* static */ void ScriptInstance::SaveEmpty()
+{
+	_script_sl_byte = 0;
+	SlObject(nullptr, _script_byte);
+}
+
+void ScriptInstance::Save()
+{
+	ScriptObject::ActiveInstance active(this);
+
+	/* Don't save data if the script didn't start yet or if it crashed. */
+	if (this.engine == nullptr || this.engine->HasScriptCrashed()) {
+		This::SaveEmpty();
+		return;
+	}
+
+	HSQUIRRELVM vm = this.engine->GetVM();
+	if (this.is_save_data_on_stack) {
+		_script_sl_byte = 1;
+		SlObject(nullptr, _script_byte);
+		/* Save the data that was just loaded. */
+		This::SaveObject(vm, -1, SQUIRREL_MAX_DEPTH, false);
+	} else if (!this.is_started) {
+		This::SaveEmpty();
+		return;
+	} else if (this.engine->MethodExists(*this.instance, "Save")) {
+		HSQOBJECT savedata;
+		try {
+			/* We don't want to be interrupted during the save function. */
+			ScriptObject::DisableDoCommandScope disabler{};
+			if (!this.engine->CallMethod(*this.instance, "Save", &savedata, MAX_SL_OPS)) {
+				/* The script crashed in the Save function. We can't kill
+				 * it here, but do so in the next script tick. */
+				This::SaveEmpty();
+				this.engine->CrashOccurred();
+				return;
+			}
+		} catch (Script_FatalError &e) {
+			/* If we don't mark the script as dead here cleaning up the squirrel
+			 * stack could throw Script_FatalError again. */
+			this.is_dead = true;
+			this.engine->ThrowError(e.GetErrorMessage());
+			this.engine->ResumeError();
+			This::SaveEmpty();
+			/* We can't kill the script here, so mark it as crashed (not dead) and
+			 * kill it in the next script tick. */
+			this.is_dead = false;
+			this.engine->CrashOccurred();
+			return;
+		}
+
+		if (!((savedata)._type==OT_TABLE)) {
+			ScriptLog::Error(this.GetOpsTillSuspend() <= 0 ? "This script took too long to Save." : "Save function should return a table.");
+			This::SaveEmpty();
+			this.engine->CrashOccurred();
+			return;
+		}
+		sq_pushobject(vm, savedata);
+		if (This::SaveObject(vm, -1, SQUIRREL_MAX_DEPTH, true)) {
+			_script_sl_byte = 1;
+			SlObject(nullptr, _script_byte);
+			This::SaveObject(vm, -1, SQUIRREL_MAX_DEPTH, false);
+			this.is_save_data_on_stack = true;
+		} else {
+			This::SaveEmpty();
+			this.engine->CrashOccurred();
+		}
+	} else {
+		ScriptLog::Warning("Save function is not implemented");
+		_script_sl_byte = 0;
+		SlObject(nullptr, _script_byte);
+	}
+}
+
+void ScriptInstance::Pause()
+{
+	/* Suspend script. */
+	HSQUIRRELVM vm = this.engine->GetVM();
+	Squirrel::DecreaseOps(vm, _settings_game.script.script_max_opcode_till_suspend);
+
+	this.is_paused = true;
+}
+
+void ScriptInstance::Unpause() { this.is_paused = false; }
+bool ScriptInstance::IsPaused() { return this.is_paused; }
+
+/* static */ bool ScriptInstance::LoadObjects(ScriptData *data)
+{
+	SlObject(nullptr, _script_byte);
+	switch (_script_sl_byte) {
+		case SQSL_INT: {
+			i64 value;
+			SlCopy(&value, 1, IsSavegameVersionBefore(SaveLoadVersion::ScriptInt64) ? VarType{VarFileType::I32, VarMemType::I64} : VarTypes::I64);
+			if (data != nullptr) data->push_back(static_cast<SQInteger>(value));
+			return true;
+		}
+
+		case SQSL_STRING: {
+			SlObject(nullptr, _script_byte);
+			std::String buf(_script_sl_byte, '\0');
+			SlCopy<VarFileType::I8>(buf);
+			if (data != nullptr) data->push_back(StrMakeValid(std::move(buf)));
+			return true;
+		}
+
+		case SQSL_ARRAY, SQSL_TABLE: {
+			if (data != nullptr) data->push_back(static_cast<SQSaveLoadType>(_script_sl_byte));
+			while (This::LoadObjects(data));
+			return true;
+		}
+
+		case SQSL_BOOL: {
+			SlObject(nullptr, _script_byte);
+			if (data != nullptr) data->push_back(static_cast<SQBool>(_script_sl_byte != 0));
+			return true;
+		}
+
+		case SQSL_NULL: {
+			if (data != nullptr) data->push_back(static_cast<SQSaveLoadType>(_script_sl_byte));
+			return true;
+		}
+
+		case SQSL_INSTANCE: {
+			if (data != nullptr) data->push_back(static_cast<SQSaveLoadType>(_script_sl_byte));
+			return true;
+		}
+
+		case SQSL_ARRAY_TABLE_END: {
+			if (data != nullptr) data->push_back(static_cast<SQSaveLoadType>(_script_sl_byte));
+			return false;
+		}
+
+		default: SlErrorCorrupt("Invalid script data type");
+	}
+}
+
+/* static */ bool ScriptInstance::LoadObjects(HSQUIRRELVM vm, ScriptData *data)
+{
+	ScriptDataVariant value = data->front();
+	data->pop_front();
+
+	struct visitor {
+		HSQUIRRELVM vm;
+		ScriptData *data;
+
+		bool operator()(const SQInteger &value) { sq_pushinteger(this.vm, value); return true; }
+		bool operator()(const std::String &value) { sq_pushstring(this.vm, value); return true; }
+		bool operator()(const SQBool &value) { sq_pushbool(this.vm, value); return true; }
+		bool operator()(const SQSaveLoadType &type)
+		{
+			switch (type) {
+				case SQSL_ARRAY:
+					sq_newarray(this.vm, 0);
+					while (ScriptInstance::LoadObjects(this.vm, this.data)) {
+						sq_arrayappend(this.vm, -2);
+						/* The value is popped from the stack by squirrel. */
+					}
+					return true;
+
+				case SQSL_TABLE:
+					sq_newtable(this.vm);
+					while (ScriptInstance::LoadObjects(this.vm, this.data)) {
+						ScriptInstance::LoadObjects(this.vm, this.data);
+						sq_rawset(this.vm, -3);
+						/* The key (-2) and value (-1) are popped from the stack by squirrel. */
+					}
+					return true;
+
+				case SQSL_NULL:
+					sq_pushnull(this.vm);
+					return true;
+
+				case SQSL_INSTANCE: {
+					SQInteger top = sq_gettop(this.vm);
+					ScriptInstance::LoadObjects(this.vm, this.data);
+					std::StringView view;
+					sq_getstring(this.vm, -1, view);
+					Squirrel *engine = static_cast<Squirrel *>(sq_getforeignptr(this.vm));
+					std::String class_name = std::toString(engine->GetAPIName(), view);
+					sq_pushroottable(this.vm);
+					sq_pushstring(this.vm, class_name);
+					if ((sq_get(this.vm, -2)<0)) throw Script_FatalError(std::toString("'", class_name, "' doesn't exist"));
+					sq_pushroottable(this.vm);
+					if ((sq_call(this.vm, 1, SQTrue, SQFalse)<0)) throw Script_FatalError(std::toString("Failed to instantiate '", class_name, "'"));
+					HSQOBJECT res;
+					sq_getstackobj(this.vm, -1, &res);
+					sq_addref(this.vm, &res);
+					sq_settop(this.vm, top);
+					sq_pushobject(this.vm, res);
+					sq_release(this.vm, &res);
+					ScriptObject *obj = static_cast<ScriptObject *>(Squirrel::GetRealInstance(this.vm, -1, "Object"));
+					ScriptInstance::LoadObjects(this.vm, this.data);
+					if (!obj->LoadObject(this.vm)) throw Script_FatalError(std::toString("Failed to load '", class_name, "'"));
+					sq_pop(this.vm, 1);
+					return true;
+				}
+
+				case SQSL_ARRAY_TABLE_END:
+					return false;
+
+				default: NOT_REACHED();
+			}
+		}
+	};
+
+	return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::ScriptInstance::ScriptDataVariant::SQInteger: return visitor(value[::ScriptInstance::ScriptDataVariant::SQInteger]); case ::ScriptInstance::ScriptDataVariant::String: return visitor(value[::ScriptInstance::ScriptDataVariant::String]); case ::ScriptInstance::ScriptDataVariant::SQBool: return visitor(value[::ScriptInstance::ScriptDataVariant::SQBool]); case ::ScriptInstance::ScriptDataVariant::SQSaveLoadType: return visitor(value[::ScriptInstance::ScriptDataVariant::SQSaveLoadType]); } }(visitor{vm, data}, value);
+}
+
+/* static */ void ScriptInstance::LoadEmpty()
+{
+	SlObject(nullptr, _script_byte);
+	/* Check if there was anything saved at all. */
+	if (_script_sl_byte == 0) return;
+
+	This::LoadObjects(nullptr);
+}
+
+/* static */ ScriptInstance::ScriptData *ScriptInstance::Load(i32 version)
+{
+	if (version == -1) {
+		This::LoadEmpty();
+		return nullptr;
+	}
+
+	SlObject(nullptr, _script_byte);
+	/* Check if there was anything saved at all. */
+	if (_script_sl_byte == 0) return nullptr;
+
+	ScriptData *data = new ScriptData();
+	data->push_back((SQInteger)version);
+	This::LoadObjects(data);
+	return data;
+}
+
+void ScriptInstance::LoadOnStack(ScriptData *data)
+{
+	ScriptObject::ActiveInstance active(this);
+
+	if (this.IsDead() || data == nullptr) return;
+
+	HSQUIRRELVM vm = this.engine->GetVM();
+
+	ScriptDataVariant version = data->front();
+	data->pop_front();
+	SQInteger top = sq_gettop(vm);
+	try {
+		sq_pushinteger(vm, (version)[::ScriptInstance::ScriptDataVariant::SQInteger]);
+		This::LoadObjects(vm, data);
+		this.is_save_data_on_stack = true;
+	} catch (Script_FatalError &e) {
+		ScriptLog::Warning(std::toString("Loading failed: ", e.GetErrorMessage()));
+		/* Discard partially loaded savegame data and version. */
+		sq_settop(vm, top);
+	}
+}
+
+bool ScriptInstance::CallLoad()
+{
+	HSQUIRRELVM vm = this.engine->GetVM();
+	/* Is there save data that we should load? */
+	if (!this.is_save_data_on_stack) return true;
+	/* Whatever happens, after CallLoad the savegame data is removed from the stack. */
+	this.is_save_data_on_stack = false;
+
+	if (!this.engine->MethodExists(*this.instance, "Load")) {
+		ScriptLog::Warning("Loading failed: there was data for the script to load, but the script does not have a Load() function.");
+
+		/* Pop the savegame data and version. */
+		sq_pop(vm, 2);
+		return true;
+	}
+
+	/* Go to the instance-root */
+	sq_pushobject(vm, *this.instance);
+	/* Find the function-name inside the script */
+	sq_pushstring(vm, "Load");
+	/* Change the "Load" string in a function pointer */
+	sq_get(vm, -2);
+	/* Push the main instance as "this" object */
+	sq_pushobject(vm, *this.instance);
+	/* Push the version data and savegame data as arguments */
+	sq_push(vm, -5);
+	sq_push(vm, -5);
+
+	/* Call the script load function. sq_call removes the arguments (but not the
+	 * function pointer) from the stack. */
+	if ((sq_call(vm, 3, SQFalse, SQTrue, MAX_SL_OPS)<0)) return false;
+
+	/* Pop 1) The version, 2) the savegame data, 3) the object instance, 4) the function pointer. */
+	sq_pop(vm, 4);
+	return true;
+}
+
+SQInteger ScriptInstance::GetOpsTillSuspend() { return this.engine->GetOpsTillSuspend(); }
+
+bool ScriptInstance::DoCommandCallback(const CommandCost &result, const CommandDataBuffer &data, CommandDataBuffer result_data, Commands cmd)
+{
+	ScriptObject::ActiveInstance active(this);
+
+	if (!ScriptObject::CheckLastCommand(data, cmd)) {
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("DoCommandCallback terminating a script, last command does not match expected command"));
+		return false;
+	}
+
+	ScriptObject::SetLastCommandRes(result.Succeeded());
+	ScriptObject::SetLastCommandResData(std::move(result_data));
+
+	if (result.Failed()) {
+		ScriptObject::SetLastError(ScriptError::StringToError(result.GetErrorMessage()));
+	} else {
+		ScriptObject::IncreaseDoCommandCosts(result.GetCost());
+		ScriptObject::SetLastCost(result.GetCost());
+	}
+
+	ScriptObject::SetLastCommand({}, Commands::End);
+
+	return true;
+}
+
+void ScriptInstance::InsertEvent(class ScriptEvent *event)
+{
+	ScriptObject::ActiveInstance active(this);
+
+	ScriptEventController::InsertEvent(event);
+}
+
+usize ScriptInstance::GetAllocatedMemory() const
+{
+	if (this.engine == nullptr) return this.last_allocated_memory;
+	return this.engine->GetAllocatedMemory();
+}
+
+void ScriptInstance::ReleaseSQObject(HSQOBJECT *obj)
+{
+	if (!this.in_shutdown) this.engine->ReleaseObject(obj);
+}

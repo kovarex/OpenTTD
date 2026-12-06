@@ -1,0 +1,119 @@
+// How OpenTTD in kpp is built (https://github.com/kovarex/kpp/blob/master/docs/build.md, "build.kpp"). In this folder:
+// `kpp` builds every target in debug, `kpp openttd release` one cell, `kpp openttd --run` builds and starts the game,
+// and `kpp --generate-visual-studio-files` writes a Visual Studio solution, one project per target.
+//
+// Two targets, OpenTTD's C++ build's names: openttd, the game (its dedicated server is the game started with -D), and
+// openttd_test, its unit tests (tests/). Each build's executable is linked into bin/ (debug: openttd-debug, release:
+// openttd), where OpenTTD finds its data files beside it: lang/ (the languages, which OpenTTD's strgen made from its
+// src/lang/*.txt), baseset/ (its own base set files; it asks to download a graphics set, OpenGFX, when it has none),
+// ai/ and game/ (the scripts' compatibility files). The game writes its configuration and saves where OpenTTD does
+// (Documents\OpenTTD on Windows, ~/.local/share/openttd on Linux).
+//
+// src/ is OpenTTD's C++ converted to kpp (kpp/convert.sh: Windows' and Linux's conversions made one tree, each
+// difference chosen by config::platform), its unit tests tests/.
+//
+// Windows: kpp's bundled toolchain for windows-gnu, the one OpenTTD's Windows conversion was made for (MinGW-w64's
+// headers); zlib, liblzma and libpng built from libraries/, OpenTTD's resources (its icon, manifest, version and
+// dialogs) from os/windows/ottdres.rc. The game is a windowed program, as OpenTTD's Windows build is: video, sound and
+// music Windows' own (GDI, waveOut, the Windows MIDI), its fonts GDI's with Uniscribe's text layout.
+// Linux: the system's clang and libraries, their -dev packages: zlib, liblzma, libpng, FreeType, Fontconfig, curl and
+// SDL3 (the game's video and sound); an SDL3 built from its source is `kpp --set SDL3=PREFIX`, its install prefix.
+
+void cLibraries(Project& project)
+{
+  // zlib 1.3.1, libpng 1.6.47 and xz 5.8.1's liblzma, static, built as their CMake builds build them for MinGW-w64:
+  // zconf.h as zlib's CMake writes it, libpng's pnglibconf.h its prebuilt one, liblzma's configuration its -D flags.
+  CLibrary& zlib = project.cLibrary("zlib");
+  zlib.source("libraries/zlib", Platform::Windows);
+  zlib.include("libraries/zlib", Platform::Windows);
+
+  CLibrary& png = project.cLibrary("png");
+  png.source("libraries/libpng", Platform::Windows);
+  png.include("libraries/libpng", Platform::Windows);
+  png.include("libraries/zlib", Platform::Windows);
+
+  CLibrary& lzma = project.cLibrary("lzma");
+  lzma.source("libraries/xz/src", Platform::Windows);
+  for (std::StringView folder : {"common", "liblzma/api", "liblzma/common", "liblzma/check", "liblzma/lz", "liblzma/rangecoder",
+                                 "liblzma/lzma", "liblzma/delta", "liblzma/simple"})
+    lzma.include(std::toString("libraries/xz/src/", folder), Platform::Windows);
+  for (std::StringView define : {"HAVE_CHECK_CRC32", "HAVE_CHECK_CRC64", "HAVE_CHECK_SHA256", "HAVE_CPUID_H", "HAVE_DECODERS",
+                                 "HAVE_DECODER_ARM", "HAVE_DECODER_ARM64", "HAVE_DECODER_ARMTHUMB", "HAVE_DECODER_DELTA",
+                                 "HAVE_DECODER_IA64", "HAVE_DECODER_LZMA1", "HAVE_DECODER_LZMA2", "HAVE_DECODER_POWERPC",
+                                 "HAVE_DECODER_RISCV", "HAVE_DECODER_SPARC", "HAVE_DECODER_X86", "HAVE_ENCODERS", "HAVE_ENCODER_ARM",
+                                 "HAVE_ENCODER_ARM64", "HAVE_ENCODER_ARMTHUMB", "HAVE_ENCODER_DELTA", "HAVE_ENCODER_IA64",
+                                 "HAVE_ENCODER_LZMA1", "HAVE_ENCODER_LZMA2", "HAVE_ENCODER_POWERPC", "HAVE_ENCODER_RISCV",
+                                 "HAVE_ENCODER_SPARC", "HAVE_ENCODER_X86", "HAVE_FUNC_ATTRIBUTE_CONSTRUCTOR", "HAVE_IMMINTRIN_H",
+                                 "HAVE_INTTYPES_H", "HAVE_LZIP_DECODER", "HAVE_MF_BT2", "HAVE_MF_BT3", "HAVE_MF_BT4", "HAVE_MF_HC3",
+                                 "HAVE_MF_HC4", "HAVE_STDBOOL_H", "HAVE_STDINT_H", "HAVE_USABLE_CLMUL", "HAVE_VISIBILITY=0", "HAVE__BOOL",
+                                 "HAVE__MM_MOVEMASK_EPI8", "HAVE___BUILTIN_ASSUME_ALIGNED", "HAVE___BUILTIN_BSWAPXX", "LZMA_API_STATIC",
+                                 "MYTHREAD_VISTA", "TUKLIB_SYMBOL_PREFIX=lzma_"})
+    lzma.define(define, Platform::Windows);
+
+  // OpenTTD's resources: its src/os/windows/ottdres.rc.in as its Windows build configures it, written out
+  // (kpp/convert.sh), beside the icon and the manifest it names.
+  CLibrary& resources = project.cLibrary("resources");
+  resources.resource("os/windows/ottdres.rc", Platform::Windows);
+}
+
+void openttd(Project& project, Executable& e)
+{
+  e.argument("--errors");
+  e.argument("0");
+  // Windows: the bundled toolchain (llvm-mingw's), windows-gnu, whatever the machine has besides (Visual Studio's
+  // toolchain is for MSVC's headers, which the Windows conversion is not). Another host builds for Windows with
+  // `kpp openttd --target windows-gnu` and its own MinGW-w64 toolchain (KPP_CLANG, or the clang on PATH), whose C
+  // library must be the UCRT, as llvm-mingw's is.
+  if (config::platform == Platform::Windows)
+    for (std::StringView option : {"--toolchain", "bundled", "--target", "windows-gnu"})
+      e.argument(option);
+  for (std::StringView include : {"libraries/zlib", "libraries/libpng", "libraries/xz/src/liblzma/api"})
+    e.cInclude(include, Platform::Windows);
+  for (std::StringView library : {"zlib", "png", "lzma", "resources"})
+    e.link(library);
+  for (std::StringView system : {"ws2_32", "winmm", "imm32", "usp10", "psapi", "winhttp", "bcrypt", "gdi32"})
+    e.systemLibrary(system, Platform::Windows);
+
+  e.cInclude("/usr/include/freetype2", Platform::Linux);
+  std::String sdl3 = project.setting("SDL3", "");
+  if (sdl3.size() != 0)
+  {
+    e.cInclude(std::toString(sdl3, "/include"), Platform::Linux);
+    e.library(std::toString("-L", sdl3, "/lib"));
+  }
+  for (std::StringView system : {"SDL3", "z", "lzma", "png16", "freetype", "fontconfig", "curl", "m", "dl", "pthread"})
+    e.systemLibrary(system, Platform::Linux);
+}
+
+void build(Project& project)
+{
+  cLibraries(project);
+  Executable& game = project.executable("openttd", {"src"});
+  openttd(project, game);
+  Executable& tests = project.executable("openttd_test", {"src", "tests"});
+  openttd(project, tests);
+  tests.config("tests", true); // kpp's test runner is its main (design.md 8.7), not OpenTTD's
+  tests.exclude("src/os/windows/win32_main.kpp");
+  tests.exclude("src/os/unix/unix_main.kpp");
+}
+
+// The game a windowed program on Windows, as OpenTTD's Windows build is (no console opens with it); each cell's
+// executable linked into bin/ beside the data files, its PDB too on Windows, and Visual Studio's debugger starting it
+// there.
+void configure(Cell& cell)
+{
+  bool windows = cell.platform == Platform::Windows;
+  bool game = cell.target.name == "openttd";
+  if (windows && game)
+    for (std::StringView option : {"--subsystem", "windows"})
+      cell.target.argument(option);
+  std::String name = cell.target.name;
+  if (cell.configuration.name != "release")
+    name << "-" << cell.configuration.name;
+  std::String exe = std::toString("bin/", name, windows ? ".exe" : "");
+  cell.target.linkAfterBuild("{exe}", exe);
+  if (windows)
+    cell.target.linkAfterBuildIfThere(std::toString("build/{configuration}/", cell.target.name, ".pdb"),
+                                      std::toString("bin/", name, ".pdb"));
+  cell.target.debug(exe, "", "bin");
+}

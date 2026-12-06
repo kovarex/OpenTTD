@@ -1,0 +1,290 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_storage.h Functionality related to the temporary and persistent storage arrays for NewGRFs. */
+
+// macro written out at its uses: NEWGRF_STORAGE_H
+
+/**
+ * Mode switches to the behaviour of persistent storage array.
+ */
+enum PersistentStorageMode : u8 {
+	PSM_ENTER_GAMELOOP,   ///< Enter the gameloop, changes will be permanent.
+	PSM_LEAVE_GAMELOOP,   ///< Leave the gameloop, changes will be temporary.
+	PSM_ENTER_COMMAND,    ///< Enter command scope, changes will be permanent.
+	PSM_LEAVE_COMMAND,    ///< Leave command scope, revert to previous mode.
+	PSM_ENTER_TESTMODE,   ///< Enter command test mode, changes will be temporary.
+	PSM_LEAVE_TESTMODE,   ///< Leave command test mode, revert to previous mode.
+};
+
+/**
+ * Base class for all persistent NewGRF storage arrays. Nothing fancy, only here
+ * so we have a generalised access to the virtual methods.
+ */
+class BasePersistentStorageArray {
+public:
+	GrfID grfid{}; ///< GRFID associated to this persistent storage. A value of zero means "default".
+	GrfSpecFeature feature = GrfSpecFeature::Invalid; ///< NOSAVE: Used to identify in the owner of the array in debug output.
+	TileIndex tile = INVALID_TILE; ///< NOSAVE: Used to identify in the owner of the array in debug output.
+
+	virtual ~BasePersistentStorageArray();
+
+	static void SwitchMode(PersistentStorageMode mode, bool ignore_prev_mode = false);
+
+protected:
+	/**
+	 * Discard temporary changes.
+	 */
+	virtual void ClearChanges() = 0;
+
+	/**
+	 * Check whether currently changes to the storage shall be persistent or
+	 * temporary till the next call to ClearChanges().
+	 * @return \c true iff the changes should be persisted or not. For example, when testing commands we do not persist the changes.
+	 */
+	static bool AreChangesPersistent() { return (This::gameloop || This::command) && !This::testmode; }
+
+private:
+	static bool gameloop;
+	static bool command;
+	static bool testmode;
+};
+
+/**
+ * Class for persistent storage of data.
+ * On #ClearChanges that data is either reverted or saved.
+ * @tparam TYPE the type of variable to store.
+ * @tparam SIZE the size of the array.
+ */
+template <typename TYPE, uint SIZE>
+class PersistentStorageArray : public BasePersistentStorageArray {
+public:
+	using StorageType = std::Array<TYPE, SIZE>;
+
+	StorageType storage{}; ///< Memory for the storage array
+	std::UniquePtr<StorageType> prev_storage{}; ///< Temporary memory to store previous state so it can be reverted, e.g. for command tests.
+
+	/**
+	 * Stores some value at a given position.
+	 * If there is no backup of the data that backup is made and then
+	 * we write the data.
+	 * @param pos   the position to write at
+	 * @param value the value to write
+	 */
+	void StoreValue(uint pos, i32 value)
+	{
+		/* Out of the scope of the array */
+		if (pos >= SIZE) return;
+
+		/* The value hasn't changed, so we pretend nothing happened.
+		 * Saves a few cycles and such and it's pretty easy to check. */
+		if (this.storage[pos] == value) return;
+
+		/* We do not have made a backup; lets do so */
+		if (This::AreChangesPersistent()) {
+			assert(!this.prev_storage);
+		} else if (!this.prev_storage) {
+			this.prev_storage = std::makeUnique<StorageType>(this.storage);
+
+			/* We only need to register ourselves when we made the backup
+			 * as that is the only time something will have changed */
+			AddChangedPersistentStorage(&this);
+		}
+
+		this.storage[pos] = value;
+	}
+
+	/**
+	 * Gets the value from a given position.
+	 * @param pos the position to get the data from
+	 * @return the data from that position
+	 */
+	TYPE GetValue(uint pos) const
+	{
+		/* Out of the scope of the array */
+		if (pos >= SIZE) return 0;
+
+		return this.storage[pos];
+	}
+
+	void ClearChanges() override
+	{
+		if (this.prev_storage) {
+			this.storage = *this.prev_storage;
+			this.prev_storage.reset();
+		}
+	}
+};
+
+/**
+ * Class for temporary storage of data.
+ * On #ClearChanges that data is always zero-ed.
+ * @tparam TYPE the type of variable to store.
+ * @tparam SIZE the size of the array.
+ */
+template <typename TYPE, uint SIZE>
+struct TemporaryStorageArray {
+	using StorageType = std::Array<TYPE, SIZE>;
+	using StorageInitType = std::Array<u16, SIZE>;
+
+	StorageType storage{}; ///< Memory for the storage array
+	StorageInitType init{}; ///< Storage has been assigned, if this equals 'init_key'.
+	u16 init_key = 1; ///< Magic key to 'init'.
+
+	/**
+	 * Stores some value at a given position.
+	 * @param pos   the position to write at
+	 * @param value the value to write
+	 */
+	void StoreValue(uint pos, i32 value)
+	{
+		/* Out of the scope of the array */
+		if (pos >= SIZE) return;
+
+		this.storage[pos] = value;
+		this.init[pos] = this.init_key;
+	}
+
+	/**
+	 * Gets the value from a given position.
+	 * @param pos the position to get the data from
+	 * @return the data from that position
+	 */
+	TYPE GetValue(uint pos) const
+	{
+		/* Out of the scope of the array */
+		if (pos >= SIZE) return 0;
+
+		if (this.init[pos] != this.init_key) {
+			/* Unassigned since last call to ClearChanges */
+			return 0;
+		}
+
+		return this.storage[pos];
+	}
+
+	void ClearChanges()
+	{
+		/* Increment init_key to invalidate all storage */
+		this.init_key++;
+		if (this.init_key == 0) {
+			/* When init_key wraps around, we need to reset everything */
+			this.init = {};
+			this.init_key = 1;
+		}
+	}
+};
+
+typedef PersistentStorageArray<i32, 16> OldPersistentStorage;
+
+using PersistentStorageID = PoolID<u32, struct PersistentStorageIDTag, 0xFF000, 0xFFFFF>;
+
+using PersistentStoragePool = Pool<PersistentStorage, PersistentStorageID, 1>;
+
+extern PersistentStoragePool _persistent_storage_pool;
+
+/**
+ * Class for pooled persistent storage of data.
+ */
+class PersistentStorage : public PersistentStorageArray<i32, 256>, public PersistentStoragePool::PoolItem<&_persistent_storage_pool> {
+public:
+	/**
+	 * Create the pooled storage.
+	 * @param index The unique identifier of the pool item.
+	 * @param grfid The NewGRF this storage is of.
+	 * @param feature The feature associated with this storage.
+	 * @param tile The tile associated with this storage.
+	 */
+	PersistentStorage(PersistentStorageID index, GrfID grfid, GrfSpecFeature feature, TileIndex tile) : PersistentStoragePool::PoolItem<&_persistent_storage_pool>(index)
+	{
+		this.grfid = grfid;
+		this.feature = feature;
+		this.tile = tile;
+	}
+};
+
+static_assert(std::tupleSize<decltype(OldPersistentStorage::storage)> <= std::tupleSize<decltype(PersistentStorage::storage)>);
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_storage.cpp Functionality related to the temporary and persistent storage arrays for NewGRFs. */
+
+PersistentStoragePool _persistent_storage_pool = PersistentStoragePool("PersistentStorage");
+template AllocationResult<PersistentStoragePool::IndexType> PersistentStoragePool::GetNew(usize size);
+template AllocationResult<PersistentStoragePool::IndexType> PersistentStoragePool::GetNew(usize size, usize index);
+template void PersistentStoragePool::FreeItem(usize size, usize index);
+template void PersistentStoragePool::CleanPool();
+
+/** The changed storage arrays */
+private std::Set<BasePersistentStorageArray*> *_changed_storage_arrays = new std::Set<BasePersistentStorageArray*>;
+
+bool BasePersistentStorageArray::gameloop;
+bool BasePersistentStorageArray::command;
+bool BasePersistentStorageArray::testmode;
+
+/** Remove references to us. */
+BasePersistentStorageArray::~BasePersistentStorageArray() { _changed_storage_arrays->erase(&this); }
+
+/**
+ * Add the changed storage array to the list of changed arrays.
+ * This is done so we only have to revert/save the changed
+ * arrays, which saves quite a few clears, etc. after callbacks.
+ * @param storage the array that has changed
+ */
+void AddChangedPersistentStorage(BasePersistentStorageArray *storage) { _changed_storage_arrays->insert(storage); }
+
+/**
+ * Clear temporary changes made since the last call to SwitchMode, and
+ * set whether subsequent changes shall be persistent or temporary.
+ *
+ * @param mode Mode switch affecting temporary/persistent changes.
+ * @param ignore_prev_mode Disable some sanity checks for exceptional call circumstances.
+ */
+/* static */ void BasePersistentStorageArray::SwitchMode(PersistentStorageMode mode, [[maybe_unused]] bool ignore_prev_mode)
+{
+	switch (mode) {
+		case PSM_ENTER_GAMELOOP:
+			assert(ignore_prev_mode || !This::gameloop);
+			assert(!This::command && !This::testmode);
+			This::gameloop = true;
+
+		case PSM_LEAVE_GAMELOOP:
+			assert(ignore_prev_mode || This::gameloop);
+			assert(!This::command && !This::testmode);
+			This::gameloop = false;
+
+		case PSM_ENTER_COMMAND:
+			assert((ignore_prev_mode || !This::command) && !This::testmode);
+			This::command = true;
+
+		case PSM_LEAVE_COMMAND:
+			assert(ignore_prev_mode || This::command);
+			This::command = false;
+
+		case PSM_ENTER_TESTMODE:
+			assert(!This::command && (ignore_prev_mode || !This::testmode));
+			This::testmode = true;
+
+		case PSM_LEAVE_TESTMODE:
+			assert(ignore_prev_mode || This::testmode);
+			This::testmode = false;
+
+		default: NOT_REACHED();
+	}
+
+	/* Discard all temporary changes */
+	for (auto &it : *_changed_storage_arrays) {
+		if ((Severity::Warning) == Severity::Critical || IsVisibleSeverity((Facility::Desync), (Severity::Warning))) DebugPrint(Facility::Desync, Severity::Warning, std::toString("warning: discarding persistent storage changes: Feature ", u8(it->feature), ", GrfID ", FormatArrayAsHex(it->grfid), ", Tile ", it->tile));
+		it->ClearChanges();
+	}
+	_changed_storage_arrays->clear();
+}

@@ -1,0 +1,9 @@
+requires config::platform == Platform::Linux; // (Linux's alone: the game's fonts on macOS are CoreText's, WITH_COCOA)
+// The game's fonts on Linux, FreeType's and Fontconfig's (kpp/run.sh --game copies this directory into the converted
+// tree as it does kpp/added/): their headers, which the converter does not know for a C library's, so that it removes
+// their #includes (FreeType's computed ones too, `#include FT_FREETYPE_H`), imported here.
+extern "C" import "fontconfig/fontconfig.h";
+extern "C" import "ft2build.h";
+extern "C" import "freetype/freetype.h";
+extern "C" import "freetype/ftglyph.h";
+extern "C" import "freetype/tttables.h";

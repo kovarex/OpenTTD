@@ -23,7 +23,9 @@
 # tree's archive and the release notes' line (notes-windows.md). The exit status is 0 only when every step passed.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-O=$(dirname "$HERE")
+# (OpenTTD's C++: OPENTTD, a checkout of the commit kpp/upstream.txt names, which kpp/convert.sh makes; this checkout
+# has its kpp)
+O=$(realpath "${OPENTTD:?OPENTTD names the C++ checkout of OpenTTD, which kpp/convert.sh makes}")
 usage() { echo "usage: kpp/ci-windows.sh tree KPP WORKDIR [--game] | build KPP WORKDIR TREE LIBRARIES"; exit 2; }
 [ $# -ge 3 ] || usage
 MODE=$1
@@ -354,7 +356,7 @@ if [ "$WHAT" = game ]; then
   cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: the game for Windows x86-64, built by $version
 from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
-https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
+https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$HERE" rev-parse HEAD).
 
 Run it as OpenTTD: openttd.exe starts the game, openttd.exe -D a dedicated server, in a console window
 of its own. It needs a graphics set, as OpenTTD does: OpenGFX
@@ -377,7 +379,7 @@ else
   cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: its dedicated server for Windows x86-64, built by $version
 from OpenTTD's C++ converted to kpp (https://github.com/kovarex/kpp), by the pipeline of
-https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$O" rev-parse HEAD).
+https://github.com/kovarex/OpenTTD/tree/kpp/kpp at $(git -C "$HERE" rev-parse HEAD).
 
 Run it as OpenTTD: openttd.exe -D starts a dedicated server, in the console it was started from. It needs a
 graphics set, as OpenTTD does: OpenGFX (https://www.openttd.org/downloads/opengfx-releases/latest), unpacked

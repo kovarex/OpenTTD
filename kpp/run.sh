@@ -1,10 +1,9 @@
 #!/bin/bash
-# OpenTTD to kpp: the whole pipeline, from this checkout's C++ to `kpp --check` of the converted tree (README.md).
-# usage: kpp/run.sh KPP WORKDIR [--keep] [--windows | --macos] [--game]
+# OpenTTD to kpp: the whole pipeline, from OpenTTD's C++ (OPENTTD) to `kpp --check` of the converted tree (README.md).
+# usage: kpp/run.sh KPP WORKDIR [--windows | --macos] [--game]
 #   KPP        a kpp binary at compiler/build/kpp of a kovarex/kpp checkout: the fix passes run that checkout's
 #              programs/factorio and tools/unused scripts (KPP_ROOT=DIR names another checkout)
 #   WORKDIR    OpenTTD's CMake build, the tree, the converted tree and the logs; the CMake build is kept between runs
-#   --keep     the converted tree and the converter's report then replace kpp/converted/ (Linux's tree)
 #   --windows  the Windows tree, on Linux: OpenTTD's CMake cross-configured with Ubuntu's MinGW-w64 (tools/mingw-w64.cmake,
 #              its host tools from the Linux configuration) gives the Windows sources, -D flags and generated files;
 #              the converter converts for Windows, and kpp checks the tree and builds its IR for windows-gnu with
@@ -30,14 +29,15 @@
 # libfreetype-dev, libfontconfig-dev and libcurl4-openssl-dev; --macos --game SDL3 alone, curl being the SDK's).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-O=$(dirname "$HERE")
-usage() { echo "usage: kpp/run.sh KPP WORKDIR [--keep] [--windows | --macos] [--game]"; exit 2; }
+# (OpenTTD's C++: OPENTTD, a checkout of the commit kpp/upstream.txt names, which kpp/convert.sh makes; this checkout
+# has its kpp)
+O=$(realpath "${OPENTTD:?OPENTTD names the C++ checkout of OpenTTD, which kpp/convert.sh makes}")
+usage() { echo "usage: kpp/run.sh KPP WORKDIR [--windows | --macos] [--game]"; exit 2; }
 [ $# -ge 2 ] || usage
 K=$(realpath "$1"); W=$(realpath -m "$2"); shift 2
-KEEP=; WINDOWS=; MACOS=; GAME=
+WINDOWS=; MACOS=; GAME=
 for option in "$@"; do
   case $option in
-    --keep) KEEP=1 ;;
     --windows) WINDOWS=1 ;;
     --macos) MACOS=1 ;;
     --game) GAME=1 ;;
@@ -45,7 +45,6 @@ for option in "$@"; do
   esac
 done
 [ -z "$WINDOWS" ] || [ -z "$MACOS" ] || usage
-[ -z "$KEEP" ] || [ -z "$WINDOWS$MACOS$GAME" ] || { echo "kpp/run.sh: --keep is for Linux's server tree, kpp/converted/"; exit 2; }
 [ -z "$MACOS" ] || [ "$(uname -s)" = Darwin ] || { echo "kpp/run.sh: --macos runs on a Mac, where OpenTTD's CMake finds the SDK"; exit 2; }
 KROOT=${KPP_ROOT:-$(realpath "$(dirname "$K")/../..")}
 [ -x "$K" ] && [ -f "$KROOT/programs/factorio/apply-fixes.py" ] || usage
@@ -315,11 +314,4 @@ echo "OpenTTD $(git -C "$O" rev-parse --short=8 HEAD), $("$K" --version 2>&1 | h
 json=0
 [ -n "$WINDOWS$MACOS" ] || { bash "$HERE/tests/json/run.sh" "$K" "$W/json"; json=$?; }
 
-# 6. --keep: the converted tree and the converter's report replace kpp/converted/.
-if [ -n "$KEEP" ]; then
-  rm -rf "$HERE/converted"; mkdir -p "$HERE/converted"
-  cp -r "$W/out/src" "$HERE/converted/src"
-  cp "$W/out/CONVERSION.md" "$HERE/converted/"
-  echo "converted/ replaced: $(find "$HERE/converted" -name '*.kpp' | wc -l) files"
-fi
 exit $json

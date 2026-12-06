@@ -1,8 +1,13 @@
 /.vs
-/build*
+/build*/
 CMakeSettings.json
 docs/aidocs/*
 docs/gamedocs/*
 docs/source/*
 /out
 /vcpkg_installed
+
+# kpp: build.kpp's executables, linked into bin/ beside the data files (openttd, openttd-debug, openttd_test, ...; .exe
+# and .pdb on Windows), and each person's build settings beside build.kpp
+/bin/openttd*
+build.kpp.user

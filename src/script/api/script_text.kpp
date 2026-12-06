@@ -1,0 +1,495 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_text.hpp Everything to handle text which can be translated. */
+
+// macro written out at its uses: SCRIPT_TEXT_HPP
+
+/**
+ * Internal parent object of all Text-like objects.
+ * @api -all
+ */
+class Text : public ScriptObject {
+public:
+	/**
+	 * Convert a ScriptText to a normal string.
+	 * @return A string.
+	 * @api -all
+	 */
+	virtual EncodedString GetEncodedText() const = 0;
+
+	/**
+	 * Convert a #ScriptText into a decoded normal string.
+	 * @return A string.
+	 * @api -all
+	 */
+	std::String GetDecodedText() const;
+};
+
+/**
+ * Internally used class to create a raw text in a Text object.
+ * @api -all
+ */
+class RawText : public Text {
+public:
+	implicit RawText(const std::String &text) : text(text) {}
+
+	EncodedString GetEncodedText() const override;
+private:
+	const std::String text;
+};
+
+/**
+ * Class that handles all text related functions. You can define a language
+ *  file in lang/english.txt, in the same format as OpenTTD does, including
+ *  tags like {BLACK}, {STRING1} etc. The name given to this string is made
+ *  available to you in ScriptText, for example: ScriptText.STR_NEWS, if your
+ *  english.txt contains: STR_NEWS    :{BLACK}Welcome {COMPANY}!
+ *
+ * In translation files like lang/dutch.txt you can then translate such
+ *  strings, like: STR_NEWS    :{BLACK}Hallo {COMPANY}!
+ * When the user has the dutch language selected, it will automatically use
+ *  the translated string when available. The fallback language is always
+ *  the english language.
+ *
+ * If you use parameters in your strings, you will have to define those
+ *  parameters, for example like this:
+ * \code local text = ScriptText(ScriptText.STR_NEWS);
+ * text.AddParam(1); \endcode
+ * This will set the {COMPANY} to the name of Company 1. Alternatively you
+ *  can directly give those arguments to the ScriptText constructor, like this:
+ * \code local text = ScriptText(ScriptText.STR_NEWS, 1); \endcode
+ *
+ * @api game
+ */
+class ScriptText : public Text {
+public:
+	/**
+	 * The constructor wrapper from Squirrel.
+	 */
+	implicit ScriptText(HSQUIRRELVM vm);
+
+	/**
+	 * Used for .param_N and [] set from Squirrel.
+	 */
+	SQInteger _set(HSQUIRRELVM vm);
+
+	/**
+	 * Set the parameter.
+	 */
+	SQInteger SetParam(HSQUIRRELVM vm);
+
+	/**
+	 * Add an parameter
+	 */
+	SQInteger AddParam(HSQUIRRELVM vm);
+
+	/**
+	 * @api -all
+	 */
+	EncodedString GetEncodedText() const override;
+
+	/**
+	 * @api -all
+	 */
+	static void SetPadParameterCount(HSQUIRRELVM vm);
+
+private:
+	using ScriptTextRef = ScriptObjectRef<ScriptText>;
+	using ScriptTextList = std::Vector<const ScriptText *>;
+
+	union enum Param
+	{
+	  { {Monostate, std::Monostate}, {SQInteger, ::SQInteger}, {String, std::String}, {ScriptTextRef, ::ScriptText::ScriptTextRef} }
+
+	  template<typename Other> requires (std::isSame<Other, Param>)
+	  bool operator==(const Other& other) const
+	  {
+	    for constexpr (auto a : alternatives(Param))
+	      if (this == a.tag)
+	        return other == a.tag && (this)[a] == other[a];
+	    return false;
+	  }
+
+	  template<typename T>
+	  T& get() { for constexpr (auto a : alternatives(Param)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  const T& get() const { for constexpr (auto a : alternatives(Param)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  bool holds() const { for constexpr (auto a : alternatives(Param)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+	  template<typename T>
+	  T* getIf() { for constexpr (auto a : alternatives(Param)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T>
+	  const T* getIf() const { for constexpr (auto a : alternatives(Param)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T, typename... Args>
+	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(Param)) if constexpr (std::isSame<a.type, T>) { this.~Param(); new (&this) Param(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 4;
+	  template<i32 I>
+	  std::VariantAlternative<I, Param>& get() & { for constexpr (auto a : alternatives(Param)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, Param>& get() const& { for constexpr (auto a : alternatives(Param)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, Param>&& get() && { for constexpr (auto a : alternatives(Param)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
+	};
+
+	struct ParamCheck {
+		StringIndexInTab owner;
+		i32 idx;
+		const Param *param;
+		bool used = false;
+		std::StringView cmd;
+
+		ParamCheck(StringIndexInTab owner, i32 idx, const Param *param) : owner(owner), idx(idx), param(param) {}
+
+		void Encode(StringBuilder &output, std::StringView cmd);
+	};
+
+	using ParamList = std::Vector<ParamCheck>;
+	using ParamSpan = std::Span<ParamCheck>;
+
+	StringIndexInTab string;
+	std::Vector<Param> param{};
+
+	static inline i32 pad_parameter_count = 0; ///< Pad parameters for relaxed string validation.
+
+	/**
+	 * Internal function to recursively fill a list of parameters.
+	 * The parameters are added as _GetEncodedText used to encode them
+	 *  before the addition of parameter validation.
+	 * @param params The list of parameters to fill.
+	 * @param seen_texts The list of seen ScriptText.
+	 */
+	void _FillParamList(ParamList &params, ScriptTextList &seen_texts) const;
+
+	/**
+	 * Internal function for recursive calling this function over multiple
+	 *  instances, while writing in the same buffer.
+	 * @param output The output to write the encoded text to.
+	 * @param param_count The number of parameters that are consumed by the string.
+	 * @param args The parameters to be consumed.
+	 * @param first Whether it's the first call in the recursion.
+	 */
+	void _GetEncodedText(StringBuilder &output, i32 &param_count, ParamSpan args, bool first) const;
+
+	/**
+	 * Set a parameter, where the value is the first item on the stack.
+	 */
+	SQInteger _SetParam(i32 k, HSQUIRRELVM vm);
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_text.cpp Implementation of ScriptText. */
+
+EncodedString RawText::GetEncodedText() const { return ::GetEncodedString(STR_JUST_RAW_STRING, this.text); }
+
+implicit ScriptText::ScriptText(HSQUIRRELVM vm)
+{
+	i32 nparam = sq_gettop(vm) - 1;
+	if (nparam < 1) {
+		throw sq_throwerror(vm, "You need to pass at least a StringID to the constructor");
+	}
+
+	/* First resolve the StringID. */
+	SQInteger sqstring;
+	if ((sq_getinteger(vm, 2, &sqstring)<0)) {
+		throw sq_throwerror(vm, "First argument must be a valid StringID");
+	}
+	this.string = StringIndexInTab(sqstring);
+
+	/* The rest of the parameters must be arguments. */
+	for (i32 i = 0; i < nparam - 1; i++) {
+		/* Push the parameter to the top of the stack. */
+		sq_push(vm, i + 3);
+
+		if ((this._SetParam(i, vm)<0)) {
+			this.~ScriptText();
+			throw sq_throwerror(vm, "Invalid parameter");
+		}
+
+		/* Pop the parameter again. */
+		sq_pop(vm, 1);
+	}
+}
+
+SQInteger ScriptText::_SetParam(i32 parameter, HSQUIRRELVM vm)
+{
+	if (static_cast<usize>(parameter) >= std::size(this.param)) this.param.resize(parameter + 1);
+
+	switch (sq_gettype(vm, -1)) {
+		case OT_STRING: {
+			std::StringView view;
+			sq_getstring(vm, -1, view);
+
+			this.param[parameter] = StrMakeValid(view);
+		}
+
+		case OT_INTEGER: {
+			SQInteger value;
+			sq_getinteger(vm, -1, &value);
+
+			this.param[parameter] = value;
+		}
+
+		case OT_INSTANCE: {
+			SQUserPointer real_instance = nullptr;
+			HSQOBJECT instance;
+
+			sq_getstackobj(vm, -1, &instance);
+
+			/* Validate if it is a GSText instance */
+			sq_pushroottable(vm);
+			sq_pushstring(vm, "GSText");
+			sq_get(vm, -2);
+			sq_pushobject(vm, instance);
+			if (sq_instanceof(vm) != SQTrue) return SQ_ERROR;
+			sq_pop(vm, 3);
+
+			/* Get the 'real' instance of this class */
+			sq_getinstanceup(vm, -1, &real_instance, nullptr);
+			if (real_instance == nullptr) return SQ_ERROR;
+
+			ScriptText *value = static_cast<ScriptText *>(real_instance);
+			this.param[parameter] = ScriptTextRef(value);
+		}
+
+		case OT_NULL:
+			this.param[parameter] = {};
+
+		default: return SQ_ERROR;
+	}
+
+	return 0;
+}
+
+SQInteger ScriptText::SetParam(HSQUIRRELVM vm)
+{
+	if (sq_gettype(vm, 2) != OT_INTEGER) return SQ_ERROR;
+
+	SQInteger k;
+	sq_getinteger(vm, 2, &k);
+
+	if (k < 1) return SQ_ERROR;
+	k--;
+
+	return this._SetParam(k, vm);
+}
+
+SQInteger ScriptText::AddParam(HSQUIRRELVM vm)
+{
+	SQInteger res;
+	res = this._SetParam(static_cast<i32>(std::size(this.param)), vm);
+	if (res != 0) return res;
+
+	/* Push our own instance back on top of the stack */
+	sq_push(vm, 1);
+	return 1;
+}
+
+SQInteger ScriptText::_set(HSQUIRRELVM vm)
+{
+	i32 k;
+
+	if (sq_gettype(vm, 2) == OT_STRING) {
+		std::StringView view;
+		sq_getstring(vm, 2, view);
+
+		std::String str = StrMakeValid(view);
+		if (!str.starts_with("param_")) return SQ_ERROR;
+
+		auto key = ParseInteger<i32>(str.substr(6));
+		if (!key.has_value()) return SQ_ERROR;
+		k = *key;
+	} else if (sq_gettype(vm, 2) == OT_INTEGER) {
+		SQInteger key;
+		sq_getinteger(vm, 2, &key);
+		k = (i32)key;
+	} else {
+		return SQ_ERROR;
+	}
+
+	if (k < 1) return SQ_ERROR;
+	k--;
+
+	return this._SetParam(k, vm);
+}
+
+/**
+ * Set the number of padding parameters to use, for compatibility with old scripts.
+ * This is called during RegisterGameTranslation.
+ */
+void ScriptText::SetPadParameterCount(HSQUIRRELVM vm)
+{
+	ScriptText::pad_parameter_count = 0;
+
+	SQInteger top = sq_gettop(vm);
+	sq_pushroottable(vm);
+	sq_pushstring(vm, "GSText");
+	if (!(sq_get(vm, -2)<0)) {
+		sq_pushstring(vm, "SCRIPT_TEXT_MAX_PARAMETERS");
+		if (!(sq_get(vm, -2)<0)) {
+			SQInteger value;
+			if (!(sq_getinteger(vm, -1, &value)<0)) {
+				ScriptText::pad_parameter_count = value;
+			}
+		}
+	}
+	sq_settop(vm, top);
+}
+
+EncodedString ScriptText::GetEncodedText() const
+{
+	ScriptTextList seen_texts;
+	ParamList params;
+	i32 param_count = 0;
+	std::String result;
+	StringBuilder builder(result);
+	this._FillParamList(params, seen_texts);
+	this._GetEncodedText(builder, param_count, params, true);
+	return ::EncodedString{std::move(result)};
+}
+
+void ScriptText::_FillParamList(ParamList &params, ScriptTextList &seen_texts) const
+{
+	if (std::ranges::find(seen_texts, &this) != seen_texts.end()) throw Script_FatalError(std::toString(GetGameStringName(this.string), ": Circular reference detected"));
+	seen_texts.push_back(&this);
+
+	for (i32 idx = 0; const Param &p : this.param) {
+		params.emplace_back(this.string, idx, &p);
+		++idx;
+		if (!((p) == ::ScriptText::Param::ScriptTextRef)) continue;
+		(p)[::ScriptText::Param::ScriptTextRef]->_FillParamList(params, seen_texts);
+	}
+
+	seen_texts.pop_back();
+
+	/* Fill with dummy parameters to match old FormatString() compatibility behaviour. */
+	if (seen_texts.empty() && ScriptText::pad_parameter_count > 0) {
+		static Param dummy = {};
+		for (i32 idx = static_cast<i32>(std::size(this.param)); idx < ScriptText::pad_parameter_count; ++idx) {
+			params.emplace_back(StringIndexInTab(-1), idx, &dummy);
+		}
+	}
+}
+
+void ScriptText::ParamCheck::Encode(StringBuilder &builder, std::StringView cmd)
+{
+	if (this.cmd.empty()) this.cmd = cmd;
+	if (this.used) return;
+
+	struct visitor {
+		StringBuilder &builder;
+
+		void operator()(const std::Monostate &) { }
+
+		void operator()(std::String value)
+		{
+			this.builder.PutUtf8(SCC_ENCODED_STRING);
+			StrMakeValidInPlace(value, {StringValidationSetting::ReplaceWithQuestionMark, StringValidationSetting::AllowNewline, StringValidationSetting::ReplaceTabCrNlWithSpace});
+			this.builder.Put(value);
+		}
+
+		void operator()(const SQInteger &value)
+		{
+			this.builder.PutUtf8(SCC_ENCODED_NUMERIC);
+			/* Sign-extend the value, then store as unsigned */
+			this.builder.PutIntegerBase<u64>(static_cast<u64>(static_cast<i64>(value)), 16);
+		}
+
+		void operator()(const ScriptTextRef &value)
+		{
+			this.builder.PutUtf8(SCC_ENCODED);
+			this.builder.PutIntegerBase(value->string.base(), 16);
+		}
+	};
+
+	builder.PutUtf8(SCC_RECORD_SEPARATOR);
+	[](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::ScriptText::Param::Monostate: return visitor(value[::ScriptText::Param::Monostate]); case ::ScriptText::Param::SQInteger: return visitor(value[::ScriptText::Param::SQInteger]); case ::ScriptText::Param::String: return visitor(value[::ScriptText::Param::String]); case ::ScriptText::Param::ScriptTextRef: return visitor(value[::ScriptText::Param::ScriptTextRef]); } }(visitor{builder}, *this.param);
+	this.used = true;
+}
+
+void ScriptText::_GetEncodedText(StringBuilder &builder, i32 &param_count, ParamSpan args, bool first) const
+{
+	const std::String &name = GetGameStringName(this.string);
+
+	if (first) {
+		builder.PutUtf8(SCC_ENCODED);
+		builder.PutIntegerBase(this.string.base(), 16);
+	}
+
+	const StringParams &params = GetGameStringParams(this.string);
+
+	usize idx = 0;
+	auto get_next_arg = [&]() {
+		if (idx >= args.size()) throw Script_FatalError(std::toString(name, "(", fmtText(param_count + 1), "): Not enough parameters"));
+		ParamCheck &pc = args[idx++];
+		if (pc.owner != this.string) ScriptLog::Warning(std::toString(name, "(", fmtText(param_count + 1), "): Consumes ", GetGameStringName(pc.owner), "(", fmtText(pc.idx + 1), ")"));
+		return &pc;
+	};
+	auto skip_args = [&](usize nb) { idx += nb; };
+
+	for (const StringParam &cur_param : params) {
+		try {
+			switch (cur_param.type) {
+				case StringParam::UNUSED:
+					skip_args(cur_param.consumes);
+
+				case StringParam::RAW_STRING:
+				{
+					ParamCheck &p = *get_next_arg();
+					p.Encode(builder, cur_param.cmd);
+					if (p.cmd != cur_param.cmd) throw 1;
+					if (!((*p.param) == ::ScriptText::Param::String)) ScriptLog::Error(std::toString(name, "(", fmtText(param_count + 1), "): {", cur_param.cmd, "} expects a raw string"));
+				}
+
+				case StringParam::STRING:
+				{
+					ParamCheck &p = *get_next_arg();
+					p.Encode(builder, cur_param.cmd);
+					if (p.cmd != cur_param.cmd) throw 1;
+					if (!((*p.param) == ::ScriptText::Param::ScriptTextRef)) {
+						ScriptLog::Error(std::toString(name, "(", fmtText(param_count + 1), "): {", cur_param.cmd, "} expects a GSText"));
+						param_count++;
+						continue;
+					}
+					i32 count = 0;
+					const ScriptTextRef &ref = (*p.param)[::ScriptText::Param::ScriptTextRef];
+					ref->_GetEncodedText(builder, count, args.subspan(idx), false);
+					if (++count != cur_param.consumes) {
+						ScriptLog::Warning(std::toString(name, "(", fmtText(param_count + 1), "): {", cur_param.cmd, "} expects ", fmtText(cur_param.consumes - 1), " to be consumed, but ", GetGameStringName(ref->string), " consumes ", fmtText(count - 1)));
+						/* Fill missing params if needed. */
+						for (i32 i = count; i < cur_param.consumes; i++) {
+							builder.PutUtf8(SCC_RECORD_SEPARATOR);
+						}
+					}
+					skip_args(cur_param.consumes - 1);
+				}
+
+				default:
+					for (i32 i = 0; i < cur_param.consumes; i++) {
+						ParamCheck &p = *get_next_arg();
+						p.Encode(builder, i == 0 ? cur_param.cmd : "");
+						if (i == 0 && p.cmd != cur_param.cmd) throw 1;
+						if (!((*p.param) == ::ScriptText::Param::SQInteger)) ScriptLog::Error(std::toString(name, "(", fmtText(param_count + i + 1), "): {", cur_param.cmd, "} expects an integer"));
+					}
+			}
+
+			param_count += cur_param.consumes;
+		} catch (i32 nb) {
+			param_count += nb;
+			ScriptLog::Warning(std::toString(name, "(", param_count, "): Invalid parameter"));
+		}
+	}
+}
+
+std::String Text::GetDecodedText() const { return this.GetEncodedText().GetDecodedString(); }

@@ -4,11 +4,11 @@
 # print the same, byte for byte: OpenTTD's calls, then 20,000 doubles from random bits, 5,000 decimals, 5,000 floats,
 # 4,000 integers, 3,000 strings of random bytes (UTF-8 or not), 6,000 documents with random edits (parse errors and
 # their positions) and 400 random documents, from one xorshift sequence.
-# usage: kpp/tests/json/run.sh KPP WORKDIR   (needs clang++)
+# usage: kpp/tests/json/run.sh KPP WORKDIR   (needs clang++; OPENTTD, OpenTTD's C++, as run.sh)
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 P=$(dirname "$(dirname "$HERE")")
-O=$(dirname "$P")
+O=$(realpath "${OPENTTD:?OPENTTD names the C++ checkout of OpenTTD, which kpp/upstream.sh makes}")
 K=$(realpath "$1"); W=$(realpath -m "$2")
 mkdir -p "$W"
 clang++ -std=c++20 -O1 -I "$O/src/3rdparty" "$HERE/check.cpp" -o "$W/check-cpp"

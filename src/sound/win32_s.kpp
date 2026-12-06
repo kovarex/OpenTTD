@@ -1,0 +1,127 @@
+requires config::platform == Platform::Windows;
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file win32_s.h Base for Windows sound handling. */
+
+// macro written out at its uses: SOUND_WIN32_H
+
+/** Implementation of the sound driver for Windows. */
+class SoundDriver_Win32 : public SoundDriver {
+public:
+	std::Optional<std::StringView> Start(const StringList &param) override;
+
+	void Stop() override;
+	std::StringView GetName() const override { return "win32"; }
+};
+
+/** Factory for the sound driver for Windows. */
+class FSoundDriver_Win32 : public DriverFactoryBase {
+public:
+	FSoundDriver_Win32() : DriverFactoryBase(Driver::Type::Sound, 9, "win32", "Win32 WaveOut Sound Driver (param hz,samples)") {}
+	std::UniquePtr<Driver> CreateInstance() const override { return std::makeUnique<SoundDriver_Win32>(); }
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file win32_s.cpp Handling of sound for Windows. */
+
+private FSoundDriver_Win32 iFSoundDriver_Win32;
+
+using HeaderDataPair = std::Pair<WAVEHDR, std::UniqueArray<CHAR>>;
+
+private HWAVEOUT _waveout;
+private HeaderDataPair _wave_hdr[2];
+private i32 _bufsize;
+private HANDLE _thread;
+private DWORD _threadId;
+private HANDLE _event;
+
+private void PrepareHeader(HeaderDataPair &hdr)
+{
+	hdr.second = std::makeUniqueArray<CHAR>(_bufsize * 4);
+	hdr.first.dwBufferLength = _bufsize * 4;
+	hdr.first.dwFlags = 0;
+	hdr.first.lpData = hdr.second.get();
+	if (waveOutPrepareHeader(_waveout, &hdr.first, sizeof(WAVEHDR)) != MMSYSERR_NOERROR) throw "waveOutPrepareHeader failed"sv;
+}
+
+private DWORD  SoundThread(LPVOID)
+{
+	SetCurrentThreadName("ottd:win-sound");
+
+	do {
+		for (auto &hdr : _wave_hdr) {
+			if ((hdr.first.dwFlags & WHDR_INQUEUE) != 0) continue;
+			MxMixSamples(hdr.first.lpData, hdr.first.dwBufferLength / 4);
+			if (waveOutWrite(_waveout, &hdr.first, sizeof(WAVEHDR)) != MMSYSERR_NOERROR) {
+				MessageBox(nullptr, L"Sounds are disabled until restart.", L"waveOutWrite failed", MB_ICONINFORMATION);
+				return 0;
+			}
+		}
+		WaitForSingleObject(_event, INFINITE);
+	} while (_waveout != nullptr);
+
+	return 0;
+}
+
+std::Optional<std::StringView> SoundDriver_Win32::Start(const StringList &parm)
+{
+	WAVEFORMATEX wfex;
+	wfex.wFormatTag = WAVE_FORMAT_PCM;
+	wfex.nChannels = 2;
+	wfex.wBitsPerSample = 16;
+	wfex.nSamplesPerSec = GetDriverParamInt(parm, "hz", 44100);
+	wfex.nBlockAlign = (wfex.nChannels * wfex.wBitsPerSample) / 8;
+	wfex.nAvgBytesPerSec = wfex.nSamplesPerSec * wfex.nBlockAlign;
+
+	/* Limit buffer size to prevent overflows. */
+	_bufsize = GetDriverParamInt(parm, "samples", 1024);
+	_bufsize = std::min<i32>(_bufsize, UINT16_MAX);
+
+	try {
+		if (nullptr == (_event = CreateEvent(nullptr, FALSE, FALSE, nullptr))) throw "Failed to create event"sv;
+
+		if (waveOutOpen(&_waveout, WAVE_MAPPER, &wfex, (DWORD_PTR)_event, 0, CALLBACK_EVENT) != MMSYSERR_NOERROR) throw "waveOutOpen failed"sv;
+
+		MxInitialize(wfex.nSamplesPerSec);
+
+		for (auto &hdr : _wave_hdr) PrepareHeader(hdr);
+
+		if (nullptr == (_thread = CreateThread(nullptr, 8192, SoundThread, nullptr, 0, &_threadId))) throw "Failed to create thread"sv;
+	} catch (std::StringView error) {
+		this.Stop();
+		return error;
+	}
+
+	return std::nullopt;
+}
+
+void SoundDriver_Win32::Stop()
+{
+	HWAVEOUT waveout = _waveout;
+
+	/* Stop the sound thread. */
+	_waveout = nullptr;
+	SignalObjectAndWait(_event, _thread, INFINITE, FALSE);
+
+	/* Close the sound device. */
+	waveOutReset(waveout);
+	for (auto &hdr : _wave_hdr) {
+		waveOutUnprepareHeader(waveout, &hdr.first, sizeof(WAVEHDR));
+		hdr.second.reset();
+	}
+	waveOutClose(waveout);
+
+	CloseHandle(_thread);
+	CloseHandle(_event);
+}

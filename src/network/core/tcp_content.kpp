@@ -1,0 +1,318 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tcp_content.h Basic functions to receive and send TCP packets to/from the content server. */
+
+// macro written out at its uses: NETWORK_CORE_TCP_CONTENT_H
+
+/**
+ * Enum with all types of TCP content packets.
+ * @important The order MUST not be changed.
+ */
+enum class PacketContentType : u8 {
+	ClientInfoList, ///< Queries the content server for a list of info of a given content type
+	ClientInfoID, ///< Queries the content server for information about a list of internal IDs
+	ClientInfoExternalID, ///< Queries the content server for information about a list of external IDs
+	ClientInfoExternalIDMD5, ///< Queries the content server for information about a list of external IDs and MD5
+	ServerInfo, ///< Reply of content server with information about content
+	ClientContent, ///< Request a content file given an internal ID
+	ServerContent, ///< Reply with the content of the given ID
+};
+
+/** Mark PacketContentType as PacketType. */
+template <> struct IsEnumPacketType<PacketContentType> {
+	static constexpr bool value = true; ///< This is an enumeration of a PacketType.
+};
+
+/** Base socket handler for all Content TCP sockets */
+class NetworkContentSocketHandler : public NetworkTCPSocketHandler {
+protected:
+	bool ReceiveInvalidPacket(PacketContentType type);
+
+	/**
+	 * Client requesting a list of content info:
+	 *  uint8_t    type
+	 *  uint32_t  openttd version (or 0xFFFFFFFF if using a list)
+	 * Only if the above value is 0xFFFFFFFF:
+	 *  uint8_t   count
+	 *  string  branch-name ("vanilla" for upstream OpenTTD)
+	 *  string  release version (like "12.0")
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveClientInfoList(Packet &p);
+
+	/**
+	 * Client requesting a list of content info:
+	 *  uint16_t  count of ids
+	 *  uint32_t  id (count times)
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveClientInfoID(Packet &p);
+
+	/**
+	 * Client requesting a list of content info based on an external
+	 * 'unique' id; GRF ID for NewGRFS, shortname and for base
+	 * graphics and AIs.
+	 * Scenarios and AI libraries are not supported
+	 *  uint8_t   count of requests
+	 *  for each request:
+	 *    uint8_t type
+	 *    unique id (uint32_t)
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveClientInfoExternalID(Packet &p);
+
+	/**
+	 * Client requesting a list of content info based on an external
+	 * 'unique' id; GRF ID + MD5 checksum for NewGRFS, shortname and
+	 * xor-ed MD5 checksums for base graphics and AIs.
+	 * Scenarios and AI libraries are not supported
+	 *  uint8_t   count of requests
+	 *  for each request:
+	 *    uint8_t type
+	 *    unique id (uint32_t)
+	 *    md5 (16 bytes)
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveClientInfoExternalIDMD5(Packet &p);
+
+	/**
+	 * Server sending list of content info:
+	 *  uint8_t    type (invalid ID == does not exist)
+	 *  uint32_t  id
+	 *  uint32_t  file_size
+	 *  string  name (max 32 characters)
+	 *  string  version (max 16 characters)
+	 *  uint32_t  unique id
+	 *  uint8_t   md5sum (16 bytes)
+	 *  uint8_t   dependency count
+	 *  uint32_t  unique id of dependency (dependency count times)
+	 *  uint8_t   tag count
+	 *  string  tag (max 32 characters for tag count times)
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveServerInfo(Packet &p);
+
+	/**
+	 * Client requesting the actual content:
+	 *  uint16_t  count of unique ids
+	 *  uint32_t  unique id (count times)
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveClientContent(Packet &p);
+
+	/**
+	 * Server sending list of content info:
+	 *  uint32_t  unique id
+	 *  uint32_t  file size (0 == does not exist)
+	 *  string  file name (max 48 characters)
+	 * After this initial packet, packets with the actual data are send using
+	 * the same packet type.
+	 * @param p The packet that was just received.
+	 * @return True upon success, otherwise false.
+	 */
+	virtual bool ReceiveServerContent(Packet &p);
+
+	bool HandlePacket(Packet &p);
+public:
+	/**
+	 * Create a new cs socket handler for a given cs
+	 * @param s The socket we are connected with.
+	 */
+	implicit NetworkContentSocketHandler(SOCKET s = INVALID_SOCKET) :
+		NetworkTCPSocketHandler(s)
+	{
+	}
+
+	/** On destructing of this class, the socket needs to be closed */
+	~NetworkContentSocketHandler() override
+	{
+		/* Virtual functions get called statically in destructors, so make it explicit to remove any confusion. */
+		this.CloseSocket();
+	}
+
+	bool ReceivePackets();
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tcp_content.cpp Basic functions to receive and send Content packets. */
+
+/**
+ * Is the state either selected or autoselected?
+ * @return true iff that's the case
+ */
+bool ContentInfo::IsSelected() const
+{
+	switch (this.state) {
+		case ContentInfo::State::Selected, ContentInfo::State::Autoselected, ContentInfo::State::AlreadyHere:
+			return true;
+
+		default:
+			return false;
+	}
+}
+
+/**
+ * Is the information from this content info valid?
+ * @return true iff it's valid
+ */
+bool ContentInfo::IsValid() const
+{
+	return this.state < ContentInfo::State::Invalid && this.type >= ContentType::Begin && this.type < ContentType::End;
+}
+
+/**
+ * Search a textfile file next to this file in the content list.
+ * @param type The type of the textfile to search for.
+ * @return The filename for the textfile.
+ */
+std::Optional<std::String> ContentInfo::GetTextfile(TextfileType type) const
+{
+	if (this.state == ContentInfo::State::Invalid) return std::nullopt;
+	std::Optional<std::StringView> tmp;
+	switch (this.type) {
+		default: NOT_REACHED();
+		fallthrough;
+		case ContentType::Ai:
+			tmp = AI::GetScannerInfo()->FindMainScript(this, true);
+		case ContentType::AiLibrary:
+			tmp = AI::GetScannerLibrary()->FindMainScript(this, true);
+		case ContentType::Gs:
+			tmp = Game::GetScannerInfo()->FindMainScript(this, true);
+		case ContentType::GsLibrary:
+			tmp = Game::GetScannerLibrary()->FindMainScript(this, true);
+		case ContentType::NewGRF: {
+			const GRFConfig *gc = FindGRFConfig(UnflattenNewGRFLabel<GrfID>(std::byteswap(this.unique_id)), FindGRFConfigMode::Exact, &this.md5sum);
+			if (gc != nullptr) tmp = gc->filename;
+		}
+		case ContentType::BaseGraphics:
+			tmp = TryGetBaseSetFile(this, true, BaseGraphics::GetAvailableSets());
+		case ContentType::BaseSounds:
+			tmp = TryGetBaseSetFile(this, true, BaseSounds::GetAvailableSets());
+		case ContentType::BaseMusic:
+			tmp = TryGetBaseSetFile(this, true, BaseMusic::GetAvailableSets());
+		case ContentType::Scenario, ContentType::Heightmap:
+			tmp = FindScenario(this, true);
+	}
+	if (!tmp.has_value()) return std::nullopt;
+	return ::GetTextfile(type, GetContentInfoSubDir(this.type), *tmp);
+}
+
+/**
+ * Handle the given packet, i.e. pass it to the right
+ * parser receive command.
+ * @param p the packet to handle
+ * @return true if we should immediately handle further packets, false otherwise
+ */
+bool NetworkContentSocketHandler::HandlePacket(Packet &p)
+{
+	PacketContentType type = static_cast<PacketContentType>(p.Recv_uint8());
+
+	switch (type) {
+		case PacketContentType::ClientInfoList: return this.ReceiveClientInfoList(p);
+		case PacketContentType::ClientInfoID: return this.ReceiveClientInfoID(p);
+		case PacketContentType::ClientInfoExternalID: return this.ReceiveClientInfoExternalID(p);
+		case PacketContentType::ClientInfoExternalIDMD5: return this.ReceiveClientInfoExternalIDMD5(p);
+		case PacketContentType::ServerInfo: return this.ReceiveServerInfo(p);
+		case PacketContentType::ClientContent: return this.ReceiveClientContent(p);
+		case PacketContentType::ServerContent: return this.ReceiveServerContent(p);
+
+		default:
+			if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/content] Received invalid packet type ", u8(type)));
+			return false;
+	}
+}
+
+/**
+ * Receive a packet at TCP level
+ * @return Whether at least one packet was received.
+ */
+bool NetworkContentSocketHandler::ReceivePackets()
+{
+	/*
+	 * We read only a few of the packets. This as receiving packets can be expensive
+	 * due to the re-resolving of the parent/child relations and checking the toggle
+	 * state of all bits. We cannot do this all in one go, as we want to show the
+	 * user what we already received. Otherwise, it can take very long before any
+	 * progress is shown to the end user that something has been received.
+	 * It is also the case that we request extra content from the content server in
+	 * case there is an unknown (in the content list) piece of content. These will
+	 * come in after the main lists have been requested. As a result, we won't be
+	 * getting everything reliably in one batch. Thus, we need to make subsequent
+	 * updates in that case as well.
+	 *
+	 * As a result, we simple handle an arbitrary number of packets in one cycle,
+	 * and let the rest be handled in subsequent cycles. These are ran, almost,
+	 * immediately after this cycle so in speed it does not matter much, except
+	 * that the user interface will appear better responding.
+	 *
+	 * What arbitrary number to choose is the ultimate question though.
+	 */
+	std::UniquePtr<Packet> p;
+	static const i32 MAX_PACKETS_TO_RECEIVE = 42;
+	i32 i = MAX_PACKETS_TO_RECEIVE;
+	while (--i != 0 && (p = this.ReceivePacket()) != nullptr) {
+		bool cont = this.HandlePacket(*p);
+		if (!cont) return true;
+	}
+
+	return i != MAX_PACKETS_TO_RECEIVE - 1;
+}
+
+/**
+ * Helper for logging receiving invalid packets.
+ * @param type The received packet type.
+ * @return Always false, as it's an error.
+ */
+bool NetworkContentSocketHandler::ReceiveInvalidPacket(PacketContentType type)
+{
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("[tcp/content] Received illegal packet type ", u8(type)));
+	return false;
+}
+
+bool NetworkContentSocketHandler::ReceiveClientInfoList(Packet &) { return this.ReceiveInvalidPacket(PacketContentType::ClientInfoList); }
+bool NetworkContentSocketHandler::ReceiveClientInfoID(Packet &) { return this.ReceiveInvalidPacket(PacketContentType::ClientInfoID); }
+bool NetworkContentSocketHandler::ReceiveClientInfoExternalID(Packet &) { return this.ReceiveInvalidPacket(PacketContentType::ClientInfoExternalID); }
+bool NetworkContentSocketHandler::ReceiveClientInfoExternalIDMD5(Packet &) { return this.ReceiveInvalidPacket(PacketContentType::ClientInfoExternalIDMD5); }
+bool NetworkContentSocketHandler::ReceiveServerInfo(Packet &) { return this.ReceiveInvalidPacket(PacketContentType::ServerInfo); }
+bool NetworkContentSocketHandler::ReceiveClientContent(Packet &) { return this.ReceiveInvalidPacket(PacketContentType::ClientContent); }
+bool NetworkContentSocketHandler::ReceiveServerContent(Packet &) { return this.ReceiveInvalidPacket(PacketContentType::ServerContent); }
+
+/**
+ * Helper to get the subdirectory a #ContentInfo is located in.
+ * @param type The type of content.
+ * @return The subdirectory the content is located in.
+ */
+Subdirectory GetContentInfoSubDir(ContentType type)
+{
+	switch (type) {
+		default: return Subdirectory::None;
+		case ContentType::Ai: return Subdirectory::Ai;
+		case ContentType::AiLibrary: return Subdirectory::AiLibrary;
+		case ContentType::Gs: return Subdirectory::Gs;
+		case ContentType::GsLibrary: return Subdirectory::GsLibrary;
+		case ContentType::NewGRF: return Subdirectory::NewGrf;
+
+		case ContentType::BaseGraphics, ContentType::BaseSounds, ContentType::BaseMusic:
+			return Subdirectory::Baseset;
+
+		case ContentType::Scenario: return Subdirectory::Scenario;
+		case ContentType::Heightmap: return Subdirectory::Heightmap;
+	}
+}

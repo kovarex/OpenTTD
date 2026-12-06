@@ -1,0 +1,14 @@
+requires config::platform == Platform::Mac; // (macOS's alone: OpenTTD's macOS code)
+// What OpenTTD's macOS build gives Apple's headers, for kpp's C import of them. kpp/run.sh copies this directory into
+// the converted tree.
+
+// osx_stdafx.h's names of Apple's types that OpenTTD's types have too, renamed in the headers as osx_stdafx.h renames
+// them around its includes of CoreServices.h and ApplicationServices.h: a program's name that a C header declares is
+// otherwise an error in kpp (its docs/design.md 5). (OpenTTD renames its own Rect and Point too, as OTTD_Rect and
+// OTTD_Point: geometry_type.hpp, converted.)
+extern "C" define Rect = OTTDRect;
+extern "C" define Point = OTTDPoint;
+extern "C" define WindowClass = OTTDWindowClass;
+extern "C" define ScriptOrder = OTTDScriptOrder;
+extern "C" define Palette = OTTDPalette;
+extern "C" define GlyphID = OTTDGlyphID;

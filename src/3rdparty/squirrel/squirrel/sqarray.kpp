@@ -1,0 +1,93 @@
+/*	see copyright notice in squirrel.h */
+// macro written out at its uses: _SQARRAY_H_
+
+class SQArray : public CHAINABLE_OBJ
+{
+public:
+private:
+	SQArray(SQSharedState *ss,SQInteger nsize){this._values.resize(nsize); {this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;};This::AddToChain(&(&this)->_sharedstate->_gc_chain,&this);}
+
+	~SQArray()
+	{
+		{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&(&this)->_sharedstate->_gc_chain,&this);};
+	}
+
+public:
+	static SQArray* Create(SQSharedState *ss,SQInteger nInitialSize){
+		SQArray *newarray=(SQArray*)sq_vm_malloc((sizeof(SQArray)));;
+		new (newarray, sizeof(SQArray)) SQArray(ss,nInitialSize);
+		return newarray;
+	}
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {
+		this._values.resize(0);
+	}
+
+	bool Get(const SQInteger nidx,SQObjectPtr &val)
+	{
+		if(nidx>=0 && nidx<(SQInteger)this._values.size()){
+			SQObjectPtr &o = this._values[nidx];
+			val = ((((o))._type) != OT_WEAKREF?(SQObject)o:((o)._unVal.pWeakRef)->_obj);
+			return true;
+		}
+		else return false;
+	}
+
+	bool Set(const SQInteger nidx,const SQObjectPtr &val)
+	{
+		if(nidx>=0 && nidx<(SQInteger)this._values.size()){
+			this._values[nidx]=val;
+			return true;
+		}
+		else return false;
+	}
+
+	SQInteger Next(const SQObjectPtr &refpos,SQObjectPtr &outkey,SQObjectPtr &outval)
+	{
+		SQUnsignedInteger idx=TranslateIndex(refpos);
+		while(idx<this._values.size()){
+			//first found
+			outkey=(SQInteger)idx;
+			SQObjectPtr &o = this._values[idx];
+			outval = ((((o))._type) != OT_WEAKREF?(SQObject)o:((o)._unVal.pWeakRef)->_obj);
+			//return idx for the next iteration
+			return ++idx;
+		}
+		//nothing to iterate anymore
+		return -1;
+	}
+
+	SQArray *Clone(){SQArray *anew=This::Create((&this)->_sharedstate,this.Size()); anew->_values.copy(this._values); return anew; }
+	SQInteger Size() const {return this._values.size();}
+	void Resize(SQInteger size,SQObjectPtr &fill = _null_) { this._values.resize(size,fill); this.ShrinkIfNeeded(); }
+	void Reserve(SQInteger size) { this._values.reserve(size); }
+	void Append(const SQObject &o){this._values.push_back(o);}
+	void Extend(const SQArray *a);
+	SQObjectPtr &Top(){return this._values.top();}
+	void Pop(){this._values.pop_back(); this.ShrinkIfNeeded(); }
+	bool Insert(SQInteger idx,const SQObject &val){
+		if(idx < 0 || idx > (SQInteger)this._values.size())
+			return false;
+		this._values.insert(idx,val);
+		return true;
+	}
+	void ShrinkIfNeeded() {
+		if(this._values.size() <= this._values.capacity()>>2) //shrink the array
+			this._values.shrinktofit();
+	}
+	bool Remove(SQInteger idx){
+		if(idx < 0 || idx >= (SQInteger)this._values.size())
+			return false;
+		this._values.remove(idx);
+		this.ShrinkIfNeeded();
+		return true;
+	}
+	void Release() override { this._sharedstate->DelayFinalFree(&this); }
+
+	void FinalFree() override
+	{
+		{this.~SQArray();sq_vm_free(&this,sizeof(SQArray));};
+	}
+
+	SQObjectPtrVec _values;
+};

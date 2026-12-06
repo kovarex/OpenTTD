@@ -1,0 +1,68 @@
+requires config::platform == Platform::Linux;
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file unix.cpp Implementation of Unix specific file handling. */
+
+// macro written out at its uses: HAS_STATVFS
+
+bool FiosIsRoot(const std::String &path) { return path == "/"; }
+void FiosGetDrives(FileList &) { return; }
+
+std::Optional<u64> FiosGetDiskFreeSpace(const std::String &path)
+{
+	struct statvfs s;
+
+	if (statvfs(path.c_str(), &s) == 0) return static_cast<u64>(s.f_frsize) * s.f_bavail;
+	return std::nullopt;
+}
+
+bool FiosIsHiddenFile(const std::filesystem::path &path) { return path.filename().string().starts_with("."); }
+void ShowInfoI(std::StringView str) { std::print(stderr, str, "\n"); }
+
+void ShowOSErrorBox(std::StringView buf, bool)
+{
+	/* All unix systems, except OSX. Only use escape codes on a TTY. */
+	if (isatty(fileno(stderr))) {
+		std::print(stderr, "\033[1;31mError: ", buf, "\033[0;39m\n");
+	} else {
+		std::print(stderr, "Error: ", buf, "\n");
+	}
+}
+
+std::Optional<std::String> GetClipboardContents()
+{
+	if (!SDL_HasClipboardText()) return std::nullopt;
+
+	char *clip = SDL_GetClipboardText();
+	if (clip != nullptr) {
+		std::String result = clip;
+		SDL_free(clip);
+		return result;
+	}
+
+	return std::nullopt;
+}
+
+void OSOpenBrowser(const std::String &url)
+{
+	pid_t child_pid = fork();
+	if (child_pid != 0) return;
+
+	const char *args[3];
+	args[0] = "xdg-open";
+	args[1] = url.c_str();
+	args[2] = nullptr;
+	execvp(args[0], const_cast<char * const *>(args));
+	if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("Failed to open url: ", url));
+	exit(0);
+}
+
+void SetCurrentThreadName([[maybe_unused]] const std::String &thread_name)
+{
+	pthread_setname_np(pthread_self(), thread_name.c_str());
+}

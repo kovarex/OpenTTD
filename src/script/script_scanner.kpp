@@ -1,0 +1,373 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_scanner.hpp Declarations of the class for the script scanner. */
+
+// macro written out at its uses: SCRIPT_SCANNER_HPP
+
+using ScriptInfoList = std::Map<std::String, class ScriptInfo *, CaseInsensitiveComparator>; ///< Type for the list of scripts.
+
+/** Scanner to help finding scripts. */
+class ScriptScanner : public FileScanner {
+public:
+	ScriptScanner();
+
+	/**
+	 * Initialize the scanner by scanning for scripts and creating dummies if needed.
+	 */
+	virtual void Initialize() = 0;
+
+	/**
+	 * Get the engine of the main squirrel handler (it indexes all available scripts).
+	 * @return The engine.
+	 */
+	class Squirrel *GetEngine() { return this.engine.get(); }
+
+	/**
+	 * Get the current main script the ScanDir is currently tracking.
+	 * @return The path to the main script.
+	 */
+	std::String GetMainScript() { return this.main_script; }
+
+	/**
+	 * Get the current tar file the ScanDir is currently tracking.
+	 * @return The tar file the script is in, or an empty string.
+	 */
+	std::String GetTarFile() { return this.tar_file; }
+
+	/**
+	 * Get the list of all registered scripts.
+	 * @return The list of ScriptInfo elements.
+	 */
+	const ScriptInfoList *GetInfoList() { return &this.info_list; }
+
+	/**
+	 * Get the list of the latest version of all registered scripts.
+	 * @return The list of ScriptInfo elements.
+	 */
+	const ScriptInfoList *GetUniqueInfoList() { return &this.info_single_list; }
+
+	/**
+	 * Register a ScriptInfo to the scanner.
+	 * @param info The script to register.
+	 */
+	void RegisterScript(std::UniquePtr<class ScriptInfo> &&info);
+
+	/**
+	 * Get the list of registered scripts to print on the console.
+	 * @param output_iterator The iterator to write the output to.
+	 * @param newest_only Whether to only show the newest scripts.
+	 */
+	void GetConsoleList(std::BackInsertIterator<std::String> &output_iterator, bool newest_only) const;
+
+	/**
+	 * Check whether we have a script with the exact characteristics as ci.
+	 * @param ci The characteristics to search on (shortname and md5sum).
+	 * @param md5sum Whether to check the MD5 checksum.
+	 * @return True iff we have a script matching.
+	 */
+	bool HasScript(const struct ContentInfo &ci, bool md5sum);
+
+	/**
+	 * Find a script of a #ContentInfo
+	 * @param ci The information to compare to.
+	 * @param md5sum Whether to check the MD5 checksum.
+	 * @return A filename of a file of the content, else \c nullptr.
+	 */
+	std::Optional<std::StringView> FindMainScript(const ContentInfo &ci, bool md5sum);
+
+	bool AddFile(const std::String &filename, usize basepath_length, const std::String &tar_filename) override;
+
+	/**
+	 * Rescan the script dir.
+	 */
+	void RescanDir();
+
+protected:
+	std::UniquePtr<class Squirrel> engine; ///< The engine we're scanning with.
+	std::String main_script; ///< The full path of the script.
+	std::String tar_file;    ///< If, which tar file the script was in.
+
+	std::Vector<std::UniquePtr<ScriptInfo>> info_vector; ///< The known ScriptInfo objects.
+
+	ScriptInfoList info_list; ///< The list of all script.
+	ScriptInfoList info_single_list; ///< The list of all unique script. The best script (highest version) is shown.
+
+	/**
+	 * Initialize the scanner.
+	 * @param name The name of the scanner ("AIScanner", "GSScanner", ..).
+	 */
+	void Initialize(std::StringView name);
+
+	/**
+	 * Get the script name how to store the script in memory.
+	 * @param info The information to get name for.
+	 * @return The script's name.
+	 */
+	virtual std::String GetScriptName(ScriptInfo &info) = 0;
+
+	/**
+	 * Get the filename to scan for this type of script.
+	 * @return The file name of the main file of the script/library.
+	 */
+	virtual std::StringView GetFileName() const = 0;
+
+	/**
+	 * Get the directory to scan in.
+	 * @return The sub directory to search in.
+	 */
+	virtual Subdirectory GetDirectory() const = 0;
+
+	/**
+	 * Register the API for this ScriptInfo.
+	 * @param engine The engine to register to.
+	 */
+	virtual void RegisterAPI(class Squirrel &engine) = 0;
+
+	/**
+	 * Get the type of the script, in plural.
+	 * @return Type of script to show on the console.
+	 */
+	virtual std::StringView GetScannerName() const = 0;
+
+	/**
+	 * Reset all allocated lists.
+	 */
+	void Reset();
+
+	/**
+	 * Reset the engine to ensure a clean environment for further steps.
+	 */
+	void ResetEngine();
+};
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_scanner.cpp Allows scanning for scripts. */
+
+bool ScriptScanner::AddFile(const std::String &filename, usize, const std::String &tar_filename)
+{
+	this.main_script = filename;
+	this.tar_file = tar_filename;
+
+	auto p = this.main_script.find_last_of(PATHSEPCHAR);
+	this.main_script.erase(p != std::String::npos ? p + 1 : 0);
+	this.main_script << "main.nut";
+
+	if (!FioCheckFileExists(filename, this.subdir) || !FioCheckFileExists(this.main_script, this.subdir)) return false;
+
+	this.ResetEngine();
+	try {
+		this.engine->LoadScript(filename);
+	} catch (Script_FatalError &e) {
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("Fatal error '", e.GetErrorMessage(), "' when trying to load the script '", filename, "'."));
+		return false;
+	}
+	return true;
+}
+
+ScriptScanner::ScriptScanner() = default;
+
+void ScriptScanner::ResetEngine()
+{
+	this.engine->Reset();
+	this.engine->SetGlobalPointer(&this);
+	this.RegisterAPI(*this.engine);
+}
+
+void ScriptScanner::Initialize(std::StringView name)
+{
+	this.engine = std::makeUnique<Squirrel>(name);
+
+	this.RescanDir();
+
+	this.ResetEngine();
+}
+
+void ScriptScanner::RescanDir()
+{
+	/* Forget about older scans */
+	this.Reset();
+
+	/* Scan for scripts */
+	this.Scan(this.GetFileName(), this.GetDirectory());
+}
+
+void ScriptScanner::Reset()
+{
+	this.info_list.clear();
+	this.info_single_list.clear();
+	this.info_vector.clear();
+}
+
+void ScriptScanner::RegisterScript(std::UniquePtr<ScriptInfo> &&info)
+{
+	std::String script_original_name = this.GetScriptName(*info);
+	std::String script_name = std::toString(script_original_name, ".", fmtText(info->GetVersion()));
+
+	/* Check if GetShortName follows the rules */
+	if (info->GetShortName().size() != 4) {
+		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The script '", fmtText(info->GetName()), "' returned a string from GetShortName() which is not four characters. Unable to load the script."));
+		return;
+	}
+
+	if (auto it = this.info_list.find(script_name); it != this.info_list.end()) {
+		/* This script was already registered */
+if constexpr (config::platform == Platform::Windows)
+{
+  		/* Windows doesn't care about the case */
+  		if (StrEqualsIgnoreCase(it->second->GetMainScript(), info->GetMainScript())) {
+  			return;
+  		}
+}
+if constexpr (config::platform == Platform::Linux)
+{
+  		if (it->second->GetMainScript() == info->GetMainScript()) {
+  			return;
+  		}
+}
+
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("Registering two scripts with the same name and version"));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("  1: ", fmtText(it->second->GetMainScript())));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("  2: ", fmtText(info->GetMainScript())));
+		if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Error))) DebugPrint(Facility::Script, Severity::Error, std::toString("The first is taking precedence."));
+
+		return;
+	}
+
+	ScriptInfo *script_info = this.info_vector.emplace_back(std::move(info)).get();
+	this.info_list[script_name] = script_info;
+
+	if (!script_info->IsDeveloperOnly() || _settings_client.gui.ai_developer_tools) {
+		/* Add the script to the 'unique' script list, where only the highest version
+		 *  of the script is registered. */
+		auto it = this.info_single_list.find(script_original_name);
+		if (it == this.info_single_list.end()) {
+			this.info_single_list[script_original_name] = script_info;
+		} else if (it->second->GetVersion() < script_info->GetVersion()) {
+			it->second = script_info;
+		}
+	}
+}
+
+void ScriptScanner::GetConsoleList(std::BackInsertIterator<std::String> &output_iterator, bool newest_only) const
+{
+	std::formatTo(output_iterator, "List of ", this.GetScannerName(), ":\n");
+	const ScriptInfoList &list = newest_only ? this.info_single_list : this.info_list;
+	for (const auto &item : list) {
+		ScriptInfo *i = item.second;
+		std::formatTo(output_iterator, std::alignRight(fmtText(i->GetName()), 10), " (v", i->GetVersion(), "): ", fmtText(i->GetDescription()), "\n");
+	}
+	std::formatTo(output_iterator, "\n");
+}
+
+/** Helper for creating a MD5sum of all files within of a script. */
+class ScriptFileChecksumCreator : public FileScanner {
+public:
+	MD5Hash md5sum; ///< The final md5sum.
+	Subdirectory dir; ///< The directory to look in.
+
+	/**
+	 * Initialise the md5sum to be all zeroes,
+	 * so we can easily xor the data.
+	 * @param dir The directory to look in.
+	 */
+	implicit ScriptFileChecksumCreator(Subdirectory dir) : dir(dir) {}
+
+	/* Add the file and calculate the md5 sum. */
+	bool AddFile(const std::String &filename, usize, const std::String &) override
+	{
+		Md5 checksum;
+		u8 buffer[1024];
+		usize len, size;
+
+		/* Open the file ... */
+		auto f = FioFOpenFile(filename, "rb", this.dir, &size);
+		if (!f.has_value()) return false;
+
+		/* ... calculate md5sum... */
+		while ((len = fread(buffer, 1, (size > sizeof(buffer)) ? sizeof(buffer) : size, *f)) != 0 && size != 0) {
+			size -= len;
+			checksum.Append(buffer, len);
+		}
+
+		MD5Hash tmp_md5sum;
+		checksum.Finish(tmp_md5sum);
+
+		/* ... and xor it to the overall md5sum. */
+		this.md5sum ^= tmp_md5sum;
+
+		return true;
+	}
+};
+
+/**
+ * Check whether the script given in info is the same as in ci based
+ * on the shortname and md5 sum.
+ * @param ci The information to compare to.
+ * @param md5sum Whether to check the MD5 checksum.
+ * @param info The script to get the shortname and md5 sum from.
+ * @param dir The directory to look in for scripts.
+ * @return True iff they're the same.
+ */
+private bool IsSameScript(const ContentInfo &ci, bool md5sum, const ScriptInfo &info, Subdirectory dir)
+{
+	u32 id = 0;
+	auto str = std::StringView{info.GetShortName()}.substr(0, 4);
+	for (usize j = 0; j < str.size(); j++) id |= static_cast<u8>(str[j]) << (8 * j);
+
+	if (id != ci.unique_id) return false;
+	if (!md5sum) return true;
+
+	ScriptFileChecksumCreator checksum(dir);
+	const auto &tar_filename = info.GetTarFile();
+	TarList::iterator iter;
+	if (!tar_filename.empty() && (iter = _tar_list[dir].find(tar_filename)) != _tar_list[dir].end()) {
+		/* The main script is in a tar file, so find all files that
+		 * are in the same tar and add them to the MD5 checksumming. */
+		for (const auto &tar : _tar_filelist[dir]) {
+			/* Not in the same tar. */
+			if (tar.second.tar_filename != iter->first) continue;
+
+			/* Check the extension. */
+			auto ext = tar.first.rfind('.');
+			if (ext == std::StringView::npos || !StrEqualsIgnoreCase(tar.first.substr(ext), ".nut")) continue;
+
+			checksum.AddFile(tar.first, 0, tar_filename);
+		}
+	} else {
+		/* There'll always be at least 1 path separator character in a script
+		 * main script name as the search algorithm requires the main script to
+		 * be in a subdirectory of the script directory; so <dir>/<path>/main.nut. */
+		const std::String &main_script = info.GetMainScript();
+		std::String path = main_script.substr(0, main_script.find_last_of(PATHSEPCHAR));
+		checksum.Scan(".nut", path);
+	}
+
+	return ci.md5sum == checksum.md5sum;
+}
+
+bool ScriptScanner::HasScript(const ContentInfo &ci, bool md5sum)
+{
+	for (const auto &item : this.info_list) {
+		if (IsSameScript(ci, md5sum, *item.second, this.GetDirectory())) return true;
+	}
+	return false;
+}
+
+std::Optional<std::StringView> ScriptScanner::FindMainScript(const ContentInfo &ci, bool md5sum)
+{
+	for (const auto &item : this.info_list) {
+		if (IsSameScript(ci, md5sum, *item.second, this.GetDirectory())) return item.second->GetMainScript();
+	}
+	return std::nullopt;
+}

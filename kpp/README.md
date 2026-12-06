@@ -1,16 +1,44 @@
 # OpenTTD in kpp
 
-Work on converting OpenTTD to [kpp](https://github.com/kovarex/kpp), a C++-like language whose compiler is
+This directory converts OpenTTD's C++ to [kpp](https://github.com/kovarex/kpp), a C++-like language whose compiler is
 designed for much faster builds ([what kpp changes from C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)).
-The dedicated server came first, on Linux and Windows, checked against OpenTTD's regression tests; the game for
-Linux and Windows followed it (`--game`), then macOS (`--macos`). This branch adds this `kpp/` directory and its CI (`.github/workflows/kpp.yml`, in place
-of OpenTTD's workflows, which build OpenTTD's C++ and publish to OpenTTD's services): OpenTTD's sources are untouched,
-and everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json, `ported/src/3rdparty/nlohmann/json.kpp`,
-keeps nlohmann json's MIT notice too).
+This branch is its output: `src/`, the game, and `tests/`, its unit tests, are the kpp code that `convert.sh` writes
+from OpenTTD's C++ of the commit `upstream.txt` names, and `build.kpp` at the root builds them (the root's README.md
+says how). The dedicated server came first, on Linux and Windows, checked against OpenTTD's regression tests; the game
+for Linux and Windows followed it (`--game`), then macOS (`--macos`), and since 2026-12-06 the Windows and Linux
+conversions of the game are one tree, each difference between them chosen by `config::platform` (kovarex: "Just
+convert it to kpp in the kpp branch, replace the cpp/hpp files by kpp and have build.kpp there. I want to do checkout,
+and build it"). OpenTTD's CMake build and its workflows, which build OpenTTD's C++ and publish to OpenTTD's services,
+are not on this branch. Everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json,
+`ported/src/3rdparty/nlohmann/json.kpp`, keeps nlohmann json's MIT notice too).
 
-## Pipeline
+## The tree: convert.sh
 
-`kpp/run.sh KPP WORKDIR [--keep]` runs all of it, in about three minutes on 4 cores:
+`kpp/convert.sh KPP WORKDIR` writes this branch's kpp code again, in about ten minutes on 4 cores:
+
+1. `upstream.sh` fetches the commit `upstream.txt` names, OpenTTD's C++, from this repository into WORKDIR/openttd,
+   a repository of that one commit on a branch named kpp, which the scripts below read as OPENTTD. OpenTTD's version
+   is then the commit's date and hash, 20261130-kpp-g5bf68af440: in a clone of this repository, a release tag that
+   contains the commit would be it instead (OpenTTD's CMake names a build by `git name-rev --tags`).
+2. Windows' conversion of the game (`ci-windows.sh tree --game`, below) and Linux's (`run.sh --game`), each with
+   KPP_CONVERT_MARKS=1: the converter marks the code of each `#if` group it keeps.
+3. `kpp --convert-merge-platform` makes the two one: a group whose code differs between them becomes `if constexpr`
+   or `when` of `config::platform`, a file that one platform alone has `requires config::platform == Platform::X;`,
+   and each platform's C imports go in a file of their own; it stops where they differ outside a group.
+   `patches/platform-neutral-sockets.patch` and `patches/path-to-ottd.patch` give the names that the two would write
+   out differently (select's set macros, the socket type, closesocket, a path's native string) a form of their own.
+   `kpp --convert-merge` of the tree with itself then takes the marks away.
+4. The tree replaces `src/` (the third-party code keeping its licence files) and its unit tests `tests/`; the
+   Windows build's data files replace `bin/lang/` and `bin/baseset/`, and its resource script, OpenTTD's
+   `ottdres.rc.in` as its Windows build configures it, is written out as `os/windows/ottdres.rc` (llvm-rc, which kpp
+   compiles it with, reads no MinGW-w64 header). The converter's reports are `CONVERSION-windows.md` and
+   `CONVERSION-linux.md`.
+
+## A platform's conversion: run.sh
+
+`kpp/run.sh KPP WORKDIR` converts the dedicated server for Linux, in about three minutes on 4 cores (`--game`: the
+game; `--windows` and `--macos`: for those platforms, below). It, `ci.sh` and `ci-windows.sh` read OpenTTD's C++ from
+OPENTTD, a checkout of it (`kpp/upstream.sh . DIR` makes one, as convert.sh does):
 
 1. OpenTTD's own CMake, configured as the dedicated server in Debug with zlib, liblzma and libpng (not LZO or curl,
    which a system may have too: with curl the server's HTTP would be http_curl.cpp, not converted yet), writes the
@@ -59,7 +87,6 @@ keeps nlohmann json's MIT notice too).
    decimals, 5,000 floats, 4,000 integers, 3,000 strings of random bytes, UTF-8 or not, 6,000 documents with random
    edits (4,789 parse errors, their messages and positions) and 400 random documents. What the port does not have of
    nlohmann json (binary values, JSON pointer and patch, a parser callback, other formats) is a compile error.
-6. With `--keep`, the converted tree and the converter's report (CONVERSION.md) replace `converted/`.
 
 KPP is a kpp binary at compiler/build/kpp of a kovarex/kpp checkout, whose scripts the fix passes run (or any kpp,
 such as a release's, with KPP_ROOT naming a checkout). The pipeline needs clang, cmake, ninja, python3 and the
@@ -80,7 +107,7 @@ libraries OpenTTD's CMake looks for (zlib, liblzma, libpng).
 - `kpp --convert-platform windows`, then kpp's check, fix passes and build of the IR for windows-gnu, with MinGW-w64's
   headers and liblzma's and libpng's (Linux's: the same API). `added/src/os/windows/windows_headers.kpp` gives the
   Windows headers what OpenTTD's Windows build gives them (UNICODE, the UCRT) and winsock2.h's FD_SET as a function.
-- The json port is checked by the Linux run, and `--keep` is Linux's alone.
+- The json port is checked by the Linux run.
 
 Besides the Linux run's tools it needs Ubuntu's g++-mingw-w64-x86-64-posix and libz-mingw-w64-dev.
 
@@ -204,6 +231,21 @@ liblzma and libpng; for the game, REFERENCE: an MSYS2 UCRT64 prefix with gcc, ll
 libpng).
 
 ## State
+
+Run 9 (2026-12-06): OpenTTD 5bf68af4, kpp 0.2.2196 (c1ccf9ca), the game for Windows and Linux made one tree:
+`convert.sh`'s output is this branch's `src/` and `tests/` (8 min 49 s on 4 cores).
+
+- Windows' conversion: 1,169 kpp files, 534 errors before the fix passes, none after them, none in the build of the IR
+  for windows-gnu. Linux's: 1,171 files, 517 errors before the fix passes, none after them or in the build of the IR;
+  the json port's output is nlohmann's (29,295 lines).
+- `kpp --convert-merge-platform`: 1,190 files, 110 `#if` groups whose code differs between the two chosen by
+  `config::platform`, 27 files of one platform, no problem. The tree: 1,171 files in `src/` (381,838 lines) and 21 in
+  `tests/` (3,142 lines). The game's version is OpenTTD's commit's, 20261130-kpp-g5bf68af440 (`upstream.sh`).
+- build.kpp on Linux: `kpp openttd debug` builds the game in 37 s (4 cores; the link 0.3 s), and `bin/openttd-debug -h`
+  prints its help; `kpp openttd_test debug` builds the unit tests, and they pass, 105 of 105. For Windows, on Linux:
+  `kpp openttd debug --target windows-gnu` builds zlib, libpng and liblzma and links `bin/openttd-debug.exe` with its
+  icon, manifest, version and dialogs, and its PDB (clang 19 and Ubuntu's MinGW-w64, whose C library had to be made the
+  UCRT by hand for that, as llvm-mingw's, kpp's bundled toolchain, is).
 
 Run 8 (2026-12-05): OpenTTD 5bf68af4 with this branch at dc44eb15 (the CI, and `patches/static-operators.patch`), kpp
 813a3a6a (kovarex/kpp master, with #188 and #189; release 0.2.2176), Linux dedicated server; `converted/` is its

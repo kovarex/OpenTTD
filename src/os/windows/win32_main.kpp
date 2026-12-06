@@ -1,0 +1,63 @@
+requires config::platform == Platform::Windows;
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file win32_main.cpp Implementation main for Windows. */
+
+private auto ParseCommandLine(std::StringView line)
+{
+	std::Vector<std::StringView> arguments;
+
+	StringConsumer consumer{line};
+	while (consumer.AnyBytesLeft()) {
+		consumer.SkipUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE);
+		if (!consumer.AnyBytesLeft()) break;
+
+		std::StringView argument;
+		if (consumer.ReadIf("\"")) {
+			/* special handling when quoted */
+			argument = consumer.ReadUntil("\"", StringConsumer::SKIP_ONE_SEPARATOR);
+		} else {
+			argument = consumer.ReadUntilCharIn(StringConsumer::WHITESPACE_NO_NEWLINE);
+		}
+
+		arguments.push_back(argument);
+	};
+
+	return arguments;
+}
+
+i32  WinMain(HINSTANCE, HINSTANCE, LPSTR, i32)
+{
+	/* Set system timer resolution to 1ms. */
+	timeBeginPeriod(1);
+
+	CrashLog::InitialiseCrashLog();
+
+	/* Convert the command line to valid UTF-8. */
+	std::String cmdline = StrMakeValid(FS2OTTD(GetCommandLine()));
+
+	/* Set the console codepage to UTF-8. */
+	SetConsoleOutputCP(CP_UTF8);
+
+	/* kpp: no console window beside the game, as OpenTTD's release build opens none (a dedicated server, -D, opens its
+	 * own): the tree is converted from OpenTTD's Debug configuration, whose _DEBUG opens one here, and kpp's release
+	 * build of the game is built from it too. */
+
+	_set_error_mode(_OUT_TO_MSGBOX); // force assertion output to messagebox
+
+	/* setup random seed to something quite random */
+	SetRandomSeed(GetTickCount());
+
+	auto arguments = ParseCommandLine(cmdline);
+	i32 ret = openttd_main(arguments);
+
+	/* Restore system timer resolution. */
+	timeEndPeriod(1);
+
+	return ret;
+}

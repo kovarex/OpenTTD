@@ -1,0 +1,323 @@
+requires config::platform == Platform::Windows;
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file crashlog_win.cpp Implementation of a crashlogger for Windows. */
+
+/** Exception code used for custom abort. */
+private constexpr DWORD CUSTOM_ABORT_EXCEPTION = 0xE1212012;
+
+/** A map between exception code and its name. */
+private const std::Map<DWORD, std::String> exception_code_to_name{
+	{((DWORD)0xC0000005L), "EXCEPTION_ACCESS_VIOLATION"},
+	{EXCEPTION_ARRAY_BOUNDS_EXCEEDED, "EXCEPTION_ARRAY_BOUNDS_EXCEEDED"},
+	{EXCEPTION_BREAKPOINT, "EXCEPTION_BREAKPOINT"},
+	{EXCEPTION_DATATYPE_MISALIGNMENT, "EXCEPTION_DATATYPE_MISALIGNMENT"},
+	{EXCEPTION_FLT_DENORMAL_OPERAND, "EXCEPTION_FLT_DENORMAL_OPERAND"},
+	{EXCEPTION_FLT_DIVIDE_BY_ZERO, "EXCEPTION_FLT_DIVIDE_BY_ZERO"},
+	{EXCEPTION_FLT_INEXACT_RESULT, "EXCEPTION_FLT_INEXACT_RESULT"},
+	{EXCEPTION_FLT_INVALID_OPERATION, "EXCEPTION_FLT_INVALID_OPERATION"},
+	{EXCEPTION_FLT_OVERFLOW, "EXCEPTION_FLT_OVERFLOW"},
+	{EXCEPTION_FLT_STACK_CHECK, "EXCEPTION_FLT_STACK_CHECK"},
+	{EXCEPTION_FLT_UNDERFLOW, "EXCEPTION_FLT_UNDERFLOW"},
+	{EXCEPTION_GUARD_PAGE, "EXCEPTION_GUARD_PAGE"},
+	{((DWORD)0xC000001DL), "EXCEPTION_ILLEGAL_INSTRUCTION"},
+	{EXCEPTION_IN_PAGE_ERROR, "EXCEPTION_IN_PAGE_ERROR"},
+	{EXCEPTION_INT_DIVIDE_BY_ZERO, "EXCEPTION_INT_DIVIDE_BY_ZERO"},
+	{EXCEPTION_INT_OVERFLOW, "EXCEPTION_INT_OVERFLOW"},
+	{EXCEPTION_INVALID_DISPOSITION, "EXCEPTION_INVALID_DISPOSITION"},
+	{EXCEPTION_INVALID_HANDLE, "EXCEPTION_INVALID_HANDLE"},
+	{EXCEPTION_NONCONTINUABLE_EXCEPTION, "EXCEPTION_NONCONTINUABLE_EXCEPTION"},
+	{EXCEPTION_PRIV_INSTRUCTION, "EXCEPTION_PRIV_INSTRUCTION"},
+	{EXCEPTION_SINGLE_STEP, "EXCEPTION_SINGLE_STEP"},
+	{((DWORD)0xC00000FDL), "EXCEPTION_STACK_OVERFLOW"},
+	{STATUS_UNWIND_CONSOLIDATE, "STATUS_UNWIND_CONSOLIDATE"},
+};
+
+/**
+ * Forcefully try to terminate the application.
+ *
+ * @param exit_code The exit code to return.
+ */
+private [[noreturn]] void ImmediateExitProcess(uint exit_code)
+{
+	/* TerminateProcess may fail in some special edge cases; fall back to ExitProcess in this case. */
+	TerminateProcess(GetCurrentProcess(), exit_code);
+	ExitProcess(exit_code);
+}
+
+/**
+ * Windows implementation for the crash logger.
+ */
+class CrashLogWindows : public CrashLog {
+	/** Information about the encountered exception */
+	EXCEPTION_POINTERS *ep;
+
+	void SurveyCrash(nlohmann::json &survey) const override
+	{
+		survey["id"] = this.ep->ExceptionRecord->ExceptionCode;
+		if (exception_code_to_name.count(this.ep->ExceptionRecord->ExceptionCode) > 0) {
+			survey["reason"] = exception_code_to_name.at(this.ep->ExceptionRecord->ExceptionCode);
+		} else {
+			survey["reason"] = "Unknown exception code";
+		}
+	}
+
+	void SurveyStacktrace(nlohmann::json &survey) const override;
+public:
+
+	bool TryExecute(std::StringView section_name, std::Function<bool()> &&func) override
+	{
+		this.try_execute_active = true;
+
+		/* Setup a longjump in case a crash happens. */
+		if (setjmp(this.internal_fault_jmp_buf) != 0) {
+			std::print("Something went wrong when attempting to fill ", section_name, " section of the crash log.\n");
+
+			this.try_execute_active = false;
+			return false;
+		}
+
+		bool res = func();
+		this.try_execute_active = false;
+		return res;
+	}
+
+	/**
+	 * A crash log is always generated when it's generated.
+	 * @param ep the data related to the exception.
+	 */
+	implicit CrashLogWindows(EXCEPTION_POINTERS *ep = nullptr) :
+		ep(ep)
+	{
+	}
+
+	/** Buffer to track the long jump set setup. */
+	jmp_buf internal_fault_jmp_buf;
+
+	/** Whether we are in a TryExecute block. */
+	bool try_execute_active = false;
+
+	/** Points to the current crash log. */
+	static CrashLogWindows *current;
+};
+
+/* static */ CrashLogWindows *CrashLogWindows::current = nullptr;
+
+/* virtual */ void CrashLogWindows::SurveyStacktrace(nlohmann::json &) const
+{
+	/* Not supported. */
+}
+
+/**
+ * Stack pointer for use when 'starting' the crash handler.
+ * Not static as gcc's inline assembly needs it that way.
+ */
+thread_local void *_safe_esp = nullptr;
+
+private LONG  ExceptionHandler(EXCEPTION_POINTERS *ep)
+{
+	/* Restore system timer resolution. */
+	timeEndPeriod(1);
+
+	/* Disable our event loop. */
+	SetWindowLongPtr(GetActiveWindow(), GWLP_WNDPROC, (LONG_PTR)(&DefWindowProc));
+
+	if (CrashLogWindows::current != nullptr) {
+		CrashLog::AfterCrashLogCleanup();
+		ImmediateExitProcess(2);
+	}
+
+	if (_gamelog.TestEmergency()) {
+		static const wchar_t _emergency_crash[] =
+			L"A serious fault condition occurred in the game. The game will shut down.\n"
+			L"As you loaded an emergency savegame no crash information will be generated.\n";
+		MessageBox(nullptr, _emergency_crash, L"Fatal Application Failure", MB_ICONERROR);
+		ImmediateExitProcess(3);
+	}
+
+	if (SaveloadCrashWithMissingNewGRFs()) {
+		static const wchar_t _saveload_crash[] =
+			L"A serious fault condition occurred in the game. The game will shut down.\n"
+			L"As you loaded an savegame for which you do not have the required NewGRFs\n"
+			L"no crash information will be generated.\n";
+		MessageBox(nullptr, _saveload_crash, L"Fatal Application Failure", MB_ICONERROR);
+		ImmediateExitProcess(3);
+	}
+
+	CrashLogWindows *log = new CrashLogWindows(ep);
+	CrashLogWindows::current = log;
+	log->MakeCrashLog();
+
+	/* Close any possible log files */
+	CloseConsoleLogIfActive();
+
+	if ((VideoDriver::GetInstance() == nullptr || VideoDriver::GetInstance()->HasGUI()) && _safe_esp != nullptr) {
+		ep->ContextRecord->Rip = (DWORD64)ShowCrashlogWindow;
+		ep->ContextRecord->Rsp = (DWORD64)_safe_esp;
+		return EXCEPTION_CONTINUE_EXECUTION;
+	}
+
+	CrashLog::AfterCrashLogCleanup();
+	return EXCEPTION_EXECUTE_HANDLER;
+}
+
+private LONG  VectoredExceptionHandler(EXCEPTION_POINTERS *ep)
+{
+	if (CrashLogWindows::current != nullptr && CrashLogWindows::current->try_execute_active) {
+		longjmp(CrashLogWindows::current->internal_fault_jmp_buf, 1);
+	}
+
+	if (ep->ExceptionRecord->ExceptionCode == 0xC0000374 /* heap corruption */) {
+		return ExceptionHandler(ep);
+	}
+	if (ep->ExceptionRecord->ExceptionCode == ((DWORD)0xC00000FDL)) {
+		return ExceptionHandler(ep);
+	}
+	if (ep->ExceptionRecord->ExceptionCode == CUSTOM_ABORT_EXCEPTION) {
+		return ExceptionHandler(ep);
+	}
+
+	return EXCEPTION_CONTINUE_SEARCH;
+}
+
+private void  CustomAbort(i32) { RaiseException(CUSTOM_ABORT_EXCEPTION, 0, 0, nullptr); }
+
+/* static */ void CrashLog::InitialiseCrashLog()
+{
+	CrashLog::InitThread();
+
+	/* SIGABRT is not an unhandled exception, so we need to intercept it. */
+	signal(SIGABRT, CustomAbort);
+	SetUnhandledExceptionFilter(ExceptionHandler);
+	AddVectoredExceptionHandler(1, VectoredExceptionHandler);
+}
+
+/* static */ void CrashLog::InitThread()
+{
+	CONTEXT ctx;
+	RtlCaptureContext(&ctx);
+
+	/* The stack pointer for AMD64 must always be 16-byte aligned inside a
+	 * function. As we are simulating a function call with the safe ESP value,
+	 * we need to subtract 8 for the imaginary return address otherwise stack
+	 * alignment would be wrong in the called function. */
+	_safe_esp = (void *)(ctx.Rsp - 8);
+}
+
+/* The crash log GUI */
+
+private bool _expanded;
+
+private const wchar_t _crash_desc[] =
+	L"A serious fault condition occurred in the game. The game will shut down.\n"
+	L"Please send crash.json.log, crash.dmp, and crash.sav to the developers.\n"
+	L"This will greatly help debugging.\n\n"
+	L"https://github.com/OpenTTD/OpenTTD/issues\n\n"
+	L"%s\n%s\n%s\n%s\n";
+
+private const wchar_t * const _expand_texts[] = {L"S&how report >>", L"&Hide report <<" };
+
+private void SetWndSize(HWND wnd, i32 mode)
+{
+	RECT r, r2;
+
+	GetWindowRect(wnd, &r);
+	SetDlgItemText(wnd, 15, _expand_texts[mode == 1]);
+
+	if (mode >= 0) {
+		GetWindowRect(GetDlgItem(wnd, 11), &r2);
+		i32 offs = r2.bottom - r2.top + 10;
+		if (mode == 0) offs = -offs;
+		SetWindowPos(wnd, HWND_TOPMOST, 0, 0,
+			r.right - r.left, r.bottom - r.top + offs, SWP_NOMOVE | SWP_NOZORDER);
+	} else {
+		SetWindowPos(wnd, HWND_TOPMOST,
+			(GetSystemMetrics(SM_CXSCREEN) - (r.right - r.left)) / 2,
+			(GetSystemMetrics(SM_CYSCREEN) - (r.bottom - r.top)) / 2,
+			0, 0, SWP_NOSIZE);
+	}
+}
+
+private INT_PTR  CrashDialogFunc(HWND wnd, UINT msg, WPARAM wParam, LPARAM)
+{
+	switch (msg) {
+		case WM_INITDIALOG: {
+			std::String crashlog = CrashLogWindows::current->survey.dump(4);
+			usize crashlog_length = crashlog.size() + 1;
+			/* Reserve extra space for LF to CRLF conversion. */
+			crashlog_length += std::ranges::count(crashlog, '\n');
+
+			const usize filename_count = 4;
+			const usize filename_buf_length = MAX_PATH + 1;
+			const usize crash_desc_buf_length = (sizeof(ArraySizeHelper(_crash_desc))) + filename_buf_length * filename_count + 1;
+
+			/* We need to put the crash-log in a separate buffer because the default
+			 * buffer in MB_TO_WIDE is not large enough (512 chars).
+			 * Use VirtualAlloc to allocate pages for the buffer to avoid overflowing the stack.
+			 * Avoid the heap in case the crash is because the heap became corrupted. */
+			const usize total_length = crash_desc_buf_length * sizeof(wchar_t) +
+										crashlog_length * sizeof(wchar_t) +
+										filename_buf_length * sizeof(wchar_t) * filename_count +
+										crashlog_length;
+			void *raw_buffer = VirtualAlloc(nullptr, total_length, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+
+			wchar_t *crash_desc_buf = reinterpret_cast<wchar_t *>(raw_buffer);
+			wchar_t *crashlog_buf = crash_desc_buf + crash_desc_buf_length;
+			wchar_t *filename_buf = crashlog_buf + crashlog_length;
+			char *crashlog_dos_nl = reinterpret_cast<char *>(filename_buf + filename_buf_length * filename_count);
+
+			/* Convert unix -> dos newlines because the edit box only supports that properly. */
+			{
+				char *p = crashlog_dos_nl;
+				for (char c : crashlog) {
+					if (c == '\n') *(p++) = '\r';
+					*(p++) = c;
+				}
+				*p = '\0';
+			}
+
+			_snwprintf(
+				crash_desc_buf,
+				crash_desc_buf_length,
+				_crash_desc,
+				convert_to_fs(CrashLogWindows::current->crashlog_filename,   std::Span<wchar_t>{filename_buf + filename_buf_length * 0, filename_buf_length}),
+				convert_to_fs(CrashLogWindows::current->crashdump_filename,  std::Span<wchar_t>{filename_buf + filename_buf_length * 1, filename_buf_length}),
+				convert_to_fs(CrashLogWindows::current->savegame_filename,   std::Span<wchar_t>{filename_buf + filename_buf_length * 2, filename_buf_length}),
+				convert_to_fs(CrashLogWindows::current->screenshot_filename, std::Span<wchar_t>{filename_buf + filename_buf_length * 3, filename_buf_length})
+			);
+
+			SetDlgItemText(wnd, 10, crash_desc_buf);
+			SetDlgItemText(wnd, 11, convert_to_fs(crashlog_dos_nl, std::Span<wchar_t>{crashlog_buf, crashlog_length}));
+			SendDlgItemMessage(wnd, 11, WM_SETFONT, (WPARAM)GetStockObject(ANSI_FIXED_FONT), FALSE);
+			SetWndSize(wnd, -1);
+		} return TRUE;
+		case WM_COMMAND:
+			switch (wParam) {
+				case 12: // Close
+					CrashLog::AfterCrashLogCleanup();
+					ImmediateExitProcess(2);
+					fallthrough;
+				case 15: // Expand window to show crash-message
+					_expanded = !_expanded;
+					SetWndSize(wnd, _expanded);
+			}
+			return TRUE;
+		case WM_CLOSE:
+			CrashLog::AfterCrashLogCleanup();
+			ImmediateExitProcess(2);
+	}
+
+	return FALSE;
+}
+
+private void ShowCrashlogWindow()
+{
+	ShowCursor(TRUE);
+	ShowWindow(GetActiveWindow(), FALSE);
+	DialogBoxParamW((GetModuleHandleW(nullptr)), (((LPWSTR)((ULONG_PTR)((WORD)(100))))), (nullptr), (CrashDialogFunc), 0);
+}

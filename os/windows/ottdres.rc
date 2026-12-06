@@ -1,0 +1,59 @@
+// OpenTTD's resources: src/os/windows/ottdres.rc.in as its Windows build configures it, windows.h's names written
+// out (kpp/convert.sh; llvm-rc reads no MinGW-w64 header).
+LANGUAGE 0x00, 0x01
+#pragma code_page(1252)
+100 ICON DISCARDABLE "openttd.ico"
+100 DIALOG DISCARDABLE 0, 0, 305, 109
+STYLE 0x80L | 0x80000000L | 0x00C00000L | 0x00080000L
+CAPTION "Fatal Application Failure"
+FONT 8, "MS Sans Serif"
+BEGIN
+    PUSHBUTTON "&Close",12,7,90,60,14
+    PUSHBUTTON "",15,238,90,60,14
+    EDITTEXT 11,7,111,291,118,0x0004L | 0x0800L | 0x00200000L |
+                    0x00100000L | NOT 0x00010000L
+    LTEXT "",10,36,5,262,80
+    ICON 100,(-1),9,9,20,20
+END
+101 DIALOG DISCARDABLE 0, 0, 600, 400
+STYLE 0x40L | 0x80L | 0x0008L | 0x80000000L | 0x00C00000L | 0x00080000L
+STYLE 0x80L | 0x80000000L | 0x00C00000L | 0x00080000L
+CAPTION "OpenTTD command line help"
+FONT 8, "MS Sans Serif"
+BEGIN
+    DEFPUSHBUTTON "&OK",12,274,378,50,14,0x00000300L
+    EDITTEXT 11,7,6,583,365,0x0004L | 0x0800L | 0x00200000L | 0x00100000L
+END
+1 VERSIONINFO
+ FILEVERSION 17,0,2026,1130
+ PRODUCTVERSION 17,0,2026,1130
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x4L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "000004b0"
+        BEGIN
+            VALUE "Comments", "This program is licensed under the GNU General Public License version 2.\0"
+            VALUE "CompanyName", "OpenTTD Development Team\0"
+            VALUE "FileDescription", "OpenTTD\0"
+            VALUE "FileVersion", "20261130-kpp-g5bf68af440\0"
+            VALUE "InternalName", "openttd\0"
+            VALUE "LegalCopyright", L"Copyright \xA9 OpenTTD Developers 2002-2026. All Rights Reserved.\0"
+            VALUE "LegalTrademarks", "\0"
+            VALUE "OriginalFilename", "openttd.exe\0"
+            VALUE "PrivateBuild", "\0"
+            VALUE "ProductName", "OpenTTD\0"
+            VALUE "ProductVersion", "20261130-kpp-g5bf68af440\0"
+            VALUE "SpecialBuild", "-\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0, 1200
+    END
+END
+1 24 "openttd.manifest"
