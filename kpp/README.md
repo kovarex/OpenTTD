@@ -206,7 +206,9 @@ which a job of its own makes a .tar (OpenGFX's own form) for the others. On Linu
    what differs in the job's log (the pixels and where they are, the palette, the PNG's text), and `SCREEN_ROUNDS=N`
    makes each build's screenshot N times, the C++ build's too, to tell a difference that is always there from one
    that comes and goes. (The screen as it is keeps one pixel that depends on the timing of the game's threads, in
-   OpenTTD's own C++ builds too.)
+   OpenTTD's own C++ builds too.) Before the screenshot, `zoomto 3` and `zoomto 2` put the view where the game
+   scrolled it: a new game's view is at the map's north corner until the drawing thread next draws, and a fast build
+   can make its world before that (the release build on macOS did, in its first game of a job).
 5. The GUI, clicked through by `kpp/gui-test.sh` with both builds: on a virtual display (Xvfb, 1000x700) a new game
    opens each of the 28 menus of its main toolbar and the first item of each (the window or the tool it opens), then
    quits through its Exit dialog, and must not die on the way and end with exit status 0. The points are

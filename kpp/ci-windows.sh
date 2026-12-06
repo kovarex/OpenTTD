@@ -168,7 +168,8 @@ done
 
 # 3. The game's first view, as ci.sh's: a new game (seed 1, OpenTTD's default settings but no rivers, 1280x720) paused
 #    as it starts, and the screenshot of its main view it then makes (scripts/game_start.scr: `screenshot normal`, the
-#    view's visible area drawn afresh, as ci.sh says why), through OpenTTD's Windows video driver (GDI, -v win32), by
+#    view's visible area drawn afresh, after `zoomto 3` and `zoomto 2`, as ci.sh says why), through OpenTTD's Windows
+#    video driver (GDI, -v win32), by
 #    each build and by OpenTTD's C++ build of the same commit: its CMake build, Debug, configured as this branch's code
 #    was converted (OpenTTD's Windows drivers; not XAudio2, Direct3D 11, OpenGL, OpusFile, Soxr nor LZO; no SSE
 #    blitters), as OpenTTD's MinGW CI builds it (UCRT64's gcc, linking with lld), by REFERENCE's tools with REFERENCE's
@@ -180,7 +181,7 @@ screen() {
   local png=$F/screenshot/kpp-screen.png
   folder "$F"
   mkdir -p "$F/scripts"
-  printf 'pause\nscreenshot normal kpp-screen\n' > "$F/scripts/game_start.scr"
+  printf 'pause\nzoomto 3\nzoomto 2\nscreenshot normal kpp-screen\n' > "$F/scripts/game_start.scr"
   printf '[network]\nparticipate_survey = no\n[game_creation]\namount_of_rivers = 0\n' > "$F/openttd.cfg"
   cp "$binary" "$F/openttd.exe"
   (cd "$F" && exec ./openttd.exe -c "$F/openttd.cfg" -x -G 1 -g -r 1280x720 -v win32 -s null -m null) \

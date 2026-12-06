@@ -178,14 +178,19 @@ done
 # a small sea fills it in the order of an unordered_set (landscape.cpp's FlowRiver), which each standard library has its
 # own, so one seed's world with rivers differs between libstdc++, libc++, MSVC's library and kpp's. Not the screen as it
 # is (`screenshot`, the windows on it too): one of its pixels keeps what an earlier drawing of the view left there,
-# which differs between OpenTTD's own C++ builds; the view drawn afresh is the same in every build and run.
+# which differs between OpenTTD's own C++ builds; the view drawn afresh is the same in every build and run. Before the
+# screenshot, `zoomto 3` and `zoomto 2` (zoomed out and in again, as it was) put the view where the game scrolled it:
+# a new game's main view starts at the map's north corner (viewport.cpp's InitializeWindowViewport) and goes where
+# the game scrolls it only when the drawing thread next draws the windows, so a world made before that drawing came
+# had its screenshot of the north corner (OpenTTD's own code; on macOS, the release build, the fastest, in the first of
+# its 8 games of a job: kpp/tools/png-diff.py showed the north corner's void and edge).
 screen() {
   local name=$1 binary=$2 H=$W/home/screen-$1 driver=offscreen
   local personal=$H/$PERSONAL
   [ -z "$MACOS" ] || driver=dummy
   local png=$personal/screenshot/kpp-screen.png
   withopengfx "$H"; mkdir -p "$personal/scripts"
-  printf 'pause\nscreenshot normal kpp-screen\n' > "$personal/scripts/game_start.scr"
+  printf 'pause\nzoomto 3\nzoomto 2\nscreenshot normal kpp-screen\n' > "$personal/scripts/game_start.scr"
   printf '[game_creation]\namount_of_rivers = 0\n' > "$personal/openttd.cfg"
   (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=$driver \
     "$binary" -x -G 1 -g -r 1280x720 -v sdl -s null -m null) > "$L/screen-$name.log" 2>&1 < /dev/null &

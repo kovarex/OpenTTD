@@ -250,7 +250,8 @@ fi
 
 # (--game) The game's first view: a new game (seed 1, OpenTTD's default settings but no rivers, 1280x720) paused as it
 # starts, and the screenshot of its main view it then makes (scripts/game_start.scr: `screenshot normal`, the view's
-# visible area drawn afresh), through SDL3's offscreen video driver (macOS: its dummy one, below), by each build and by
+# visible area drawn afresh, after `zoomto 3` and `zoomto 2`, as ci.sh says why), through SDL3's offscreen video driver
+# (macOS: its dummy one, below), by each build and by
 # OpenTTD's C++ build of the same commit (its CMake build, Debug): each kpp build's must be the C++ build's, byte for
 # byte (the same pixels, and the same text of the graphics set, NewGRFs and companies in the PNG). The games stop when
 # the screenshot is whole (killed: a game asks before it quits); one that has made none in 10 minutes fails. No rivers
@@ -271,7 +272,7 @@ screen() {
   local png=$personal/screenshot/kpp-screen.png
   rm -rf "$H"; mkdir -p "$personal/baseset" "$personal/scripts"
   cp -r "$OPENGFX"/. "$personal/baseset/"
-  printf 'pause\nscreenshot normal kpp-screen\n' > "$personal/scripts/game_start.scr"
+  printf 'pause\nzoomto 3\nzoomto 2\nscreenshot normal kpp-screen\n' > "$personal/scripts/game_start.scr"
   printf '[game_creation]\namount_of_rivers = 0\n' > "$personal/openttd.cfg"
   (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=$driver \
     "$binary" -x -G 1 -g -r 1280x720 -v sdl -s null -m null) > "$L/screen-$name.log" 2>&1 < /dev/null &
