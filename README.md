@@ -10,8 +10,9 @@ own README.
 
 ## Building it
 
-kpp 0.2.2196 or newer ([its releases](https://github.com/kovarex/kpp/releases): the installer on Windows, the
-archive on Linux). In this folder:
+kpp 0.2.2198 or newer ([its releases](https://github.com/kovarex/kpp/releases): the installer on Windows, the
+archive on Linux; with 0.2.2197 and older the game closes at the toolbar's Stations, Finances, Company and vehicle list
+menus). In this folder:
 
 | Command | Does |
 |---|---|
