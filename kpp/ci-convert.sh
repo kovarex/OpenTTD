@@ -23,8 +23,8 @@
 #   do not run, the run says so, and it makes no package. --game: the game (run.sh --game), SDL3 linked in from the
 #   static library CMake found (SDL3 built from its source: CMAKE_PREFIX_PATH), FreeType, Fontconfig and curl the
 #   system's; ImageMagick's compare, where it is, counts the pixels of a screen that differs.
-# Writes WORKDIR/summary.md, the run's results (the workflow shows it), and WORKDIR/package/: the release's files, its
-# notes (notes.md) and its names (release.env). The exit status is 0 only when every step passed.
+# Writes WORKDIR/summary.md, the run's results (the workflow shows it), and WORKDIR/package/: the package, the kpp code
+# it was built from and, for Linux, the release's names (release.env). The exit status is 0 only when every step passed.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 # (OpenTTD's C++: OPENTTD, a checkout of the commit kpp/upstream.txt names, which kpp/convert.sh makes; this checkout
@@ -86,9 +86,9 @@ start=$(date +%s%N)
 bash "$HERE/run.sh" "$K" "$W" ${GAME:+--game} ${MACOS:+--macos} 2>&1 | tee "$L/run.log"
 status=${PIPESTATUS[0]}
 REV=$(sed -n 's/^const std::string _openttd_revision = "\(.*\)";$/\1/p' "$B/generated/rev.cpp" 2>/dev/null)
-# (a release's name, as kpp/ci.sh's: OpenTTD's revision, which is its C++ commit's, and this branch's commit)
+# (a release's name, its tag, as kpp/ci.sh's: kpp and this branch's commit)
 COMMIT=$(git -C "$(dirname "$HERE")" rev-parse HEAD)
-RELEASE=$REV-${COMMIT:0:7}
+RELEASE=kpp-${COMMIT:0:7}
 front=$(errors "$L/check-final.log"); codegen=$(errors "$L/codegen.log")
 if [ "$status" -ne 0 ] || [ "$front" != 0 ] || [ "$codegen" != 0 ]; then
   failed "Conversion" "run.sh exit $status (logs/run.log); errors: the check $front, the build of the IR $codegen (logs/check-final.log, logs/codegen.log)"
@@ -326,10 +326,10 @@ fi
 #    tree it was built from.
 version=$("$K" --version | head -n 1)
 P=$W/package
-if [ -n "$MACOS" ] && [ -n "$GAME" ]; then NAME=openttd-$RELEASE-macos-arm64; SOURCE=openttd-$RELEASE-kpp-source-macos
-elif [ -n "$MACOS" ]; then NAME=openttd-$RELEASE-macos-arm64-dedicated; SOURCE=openttd-$RELEASE-kpp-source-macos
-elif [ -n "$GAME" ]; then NAME=openttd-$RELEASE-linux-x86_64; SOURCE=openttd-$RELEASE-kpp-source
-else NAME=openttd-$RELEASE-linux-x86_64-dedicated; SOURCE=openttd-$RELEASE-kpp-source; fi
+if [ -n "$MACOS" ] && [ -n "$GAME" ]; then NAME=openttd-macos-arm64; SOURCE=openttd-kpp-source-macos
+elif [ -n "$MACOS" ]; then NAME=openttd-macos-arm64-server; SOURCE=openttd-kpp-source-macos
+elif [ -n "$GAME" ]; then NAME=openttd-linux-x64; SOURCE=openttd-kpp-source
+else NAME=openttd-linux-x64-server; SOURCE=openttd-kpp-source; fi
 rm -rf "$P"; mkdir -p "$P/$NAME/ai" "$P/$NAME/game" "$P/$NAME/docs"
 cp "$W/bin/release/openttd" "$P/$NAME/"
 cp -r "$B/lang" "$B/baseset" "$O/bin/scripts" "$P/$NAME/"
@@ -359,8 +359,8 @@ once its quarantine is removed, xattr -dr com.apple.quarantine on this folder.
 
 Tested before it was packaged: OpenTTD's unit tests ($units), its four regression tests, and the
 first view of a new game, which must be the one OpenTTD's C++ build of the same commit shows through
-SDL3, byte for byte; with this build and with a debug build of the same tree. $SOURCE.tar.xz, beside
-this package in its release, is the kpp code it was built from.
+SDL3, byte for byte; with this build and with a debug build of the same tree. Its kpp code is
+OpenTTD's C++ converted by kpp/ci-convert.sh of https://github.com/kovarex/OpenTTD/tree/$COMMIT.
 
 OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
 EOF
@@ -377,8 +377,8 @@ It is not signed by a developer (only ad hoc, as every arm64 program is): a copy
 once its quarantine is removed, xattr -dr com.apple.quarantine on this folder.
 
 Tested before it was packaged: OpenTTD's unit tests ($units) and its four regression tests, with this
-build and with a debug build of the same tree. $SOURCE.tar.xz, beside this package
-in its release, is the kpp code it was built from.
+build and with a debug build of the same tree. Its kpp code is OpenTTD's C++
+converted by kpp/ci-convert.sh of https://github.com/kovarex/OpenTTD/tree/$COMMIT.
 
 OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
 EOF
@@ -398,8 +398,8 @@ FluidSynth (music needs an external MIDI player, such as timidity), the SSE blit
 
 Tested before it was packaged: OpenTTD's unit tests ($units), its four regression tests, and the
 first view of a new game, which must be the one OpenTTD's C++ build of the same commit shows, byte
-for byte; with this build and with a debug build of the same tree. $SOURCE.tar.xz,
-beside this package in its release, is the kpp code it was built from.
+for byte; with this build and with a debug build of the same tree. Its kpp code is
+OpenTTD's C++ converted by kpp/ci-convert.sh of https://github.com/kovarex/OpenTTD/tree/$COMMIT.
 
 OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
 EOF
@@ -414,29 +414,17 @@ OpenGFX (https://www.openttd.org/downloads/opengfx-releases/latest), unpacked in
 ~/.local/share/openttd/baseset/. It uses the system's libpng, zlib and liblzma, and glibc 2.39 or later.
 
 Tested before it was packaged: OpenTTD's unit tests ($units) and its four regression tests, with this
-build and with a debug build of the same tree. $SOURCE.tar.xz, beside this package
-in its release, is the kpp code it was built from.
+build and with a debug build of the same tree. Its kpp code is OpenTTD's C++
+converted by kpp/ci-convert.sh of https://github.com/kovarex/OpenTTD/tree/$COMMIT.
 
 OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
 EOF
 fi
 tar -C "$P" -cJf "$P/$NAME.tar.xz" "$NAME"
 tar -C "$W/out" -cJf "$P/$SOURCE.tar.xz" --transform "s,^,openttd-$REV-kpp/," src CONVERSION.md
-(cd "$P" && sha256sum "$NAME.tar.xz" "$SOURCE.tar.xz" > SHA256SUMS)
 kpp_version=$(echo "$version" | sed -n 's/^kpp \([^,]*\), commit .*$/\1/p')
 kpp_commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]*\)$/\1/p')
-# (macOS: the release notes' line, notes-macos.md, which the publish job adds to the Linux job's notes)
-if [ -n "$MACOS" ] && [ -n "$GAME" ]; then
-  cat > "$P/notes-macos.md" <<EOF
-- \`$NAME.tar.xz\`: the game for macOS on Apple silicon (\`./openttd\`, from a terminal; \`./openttd -D\`, a dedicated server), built by kpp $kpp_version with its bundled toolchain, laid out as the Linux one: its window SDL3's (SDL3 $(sed -n 's/^Version: *//p' "$pc") linked in; OpenTTD's own Cocoa window is Objective-C++), its fonts, text layout, sound and music macOS's own, liblzma and libpng linked in; not signed (remove its quarantine: \`xattr -dr com.apple.quarantine\`); tested with OpenTTD's unit tests ($units), its four regression tests, and the first view of a new game, byte for byte the one OpenTTD's C++ build of this commit makes through SDL3, with this build and with a debug build. \`$SOURCE.tar.xz\`: the kpp code it was built from, OpenTTD's macOS sources converted.
-EOF
-  row "Package" "$NAME.tar.xz ($(du -h "$P/$NAME.tar.xz" | cut -f1)), $SOURCE.tar.xz ($(du -h "$P/$SOURCE.tar.xz" | cut -f1))"
-  finish
-fi
 if [ -n "$MACOS" ]; then
-  cat > "$P/notes-macos.md" <<EOF
-- \`$NAME.tar.xz\`: the server for macOS on Apple silicon, built by kpp $kpp_version with its bundled toolchain, laid out as the Linux one (\`./openttd -D\`), liblzma and libpng linked in, not signed (remove its quarantine: \`xattr -dr com.apple.quarantine\`); tested with OpenTTD's unit tests ($units) and its four regression tests, with this build and with a debug build. \`$SOURCE.tar.xz\`: the kpp code it was built from, OpenTTD's macOS sources converted.
-EOF
   row "Package" "$NAME.tar.xz ($(du -h "$P/$NAME.tar.xz" | cut -f1)), $SOURCE.tar.xz ($(du -h "$P/$SOURCE.tar.xz" | cut -f1))"
   finish
 fi
@@ -446,20 +434,5 @@ fi
   echo "KPP_VERSION=$kpp_version"
   echo "KPP_COMMIT=$kpp_commit"
 } > "$P/release.env"
-# (the release's notes: this line and the Linux package's; the Windows job's notes-windows.md and the macOS job's
-# notes-macos.md add their packages')
-if [ -n "$GAME" ]; then
-  cat > "$P/notes.md" <<EOF
-OpenTTD, the game, for Linux and Windows x86-64 and for macOS on Apple silicon (each a dedicated server too, \`-D\`), built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD's C++ converted to kpp by [kpp/run.sh](https://github.com/kovarex/OpenTTD/blob/kpp/kpp/README.md), with no error. Each needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`.
-
-- \`$NAME.tar.xz\`: the game for Linux x86-64 (\`./openttd\`; \`./openttd -D\`, a dedicated server), laid out as OpenTTD's Linux build, SDL3 $(sed -n 's/^Version: *//p' "$pc") linked in (X11 or Wayland, ALSA, PulseAudio or PipeWire, found as it starts), with the system's FreeType, Fontconfig, libcurl, libpng, zlib and liblzma (glibc 2.39 or later); tested with OpenTTD's unit tests ($units), its four regression tests, and the first view of a new game, byte for byte the one OpenTTD's C++ build of this commit makes, with this build and with a debug build. \`$SOURCE.tar.xz\`: the kpp code it was built from, OpenTTD's Linux sources converted.
-EOF
-else
-  cat > "$P/notes.md" <<EOF
-OpenTTD's dedicated server for Linux and Windows x86-64, built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD's C++ converted to kpp by [kpp/run.sh](https://github.com/kovarex/OpenTTD/blob/kpp/kpp/README.md), with no error. Each needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`.
-
-- \`$NAME.tar.xz\`: the server for Linux x86-64, laid out as OpenTTD's Linux build (\`./openttd -D\`), with the system's libpng, zlib and liblzma (glibc 2.39 or later); tested with OpenTTD's unit tests ($units) and its four regression tests, with this build and with a debug build. \`$SOURCE.tar.xz\`: the kpp code it was built from, OpenTTD's Linux sources converted.
-EOF
-fi
 row "Package" "$NAME.tar.xz ($(du -h "$P/$NAME.tar.xz" | cut -f1)), $SOURCE.tar.xz ($(du -h "$P/$SOURCE.tar.xz" | cut -f1))"
 finish

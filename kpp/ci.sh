@@ -19,8 +19,8 @@
 #   reference and gives the regression tests their folders, and its Regression.cmake runs them.
 #   OPENGFX: a folder whose contents go into each test's baseset/: OpenGFX, as its .tar or as Ubuntu's openttd-opengfx
 #   installs it (OpenGFX 7.1, /usr/share/games/openttd/baseset). The GUI test needs Xvfb, xdotool, xwd and ImageMagick.
-# Writes WORKDIR/summary.md (the workflow shows it), WORKDIR/logs/ and WORKDIR/package/: the release's files, its notes
-# (notes.md) and its names (release.env). The exit status is 0 only when every step passed.
+# Writes WORKDIR/summary.md (the workflow shows it), WORKDIR/logs/ and WORKDIR/package/: the package
+# (openttd-linux-x64.tar.xz) and the release's names (release.env). The exit status is 0 only when every step passed.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 R=$(dirname "$HERE")
@@ -31,8 +31,8 @@ O=$(realpath "${OPENTTD:?OPENTTD names the C++ checkout of OpenTTD, which kpp/up
 L=$W/logs; B=$W/cmake
 REV=$(sed -n 's/^const std::String _openttd_revision = "\(.*\)";$/\1/p' "$R/src/rev.kpp")
 COMMIT=$(git -C "$R" rev-parse HEAD)
-# (a release's name: OpenTTD's revision, which is its C++ commit's, and this branch's commit)
-RELEASE=$REV-${COMMIT:0:7}
+# (a release's name, its tag: kpp and this branch's commit)
+RELEASE=kpp-${COMMIT:0:7}
 rows=()
 failures=0
 row() { rows+=("| $1 | $2 |"); echo "== $1: $2"; }
@@ -233,7 +233,7 @@ kpp_version=$(echo "$version" | sed -n 's/^kpp \([^,]*\), commit .*$/\1/p')
 kpp_commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]*\)$/\1/p')
 sdl3=$(sed -n 's/^Version: *//p' "$SDL3/lib/pkgconfig/sdl3.pc" 2>/dev/null)
 units=$(tail -n 1 "$L/unit-tests.log")
-P=$W/package; NAME=openttd-$RELEASE-linux-x86_64
+P=$W/package; NAME=openttd-linux-x64
 rm -rf "$P"; mkdir -p "$P/$NAME/docs"
 cp "$R/bin/openttd" "$P/$NAME/"
 cp -r "$R/bin/lang" "$R/bin/baseset" "$R/bin/ai" "$R/bin/game" "$R/bin/scripts" "$P/$NAME/"
@@ -267,12 +267,5 @@ tar -C "$P" -cJf "$P/$NAME.tar.xz" "$NAME"
   echo "KPP_VERSION=$kpp_version"
   echo "KPP_COMMIT=$kpp_commit"
 } > "$P/release.env"
-# (the release's notes: this line and the Linux package's; the Windows job's notes-windows.md and the macOS job's
-# notes-macos.md add their packages')
-cat > "$P/notes.md" <<EOF
-OpenTTD $REV, the game, built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD in kpp, built by its [build.kpp](https://github.com/kovarex/OpenTTD/blob/$COMMIT/build.kpp). Each package needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`.
-
-- \`$NAME.tar.xz\`: the game for Linux x86-64 (\`./openttd\`; \`./openttd -D\`, a dedicated server), laid out as OpenTTD's Linux build, SDL3 $sdl3 linked in (X11 or Wayland, ALSA, PulseAudio or PipeWire, found as it starts), with the system's FreeType, Fontconfig, libcurl, libpng, zlib and liblzma (glibc 2.39 or later); tested with OpenTTD's unit tests ($units), its four regression tests, the first view of a new game (byte for byte the one OpenTTD's C++ build makes) and a click through the GUI, with this build and with a debug build.
-EOF
 row "Package" "$NAME.tar.xz ($(du -h "$P/$NAME.tar.xz" | cut -f1))"
 finish

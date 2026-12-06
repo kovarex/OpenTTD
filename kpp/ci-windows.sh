@@ -21,8 +21,8 @@
 #   REFERENCE: an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and libpng (CLANG64's clang with libc++
 #   does not build OpenTTD's fmt, whose format.h calls free unseen).
 #   OPENGFX: a folder whose contents go into each game's baseset/: OpenGFX (its .tar).
-# Writes WORKDIR/summary.md (the workflow shows it), WORKDIR/logs/ and WORKDIR/package/: the zip and the release notes'
-# line (notes-windows.md). The exit status is 0 only when every step passed.
+# Writes WORKDIR/summary.md (the workflow shows it), WORKDIR/logs/ and WORKDIR/package/: the package
+# (openttd-windows-x64.zip). The exit status is 0 only when every step passed.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 R=$(dirname "$HERE")
@@ -37,8 +37,6 @@ O=$(mixed "$(realpath "${OPENTTD:?OPENTTD names the C++ checkout of OpenTTD, whi
 L=$W/logs
 REV=$(sed -n 's/^const std::String _openttd_revision = "\(.*\)";$/\1/p' "$R/src/rev.kpp" | tr -d '\r')
 COMMIT=$(git -C "$R" rev-parse HEAD)
-# (a release's name: OpenTTD's revision, which is its C++ commit's, and this branch's commit)
-RELEASE=$REV-${COMMIT:0:7}
 rows=()
 failures=0
 row() { rows+=("| $1 | $2 |"); echo "== $1: $2"; }
@@ -272,8 +270,7 @@ done
 # 5. The package: the release build where OpenTTD's Windows zip puts its binary, with the data files (the scripts'
 #    compatibility files, not the regression tests'), its docs and kpp.txt.
 version=$("$K" --version | head -n 1 | tr -d '\r')
-kpp_version=$(echo "$version" | sed -n 's/^kpp \([^,]*\), commit .*$/\1/p')
-P=$W/package; NAME=openttd-$RELEASE-windows-x86_64
+P=$W/package; NAME=openttd-windows-x64
 rm -rf "$P"; mkdir -p "$P/$NAME/ai" "$P/$NAME/game" "$P/$NAME/docs"
 cp "$R/bin/openttd.exe" "$P/$NAME/"
 cp -r "$R/bin/lang" "$R/bin/baseset" "$R/bin/scripts" "$P/$NAME/"
@@ -310,8 +307,5 @@ if [ "$status" -ne 0 ]; then
   failed "Package" "7z exit $status (logs/package.log)"
   finish
 fi
-cat > "$P/notes-windows.md" <<EOF
-- \`$NAME.zip\`: the game for Windows x86-64 (\`openttd.exe\`; \`openttd.exe -D\`, a dedicated server), built by kpp $kpp_version for windows-gnu (its bundled llvm-mingw), laid out as OpenTTD's Windows zip, its video, sound, music, fonts and HTTP Windows' own as OpenTTD's are (DirectMusic, XAudio2, Direct3D 11 and OpenGL left out), zlib, liblzma and libpng linked in; tested with OpenTTD's unit tests ($units), its four regression tests, the first view of a new game (byte for byte the one OpenTTD's C++ build makes, MSYS2's gcc, as OpenTTD's MinGW CI builds it) and a click through the GUI, with this build and with a debug build.
-EOF
 row "Package" "$NAME.zip ($(du -h "$P/$NAME.zip" | cut -f1))"
 finish

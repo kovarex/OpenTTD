@@ -195,7 +195,7 @@ which a job of its own makes a .tar (OpenGFX's own form) for the others. On Linu
    in the logs. kovarex/kpp#206 was this: the Stations, Finances, Company and vehicle list menus closed the game, and
    no test clicked them.
 6. The release game is packaged as OpenTTD packages its Linux build, the binary beside lang/, baseset/, ai/, game/,
-   scripts/ and the docs (`openttd-<release>-linux-x86_64.tar.xz`: `./openttd`, and `./openttd -D` for a dedicated
+   scripts/ and the docs (`openttd-linux-x64.tar.xz`: `./openttd`, and `./openttd -D` for a dedicated
    server).
 
 On Windows, GitHub's Windows Server 2022 runner runs `kpp/ci-windows.sh` in Git Bash, on a checkout that keeps the
@@ -210,7 +210,7 @@ zlib, liblzma and libpng. The GUI is clicked through as on Linux, with the same 
 1000x700 (the runner's screen is 1024x768), posts it the mouse and key messages of each click, keeps the window's
 picture at each step, and fails when the game dies or shows a dialog box (kpp's error dialog, kovarex/kpp#205, among
 them). The release game is packaged as OpenTTD packages its Windows build, a flat zip
-(`openttd-<release>-windows-x86_64.zip`: `openttd.exe`, and `openttd.exe -D` for a dedicated server).
+(`openttd-windows-x64.zip`: `openttd.exe`, and `openttd.exe -D` for a dedicated server).
 
 For macOS, whose branches this tree has not yet, GitHub's macos-15 runner (Apple silicon) converts the game from
 OpenTTD's C++ and tests it there, `kpp/ci-convert.sh --macos --game`: kpp's release for macOS (kpp with its bundled
@@ -220,18 +220,16 @@ minimum), the frameworks OpenTTD's CMake links and those SDL3's sdl3.pc names, a
 regression tests and the game's first view are checked as on Linux; the view against OpenTTD's C++ build of the same
 configuration (Apple's clang, with the Cocoa driver and SDL3's), through SDL3's dummy driver (`-v sdl`: its offscreen
 one makes OpenGL windows on macOS, which have no context there). The package is laid out as the Linux one
-(`openttd-<release>-macos-arm64.tar.xz`: `./openttd`, from a terminal, and `./openttd -D`), not signed by a
-developer, with the macOS tree it was built from (`openttd-<release>-kpp-source-macos.tar.xz`). Without `--macos`,
-`kpp/ci-convert.sh KPP WORKDIR [--game]` converts, builds and tests the Linux tree the same way.
+(`openttd-macos-arm64.tar.xz`: `./openttd`, from a terminal, and `./openttd -D`), not signed by a developer. Without
+`--macos`, `kpp/ci-convert.sh KPP WORKDIR [--game]` converts, builds and tests the Linux tree the same way.
 
-After a push, the three packages become a release of this repository, `<release>` being OpenTTD's revision of the C++
-this branch was converted from (the commit's date, the branch and the commit, as `20261130-kpp-g5bf68af440`) and this
-branch's commit (`20261130-kpp-g5bf68af440-0123456`), marked latest. The nightly run publishes nothing: it says
-whether kpp's newest release still builds OpenTTD and passes its tests. A run's page shows each step's result and
-time, and its logs, the screens among them, are an artifact. The same by hand: `kpp/ci.sh KPP WORKDIR` on Linux (SDL3:
-SDL3's install prefix; OPENTTD: OpenTTD's C++, `kpp/upstream.sh . DIR`; OPENGFX: a folder with OpenGFX's .tar; Xvfb,
-xdotool, xwd and ImageMagick for the GUI) and `kpp/ci-windows.sh KPP WORKDIR` on Windows, in Git Bash (OPENTTD,
-OPENGFX, and REFERENCE: an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and libpng).
+After a push, the three packages become a release of this repository, its tag `kpp-` and this branch's commit
+(`kpp-0123456`), its notes a few lines, marked latest. The nightly run publishes nothing: it says whether kpp's newest
+release still builds OpenTTD and passes its tests. A run's page shows each step's result and time, and its logs, the
+screens among them, are an artifact. The same by hand: `kpp/ci.sh KPP WORKDIR` on Linux (SDL3: SDL3's install prefix;
+OPENTTD: OpenTTD's C++, `kpp/upstream.sh . DIR`; OPENGFX: a folder with OpenGFX's .tar; Xvfb, xdotool, xwd and
+ImageMagick for the GUI) and `kpp/ci-windows.sh KPP WORKDIR` on Windows, in Git Bash (OPENTTD, OPENGFX, and REFERENCE:
+an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and libpng).
 
 ## State
 

@@ -171,9 +171,8 @@ jobs:
         with:
           name: package
           path: |
-            ${{ runner.temp }}/work/package/*.tar.xz
+            ${{ runner.temp }}/work/package/openttd-linux-x64.tar.xz
             ${{ runner.temp }}/work/package/release.env
-            ${{ runner.temp }}/work/package/notes.md
           if-no-files-found: error
 
   # Windows: kpp's Windows release (kpp.exe and its bundled toolchain, llvm-mingw's, for windows-gnu) builds this
@@ -262,8 +261,7 @@ jobs:
         with:
           name: package-windows
           path: |
-            ${{ runner.temp }}/work/package/*.zip
-            ${{ runner.temp }}/work/package/notes-windows.md
+            ${{ runner.temp }}/work/package/openttd-windows-x64.zip
           if-no-files-found: error
 
   # The game for macOS on Apple silicon, converted from OpenTTD's C++ on GitHub's Mac (kpp/ci-convert.sh --macos --game):
@@ -377,15 +375,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: package-macos
-          path: |
-            ${{ runner.temp }}/work/package/*.tar.xz
-            ${{ runner.temp }}/work/package/notes-macos.md
+          path: ${{ runner.temp }}/work/package/openttd-macos-arm64.tar.xz
           if-no-files-found: error
 
-  # The release, after a push to kpp (or a run started by hand with publish): the three packages (the game for Linux, for
-  # Windows and for macOS), named by OpenTTD's revision of the C++ this branch was converted from (its commit's date,
-  # the branch and the commit, as OpenTTD names a build of a branch) and this branch's commit, marked latest.
-  # When the release is there already (the same commit built again), its files and notes are replaced.
+  # The release, after a push to kpp (or a run started by hand with publish): the three packages, the game for Linux,
+  # for Windows and for macOS (openttd-linux-x64.tar.xz, openttd-windows-x64.zip, openttd-macos-arm64.tar.xz), its tag
+  # kpp-<this branch's commit>, its notes a few lines (kovarex 2026-12-06: the page was too crowded, the names too
+  # long), marked latest. When the release is there already (the same commit built again), its files and notes are
+  # replaced.
   publish:
     needs: [linux, windows, macos]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
@@ -415,12 +412,13 @@ jobs:
         run: |
           . package/release.env
           tag=$RELEASE
-          title="OpenTTD $RELEASE, kpp $KPP_VERSION"
-          cat package/notes-windows.md package/notes-macos.md >> package/notes.md
-          echo >> package/notes.md
-          echo "Built and tested by [run $GITHUB_RUN_NUMBER]($RUN_URL)." >> package/notes.md
-          (cd package && sha256sum *.tar.xz *.zip > SHA256SUMS)
-          files=(package/*.tar.xz package/*.zip package/SHA256SUMS)
+          title="OpenTTD in kpp, ${GITHUB_SHA:0:7}"
+          cat > package/notes.md <<EOF
+          OpenTTD in kpp: this commit, built by kpp $KPP_VERSION and tested by [run $GITHUB_RUN_NUMBER]($RUN_URL) with OpenTTD's unit and regression tests, the first view of a new game against OpenTTD's C++ build, and on Linux and Windows a click through every toolbar menu.
+
+          Each package needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`. Linux needs glibc 2.39 or later and the system's FreeType, Fontconfig, libcurl, libpng, zlib and liblzma. The macOS one is for Apple silicon and not signed: run \`xattr -dr com.apple.quarantine\` on its folder first.
+          EOF
+          files=(package/openttd-linux-x64.tar.xz package/openttd-windows-x64.zip package/openttd-macos-arm64.tar.xz)
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file package/notes.md --latest
