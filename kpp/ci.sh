@@ -12,7 +12,7 @@
 #   5. The release build is packaged as OpenTTD packages its Linux build: flat, the binary beside lang/, baseset/,
 #      ai/, game/, scripts/ and the docs.
 # usage: kpp/ci.sh KPP WORKDIR
-#   KPP: kpp's release for Linux (no older than kpp-version.txt's minimum), KPP_CLANG its clang (clang 19, with lld 19).
+#   KPP: kpp's release for Linux (no older than build.kpp's project.minimumKpp), KPP_CLANG its clang (clang 19, with lld 19).
 #   SDL3: the install prefix of SDL3 built from its source with X11 (Ubuntu 24.04 has no SDL3): build.kpp's SDL3, and
 #   the C++ build's (its CMake's prefix path).
 #   OPENTTD: OpenTTD's C++ at the commit kpp/upstream.txt names (kpp/upstream.sh): its CMake build is the screens'
@@ -61,11 +61,12 @@ seconds() { local ms=$(( ($(date +%s%N) - $1) / 1000000 )); echo "$((ms / 1000))
 mkdir -p "$L"
 [ -n "$REV" ] || { failed "Revision" "src/rev.kpp names no _openttd_revision"; finish; }
 
-# 0. kpp: no older than the minimum this branch builds with.
-minimum=$(sed -n 's/^minimum[[:space:]]\{1,\}\([0-9][0-9.]*\)[[:space:]]*$/\1/p' "$HERE/kpp-version.txt")
+# 0. kpp: no older than the minimum this branch builds with, build.kpp's project.minimumKpp (where kpp itself stops: here
+#    the summary says it).
+minimum=$(sed -n 's/^[[:space:]]*project\.minimumKpp = "\([0-9][0-9.]*\)";.*$/\1/p' "$R/build.kpp" | tr -d '\r')
 have=$("$K" --version 2>/dev/null | head -n 1 | sed -n 's/^kpp \([0-9][0-9.]*\).*$/\1/p')
 if [ -z "$have" ] || [ "$(printf '%s\n%s\n' "$minimum" "$have" | sort -V | head -n 1)" != "$minimum" ]; then
-  failed "kpp" "kpp ${have:-without a version} is older than the $minimum kpp/kpp-version.txt asks for"
+  failed "kpp" "kpp ${have:-without a version} is older than the $minimum build.kpp asks for (project.minimumKpp)"
   finish
 fi
 

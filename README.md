@@ -10,9 +10,10 @@ own README.
 
 ## Building it
 
-kpp 0.2.2198 or newer ([its releases](https://github.com/kovarex/kpp/releases): the installer on Windows, the
-archive on Linux; with 0.2.2197 and older the game closes at the toolbar's Stations, Finances, Company and vehicle list
-menus). In this folder:
+kpp 0.2.2199 or newer ([its releases](https://github.com/kovarex/kpp/releases): the installer on Windows, the
+archive on Linux). build.kpp says so, `project.minimumKpp`, which kpp checks before it builds anything: an older kpp
+stops there with one error that names both versions, and one from before 0.2.2199, which knows no `minimumKpp`, with
+`Project has no member 'minimumKpp'`. In this folder:
 
 | Command | Does |
 |---|---|

@@ -87,6 +87,11 @@ void openttd(Project& project, Executable& e)
 
 void build(Project& project)
 {
+  // The oldest kpp that builds this tree, which kpp checks before it builds anything: an older one stops here with one
+  // error that names both versions, and one from before 0.2.2199, which knows no minimumKpp (kovarex/kpp#207), at this
+  // line ("Project has no member 'minimumKpp'"). Before 0.2.2198 the toolbar's Stations, Finances, Company and vehicle
+  // list menus closed the game (kovarex/kpp#206).
+  project.minimumKpp = "0.2.2199";
   cLibraries(project);
   Executable& game = project.executable("openttd", {"src"});
   openttd(project, game);
