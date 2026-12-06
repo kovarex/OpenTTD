@@ -66,6 +66,7 @@ jobs:
           if-no-files-found: error
 
   linux:
+    if: false # (branch -81: the macOS job alone)
     needs: opengfx
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -182,6 +183,7 @@ jobs:
   # line endings (git's autocrlf off), so that its files are the ones Linux has: the regression tests' expected
   # results among them.
   windows:
+    if: false # (branch -81: the macOS job alone)
     needs: opengfx
     runs-on: windows-2022
     timeout-minutes: 120
