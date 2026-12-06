@@ -1,0 +1,417 @@
+// The game's GUI clicked through on Windows, as kpp/gui-test.sh clicks it on Linux: a build of the game starts a new game
+// (seed 1) in a window of 1000x700, through OpenTTD's Windows video driver (GDI), each of its main toolbar's menus is
+// opened and its first item clicked (kpp/gui-clicks.txt), and it quits through its Exit dialog. It must not die on any of
+// them, nor show a dialog box (kpp's error dialog of a program it ends, OpenTTD's crash window), and must end with exit
+// status 0.
+// The mouse and the keys are messages posted to the game's window, as Windows posts them: WM_MOUSEMOVE, WM_LBUTTONDOWN
+// and WM_LBUTTONUP for a click, WM_KEYDOWN for a key. They need no focus, and the runner's own cursor is moved out of
+// the window. The Exit dialog comes from WM_CLOSE, as from the window's close button (ctrl+q cannot be posted: OpenTTD
+// reads Ctrl from the keyboard's state), and Enter is its Yes. Each step's window is kept at half size,
+// SCREENS\NN-what.bmp.
+// usage: gui_test GAME CLICKS SCREENS NAME
+//   GAME: the game (openttd.exe) in a folder that holds its data files, OpenGFX in baseset\ and openttd.cfg; it runs
+//   there, `-c` making that folder its personal one. CLICKS: kpp\gui-clicks.txt. SCREENS: a folder for the screens.
+//   NAME: the run's name in what it prints.
+// Prints one line, the result; the exit status is 0 when the game lived through every step and ended with 0.
+extern "C" import "windows.h";
+
+// A line of kpp/gui-clicks.txt: a menu's button and a point of the menu's first item, in the window's client area.
+struct Click
+{
+  std::String name;
+  i32 buttonX = 0;
+  i32 buttonY = 0;
+  i32 itemX = 0;
+  i32 itemY = 0;
+};
+
+// The words of a line, split at its spaces.
+private std::Vector<std::String> wordsOf(const std::String& line)
+{
+  std::Vector<std::String> words;
+  std::String word;
+  for (char c : line)
+  {
+    if (c != ' ' && c != '\t' && c != '\r')
+    {
+      word.append(c);
+      continue;
+    }
+    if (!word.empty())
+      words.push_back(word);
+    word = std::String();
+  }
+  if (!word.empty())
+    words.push_back(word);
+  return words;
+}
+
+// The clicks of kpp/gui-clicks.txt: its lines but the empty ones and the comments, NAME BUTTON_X BUTTON_Y ITEM_X ITEM_Y.
+// An empty list when the file is missing or a line is not one.
+private std::Vector<Click> readClicks(const char* path)
+{
+  std::Vector<Click> clicks;
+  std::InFileStream file(path);
+  std::String line;
+  while (std::getline(file, line))
+  {
+    std::Vector<std::String> words = wordsOf(line);
+    if (words.empty() || words[0][0] == '#')
+      continue;
+    if (words.size() != 5)
+    {
+      std::println("gui-test: ", path, ": not NAME BUTTON_X BUTTON_Y ITEM_X ITEM_Y: ", line);
+      return std::Vector<Click>();
+    }
+    clicks.push_back(Click(words[0], std::stoi(words[1]), std::stoi(words[2]), std::stoi(words[3]), std::stoi(words[4])));
+  }
+  return clicks;
+}
+
+// UTF-16 as UTF-8.
+private std::String utf8(const wchar_t* text)
+{
+  char narrow[8192];
+  if (WideCharToMultiByte(CP_UTF8, 0, text, -1, narrow, 8192, nullptr, nullptr) == 0)
+    return "(not UTF-16)";
+  return narrow;
+}
+
+// A window's text, asked by WM_GETTEXT (GetWindowTextW does not ask another process's controls).
+private std::String textOf(HWND window)
+{
+  wchar_t text[4096];
+  text[0] = 0;
+  SendMessageTimeoutW(window, WM_GETTEXT, 4096, reinterpret_cast<LPARAM>(&text[0]), SMTO_ABORTIFHUNG, 5000, nullptr);
+  return utf8(text);
+}
+
+// A message box's text: the text of its static control that has one (the other is its icon).
+private std::String messageOf(HWND dialog)
+{
+  HWND child = nullptr;
+  while ((child = FindWindowExW(dialog, child, L"Static", nullptr)))
+  {
+    std::String text = textOf(child);
+    if (!text.empty())
+      return text;
+  }
+  return "";
+}
+
+// A process's visible top-level window of a class, or nullptr.
+private HWND windowOf(DWORD process, const wchar_t* className)
+{
+  HWND window = nullptr;
+  while ((window = FindWindowExW(nullptr, window, className, nullptr)))
+  {
+    DWORD owner = 0;
+    GetWindowThreadProcessId(window, &owner);
+    if (owner == process && IsWindowVisible(window) != 0)
+      return window;
+  }
+  return nullptr;
+}
+
+// A point of a window's client area as a mouse message's lParam: x in its low word, y in its high one.
+private LPARAM pointAt(i32 x, i32 y) { return LPARAM((y << 16) | (x & 0xFFFF)); }
+
+// Bytes of a value, the lowest first, as a BMP file has its numbers.
+private void appendLittleEndian(std::String& out, u32 value, i32 bytes)
+{
+  for (i32 i = 0; i < bytes; ++i)
+    out.append(char((value >> (8 * i)) & 0xFF));
+}
+
+// A window's client area, at half size, written to a 24-bit BMP file: what the window shows, as the desktop's
+// compositor has it, also where another window covers it (PrintWindow's PW_CLIENTONLY | PW_RENDERFULLCONTENT); where
+// that fails, the screen where the window is.
+private bool shoot(HWND window, const std::String& path)
+{
+  RECT area;
+  if (GetClientRect(window, &area) == 0)
+    return false;
+  i32 width = area.right - area.left;
+  i32 height = area.bottom - area.top;
+  if (width < 2 || height < 2)
+    return false;
+  HDC screen = GetDC(nullptr);
+  HDC whole = CreateCompatibleDC(screen);
+  HBITMAP wholeBitmap = CreateCompatibleBitmap(screen, width, height);
+  HGDIOBJ wholeBefore = SelectObject(whole, wholeBitmap);
+  if (PrintWindow(window, whole, 3) == 0)
+  {
+    POINT origin;
+    origin.x = 0;
+    origin.y = 0;
+    ClientToScreen(window, &origin);
+    BitBlt(whole, 0, 0, width, height, screen, origin.x, origin.y, SRCCOPY);
+  }
+  i32 halfWidth = width / 2;
+  i32 halfHeight = height / 2;
+  BITMAPINFO info;
+  info.bmiHeader.biSize = (DWORD)sizeof(BITMAPINFOHEADER);
+  info.bmiHeader.biWidth = halfWidth;
+  info.bmiHeader.biHeight = halfHeight; // (bottom-up, the rows in a BMP file's order)
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 24;
+  info.bmiHeader.biCompression = BI_RGB;
+  void* bits = nullptr;
+  HDC half = CreateCompatibleDC(screen);
+  HBITMAP halfBitmap = CreateDIBSection(half, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+  HGDIOBJ halfBefore = SelectObject(half, halfBitmap);
+  SetStretchBltMode(half, HALFTONE);
+  SetBrushOrgEx(half, 0, 0, nullptr);
+  StretchBlt(half, 0, 0, halfWidth, halfHeight, whole, 0, 0, width, height, SRCCOPY);
+  GdiFlush();
+  // (BITMAPFILEHEADER and BITMAPINFOHEADER, 14 and 40 bytes, then the rows, each a multiple of 4 bytes)
+  u32 row = (u32(halfWidth) * 3 + 3) & ~3u;
+  u32 size = row * u32(halfHeight);
+  std::String file;
+  file.append("BM");
+  appendLittleEndian(file, 54 + size, 4);
+  appendLittleEndian(file, 0, 4);
+  appendLittleEndian(file, 54, 4);
+  appendLittleEndian(file, 40, 4);
+  appendLittleEndian(file, u32(halfWidth), 4);
+  appendLittleEndian(file, u32(halfHeight), 4);
+  appendLittleEndian(file, 1, 2);
+  appendLittleEndian(file, 24, 2);
+  appendLittleEndian(file, 0, 4);
+  appendLittleEndian(file, size, 4);
+  appendLittleEndian(file, 2835, 4);
+  appendLittleEndian(file, 2835, 4);
+  appendLittleEndian(file, 0, 4);
+  appendLittleEndian(file, 0, 4);
+  bool drawn = bits != nullptr;
+  if (drawn)
+    file.append(static_cast<const char*>(bits), size);
+  SelectObject(half, halfBefore);
+  DeleteObject(halfBitmap);
+  DeleteDC(half);
+  SelectObject(whole, wholeBefore);
+  DeleteObject(wholeBitmap);
+  DeleteDC(whole);
+  ReleaseDC(nullptr, screen);
+  if (!drawn)
+    return false;
+  std::OutFileStream out(path);
+  out.write(file.data(), file.size());
+  out.close();
+  return !out.fail();
+}
+
+// The game, run as the GUI test runs it: started, its window found, clicked and pressed, its window kept at each step.
+class Game
+{
+public:
+  Game(const char* screens, const char* name) : screens(screens), name(name) {}
+
+  ~Game()
+  {
+    if (!this.process.hProcess)
+      return;
+    if (this.running())
+      TerminateProcess(this.process.hProcess, 1);
+    CloseHandle(this.process.hProcess);
+    CloseHandle(this.process.hThread);
+  }
+
+  // Starts the game in its folder: a new game at once (-g), seed 1, 1000x700, no sound or music.
+  bool start(const char* executable)
+  {
+    std::String path = executable;
+    std::ContainerSize slash = path.find_last_of("\\/");
+    std::String folder = slash == std::String::npos ? std::String(".") : path.substr(0, slash);
+    std::String command = std::toString("\"", path, "\" -c \"", folder, "\\openttd.cfg\" -x -g -G 1 -r 1000x700 -v win32 ",
+                                        "-s null -m null");
+    STARTUPINFOA startup;
+    startup.cb = (DWORD)sizeof(STARTUPINFOA);
+    if (CreateProcessA(path.c_str(), command.data(), nullptr, nullptr, 0, 0, nullptr, folder.c_str(), &startup,
+                       &this.process) == 0)
+    {
+      this.say("the game did not start: CreateProcessA error ", GetLastError(), " (", path, ")");
+      return false;
+    }
+    return true;
+  }
+
+  bool running() const { return WaitForSingleObject(this.process.hProcess, 0) == WAIT_TIMEOUT; }
+
+  // The size of the window's client area, WIDTHxHEIGHT.
+  std::String size() const
+  {
+    RECT area;
+    if (GetClientRect(this.window, &area) == 0)
+      return "unknown";
+    return std::toString(area.right - area.left, "x", area.bottom - area.top);
+  }
+
+  // Waits for the game's window (class OTTD, OpenTTD's): 60 s at most, while the game runs.
+  bool findWindow()
+  {
+    for (i32 i = 0; i < 120; ++i)
+    {
+      this.window = windowOf(this.process.dwProcessId, L"OTTD");
+      if (this.window)
+        return true;
+      if (!this.running())
+        return this.died("as it started");
+      Sleep(500);
+    }
+    this.say("no OpenTTD window in 60 s");
+    return false;
+  }
+
+  // false, said, when the game has ended or shows a dialog box.
+  bool fine(std::StringView moment)
+  {
+    if (!this.running())
+      return this.died(moment);
+    HWND dialog = windowOf(this.process.dwProcessId, L"#32770");
+    if (!dialog)
+      return true;
+    this.shot("dialog");
+    this.say("the game showed a dialog box ", moment, ": `", textOf(dialog), "`: `", messageOf(dialog), "` (", this.screens, ")");
+    return false;
+  }
+
+  // false, said with the game's exit status, which tells how it ended (0xC00000FD: its stack overflowed, 0xC0000005: an
+  // access violation, 0xC0000409: kpp's abort).
+  bool died(std::StringView moment)
+  {
+    WaitForSingleObject(this.process.hProcess, 5000);
+    DWORD code = 0;
+    GetExitCodeProcess(this.process.hProcess, &code);
+    this.say("the game died ", moment, ", exit status ", std::hex(code), " (", this.screens, ")");
+    return false;
+  }
+
+  // A click: the mouse moved to a point of the window's client area, then its left button down and up.
+  void click(i32 x, i32 y)
+  {
+    PostMessageW(this.window, WM_MOUSEMOVE, 0, pointAt(x, y));
+    Sleep(200);
+    PostMessageW(this.window, WM_LBUTTONDOWN, MK_LBUTTON, pointAt(x, y));
+    Sleep(50);
+    PostMessageW(this.window, WM_LBUTTONUP, 0, pointAt(x, y));
+  }
+
+  // A key pressed: its WM_KEYDOWN with its scan code (an edit box with the focus gets its character from TranslateMessage).
+  void key(i32 virtualKey)
+  {
+    LPARAM scan = LPARAM(MapVirtualKeyW(UINT(virtualKey), MAPVK_VK_TO_VSC));
+    PostMessageW(this.window, WM_KEYDOWN, WPARAM(virtualKey), (scan << 16) | 1);
+  }
+
+  // The window kept as the next step's screen.
+  void shot(std::StringView what)
+  {
+    ++this.step;
+    std::String number = std::toString(this.step);
+    if (this.step < 10)
+      number = std::toString("0", number);
+    std::String path = std::toString(this.screens, "\\", number, "-", what, ".bmp");
+    if (!shoot(this.window, path))
+      std::println("gui-test ", this.name, ": no screen ", path, " (error ", GetLastError(), ")");
+  }
+
+  // Asks to exit (WM_CLOSE: the Exit dialog), then Enter, its Yes; the game must end in 30 s, with exit status 0.
+  bool quit()
+  {
+    PostMessageW(this.window, WM_CLOSE, 0, 0);
+    Sleep(1500);
+    if (!this.fine("at its Exit dialog"))
+      return false;
+    this.shot("exit");
+    this.key(VK_RETURN);
+    if (WaitForSingleObject(this.process.hProcess, 30000) == WAIT_TIMEOUT)
+    {
+      this.shot("not-ended");
+      this.say("the game did not end in 30 s after Enter in its Exit dialog (", this.screens, ")");
+      return false;
+    }
+    DWORD code = 0;
+    GetExitCodeProcess(this.process.hProcess, &code);
+    if (code != 0)
+    {
+      this.say("the game ended with exit status ", std::hex(code), " after Enter in its Exit dialog");
+      return false;
+    }
+    return true;
+  }
+
+  void say(std::Text text)
+  {
+    std::String line = std::toString("gui-test ", this.name, ": ");
+    text.appendTo(line);
+    std::println(line);
+  }
+
+  i32 step = 0;
+
+private:
+  std::String screens;
+  std::String name;
+  PROCESS_INFORMATION process;
+  HWND window = nullptr;
+};
+
+i32 main(i32 argc, char** argv)
+{
+  if (argc != 5)
+  {
+    std::println("usage: gui_test GAME CLICKS SCREENS NAME");
+    return 2;
+  }
+  std::Vector<Click> clicks = readClicks(argv[2]);
+  if (clicks.empty())
+  {
+    std::println("gui-test ", argv[4], ": ", argv[2], " names no menu");
+    return 1;
+  }
+  CreateDirectoryA(argv[3], nullptr);
+  // (the runner's cursor in the screen's corner, below the game's window, which is in the screen's middle: what the
+  // game reads of the mouse is the posted messages alone)
+  SetCursorPos(0, GetSystemMetrics(SM_CYSCREEN) - 1);
+  Game game(argv[3], argv[4]);
+  if (!game.start(argv[1]) || !game.findWindow())
+    return 1;
+  // (the world generated, then its first frames)
+  Sleep(15000);
+  if (!game.fine("as the world was generated"))
+    return 1;
+  // (the points of kpp/gui-clicks.txt are a window of 1000x700's: a screen too small for it gets a smaller one)
+  if (game.size() != "1000x700")
+  {
+    game.say("the game's window is ", game.size(), ", not the 1000x700 of kpp/gui-clicks.txt's points");
+    return 1;
+  }
+  game.key(VK_ESCAPE);
+  Sleep(300);
+  game.key(VK_DELETE);
+  Sleep(500);
+  game.shot("started");
+  for (const Click& click : clicks)
+  {
+    game.click(click.buttonX, click.buttonY);
+    Sleep(1000);
+    if (!game.fine(std::toString("at the ", click.name, " menu")))
+      return 1;
+    game.click(click.itemX, click.itemY);
+    Sleep(1500);
+    if (!game.fine(std::toString("at the ", click.name, " menu's first item")))
+      return 1;
+    game.shot(click.name);
+    // (Escape leaves an edit box, the save dialog's; Delete closes every window but the toolbars)
+    game.key(VK_ESCAPE);
+    Sleep(300);
+    game.key(VK_DELETE);
+    Sleep(500);
+  }
+  if (!game.quit())
+    return 1;
+  game.say(clicks.size(), " toolbar menus and their first items opened, the game quit by its Exit dialog, exit 0 (",
+           game.step, " screens in ", argv[3], ")");
+  return 0;
+}

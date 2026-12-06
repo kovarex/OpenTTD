@@ -33,6 +33,10 @@ saves where OpenTTD does (`Documents\OpenTTD` on Windows, `~/.local/share/opentt
   build it from its source and give each command its install prefix, before a `--run` (whose arguments are the
   program's): `kpp --set SDL3=PREFIX openttd --run`.
 
+The CI ([kpp/README.md](kpp/README.md#ci-and-releases)) builds it so on Linux and Windows for every push, runs OpenTTD's
+unit and regression tests, compares a new game's first view with OpenTTD's C++ build, opens each menu of the game's
+main toolbar and its first item, and publishes the game for Windows, Linux and macOS as a release of this repository.
+
 # OpenTTD
 
 ## Table of contents

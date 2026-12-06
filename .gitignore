@@ -11,3 +11,5 @@ docs/source/*
 # and .pdb on Windows), and each person's build settings beside build.kpp
 /bin/openttd*
 build.kpp.user
+# (and the build folder of the Windows GUI test's program, kpp/gui-windows/)
+/kpp/gui-windows/build/

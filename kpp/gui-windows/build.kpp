@@ -1,0 +1,12 @@
+// The GUI test of the game on Windows (src/gui_test.kpp), the twin of kpp/gui-test.sh, which kpp/ci-windows.sh builds
+// here with `kpp gui_test release` and runs with each build of the game. A console program, built as the game is: kpp's
+// bundled toolchain for windows-gnu.
+void build(Project& project)
+{
+  Executable& test = project.executable("gui_test", {"src"});
+  if (config::platform == Platform::Windows)
+    for (std::StringView option : {"--toolchain", "bundled", "--target", "windows-gnu"})
+      test.argument(option);
+  for (std::StringView system : {"user32", "gdi32"})
+    test.systemLibrary(system, Platform::Windows);
+}

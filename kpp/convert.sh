@@ -8,9 +8,9 @@
 #   WORKDIR  OpenTTD's C++ at the commit kpp/upstream.txt names (WORKDIR/openttd, kpp/upstream.sh's: that commit alone,
 #            so that OpenTTD's version is its date and hash), each platform's conversion (WORKDIR/windows,
 #            WORKDIR/linux) and their merge
-# 1. Each platform's conversion of the game, its #if groups marked (KPP_CONVERT_MARKS=1): Windows' by ci-windows.sh
-#    tree --game (run.sh --windows --game, and the data files and the resources from OpenTTD's Windows configuration),
-#    Linux's by run.sh --game.
+# 1. Each platform's conversion of the game, its #if groups marked (KPP_CONVERT_MARKS=1): Windows' by
+#    convert-windows.sh (run.sh --windows --game, and the data files and the resources from OpenTTD's Windows
+#    configuration), Linux's by run.sh --game.
 # 2. kpp --convert-merge-platform makes the two one: each #if group whose platforms differ chosen by config::platform
 #    (`if constexpr`, `when`), a file of one platform alone `requires config::platform == Platform::X;`, each
 #    platform's C imports in a file of its own; the tree merged with itself (kpp --convert-merge) then drops the marks.
@@ -31,7 +31,7 @@ bash "$HERE/upstream.sh" "$R" "$O"
 REV=$(TZ=UTC0 git -C "$O" show -s --date=format-local:%Y%m%d --format=%cd HEAD)-kpp-g${U:0:10}
 
 export OPENTTD=$O KPP_CONVERT_MARKS=1
-bash "$HERE/ci-windows.sh" tree "$K" "$W/windows" --game
+bash "$HERE/convert-windows.sh" "$K" "$W/windows"
 bash "$HERE/run.sh" "$K" "$W/linux" --game
 
 rm -rf "$W/merged" "$W/one"

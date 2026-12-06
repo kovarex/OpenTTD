@@ -20,8 +20,8 @@ are not on this branch. Everything here is GPL-2.0, as OpenTTD is (the port of n
    a repository of that one commit on a branch named kpp, which the scripts below read as OPENTTD. OpenTTD's version
    is then the commit's date and hash, 20261130-kpp-g5bf68af440: in a clone of this repository, a release tag that
    contains the commit would be it instead (OpenTTD's CMake names a build by `git name-rev --tags`).
-2. Windows' conversion of the game (`ci-windows.sh tree --game`, below) and Linux's (`run.sh --game`), each with
-   KPP_CONVERT_MARKS=1: the converter marks the code of each `#if` group it keeps.
+2. Windows' conversion of the game (`convert-windows.sh`: `run.sh --windows --game`, below) and Linux's
+   (`run.sh --game`), each with KPP_CONVERT_MARKS=1: the converter marks the code of each `#if` group it keeps.
 3. `kpp --convert-merge-platform` makes the two one: a group whose code differs between them becomes `if constexpr`
    or `when` of `config::platform`, a file that one platform alone has `requires config::platform == Platform::X;`,
    and each platform's C imports go in a file of their own; it stops where they differ outside a group.
@@ -37,8 +37,8 @@ are not on this branch. Everything here is GPL-2.0, as OpenTTD is (the port of n
 ## A platform's conversion: run.sh
 
 `kpp/run.sh KPP WORKDIR` converts the dedicated server for Linux, in about three minutes on 4 cores (`--game`: the
-game; `--windows` and `--macos`: for those platforms, below). It, `ci.sh` and `ci-windows.sh` read OpenTTD's C++ from
-OPENTTD, a checkout of it (`kpp/upstream.sh . DIR` makes one, as convert.sh does):
+game; `--windows` and `--macos`: for those platforms, below). It, `convert-windows.sh` and `ci-convert.sh` read
+OpenTTD's C++ from OPENTTD, a checkout of it (`kpp/upstream.sh . DIR` makes one, as convert.sh does):
 
 1. OpenTTD's own CMake, configured as the dedicated server in Debug with zlib, liblzma and libpng (not LZO or curl,
    which a system may have too: with curl the server's HTTP would be http_curl.cpp, not converted yet), writes the
@@ -124,8 +124,8 @@ Besides the Linux run's tools it needs Ubuntu's g++-mingw-w64-x86-64-posix and l
   `patches/game/` writes sdl3_s.cpp's SDL_stack_alloc out as alloca. settings_table.cpp's HAS_TRUETYPE_FONT is
   predefined, as its WITH_FREETYPE gives it.
 
-Besides the Linux run's tools it needs SDL3 (a static build, which `kpp/ci.sh --game` links in) and the headers of
-FreeType, Fontconfig and curl.
+Besides the Linux run's tools it needs SDL3 (a static build, which `kpp/ci-convert.sh --game` links in) and the
+headers of FreeType, Fontconfig and curl.
 
 `kpp/run.sh KPP WORKDIR --windows --game` converts the game for Windows:
 
@@ -169,66 +169,69 @@ findutils, grep and tar first on PATH; `--game` SDL3 (a static build, CMAKE_PREF
 
 ## CI and releases
 
-`.github/workflows/kpp.yml` runs `kpp/ci.sh` on GitHub's Ubuntu 24.04 runner, and `kpp/ci-windows.sh` on it and on
-GitHub's Windows Server 2022 runner, for every push and pull request to this branch, every night, and when started by
-hand (Actions, kpp, Run workflow: a kpp version to build with, and whether to publish). On Linux:
+`.github/workflows/kpp.yml` builds and tests this branch's kpp code as `build.kpp` builds it, for every push and pull
+request to this branch, every night, and when started by hand (Actions, kpp, Run workflow: a kpp version to build with,
+and whether to publish). Its games run with OpenGFX 7.1, the graphics set, from Ubuntu's `openttd-opengfx` package,
+which a job of its own makes a .tar (OpenGFX's own form) for the others. On Linux, GitHub's Ubuntu 24.04 runner runs
+`kpp/ci.sh`:
 
-1. kpp's latest release for Linux (or the version asked for), with kovarex/kpp's scripts at its commit for the fix
-   passes; clang 19 and lld, Ubuntu's clang, CMake, Ninja, zlib, liblzma, libpng, FreeType, Fontconfig and curl from
-   Ubuntu; SDL3 3.4.22 built from its source (kept in the cache), with X11, Wayland, ALSA, PulseAudio and PipeWire,
-   which it loads as the game starts; OpenGFX 0.6.0, the graphics set, from where OpenTTD's CI gets it.
-2. `run.sh --game`'s pipeline: the check and the build of the IR must find no error, and the json port must print
-   what nlohmann json does.
-3. kpp builds OpenTTD's unit tests, and the game in debug and in release (`kpp --release`: -O2, ThinLTO).
-4. The unit tests must all pass, and OpenTTD's four regression tests (regression, stationlist, gs and gs_compat: AI
+1. kpp's latest release for Linux (or the version asked for); clang 19 and lld, Ubuntu's clang, CMake, Ninja, zlib,
+   liblzma, libpng, FreeType, Fontconfig and curl from Ubuntu; SDL3 3.4.22 built from its source (kept in the cache),
+   with X11, Wayland, ALSA, PulseAudio and PipeWire, which it loads as the game starts.
+2. kpp builds the game in debug and in release and OpenTTD's unit tests, by the commands a person runs (the root's
+   README.md): `kpp openttd debug`, `kpp openttd_test debug`, `kpp openttd release`, into `bin/`.
+3. The unit tests must all pass, and OpenTTD's four regression tests (regression, stationlist, gs and gs_compat: AI
    and game scripts that play a saved game for 30,000 ticks, their output compared with the expected one by OpenTTD's
    `cmake/scripts/Regression.cmake`, as its CI runs them) must pass with both builds.
-5. The game's first view: a new game (seed 1, no rivers) paused as it starts and a screenshot of its main view
+4. The game's first view: a new game (seed 1, no rivers) paused as it starts and a screenshot of its main view
    (`screenshot normal`: the view drawn afresh, not the windows), through SDL3's offscreen video driver, made by each
-   build and by OpenTTD's C++ build of the same commit (its CMake build): each kpp build's PNG must be the C++ build's,
-   byte for byte. The three PNGs are in the logs. (The screen as it is keeps one pixel that depends on the timing of
-   the game's threads, in OpenTTD's own C++ builds too.)
+   build and by OpenTTD's C++ build of the commit `upstream.txt` names (its CMake build): each kpp build's PNG must be
+   the C++ build's, byte for byte. The three PNGs are in the logs. (The screen as it is keeps one pixel that depends
+   on the timing of the game's threads, in OpenTTD's own C++ builds too.)
+5. The GUI, clicked through by `kpp/gui-test.sh` with both builds: on a virtual display (Xvfb, 1000x700) a new game
+   opens each of the 28 menus of its main toolbar and the first item of each (the window or the tool it opens), then
+   quits through its Exit dialog, and must not die on the way and end with exit status 0. The points are
+   `kpp/gui-clicks.txt`'s, measured in that window, where OpenTTD scales its interface to 125%; each step's screen is
+   in the logs. kovarex/kpp#206 was this: the Stations, Finances, Company and vehicle list menus closed the game, and
+   no test clicked them.
 6. The release game is packaged as OpenTTD packages its Linux build, the binary beside lang/, baseset/, ai/, game/,
-   scripts/ and the docs (`openttd-<revision>-linux-x86_64.tar.xz`: `./openttd`, and `./openttd -D` for a dedicated
-   server), with the converted kpp tree it was built from (`openttd-<revision>-kpp-source.tar.xz`).
+   scripts/ and the docs (`openttd-<release>-linux-x86_64.tar.xz`: `./openttd`, and `./openttd -D` for a dedicated
+   server).
 
-For Windows, in two jobs:
+On Windows, GitHub's Windows Server 2022 runner runs `kpp/ci-windows.sh` in Git Bash, on a checkout that keeps the
+committed line endings (the regression tests' expected results among them). kpp's release for Windows (kpp.exe with its
+bundled llvm-mingw toolchain, windows-gnu) builds the game in debug and in release, a windowed program as OpenTTD's is,
+and the unit tests, as `build.kpp` builds them on any Windows machine (zlib, liblzma and libpng from `libraries/`,
+OpenTTD's resources from `os/windows/ottdres.rc`). The unit tests and the four regression tests must pass, as on Linux.
+The game's first view is checked as on Linux, through OpenTTD's Windows video driver (GDI), against OpenTTD's C++ build
+of the same commit, built as OpenTTD's MinGW CI builds it, by MSYS2's UCRT64 gcc, lld, CMake and Ninja with UCRT64's
+zlib, liblzma and libpng. The GUI is clicked through as on Linux, with the same `kpp/gui-clicks.txt`, by
+`kpp/gui-windows/`: a kpp program (its own `build.kpp`, `kpp gui_test release`) that starts the game in a window of
+1000x700 (the runner's screen is 1024x768), posts it the mouse and key messages of each click, keeps the window's
+picture at each step, and fails when the game dies or shows a dialog box (kpp's error dialog, kovarex/kpp#205, among
+them). The release game is packaged as OpenTTD packages its Windows build, a flat zip
+(`openttd-<release>-windows-x86_64.zip`: `openttd.exe`, and `openttd.exe -D` for a dedicated server).
 
-1. On Linux, `kpp/ci-windows.sh tree --game` converts the game's Windows tree (`run.sh --windows --game`), whose check
-   and build of the IR for windows-gnu must find no error, and passes the tree, OpenTTD's data files (lang/, baseset/,
-   ai/, game/ and regression/, from the Linux configuration's targets: the same files on every platform), OpenTTD's
-   resources (generated/ottdres.rc, which the Windows configuration compiles with MinGW-w64's windres: the program's
-   icon, its manifest, which makes it DPI-aware, its version and its dialog boxes) and its revision to the next job.
-2. On Windows, in Git Bash, `kpp/ci-windows.sh build`: kpp's release for Windows (kpp.exe with its bundled llvm-mingw
-   toolchain, windows-gnu) builds the unit tests and the game in debug and in release, a Windows program as OpenTTD's
-   is (`kpp --subsystem windows`: no console window), with OpenTTD's resources and with zlib, liblzma and libpng from
-   MSYS2's CLANG64 packages (the UCRT's, built by clang), linked statically. The unit tests and the four regression
-   tests must pass, as on Linux. The game's first view is then checked as on Linux, through OpenTTD's Windows video
-   driver (GDI), against OpenTTD's C++ build of the same commit, built as OpenTTD's MinGW CI builds it, by MSYS2's
-   UCRT64 gcc, lld, CMake and Ninja with UCRT64's zlib, liblzma and libpng. The release game is packaged as OpenTTD
-   packages its Windows build, a flat zip (`openttd-<revision>-windows-x86_64.zip`: `openttd.exe`, and `openttd.exe -D`
-   for a dedicated server), beside the Windows tree it was built from (`openttd-<revision>-kpp-source-windows.tar.xz`).
+For macOS, whose branches this tree has not yet, GitHub's macos-15 runner (Apple silicon) converts the game from
+OpenTTD's C++ and tests it there, `kpp/ci-convert.sh --macos --game`: kpp's release for macOS (kpp with its bundled
+LLVM clang and lld) converts, checks and builds the game in debug and in release, with Homebrew's liblzma and libpng
+linked statically (zlib and curl are the system's), SDL3 3.4.22 built from its source for macOS 11 (kpp's target
+minimum), the frameworks OpenTTD's CMake links and those SDL3's sdl3.pc names, and iconv. The unit tests, the four
+regression tests and the game's first view are checked as on Linux; the view against OpenTTD's C++ build of the same
+configuration (Apple's clang, with the Cocoa driver and SDL3's), through SDL3's dummy driver (`-v sdl`: its offscreen
+one makes OpenGL windows on macOS, which have no context there). The package is laid out as the Linux one
+(`openttd-<release>-macos-arm64.tar.xz`: `./openttd`, from a terminal, and `./openttd -D`), not signed by a
+developer, with the macOS tree it was built from (`openttd-<release>-kpp-source-macos.tar.xz`). Without `--macos`,
+`kpp/ci-convert.sh KPP WORKDIR [--game]` converts, builds and tests the Linux tree the same way.
 
-For macOS, on GitHub's macos-15 runner (Apple silicon), `kpp/ci.sh --macos --game`: kpp's release for macOS (kpp with
-its bundled LLVM clang and lld) converts, checks and builds the game in debug and in release, with Homebrew's liblzma
-and libpng linked statically (zlib and curl are the system's), SDL3 3.4.22 built from its source for macOS 11 (kpp's
-target minimum), the frameworks OpenTTD's CMake links and those SDL3's sdl3.pc names, and iconv. The unit tests, the
-four regression tests and the game's first view are checked as on Linux; the view against OpenTTD's C++ build of the
-same configuration (Apple's clang, with the Cocoa driver and SDL3's), through SDL3's dummy driver (`-v sdl`: its
-offscreen one makes OpenGL windows on macOS, which have no context there). The package is laid out as the Linux one (`openttd-<revision>-macos-arm64.tar.xz`: `./openttd`, from a terminal, and
-`./openttd -D`), not signed by a developer, with the macOS tree it was built from
-(`openttd-<revision>-kpp-source-macos.tar.xz`). `kpp/ci.sh KPP WORKDIR --macos` (without `--game`) builds, tests and
-packages the dedicated server.
-
-After a push, the three packages become a release of this repository, named by OpenTTD's revision of the build (the
-commit's date, the branch and the commit, as `20261205-kpp-g0123456789`) and marked latest. The nightly run publishes
-nothing: it says whether kpp's newest release still converts, builds and passes OpenTTD. A run's page shows each
-step's result and time, and its logs are an artifact. `kpp/ci.sh KPP WORKDIR --game` runs the same by hand (OPENGFX:
-a directory with OpenGFX's .tar; without it the regression tests and the screen do not run, and it makes no package;
-without `--game` it builds, tests and packages the dedicated server), and so do `kpp/ci-windows.sh tree KPP WORKDIR
-[--game]` and `kpp/ci-windows.sh build KPP WORKDIR TREE LIBRARIES` (LIBRARIES: an MSYS2 CLANG64 prefix with zlib,
-liblzma and libpng; for the game, REFERENCE: an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and
-libpng).
+After a push, the three packages become a release of this repository, `<release>` being OpenTTD's revision of the C++
+this branch was converted from (the commit's date, the branch and the commit, as `20261130-kpp-g5bf68af440`) and this
+branch's commit (`20261130-kpp-g5bf68af440-0123456`), marked latest. The nightly run publishes nothing: it says
+whether kpp's newest release still builds OpenTTD and passes its tests. A run's page shows each step's result and
+time, and its logs, the screens among them, are an artifact. The same by hand: `kpp/ci.sh KPP WORKDIR` on Linux (SDL3:
+SDL3's install prefix; OPENTTD: OpenTTD's C++, `kpp/upstream.sh . DIR`; OPENGFX: a folder with OpenGFX's .tar; Xvfb,
+xdotool, xwd and ImageMagick for the GUI) and `kpp/ci-windows.sh KPP WORKDIR` on Windows, in Git Bash (OPENTTD,
+OPENGFX, and REFERENCE: an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and libpng).
 
 ## State
 

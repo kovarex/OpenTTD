@@ -1,0 +1,39 @@
+# The clicks of the GUI tests, kpp/gui-test.sh (Linux) and kpp/gui-windows/ (Windows): each of the main toolbar's menus
+# opened and its first item clicked, in a new game's window of 1000x700 (`-r 1000x700`: the screen of GitHub's Windows
+# runner is 1024x768, and a wider window is cut to its width). There OpenTTD's automatic interface scale is 125%
+# (gfx.cpp: min(1000/640, 700/480), rounded down to a quarter) and its main toolbar 850 pixels wide, in the middle of the
+# window (from x 75): 30 buttons of 27 by 27 and, before the small map, finances, trains, zoom in, rail and music, a gap
+# of 6 or 7 (toolbar_gui.cpp). OpenGFX's buttons; the pause and fast forward buttons are not clicked.
+# Each line: NAME BUTTON_X BUTTON_Y ITEM_X ITEM_Y, the button's middle and a point of its menu's first item (below the
+# filter box of the rail, road and tram menus).
+# The menus of companies (stations, finances, company, story, goals, the four vehicle lists) list items of
+# DropDownIcon<DropDownIcon<...>>, which ended the game before kovarex/kpp#206. Story and goals are greyed out in a game
+# without them: their clicks do nothing.
+settings 142 13 150 35
+save 169 13 177 35
+map 202 13 210 35
+towns 229 13 237 35
+subsidies 256 13 264 35
+stations 283 13 291 35
+finances 316 13 324 35
+company 343 13 351 35
+story 370 13 378 35
+goals 397 13 405 35
+graphs 424 13 432 35
+league 451 13 459 35
+industries 478 13 486 35
+trains 512 13 520 35
+road-vehicles 539 13 547 35
+ships 566 13 574 35
+aircraft 593 13 601 35
+zoom-in 627 13 635 35
+zoom-out 654 13 662 35
+rail 688 13 696 57
+road 715 13 723 57
+tram 742 13 750 57
+water 769 13 777 35
+airports 796 13 804 35
+landscaping 823 13 831 35
+music 857 13 865 35
+messages 884 13 892 35
+help 911 13 919 35

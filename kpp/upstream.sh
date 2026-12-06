@@ -3,7 +3,7 @@
 # repository's path or URL) into DIR, a repository of that one commit on a branch named kpp. OpenTTD's version is then
 # the commit's date, the branch and the commit (20261130-kpp-g5bf68af440), where a release tag of this repository that
 # contains the commit would be it instead (20261205-kpp-g07182115a9~20, a tagged release's). kpp/convert.sh and the CI
-# give DIR to run.sh, ci.sh and ci-windows.sh as OPENTTD.
+# give DIR to run.sh, convert-windows.sh, ci.sh, ci-windows.sh and ci-convert.sh as OPENTTD.
 # usage: kpp/upstream.sh REPOSITORY DIR
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)

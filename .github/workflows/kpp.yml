@@ -1,10 +1,11 @@
-# OpenTTD in kpp (kpp/README.md) on GitHub's runners: kpp's latest release converts OpenTTD's C++ that this branch's kpp
-# code is made from (kpp/upstream.txt) to kpp, each platform's conversion as kpp/convert.sh makes it, builds it and
-# OpenTTD's unit tests, and runs them and OpenTTD's regression tests, and compares a new game's first view with
-# OpenTTD's C++ build's: the game for Linux (kpp/ci.sh --game), for Windows (kpp/ci-windows.sh, --game: the Windows
-# tree converted on Linux, built and tested on Windows by kpp's Windows release) and for macOS (kpp/ci.sh --macos
-# --game, on a Mac by kpp's release for macOS); a push to the kpp branch then publishes the three as a release of this
-# repository. OpenTTD's own workflows are not on this branch: they build OpenTTD's C++ and publish to OpenTTD's services.
+# OpenTTD in kpp (kpp/README.md) on GitHub's runners: this branch's kpp code, built by its build.kpp with kpp's latest
+# release, and tested: on Linux (kpp/ci.sh) and on Windows (kpp/ci-windows.sh), the game in debug and in release and
+# OpenTTD's unit tests; the unit tests, OpenTTD's four regression tests with both builds of the game, the first view of
+# a new game against OpenTTD's C++ build of the commit this branch was converted from (kpp/upstream.txt), byte for byte,
+# and the GUI clicked through (each menu of the main toolbar and its first item, then the Exit dialog). The game for
+# macOS is converted from that C++ on a Mac and tested there (kpp/ci-convert.sh --macos --game) until this branch's
+# code has macOS's branches. A push to the kpp branch then publishes the three as a release of this repository.
+# OpenTTD's own workflows are not on this branch: they build OpenTTD's C++ and publish to OpenTTD's services.
 # Every night it runs again with kpp's latest release and publishes nothing: a red night is kpp's newest release
 # breaking OpenTTD.
 name: kpp
@@ -19,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       kpp:
-        description: "kpp's release to build with, a version such as 0.2.2176 (empty: the latest)"
+        description: "kpp's release to build with, a version such as 0.2.2199 (empty: the latest)"
         default: ''
       publish:
         description: Publish the builds as a release
@@ -35,7 +36,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # OpenGFX 7.1, the graphics set every job's games run with: Ubuntu's openttd-opengfx package (apt checks it against
+  # the archive's signed lists), made a .tar, OpenGFX's own form, which OpenTTD reads in its baseset/. The GUI tests'
+  # points (kpp/gui-clicks.txt) were measured with it: a graphics set's sprites size the toolbar's buttons.
+  opengfx:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: OpenGFX
+        run: |
+          apt="-q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          cd "$RUNNER_TEMP"
+          for attempt in 1 2 3; do
+            if timeout 300 sudo apt-get update $apt && timeout 300 apt-get download $apt openttd-opengfx=7.1-1; then break; fi
+            [ "$attempt" -lt 3 ] || { echo "apt-get failed 3 times"; exit 1; }
+            echo "apt-get attempt $attempt failed; again in 30 s"
+            sleep 30
+          done
+          dpkg-deb -x openttd-opengfx_7.1-1_all.deb deb
+          mkdir -p opengfx
+          tar -C deb/usr/share/games/openttd/baseset -cf opengfx/opengfx-7.1.tar opengfx
+          tar -tvf opengfx/opengfx-7.1.tar
+          sha256sum opengfx/opengfx-7.1.tar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opengfx
+          path: ${{ runner.temp }}/opengfx
+          if-no-files-found: error
+
   linux:
+    needs: opengfx
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -43,27 +74,28 @@ jobs:
         with:
           path: openttd
 
-      # OpenTTD's C++ that this branch is converted from, which the scripts read as OPENTTD: the commit
-      # kpp/upstream.txt names, alone in a repository of its own (kpp/upstream.sh), so that OpenTTD's version is that
-      # commit's.
+      # OpenTTD's C++ that this branch was converted from, which ci.sh reads as OPENTTD: the commit kpp/upstream.txt
+      # names, alone in a repository of its own (kpp/upstream.sh), so that OpenTTD's version is that commit's. Its CMake
+      # build is the screens' reference and lays out the regression tests' folders.
       - name: OpenTTD's C++
         run: |
           bash openttd/kpp/upstream.sh "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/openttd-cpp"
           echo "OPENTTD=$RUNNER_TEMP/openttd-cpp" >> "$GITHUB_ENV"
 
       # clang 19 and lld for kpp's back end (KPP_CLANG: kpp's Linux release brings no toolchain), Ubuntu's clang for
-      # OpenTTD's CMake, its generators and its C++ build (the game's screen's reference), Ninja, and the libraries
-      # OpenTTD's CMake finds: zlib, liblzma, libpng, and for the game FreeType, Fontconfig and curl (kpp/run.sh: not
-      # LZO); the headers of the video and sound systems SDL3 is built for (X11, Wayland, KMS/DRM, EGL, ALSA, PulseAudio,
-      # PipeWire, D-Bus, IBus, udev), and ImageMagick, which counts the pixels of a screen that differs. apt with time
+      # OpenTTD's CMake, its generators and its C++ build (the game's screen's reference), Ninja, and the libraries the
+      # game links: zlib, liblzma, libpng, FreeType, Fontconfig and curl; the headers of the video and sound systems SDL3
+      # is built for (X11, Wayland, KMS/DRM, EGL, ALSA, PulseAudio, PipeWire, D-Bus, IBus, udev); for the GUI test Xvfb,
+      # xdotool, xwd (x11-apps) and ImageMagick, which also counts the pixels of a screen that differs. apt with time
       # limits, tried 3 times, as kpp's own CI does.
       - name: Tools
         run: |
           apt="-q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
           packages="clang clang-19 lld-19 cmake ninja-build zlib1g-dev liblzma-dev libpng-dev libfreetype-dev libfontconfig-dev
-            libcurl4-openssl-dev imagemagick libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev
-            libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libdrm-dev libgbm-dev libegl-dev libgl-dev libgles-dev
-            libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libibus-1.0-dev libudev-dev"
+            libcurl4-openssl-dev imagemagick xvfb xdotool x11-apps libx11-dev libxext-dev libxrandr-dev libxcursor-dev
+            libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libdrm-dev libgbm-dev
+            libegl-dev libgl-dev libgles-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libibus-1.0-dev
+            libudev-dev"
           for attempt in 1 2 3; do
             if timeout 300 sudo apt-get update $apt && timeout 900 sudo apt-get install -y $apt $packages; then break; fi
             [ "$attempt" -lt 3 ] || { echo "apt-get failed 3 times"; exit 1; }
@@ -75,8 +107,7 @@ jobs:
           clang-19 --version | head -n 1
           echo "CPUs: $(nproc), memory: $(free -g | awk '/^Mem:/ { print $2 }') GB"
 
-      # kpp: its release for Linux (the binary beside its stdlib), and kovarex/kpp's scripts that kpp/run.sh's fix
-      # passes run, at the release's commit (KPP_ROOT).
+      # kpp: its release for Linux, the binary beside its stdlib.
       - name: kpp
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,33 +118,12 @@ jobs:
           gh release download "$tag" --repo kovarex/kpp --pattern 'kpp-*-linux-x86_64.tar.gz' --output "$RUNNER_TEMP/kpp.tar.gz"
           mkdir -p "$RUNNER_TEMP/kpp"
           tar -xzf "$RUNNER_TEMP/kpp.tar.gz" -C "$RUNNER_TEMP/kpp" --strip-components=1
-          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
-          echo "$version"
-          commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
-          [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
-          echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/kpp/kpp" --version | head -n 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          repository: kovarex/kpp
-          ref: ${{ env.KPP_COMMIT }}
-          path: kpp-scripts
-          sparse-checkout: |
-            programs/factorio
-            tools/ports
-            tools/unused
-
-      # OpenGFX, the graphics set the regression tests need, from where OpenTTD's CI gets it (its SHA-256 as the first
-      # run downloaded it, 2026-12-05).
-      - name: OpenGFX
-        run: |
-          mkdir -p "$RUNNER_TEMP/opengfx"
-          cd "$RUNNER_TEMP/opengfx"
-          curl -fsSL --retry 3 https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip -o opengfx.zip
-          echo "d419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774  opengfx.zip" | sha256sum -c -
-          unzip -q opengfx.zip
-          rm opengfx.zip
-          ls -l
+          name: opengfx
+          path: ${{ runner.temp }}/opengfx
 
       # SDL3, the game's video and sound on Linux (OpenTTD requires SDL3 or Allegro there), which Ubuntu 24.04 has not:
       # built from its source at a release tag, a static library the game links in; it loads X11 or Wayland and ALSA,
@@ -138,13 +148,13 @@ jobs:
           cmake --install "$RUNNER_TEMP/sdl3-build" > /dev/null
           ls -l "$RUNNER_TEMP/sdl3/lib"
 
-      - name: Convert, build and test
+      - name: Build and test
         env:
-          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+          SDL3: ${{ runner.temp }}/sdl3
           OPENGFX: ${{ runner.temp }}/opengfx
         run: |
           status=0
-          CMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --game || status=$?
+          bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" || status=$?
           cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           exit $status
 
@@ -162,113 +172,32 @@ jobs:
           name: package
           path: |
             ${{ runner.temp }}/work/package/*.tar.xz
-            ${{ runner.temp }}/work/package/SHA256SUMS
             ${{ runner.temp }}/work/package/release.env
             ${{ runner.temp }}/work/package/notes.md
           if-no-files-found: error
 
-  # The Windows tree of the game, converted on Linux (kpp/ci-windows.sh tree --game): OpenTTD's CMake cross-configured
-  # with MinGW-w64, whose GCC the configuration's tests need (and whose windres compiles OpenTTD's resources), and kpp's
-  # check and build of the IR for windows-gnu with MinGW-w64's headers. The tree, OpenTTD's data files and resources and
-  # its revision go to the windows job.
-  windows-tree:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: openttd
-
-      # OpenTTD's C++ that this branch is converted from, which the scripts read as OPENTTD: the commit
-      # kpp/upstream.txt names, alone in a repository of its own (kpp/upstream.sh), so that OpenTTD's version is that
-      # commit's.
-      - name: OpenTTD's C++
-        run: |
-          bash openttd/kpp/upstream.sh "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/openttd-cpp"
-          echo "OPENTTD=$RUNNER_TEMP/openttd-cpp" >> "$GITHUB_ENV"
-
-      # The linux job's tools for the dedicated server, and MinGW-w64's g++ (posix threads) and zlib.
-      - name: Tools
-        run: |
-          apt="-q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
-          for attempt in 1 2 3; do
-            if timeout 300 sudo apt-get update $apt && timeout 900 sudo apt-get install -y $apt clang clang-19 lld-19 cmake ninja-build zlib1g-dev liblzma-dev libpng-dev g++-mingw-w64-x86-64-posix libz-mingw-w64-dev; then break; fi
-            [ "$attempt" -lt 3 ] || { echo "apt-get failed 3 times"; exit 1; }
-            echo "apt-get attempt $attempt failed; again in 30 s"
-            sleep 30
-          done
-          echo "KPP_CLANG=/usr/bin/clang-19" >> "$GITHUB_ENV"
-          clang --version | head -n 1
-          x86_64-w64-mingw32-g++-posix --version | head -n 1
-
-      - name: kpp
-        env:
-          GH_TOKEN: ${{ github.token }}
-          KPP_WANTED: ${{ inputs.kpp }}
-        run: |
-          if [ -n "$KPP_WANTED" ]; then tag="v$KPP_WANTED"; else tag=$(gh api repos/kovarex/kpp/releases/latest --jq .tag_name); fi
-          echo "kpp's release: $tag"
-          gh release download "$tag" --repo kovarex/kpp --pattern 'kpp-*-linux-x86_64.tar.gz' --output "$RUNNER_TEMP/kpp.tar.gz"
-          mkdir -p "$RUNNER_TEMP/kpp"
-          tar -xzf "$RUNNER_TEMP/kpp.tar.gz" -C "$RUNNER_TEMP/kpp" --strip-components=1
-          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
-          echo "$version"
-          commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
-          [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
-          echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
-
-      - uses: actions/checkout@v4
-        with:
-          repository: kovarex/kpp
-          ref: ${{ env.KPP_COMMIT }}
-          path: kpp-scripts
-          sparse-checkout: |
-            programs/factorio
-            tools/ports
-            tools/unused
-
-      - name: Convert for Windows
-        env:
-          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
-        run: |
-          status=0
-          bash openttd/kpp/ci-windows.sh tree "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --game || status=$?
-          cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
-          exit $status
-
-      - name: Logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs-windows-tree
-          path: ${{ runner.temp }}/work/logs
-          if-no-files-found: ignore
-
-      - name: Tree
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-tree
-          path: ${{ runner.temp }}/work/windows
-          if-no-files-found: error
-
-  # Windows: kpp's Windows release (kpp.exe and its bundled llvm-mingw toolchain, windows-gnu) builds the tree job's tree
-  # and runs the tests (kpp/ci-windows.sh build, in Git Bash), with zlib, liblzma and libpng from MSYS2's CLANG64
-  # packages (the UCRT's, built by clang as llvm-mingw is), linked statically; MSYS2's UCRT64 gcc, lld, CMake and Ninja
-  # build OpenTTD's C++ game with UCRT64's zlib, liblzma and libpng, as OpenTTD's MinGW CI builds it: the reference of the
-  # game's first view (CLANG64's clang 23 with libc++ does not build OpenTTD's fmt).
+  # Windows: kpp's Windows release (kpp.exe and its bundled toolchain, llvm-mingw's, for windows-gnu) builds this
+  # checkout by its build.kpp, and kpp/ci-windows.sh tests it, in Git Bash. MSYS2's UCRT64 gcc, lld, CMake and Ninja
+  # build OpenTTD's C++ game with UCRT64's zlib, liblzma and libpng, as OpenTTD's MinGW CI builds it: the reference of
+  # the game's first view (CLANG64's clang with libc++ does not build OpenTTD's fmt). The checkout keeps the committed
+  # line endings (git's autocrlf off), so that its files are the ones Linux has: the regression tests' expected
+  # results among them.
   windows:
-    needs: windows-tree
+    needs: opengfx
     runs-on: windows-2022
     timeout-minutes: 120
     defaults:
       run:
         shell: bash
     steps:
+      - name: Line endings as committed
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v4
         with:
           path: openttd
 
-      # OpenTTD's C++ that this branch is converted from (the reference build's), which the scripts read as OPENTTD
+      # OpenTTD's C++ that this branch was converted from (the reference build's), which ci-windows.sh reads as OPENTTD
       # (kpp/upstream.sh).
       - name: OpenTTD's C++
         run: |
@@ -276,20 +205,14 @@ jobs:
           bash openttd/kpp/upstream.sh "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$temp/openttd-cpp"
           echo "OPENTTD=$temp/openttd-cpp" >> "$GITHUB_ENV"
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-tree
-          path: tree
-
       - uses: msys2/setup-msys2@v2
         id: msys2
         with:
-          msystem: CLANG64
+          msystem: UCRT64
           update: false
           install: >-
-            mingw-w64-clang-x86_64-zlib mingw-w64-clang-x86_64-xz mingw-w64-clang-x86_64-libpng mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-zlib
-            mingw-w64-ucrt-x86_64-xz mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-xz mingw-w64-ucrt-x86_64-libpng
 
       # kpp: its release for Windows, kpp-VERSION.zip (kpp.exe beside its stdlib and toolchain), tried 3 times.
       - name: kpp
@@ -309,26 +232,20 @@ jobs:
           7z x -y -o"$temp/kpp" "$temp/kpp-zip/kpp-${tag#v}.zip" > /dev/null
           "$temp/kpp/kpp.exe" --version | head -n 1
 
-      - name: OpenGFX
-        run: |
-          temp=$(cygpath -m "$RUNNER_TEMP")
-          mkdir -p "$temp/opengfx"
-          cd "$temp/opengfx"
-          curl -fsSL --retry 3 https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip -o opengfx.zip
-          echo "d419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774  opengfx.zip" | sha256sum -c -
-          7z x -y opengfx.zip > /dev/null
-          rm opengfx.zip
-          ls -l
+      - uses: actions/download-artifact@v4
+        with:
+          name: opengfx
+          path: ${{ runner.temp }}/opengfx
 
       - name: Build and test
         env:
           MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
         run: |
           temp=$(cygpath -m "$RUNNER_TEMP")
-          status=0
           msys2=$(cygpath -m "$MSYS2_LOCATION")
-          OPENGFX="$temp/opengfx" REFERENCE="$msys2/ucrt64" bash openttd/kpp/ci-windows.sh build "$temp/kpp/kpp.exe" "$temp/work" \
-            tree "$msys2/clang64" || status=$?
+          status=0
+          OPENGFX="$temp/opengfx" REFERENCE="$msys2/ucrt64" bash openttd/kpp/ci-windows.sh "$temp/kpp/kpp.exe" "$temp/work" \
+            || status=$?
           cat "$temp/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           exit $status
 
@@ -346,16 +263,17 @@ jobs:
           name: package-windows
           path: |
             ${{ runner.temp }}/work/package/*.zip
-            ${{ runner.temp }}/work/package/*.tar.xz
             ${{ runner.temp }}/work/package/notes-windows.md
           if-no-files-found: error
 
-  # The game for macOS on Apple silicon (kpp/ci.sh --macos --game), on GitHub's Mac: kpp's release for macOS converts and
-  # checks the macOS tree and builds it with its bundled toolchain; OpenTTD's CMake there gives the macOS sources and
-  # flags. Its video is SDL3's, built from its source as on Linux (OpenTTD's own macOS video driver is Cocoa's, in
-  # Objective-C++, which kpp does not read); its fonts, text layout, sound and music are macOS's own. The first view of a
-  # new game is checked against OpenTTD's C++ build of the same configuration, through SDL3 too.
+  # The game for macOS on Apple silicon, converted from OpenTTD's C++ on GitHub's Mac (kpp/ci-convert.sh --macos --game):
+  # kpp's release for macOS converts and checks the macOS tree and builds it with its bundled toolchain; OpenTTD's CMake
+  # there gives the macOS sources and flags. Its video is SDL3's, built from its source as on Linux (OpenTTD's own macOS
+  # video driver is Cocoa's, in Objective-C++, which kpp does not read); its fonts, text layout, sound and music are
+  # macOS's own. The first view of a new game is checked against OpenTTD's C++ build of the same configuration, through
+  # SDL3 too.
   macos:
+    needs: opengfx
     runs-on: macos-15
     timeout-minutes: 120
     env:
@@ -366,9 +284,7 @@ jobs:
         with:
           path: openttd
 
-      # OpenTTD's C++ that this branch is converted from, which the scripts read as OPENTTD: the commit
-      # kpp/upstream.txt names, alone in a repository of its own (kpp/upstream.sh), so that OpenTTD's version is that
-      # commit's.
+      # OpenTTD's C++ that this branch was converted from, which the scripts read as OPENTTD (kpp/upstream.sh).
       - name: OpenTTD's C++
         run: |
           bash openttd/kpp/upstream.sh "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/openttd-cpp"
@@ -412,15 +328,10 @@ jobs:
             tools/ports
             tools/unused
 
-      - name: OpenGFX
-        run: |
-          mkdir -p "$RUNNER_TEMP/opengfx"
-          cd "$RUNNER_TEMP/opengfx"
-          curl -fsSL --retry 3 https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip -o opengfx.zip
-          echo "d419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774  opengfx.zip" | sha256sum -c -
-          unzip -q opengfx.zip
-          rm opengfx.zip
-          ls -l
+      - uses: actions/download-artifact@v4
+        with:
+          name: opengfx
+          path: ${{ runner.temp }}/opengfx
 
       # SDL3, the game's video, built from its source at a release tag as on Linux, a static library the game links in,
       # for macOS 11, the oldest kpp's programs run on (its target minimum).
@@ -449,7 +360,8 @@ jobs:
           OPENGFX: ${{ runner.temp }}/opengfx
         run: |
           status=0
-          CMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --macos --game || status=$?
+          CMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" bash openttd/kpp/ci-convert.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --macos \
+            --game || status=$?
           cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           exit $status
 
@@ -471,8 +383,8 @@ jobs:
           if-no-files-found: error
 
   # The release, after a push to kpp (or a run started by hand with publish): the three packages (the game for Linux, for
-  # Windows and for macOS), named by OpenTTD's revision of the build (its commit's date, the branch and the commit, as
-  # OpenTTD names a build of a branch), marked latest.
+  # Windows and for macOS), named by OpenTTD's revision of the C++ this branch was converted from (its commit's date,
+  # the branch and the commit, as OpenTTD names a build of a branch) and this branch's commit, marked latest.
   # When the release is there already (the same commit built again), its files and notes are replaced.
   publish:
     needs: [linux, windows, macos]
@@ -502,8 +414,8 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           . package/release.env
-          tag=$OPENTTD_REVISION
-          title="OpenTTD $OPENTTD_REVISION, kpp $KPP_VERSION"
+          tag=$RELEASE
+          title="OpenTTD $RELEASE, kpp $KPP_VERSION"
           cat package/notes-windows.md package/notes-macos.md >> package/notes.md
           echo >> package/notes.md
           echo "Built and tested by [run $GITHUB_RUN_NUMBER]($RUN_URL)." >> package/notes.md
