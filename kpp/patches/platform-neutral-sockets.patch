@@ -1,0 +1,134 @@
+--- a/src/network/core/os_abstraction.h
++++ b/src/network/core/os_abstraction.h
+@@ -52,6 +52,13 @@
+ 	typedef int socklen_t;
+ #	define IPPROTO_IPV6 41
+ #endif /* !(__MINGW32__ && __CYGWIN__) */
++
++/* kpp: select's set macros as functions of the same names on every platform (their expansions differ: Windows' a count
++ * and an array of sockets, POSIX's a set of bits), so that the conversions of the code that uses them are one text for
++ * the platforms, and the kpp code one program for them. */
++inline void SocketSetClear(fd_set *set) { FD_ZERO(set); }
++inline void SocketSetAdd(SOCKET s, fd_set *set) { FD_SET(s, set); }
++inline bool SocketSetHas(SOCKET s, fd_set *set) { return FD_ISSET(s, set) != 0; }
+ #endif /* _WIN32 */
+ 
+ /* UNIX stuff */
+@@ -59,9 +66,10 @@
+ #	if defined(OPENBSD) || defined(__NetBSD__)
+ #		define AI_ADDRCONFIG 0
+ #	endif
+-#	define SOCKET int
++/* kpp: a socket's type and closesocket as names of their own, as Windows has them, not macros written out at their uses
++ * (int, close), so that the conversions of the code that uses them are one text for the platforms. */
++typedef int SOCKET;
+ #	define INVALID_SOCKET -1
+-#	define closesocket close
+ /* Need this for FIONREAD on solaris */
+ #	define BSD_COMP
+ 
+@@ -102,6 +110,14 @@
+ #		define FD_SETSIZE 512
+ #   endif
+ 
++inline int closesocket(SOCKET s) { return close(s); }
++
++/* kpp: select's set macros as functions of the same names on every platform (their expansions differ: Windows' a count
++ * and an array of sockets, POSIX's a set of bits), so that the conversions of the code that uses them are one text for
++ * the platforms, and the kpp code one program for them. */
++inline void SocketSetClear(fd_set *set) { FD_ZERO(set); }
++inline void SocketSetAdd(SOCKET s, fd_set *set) { FD_SET(s, set); }
++inline bool SocketSetHas(SOCKET s, fd_set *set) { return FD_ISSET(s, set) != 0; }
+ #endif /* UNIX */
+ 
+ #ifdef __EMSCRIPTEN__
+--- a/src/network/core/tcp.cpp
++++ b/src/network/core/tcp.cpp
+@@ -195,15 +195,15 @@
+ 	fd_set read_fd, write_fd;
+ 	struct timeval tv;
+ 
+-	FD_ZERO(&read_fd);
+-	FD_ZERO(&write_fd);
++	SocketSetClear(&read_fd);
++	SocketSetClear(&write_fd);
+ 
+-	FD_SET(this->sock, &read_fd);
+-	FD_SET(this->sock, &write_fd);
++	SocketSetAdd(this->sock, &read_fd);
++	SocketSetAdd(this->sock, &write_fd);
+ 
+ 	tv.tv_sec = tv.tv_usec = 0; // don't block at all.
+ 	if (select(FD_SETSIZE, &read_fd, &write_fd, nullptr, &tv) < 0) return false;
+ 
+-	this->writable = !!FD_ISSET(this->sock, &write_fd);
+-	return FD_ISSET(this->sock, &read_fd) != 0;
++	this->writable = SocketSetHas(this->sock, &write_fd);
++	return SocketSetHas(this->sock, &read_fd);
+ }
+--- a/src/network/core/tcp_connect.cpp
++++ b/src/network/core/tcp_connect.cpp
+@@ -314,9 +314,9 @@
+ 	}
+ 
+ 	fd_set write_fd;
+-	FD_ZERO(&write_fd);
++	SocketSetClear(&write_fd);
+ 	for (const auto &socket : this->sockets) {
+-		FD_SET(socket, &write_fd);
++		SocketSetAdd(socket, &write_fd);
+ 	}
+ 
+ 	timeval tv;
+@@ -370,7 +370,7 @@
+ 		}
+ 
+ 		/* No error but writeable means connected. */
+-		if (connected_socket == INVALID_SOCKET && FD_ISSET(*it, &write_fd)) {
++		if (connected_socket == INVALID_SOCKET && SocketSetHas(*it, &write_fd)) {
+ 			connected_socket = *it;
+ 		}
+ 
+--- a/src/network/core/tcp_listen.h
++++ b/src/network/core/tcp_listen.h
+@@ -108,18 +108,18 @@
+ 		fd_set read_fd, write_fd;
+ 		struct timeval tv;
+ 
+-		FD_ZERO(&read_fd);
+-		FD_ZERO(&write_fd);
++		SocketSetClear(&read_fd);
++		SocketSetClear(&write_fd);
+ 
+ 
+ 		for (Tsocket *cs : Tsocket::Iterate()) {
+-			FD_SET(cs->sock, &read_fd);
+-			FD_SET(cs->sock, &write_fd);
++			SocketSetAdd(cs->sock, &read_fd);
++			SocketSetAdd(cs->sock, &write_fd);
+ 		}
+ 
+ 		/* take care of listener port */
+ 		for (auto &s : sockets) {
+-			FD_SET(s.first, &read_fd);
++			SocketSetAdd(s.first, &read_fd);
+ 		}
+ 
+ 		tv.tv_sec = tv.tv_usec = 0; // don't block at all.
+@@ -127,13 +127,13 @@
+ 
+ 		/* accept clients.. */
+ 		for (auto &s : sockets) {
+-			if (FD_ISSET(s.first, &read_fd)) AcceptClient(s.first);
++			if (SocketSetHas(s.first, &read_fd)) AcceptClient(s.first);
+ 		}
+ 
+ 		/* read stuff from clients */
+ 		for (Tsocket *cs : Tsocket::Iterate()) {
+-			cs->writable = !!FD_ISSET(cs->sock, &write_fd);
+-			if (FD_ISSET(cs->sock, &read_fd)) {
++			cs->writable = SocketSetHas(cs->sock, &write_fd);
++			if (SocketSetHas(cs->sock, &read_fd)) {
+ 				cs->ReceivePackets();
+ 			}
+ 		}

@@ -1,0 +1,172 @@
+--- a/src/stdafx.h
++++ b/src/stdafx.h
+@@ -56,6 +56,7 @@
+ #include <cwchar>
+ #include <deque>
+ #include <exception>
++#include <filesystem>
+ #include <functional>
+ #include <iterator>
+ #include <list>
+@@ -159,12 +160,21 @@
+ #	if defined(_WIN32)
+ 		std::string FS2OTTD(std::wstring_view name);
+ 		std::wstring OTTD2FS(std::string_view name);
++		/* kpp: a path's name as OpenTTD's UTF-8, which every platform's conversion writes as one text, as it does not
++		 * FS2OTTD(path.native()): kpp's path is wide on every platform, so a POSIX conversion writes its string(). */
++		inline std::string PathToOTTD(const std::filesystem::path &path) { return FS2OTTD(path.native()); }
+ #	elif defined(WITH_ICONV)
+ 		std::string FS2OTTD(std::string_view name);
+ 		std::string OTTD2FS(std::string_view name);
++		/* kpp: a path's name as OpenTTD's UTF-8, which every platform's conversion writes as one text, as it does not
++		 * FS2OTTD(path.native()): kpp's path is wide on every platform, so a POSIX conversion writes its string(). */
++		inline std::string PathToOTTD(const std::filesystem::path &path) { return FS2OTTD(path.native()); }
+ #	else
+ 		static inline std::string FS2OTTD(std::string_view name) { return std::string{name}; }
+ 		static inline std::string OTTD2FS(std::string_view name) { return std::string{name}; }
++		/* kpp: a path's name as OpenTTD's UTF-8, which every platform's conversion writes as one text, as it does not
++		 * FS2OTTD(path.native()): kpp's path is wide on every platform, so a POSIX conversion writes its string(). */
++		inline std::string PathToOTTD(const std::filesystem::path &path) { return FS2OTTD(path.native()); }
+ #	endif /* _WIN32 or WITH_ICONV */
+ #endif /* STRGEN || SETTINGSGEN */
+ 
+--- a/src/survey.cpp
++++ b/src/survey.cpp
+@@ -255,7 +255,7 @@
+ {
+ 	survey["network"] = _networking ? (_network_server ? "server" : "client") : "no";
+ 	if (_current_language != nullptr) {
+-		survey["language"]["filename"] = FS2OTTD(_current_language->file.filename().native());
++		survey["language"]["filename"] = PathToOTTD(_current_language->file.filename());
+ 		survey["language"]["name"] = _current_language->name;
+ 		survey["language"]["isocode"] = _current_language->isocode;
+ 	}
+--- a/src/fios.cpp
++++ b/src/fios.cpp
+@@ -355,7 +355,7 @@
+ 			FiosItem &fios = file_list.emplace_back();
+ 			fios.type = FIOS_TYPE_DIR;
+ 			fios.mtime = 0;
+-			fios.name = FS2OTTD(dir_entry.path().filename().native());
++			fios.name = PathToOTTD(dir_entry.path().filename());
+ 			fios.title = GetEncodedString(STR_SAVELOAD_DIRECTORY, fios.name + PATHSEP);
+ 		}
+ 
+--- a/src/game/game_text.cpp
++++ b/src/game/game_text.cpp
+@@ -389,7 +389,7 @@
+ {
+ 	if (_current_gamestrings_data == nullptr) return;
+ 
+-	std::string language = FS2OTTD(_current_language->file.stem().native());
++	std::string language = PathToOTTD(_current_language->file.stem());
+ 	for (auto &p : _current_gamestrings_data->compiled_strings) {
+ 		if (p.language == language) {
+ 			_current_gamestrings_data->cur_language = &p;
+--- a/src/openttd.cpp
++++ b/src/openttd.cpp
+@@ -565,7 +565,7 @@
+ 			if (!mgo.opt.empty()) {
+ 				_file_to_saveload.name = mgo.opt;
+ 
+-				std::string extension = FS2OTTD(std::filesystem::path(OTTD2FS(_file_to_saveload.name)).extension().native());
++				std::string extension = PathToOTTD(std::filesystem::path(OTTD2FS(_file_to_saveload.name)).extension());
+ 				auto [ft, _] = FiosGetSavegameListCallback(SaveLoadOperation::Load, _file_to_saveload.name, extension);
+ 				if (ft == FIOS_TYPE_INVALID) {
+ 					std::tie(ft, _) = FiosGetScenarioListCallback(SaveLoadOperation::Load, _file_to_saveload.name, extension);
+@@ -598,7 +598,7 @@
+ 				return 1;
+ 			}
+ 
+-			std::string extension = FS2OTTD(std::filesystem::path(OTTD2FS(mgo.opt)).extension().native());
++			std::string extension = PathToOTTD(std::filesystem::path(OTTD2FS(mgo.opt)).extension());
+ 			auto [_, title] = FiosGetSavegameListCallback(SaveLoadOperation::Load, mgo.opt, extension);
+ 
+ 			_load_check_data.Clear();
+--- a/src/strings.cpp
++++ b/src/strings.cpp
+@@ -2051,7 +2051,7 @@
+ {
+ 	/* Current language pack */
+ 	size_t total_len = 0;
+-	std::unique_ptr<LanguagePack, LanguagePackDeleter> lang_pack(reinterpret_cast<LanguagePack *>(ReadFileToMem(FS2OTTD(lang->file.native()), total_len, 1U << 20).release()));
++	std::unique_ptr<LanguagePack, LanguagePackDeleter> lang_pack(reinterpret_cast<LanguagePack *>(ReadFileToMem(PathToOTTD(lang->file), total_len, 1U << 20).release()));
+ 	if (!lang_pack) return false;
+ 
+ 	/* End of read data (+ terminating zero added in ReadFileToMem()) */
+@@ -2099,7 +2099,7 @@
+ 
+ 	_current_language = lang;
+ 	_current_text_dir = (TextDirection)_current_language->text_dir;
+-	_config_language_file = FS2OTTD(_current_language->file.filename().native());
++	_config_language_file = PathToOTTD(_current_language->file.filename());
+ 	_langpack.list_separator = GetString(STR_LIST_SEPARATOR);
+ 	_langpack.ellipsis = GetString(STR_TRUNCATION_ELLIPSIS);
+ 
+@@ -2229,7 +2229,7 @@
+ 		lmd.file = dir_entry.path();
+ 
+ 		/* Check whether the file is of the correct version */
+-		std::string file = FS2OTTD(lmd.file.native());
++		std::string file = PathToOTTD(lmd.file);
+ 		if (!GetLanguageFileHeader(file, &lmd)) {
+ 			Debug(Facility::Misc, Severity::Notice, "{} is not a valid language file", file);
+ 		} else if (GetLanguage(lmd.newgrflangid) != nullptr) {
+@@ -2267,7 +2267,7 @@
+ 		/* We are trying to find a default language. The priority is by
+ 		 * configuration file, local environment and last, if nothing found,
+ 		 * English. */
+-		if (_config_language_file == FS2OTTD(lng.file.filename().native())) {
++		if (_config_language_file == PathToOTTD(lng.file.filename())) {
+ 			chosen_language = &lng;
+ 			break;
+ 		}
+@@ -2288,7 +2288,7 @@
+ 		chosen_language = (language_fallback != nullptr) ? language_fallback : en_GB_fallback;
+ 	}
+ 
+-	if (!ReadLanguagePack(chosen_language)) UserError("Can't read language pack '{}'", FS2OTTD(chosen_language->file.native()));
++	if (!ReadLanguagePack(chosen_language)) UserError("Can't read language pack '{}'", PathToOTTD(chosen_language->file));
+ }
+ 
+ /**
+--- a/src/fileio.cpp
++++ b/src/fileio.cpp
+@@ -489,7 +489,7 @@
+ 
+ 	_tar_list[this->subdir][filename] = std::string{};
+ 
+-	std::string filename_base = FS2OTTD(std::filesystem::path(OTTD2FS(filename)).filename().native());
++	std::string filename_base = PathToOTTD(std::filesystem::path(OTTD2FS(filename)).filename());
+ 	SimplifyFileName(filename_base);
+ 
+ 	TarHeader th;
+@@ -833,7 +833,7 @@
+ 			/* _config_file is not in a folder, so use current directory. */
+ 			tmp = cwd;
+ 		} else {
+-			tmp = FS2OTTD(std::filesystem::weakly_canonical(std::filesystem::path(OTTD2FS(_config_file))).parent_path().native());
++			tmp = PathToOTTD(std::filesystem::weakly_canonical(std::filesystem::path(OTTD2FS(_config_file))).parent_path());
+ 		}
+ 		AppendPathSeparator(tmp);
+ 		_searchpaths[Searchpath::WorkingDir] = tmp;
+@@ -1129,7 +1129,7 @@
+ 			if (!recursive) continue;
+ 			num += ScanPath(fs, extension, dir_entry.path(), basepath_length, recursive);
+ 		} else if (dir_entry.is_regular_file()) {
+-			std::string file = FS2OTTD(dir_entry.path().native());
++			std::string file = PathToOTTD(dir_entry.path());
+ 			if (!MatchesExtension(extension, file)) continue;
+ 			if (fs->AddFile(file, basepath_length, {})) num++;
+ 		}
+--- a/src/signature.cpp
++++ b/src/signature.cpp
+@@ -242,7 +242,7 @@
+ 		return false;
+ 	}
+ 
+-	std::string dirname = FS2OTTD(std::filesystem::path(OTTD2FS(filename)).parent_path().native());
++	std::string dirname = PathToOTTD(std::filesystem::path(OTTD2FS(filename)).parent_path());
+ 
+ 	for (auto &signature : signatures["files"]) {
+ 		const std::string sig_filename = dirname + PATHSEPCHAR + signature["filename"].get<std::string>();

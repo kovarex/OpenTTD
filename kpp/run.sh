@@ -231,8 +231,10 @@ rm -rf "$W/out"
 CONVERT_PLATFORM=$PLATFORM
 [ -z "$MACOS" ] || CONVERT_PLATFORM=mac
 start=$(date +%s%N)
+# (KPP_CONVERT_MARKS=1: each #if group marked, for kpp/convert.sh's merge of the Windows and Linux trees)
+marks=(); [ "${KPP_CONVERT_MARKS:-}" != 1 ] || marks=(--convert-marks)
 "$K" --no-std --convert "$W/out" --convert-base "$T" --convert-platform $CONVERT_PLATFORM --convert-predefines "$W/predefines.txt" \
-  --ext .cpp,.hpp,.h "$T/src" > "$L/convert.log" 2>&1
+  ${marks[@]+"${marks[@]}"} --ext .cpp,.hpp,.h "$T/src" > "$L/convert.log" 2>&1
 status=$?
 seconds=$(( ($(date +%s%N) - start) / 1000000 ))
 echo "convert: exit $status, $((seconds / 1000)).$(printf %03d $((seconds % 1000))) s; $(grep -E 'parse errors|[Ff]iles written' "$L/convert.log" | tr '\n' ' ')"
