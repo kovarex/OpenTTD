@@ -236,6 +236,13 @@ for build in kpp-debug:openttd-debug.exe kpp-release:openttd.exe; do
     differ+=("the ${name#kpp-} build made none (logs/screen-$name.log)")
   elif ! cmp -s "$L/screen-cpp.png" "$L/screen-$name.png"; then
     differ+=("the ${name#kpp-} build's differs")
+    # (what differs, in the job's log, as ci.sh prints it: kpp/tools/png-diff.py, and the end of that game's log)
+    echo "== Screens: the ${name#kpp-} build's screenshot (logs/screen-$name.png), against the C++ build's (logs/screen-cpp.png):"
+    python=$(command -v python || command -v python3)
+    [ -z "$python" ] || "$python" -I "$(mixed "$HERE/tools/png-diff.py")" "$(mixed "$L/screen-cpp.png")" \
+      "$(mixed "$L/screen-$name.png")" 2>&1 | head -n 60
+    echo "== Screens: the end of its log (logs/screen-$name.log):"
+    tail -n 15 "$L/screen-$name.log"
   fi
 done
 if [ ${#differ[@]} -ne 0 ]; then

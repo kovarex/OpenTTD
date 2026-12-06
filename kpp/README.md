@@ -202,8 +202,11 @@ which a job of its own makes a .tar (OpenGFX's own form) for the others. On Linu
 4. The game's first view: a new game (seed 1, no rivers) paused as it starts and a screenshot of its main view
    (`screenshot normal`: the view drawn afresh, not the windows), through SDL3's offscreen video driver, made by each
    build and by OpenTTD's C++ build of the commit `upstream.txt` names (its CMake build): each kpp build's PNG must be
-   the C++ build's, byte for byte. The three PNGs are in the logs. (The screen as it is keeps one pixel that depends
-   on the timing of the game's threads, in OpenTTD's own C++ builds too.)
+   the C++ build's, byte for byte. The three PNGs are in the logs; when one differs, `kpp/tools/png-diff.py` says
+   what differs in the job's log (the pixels and where they are, the palette, the PNG's text), and `SCREEN_ROUNDS=N`
+   makes each build's screenshot N times, the C++ build's too, to tell a difference that is always there from one
+   that comes and goes. (The screen as it is keeps one pixel that depends on the timing of the game's threads, in
+   OpenTTD's own C++ builds too.)
 5. The GUI, clicked through by `kpp/gui-test.sh` with both builds: on a virtual display (Xvfb, 1000x700) a new game
    opens each of the 28 menus of its main toolbar and the first item of each (the window or the tool it opens), then
    quits through its Exit dialog, and must not die on the way and end with exit status 0. The points are
