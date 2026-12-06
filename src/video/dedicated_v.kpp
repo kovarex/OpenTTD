@@ -44,15 +44,15 @@ public:
 
 /** @file dedicated_v.cpp Dedicated server video 'driver'. */
 
-if constexpr (config::platform == Platform::Linux)
+if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 {
   private const auto STDIN = 0  /* file descriptor for standard input */;
 }
 
 /** Dedicated exit requested. */
-when (config::platform == Platform::Linux) std::Atomic<bool> _dedicated_exit_requested;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) std::Atomic<bool> _dedicated_exit_requested;
 
-if constexpr (config::platform == Platform::Linux)
+if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 {
   /* Signal handlers */
   private void DedicatedSignalHandler(i32 sig)
@@ -174,6 +174,24 @@ if constexpr (config::platform == Platform::Linux)
   }
 }
 
+if constexpr (config::platform == Platform::Mac)
+{
+  private bool InputWaiting()
+  {
+  	struct timeval tv;
+  	fd_set readfds;
+
+  	tv.tv_sec = 0;
+  	tv.tv_usec = 1;
+
+  	(*(fd_set*)(&readfds) = fd_set{});
+  	__darwin_fd_set((STDIN), (&readfds));
+
+  	/* don't care about writefds and exceptfds: */
+  	return select(STDIN + 1, &readfds, nullptr, nullptr, &tv) > 0;
+  }
+}
+
 private void DedicatedHandleKeyInput()
 {
 	if (!InputWaiting()) return;
@@ -189,8 +207,8 @@ private void DedicatedHandleKeyInput()
 	}
 	/* kpp: a line of C's stdin, as std::getline reads one from std::cin, which kpp's standard library does not have:
 	 * up to a newline, which is not kept, or the end of the input, and nothing at all is a failure. */
-	when (config::platform == Platform::Linux) i32 c;
-	if constexpr (config::platform == Platform::Linux)
+	when (config::platform == Platform::Linux || config::platform == Platform::Mac) i32 c;
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 	{
   	while ((c = getchar()) != EOF && c != '\n') input_line << static_cast<char>(c);
   	if (c == EOF && input_line.empty()) return;
@@ -205,7 +223,7 @@ private void DedicatedHandleKeyInput()
 void VideoDriver_Dedicated::MainLoop()
 {
 	/* Signal handlers */
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 	{
   	signal(SIGTERM, DedicatedSignalHandler);
   	signal(SIGINT, DedicatedSignalHandler);
@@ -233,7 +251,7 @@ void VideoDriver_Dedicated::MainLoop()
 		this.Tick();
 		this.SleepTillNextTick();
 
-		if constexpr (config::platform == Platform::Linux)
+		if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 		{
   		if (_dedicated_exit_requested) {
   			if (_game_mode == GameMode::Normal && _settings_client.gui.autosave_on_exit) DoExitSave();

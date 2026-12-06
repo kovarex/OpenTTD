@@ -1686,7 +1686,7 @@ private bool ConGetSysDate(std::Span<std::StringView> argv)
 	struct tm local{};
 	if constexpr (config::platform == Platform::Windows)
   localtime_s(&local, &now);
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   localtime_r(&now, &local);
 	char date[32];
 	strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", &local);

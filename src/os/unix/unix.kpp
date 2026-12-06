@@ -1,4 +1,4 @@
-requires config::platform == Platform::Linux;
+requires config::platform == Platform::Linux || config::platform == Platform::Mac;
 /*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -15,16 +15,104 @@ void FiosGetDrives(FileList &) { return; }
 
 std::Optional<u64> FiosGetDiskFreeSpace(const std::String &path)
 {
-	struct statvfs s;
-
-	if (statvfs(path.c_str(), &s) == 0) return static_cast<u64>(s.f_frsize) * s.f_bavail;
+	when (config::platform == Platform::Linux) struct statvfs s;
+	if constexpr (config::platform == Platform::Linux)
+	{
+  	if (statvfs(path.c_str(), &s) == 0) return static_cast<u64>(s.f_frsize) * s.f_bavail;
+	}
+	when (config::platform == Platform::Mac) struct statfs s;
+	if constexpr (config::platform == Platform::Mac)
+	{
+  	if (statfs(path.c_str(), &s) == 0) return static_cast<u64>(s.f_bsize) * s.f_bavail;
+	}
 	return std::nullopt;
 }
 
 bool FiosIsHiddenFile(const std::filesystem::path &path) { return path.filename().string().starts_with("."); }
+
+when (config::platform == Platform::Mac) std::Optional<std::String> GetCurrentLocale(const char *param);
+
+if constexpr (config::platform == Platform::Mac)
+{
+  private const auto INTERNALCODE = "UTF-8";
+
+  /**
+   * Try and try to decipher the current locale from environmental
+   * variables. MacOSX is hardcoded, other OS's are dynamic. If no suitable
+   * locale can be found, don't do any conversion ""
+   */
+  private std::String GetLocalCode() { return "UTF-8-MAC"; }
+
+  /**
+   * Convert between locales, which from and which to is set in the calling
+   * functions OTTD2FS() and FS2OTTD().
+   */
+  private std::String convert_tofrom_fs(iconv_t convd, std::StringView name)
+  {
+  	/* There are different implementations of iconv. The older ones,
+  	 * e.g. SUSv2, pass a const pointer, whereas the newer ones, e.g.
+  	 * IEEE 1003.1 (2004), pass a non-const pointer. */
+  	char *inbuf = const_cast<char *>(name.data());
+
+  	/* If the output is UTF-32, then 1 ASCII character becomes 4 bytes. */
+  	usize inlen = name.size();
+  	std::String buf(inlen * 4, '\0');
+
+  	usize outlen = buf.size();
+  	char *outbuf = buf.data();
+  	iconv(convd, nullptr, nullptr, nullptr, nullptr);
+  	if (iconv(convd, &inbuf, &inlen, &outbuf, &outlen) == SIZE_MAX) {
+  		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[iconv] error converting '", name, "'. Errno ", fmtText((*std::platform::errnoLocation()))));
+  		return std::String{name};
+  	}
+
+  	buf.resize(outbuf - buf.data());
+  	return buf;
+  }
+
+  /**
+   * Open iconv converter.
+   */
+  private std::Optional<iconv_t> OpenIconv(std::String from, std::String to)
+  {
+  	iconv_t convd = iconv_open(from.c_str(), to.c_str());
+  	if (convd == reinterpret_cast<iconv_t>(-1)) {
+  		if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Misc), (Severity::Critical))) DebugPrint(Facility::Misc, Severity::Critical, std::toString("[iconv] conversion from codeset '", from, "' to '", to, "' unsupported"));
+  		return std::nullopt;
+  	}
+  	return convd;
+  }
+}
+
+/**
+ * Convert from OpenTTD's encoding to that of the local environment
+ * @param name pointer to a valid string that will be converted
+ * @return pointer to a new stringbuffer that contains the converted string
+ */
+when (config::platform == Platform::Mac) std::String OTTD2FS(std::StringView name)
+{
+	static const auto convd = OpenIconv(GetLocalCode(), "UTF-8");
+	if (!convd.has_value()) return std::String{name};
+
+	return convert_tofrom_fs(*convd, name);
+}
+
+/**
+ * Convert to OpenTTD's encoding from that of the local environment
+ * @param name valid string that will be converted
+ * @return pointer to a new stringbuffer that contains the converted string
+ */
+when (config::platform == Platform::Mac) std::String FS2OTTD(std::StringView name)
+{
+	static const auto convd = OpenIconv("UTF-8", GetLocalCode());
+	if (!convd.has_value()) return std::String{name};
+
+	return convert_tofrom_fs(*convd, name);
+}
+
 void ShowInfoI(std::StringView str) { std::print(stderr, str, "\n"); }
 
-void ShowOSErrorBox(std::StringView buf, bool)
+when (config::platform == Platform::Linux) void ShowOSErrorBox(std::StringView buf, bool)
 {
 	/* All unix systems, except OSX. Only use escape codes on a TTY. */
 	if (isatty(fileno(stderr))) {
@@ -34,7 +122,7 @@ void ShowOSErrorBox(std::StringView buf, bool)
 	}
 }
 
-std::Optional<std::String> GetClipboardContents()
+when (config::platform == Platform::Linux) std::Optional<std::String> GetClipboardContents()
 {
 	if (!SDL_HasClipboardText()) return std::nullopt;
 
@@ -48,7 +136,7 @@ std::Optional<std::String> GetClipboardContents()
 	return std::nullopt;
 }
 
-void OSOpenBrowser(const std::String &url)
+when (config::platform == Platform::Linux) void OSOpenBrowser(const std::String &url)
 {
 	pid_t child_pid = fork();
 	if (child_pid != 0) return;
@@ -64,5 +152,8 @@ void OSOpenBrowser(const std::String &url)
 
 void SetCurrentThreadName([[maybe_unused]] const std::String &thread_name)
 {
-	pthread_setname_np(pthread_self(), thread_name.c_str());
+	if constexpr (config::platform == Platform::Linux)
+  pthread_setname_np(pthread_self(), thread_name.c_str());
+	if constexpr (config::platform == Platform::Mac)
+  MacOSSetThreadName(thread_name);
 }

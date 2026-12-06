@@ -4,11 +4,18 @@ requires config::platform == Platform::Mac; // (macOS's alone: OpenTTD's macOS c
 
 // osx_stdafx.h's names of Apple's types that OpenTTD's types have too, renamed in the headers as osx_stdafx.h renames
 // them around its includes of CoreServices.h and ApplicationServices.h: a program's name that a C header declares is
-// otherwise an error in kpp (its docs/design.md 5). (OpenTTD renames its own Rect and Point too, as OTTD_Rect and
-// OTTD_Point: geometry_type.hpp, converted.)
+// otherwise an error in kpp (its docs/design.md 5).
 extern "C" define Rect = OTTDRect;
 extern "C" define Point = OTTDPoint;
 extern "C" define WindowClass = OTTDWindowClass;
 extern "C" define ScriptOrder = OTTDScriptOrder;
 extern "C" define Palette = OTTDPalette;
 extern "C" define GlyphID = OTTDGlyphID;
+
+// And Apple's names of the functions OpenTTD renames its own for on macOS (stdafx.h: GetString, DrawString and
+// CloseConnection, OTTD_GetString ... there; geometry_type.hpp its Rect and Point, OTTD_Rect and OTTD_Point, which the
+// names above leave free), Apple's renamed instead, so that the code the three platforms share keeps OpenTTD's names
+// (kpp/tools/macos-shared-code.py gives them back to the macOS conversion).
+extern "C" define GetString = OTTDGetString;
+extern "C" define DrawString = OTTDDrawString;
+extern "C" define CloseConnection = OTTDCloseConnection;

@@ -351,14 +351,14 @@ void SurveyLibraries(nlohmann::json &survey)
 
 	survey["png"] = png_get_libpng_ver(nullptr);
 
-	when (config::platform == Platform::Linux) i32 sdl_v = SDL_GetVersion();
-	if constexpr (config::platform == Platform::Linux)
+	when (config::platform == Platform::Linux || config::platform == Platform::Mac) i32 sdl_v = SDL_GetVersion();
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   survey["sdl3"] = std::toString(fmtText(SDL_VERSIONNUM_MAJOR(sdl_v)), ".", fmtText(SDL_VERSIONNUM_MINOR(sdl_v)), ".", fmtText(SDL_VERSIONNUM_MICRO(sdl_v)), " (", fmtText(SDL_GetRevision()), ")");
 
 	survey["zlib"] = zlibVersion();
 
-	when (config::platform == Platform::Linux) auto *curl_v = curl_version_info(CURLVERSION_NOW);
-	if constexpr (config::platform == Platform::Linux)
+	when (config::platform == Platform::Linux || config::platform == Platform::Mac) auto *curl_v = curl_version_info(CURLVERSION_NOW);
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 	{
   	survey["curl"] = curl_v->version;
   	survey["curl_ssl"] = curl_v->ssl_version == nullptr ? "none" : curl_v->ssl_version;

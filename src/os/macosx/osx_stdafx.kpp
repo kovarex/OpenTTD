@@ -1,0 +1,38 @@
+requires config::platform == Platform::Mac;
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file osx_stdafx.h OSX is different on some places. */
+
+// macro written out at its uses: MACOS_STDAFX_H
+
+// macro written out at its uses: __STDC_LIMIT_MACROS
+
+/* Some gcc versions include assert.h via this header. As this would interfere
+ * with our own assert redefinition, include this header first. */
+
+/* Check for mismatching 'architectures' */
+
+/* Name conflict */
+// macro written out at its uses: Rect
+// macro written out at its uses: Point
+// macro written out at its uses: WindowClass
+// macro written out at its uses: ScriptOrder
+// macro written out at its uses: Palette
+// macro written out at its uses: GlyphID
+
+/* remove the variables that CoreServices defines, but we define ourselves too */
+
+/* Name conflict */
+// macro written out at its uses: GetTime
+
+/* NSInteger and NSUInteger are part of 10.5 and higher. */
+typedef long NSInteger;
+typedef unsigned long NSUInteger;
+
+/** OS X has a non-const iconv. */
+// macro written out at its uses: HAVE_NON_CONST_ICONV

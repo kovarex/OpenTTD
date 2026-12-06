@@ -1961,6 +1961,9 @@ bool ReadLanguagePack(const LanguageMetadata *lang)
 	if constexpr (config::platform == Platform::Windows)
   Win32SetCurrentLocaleName(_current_language->isocode);
 
+	if constexpr (config::platform == Platform::Mac)
+  MacOSSetCurrentLocaleName(_current_language->isocode);
+
 	Layouter::Initialize();
 
 	/* Some lists need to be sorted again after a language change. */
@@ -2008,6 +2011,8 @@ when (config::platform == Platform::Linux) std::Optional<std::String> GetCurrent
 
 	return std::nullopt;
 }
+
+when (config::platform == Platform::Mac) std::Optional<std::String> GetCurrentLocale(const char *param);
 
 /**
  * Get the language with the given NewGRF language ID.

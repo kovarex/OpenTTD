@@ -410,7 +410,7 @@ private void FiosGetFileList(SaveLoadOperation fop, bool show_dirs, FiosGetTypeA
 		std::ErrorCode error_code;
 		for (const auto &dir_entry : std::filesystem::directory_iterator(OTTD2FS(*_fios_path), error_code)) {
 			if (!dir_entry.is_directory()) continue;
-			if (FiosIsHiddenFile(dir_entry) && dir_entry.path().filename() != (config::platform == Platform::Windows ? "OpenTTD" : ".openttd")) continue;
+			if (FiosIsHiddenFile(dir_entry) && dir_entry.path().filename() != (config::platform == Platform::Windows ? "OpenTTD" : (config::platform == Platform::Linux ? ".openttd" : "Documents/OpenTTD"))) continue;
 
 			FiosItem &fios = file_list.emplace_back();
 			fios.type = FIOS_TYPE_DIR;

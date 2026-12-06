@@ -1,6 +1,6 @@
 #!/bin/bash
-# OpenTTD in kpp, this checkout built by its build.kpp and tested on Linux: what .github/workflows/kpp.yml's linux job
-# runs, and what runs by hand the same way.
+# OpenTTD in kpp, this checkout built by its build.kpp and tested on Linux, or with --macos on a Mac (Apple silicon):
+# what .github/workflows/kpp.yml's linux and macos jobs run, and what runs by hand the same way.
 #   1. kpp builds the game in debug (bin/openttd-debug) and in release (bin/openttd), and OpenTTD's unit tests
 #      (bin/openttd_test-debug), with no error.
 #   2. The unit tests must all pass, and OpenTTD's four regression tests with both builds of the game, run by its
@@ -8,13 +8,16 @@
 #   3. The first view of a new game, a screenshot, must be the one OpenTTD's C++ build of the same commit makes, byte
 #      for byte, with both builds.
 #   4. kpp/gui-test.sh with both builds: a new game on a virtual display, each of its main toolbar's 28 menus and the
-#      first item of each opened, then its Exit dialog: the game must not die and must end with exit status 0.
+#      first item of each opened, then its Exit dialog: the game must not die and must end with exit status 0
+#      (Linux's: it drives an X display, Xvfb).
 #   5. The release build is packaged as OpenTTD packages its Linux build: flat, the binary beside lang/, baseset/,
-#      ai/, game/, scripts/ and the docs.
-# usage: kpp/ci.sh KPP WORKDIR
-#   KPP: kpp's release for Linux (no older than build.kpp's project.minimumKpp), KPP_CLANG its clang (clang 19, with lld 19).
-#   SDL3: the install prefix of SDL3 built from its source with X11 (Ubuntu 24.04 has no SDL3): build.kpp's SDL3, and
-#   the C++ build's (its CMake's prefix path).
+#      ai/, game/, scripts/ and the docs (macOS's alike: openttd-macos-arm64.tar.xz).
+# usage: kpp/ci.sh KPP WORKDIR [--macos]
+#   KPP: kpp's release for Linux (no older than build.kpp's project.minimumKpp), KPP_CLANG its clang (clang 19, with lld 19);
+#   --macos: kpp's release for macOS, which builds with its bundled toolchain, and GNU's tools first on PATH (coreutils,
+#   sed, find, grep: Homebrew's gnubin folders), Homebrew's liblzma and libpng for OpenTTD's C++ build.
+#   SDL3: the install prefix of SDL3 built from its source with X11 (Ubuntu 24.04 has no SDL3; macOS: a static library
+#   for macOS 11, the oldest macOS kpp's programs run on): build.kpp's SDL3, and the C++ build's (its CMake's prefix path).
 #   OPENTTD: OpenTTD's C++ at the commit kpp/upstream.txt names (kpp/upstream.sh): its CMake build is the screens'
 #   reference and gives the regression tests their folders, and its Regression.cmake runs them.
 #   OPENGFX: a folder whose contents go into each test's baseset/: OpenGFX, as its .tar or as Ubuntu's openttd-opengfx
@@ -24,7 +27,8 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 R=$(dirname "$HERE")
-[ $# -eq 2 ] || { echo "usage: kpp/ci.sh KPP WORKDIR"; exit 2; }
+MACOS=
+[ $# -eq 2 ] || { [ $# -eq 3 ] && [ "$3" = --macos ] && MACOS=1; } || { echo "usage: kpp/ci.sh KPP WORKDIR [--macos]"; exit 2; }
 K=$(realpath "$1"); W=$(realpath -m "$2")
 O=$(realpath "${OPENTTD:?OPENTTD names the C++ checkout of OpenTTD, which kpp/upstream.sh makes}")
 : "${SDL3:?SDL3 names the install prefix of SDL3}" "${OPENGFX:?OPENGFX names a folder with OpenGFX}"
@@ -33,13 +37,16 @@ REV=$(sed -n 's/^const std::String _openttd_revision = "\(.*\)";$/\1/p' "$R/src/
 COMMIT=$(git -C "$R" rev-parse HEAD)
 # (a release's name, its tag: kpp and this branch's commit)
 RELEASE=kpp-${COMMIT:0:7}
+# (OpenTTD's personal folder in a home, where it reads its baseset/ and writes its config: on macOS ~/Documents/OpenTTD)
+SYSTEM="Linux x86-64" PERSONAL=.local/share/openttd
+[ -z "$MACOS" ] || SYSTEM="macOS arm64" PERSONAL=Documents/OpenTTD
 rows=()
 failures=0
 row() { rows+=("| $1 | $2 |"); echo "== $1: $2"; }
 failed() { failures=$((failures + 1)); row "$1" "**failed**: $2"; }
 summary() {
   {
-    echo "### OpenTTD in kpp, Linux x86-64: this commit's build.kpp"
+    echo "### OpenTTD in kpp, $SYSTEM: this commit's build.kpp"
     echo
     echo "OpenTTD ${REV:-?} (kovarex/OpenTTD@${COMMIT:0:10}), $("$K" --version 2>&1 | head -n 1)"
     echo
@@ -109,10 +116,12 @@ else
 fi
 
 # (OpenTTD's C++ in its CMake build, configured as kpp/run.sh configured the game's conversion: its data files and its
-# regression tests' folders, which Regression.cmake runs a game in, and the screens' reference, its game in debug)
+# regression tests' folders, which Regression.cmake runs a game in, and the screens' reference, its game in debug;
+# macOS: with SDL3, which OpenTTD's CMake looks for there only so, its game's video SDL3's as the kpp build's)
 start=$(date +%s%N)
 CONFIG=(-DOPTION_DEDICATED=OFF -DSSE_FOUND=OFF -DCMAKE_DISABLE_FIND_PACKAGE_CURL=OFF -DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON)
 for package in Allegro Fluidsynth Harfbuzz ICU OpusFile Soxr OpenGL; do CONFIG+=("-DCMAKE_DISABLE_FIND_PACKAGE_$package=ON"); done
+[ -z "$MACOS" ] || CONFIG+=("-DCMAKE_PROJECT_INCLUDE=$HERE/tools/macos-sdl3.cmake")
 rm -rf "$B"; mkdir -p "$B"
 (cd "$B" && CC=clang CXX=clang++ cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$SDL3" "${CONFIG[@]}" "$O") \
   > "$L/cpp-configure.log" 2>&1 \
@@ -124,7 +133,7 @@ cp "$R/bin/openttd-debug" "$B/openttd-kpp-debug"
 cp "$R/bin/openttd" "$B/openttd-kpp-release"
 
 # (OpenGFX in a personal folder)
-withopengfx() { rm -rf "$1"; mkdir -p "$1/.local/share/openttd/baseset"; cp -r "$OPENGFX"/. "$1/.local/share/openttd/baseset/"; }
+withopengfx() { rm -rf "$1"; mkdir -p "$1/$PERSONAL/baseset"; cp -r "$OPENGFX"/. "$1/$PERSONAL/baseset/"; }
 H=$W/home/regression
 withopengfx "$H"
 for mode in debug release; do
@@ -157,20 +166,24 @@ done
 # starts, and the screenshot of its main view it then makes (scripts/game_start.scr: `screenshot normal`, the view's
 # visible area drawn afresh), through SDL3's offscreen video driver, by each build and by OpenTTD's C++ build of the same
 # commit: each kpp build's must be the C++ build's, byte for byte (the same pixels, and the same text of the graphics
-# set, NewGRFs and companies in the PNG). The games stop when the screenshot is whole (killed: a game asks before it
+# set, NewGRFs and companies in the PNG). (macOS: SDL3's dummy video driver, which draws into memory as the offscreen
+# one does: SDL3 makes a window on macOS an OpenGL one wherever its driver can make an OpenGL context, and the offscreen
+# driver can, through EGL, which macOS has not: "Could not initialize OpenGL / GLES library", the C++ build's as well.
+# The dummy driver has no OpenGL.) The games stop when the screenshot is whole (killed: a game asks before it
 # quits); one that has made none in 10 minutes fails. No rivers (openttd.cfg, amount_of_rivers = 0): a river that finds
 # a small sea fills it in the order of an unordered_set (landscape.cpp's FlowRiver), which each standard library has its
 # own, so one seed's world with rivers differs between libstdc++, libc++, MSVC's library and kpp's. Not the screen as it
 # is (`screenshot`, the windows on it too): one of its pixels keeps what an earlier drawing of the view left there,
 # which differs between OpenTTD's own C++ builds; the view drawn afresh is the same in every build and run.
 screen() {
-  local name=$1 binary=$2 H=$W/home/screen-$1
-  local personal=$H/.local/share/openttd
+  local name=$1 binary=$2 H=$W/home/screen-$1 driver=offscreen
+  local personal=$H/$PERSONAL
+  [ -z "$MACOS" ] || driver=dummy
   local png=$personal/screenshot/kpp-screen.png
   withopengfx "$H"; mkdir -p "$personal/scripts"
   printf 'pause\nscreenshot normal kpp-screen\n' > "$personal/scripts/game_start.scr"
   printf '[game_creation]\namount_of_rivers = 0\n' > "$personal/openttd.cfg"
-  (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=offscreen \
+  (cd "$B" && exec env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME HOME="$H" SDL_VIDEO_DRIVER=$driver \
     "$binary" -x -G 1 -g -r 1280x720 -v sdl -s null -m null) > "$L/screen-$name.log" 2>&1 < /dev/null &
   local pid=$! i
   # (whole: a PNG ends with its IEND chunk and that chunk's CRC)
@@ -210,8 +223,11 @@ else
 fi
 
 # 4. The GUI, clicked through: both builds from bin/, where a person runs them, beside the committed data files.
-#    (each its screens and output in logs/: gui-MODE/, gui-MODE.log; its personal folder in WORKDIR/gui/)
+#    (each its screens and output in logs/: gui-MODE/, gui-MODE.log; its personal folder in WORKDIR/gui/. Linux's:
+#    gui-test.sh drives an X display, which a Mac has not)
+[ -z "$MACOS" ] || row "GUI" "not clicked through on macOS: kpp/gui-test.sh drives an X display, Linux's"
 for binary in openttd-debug:debug openttd:release; do
+  [ -z "$MACOS" ] || break
   mode=${binary#*:}
   start=$(date +%s%N)
   result=$(OPENGFX=$OPENGFX bash "$HERE/gui-test.sh" "$R/bin/${binary%%:*}" "$W/gui" "$mode" 2>&1 | tail -n 6)
@@ -234,6 +250,7 @@ kpp_commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]*\)$/\1/p')
 sdl3=$(sed -n 's/^Version: *//p' "$SDL3/lib/pkgconfig/sdl3.pc" 2>/dev/null)
 units=$(tail -n 1 "$L/unit-tests.log")
 P=$W/package; NAME=openttd-linux-x64
+[ -z "$MACOS" ] || NAME=openttd-macos-arm64
 rm -rf "$P"; mkdir -p "$P/$NAME/docs"
 cp "$R/bin/openttd" "$P/$NAME/"
 cp -r "$R/bin/lang" "$R/bin/baseset" "$R/bin/ai" "$R/bin/game" "$R/bin/scripts" "$P/$NAME/"
@@ -241,7 +258,30 @@ for f in COPYING.md README.md CREDITS.md CONTRIBUTING.md changelog.md known-bugs
 for f in admin_network.md debugging_desyncs.md desync.md directory_structure.md eints.md fonts.md game_coordinator.md \
   linkgraph.md logging_and_performance_metrics.md multiplayer.md savegame_format.md symbol_server.md obg_format.txt \
   obm_format.txt obs_format.txt; do [ ! -f "$R/docs/$f" ] || cp "$R/docs/$f" "$P/$NAME/docs/"; done
-cat > "$P/$NAME/kpp.txt" <<EOF
+if [ -n "$MACOS" ]; then
+  cat > "$P/$NAME/kpp.txt" <<EOF
+OpenTTD $REV: the game for macOS on Apple silicon (arm64), built by $version
+from https://github.com/kovarex/OpenTTD/tree/$COMMIT, OpenTTD in kpp (https://github.com/kovarex/kpp).
+
+Run it as OpenTTD, from a terminal (it is a program, not an application bundle): ./openttd starts the
+game, ./openttd -D a dedicated server (macOS 11 or later). It needs a graphics set, as OpenTTD does:
+OpenGFX (https://www.openttd.org/downloads/opengfx-releases/latest), unpacked into baseset/ or
+~/Documents/OpenTTD/baseset/; started without one, it asks to download it.
+Its window is SDL3's (SDL3 $sdl3, linked in): OpenTTD's own macOS window is Cocoa's, in Objective-C++,
+which kpp does not read. Its fonts, text layout, sound and music are macOS's own, as OpenTTD's are there
+(CoreText, AudioUnit, AudioToolbox). libpng and liblzma are linked into it; zlib and curl are the system's.
+Not in this build: OpenGL, the SSE blitters (x86's).
+It is not signed by a developer (only ad hoc, as every arm64 program is): a copy downloaded by a browser runs
+once its quarantine is removed, xattr -dr com.apple.quarantine on this folder.
+
+Tested before it was packaged, with this build and with a debug build of the same commit: OpenTTD's
+unit tests ($units), its four regression tests, and the first view of a new game, which must be the one
+OpenTTD's C++ build of the same OpenTTD commit shows, byte for byte.
+
+OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
+EOF
+else
+  cat > "$P/$NAME/kpp.txt" <<EOF
 OpenTTD $REV: the game for Linux x86-64, built by $version
 from https://github.com/kovarex/OpenTTD/tree/$COMMIT, OpenTTD in kpp (https://github.com/kovarex/kpp).
 
@@ -260,6 +300,7 @@ OpenTTD's C++ build of the same OpenTTD commit shows, byte for byte, and a click
 
 OpenTTD is licensed under the GNU General Public License version 2.0 (COPYING.md).
 EOF
+fi
 tar -C "$P" -cJf "$P/$NAME.tar.xz" "$NAME"
 {
   echo "OPENTTD_REVISION=$REV"

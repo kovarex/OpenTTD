@@ -1,0 +1,9 @@
+requires config::platform == Platform::Mac; // (macOS's alone: its SDK has these as macros)
+// The network byte order functions that Windows' and Linux's C headers declare and macOS's SDK has as macros alone
+// (sys/_endian.h: libkern's swaps, no function of these names), for the code the three platforms share
+// (network/core/address.kpp). kpp/tools/macos-shared-code.py writes the macOS conversion's swaps as these calls again.
+
+u16 ntohs(u16 x) { return _OSSwapInt16(x); }
+u16 htons(u16 x) { return _OSSwapInt16(x); }
+u32 ntohl(u32 x) { return _OSSwapInt32(x); }
+u32 htonl(u32 x) { return _OSSwapInt32(x); }

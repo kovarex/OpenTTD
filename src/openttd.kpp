@@ -161,7 +161,7 @@ private void ShowHelp()
   		"  -QQ                 = Disable NewGRF scanning/loading entirely\n"
   		"\n";
 	}
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 	{
   	str <<
   		"\n"
@@ -226,7 +226,7 @@ private void ShowHelp()
 	 * to stdout; this is the only exception */
 	if constexpr (config::platform == Platform::Windows)
   ShowInfoI(str);
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   std::print(str, "\n");
 }
 
@@ -261,7 +261,7 @@ private void WriteSavegameInfo(const std::String &name)
 	 * to stdout; this is the only exception */
 	if constexpr (config::platform == Platform::Windows)
   ShowInfoI(message);
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   std::print(message, "\n");
 }
 
@@ -478,7 +478,7 @@ private std::Vector<OptionData> CreateOptions()
 
 	/* Options without a parameter. */
 	for (char c : "QXehx") options.push_back(OptionData{ .type = ODF_NO_VALUE, .id = c, .shortname = c });
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 	{
   	options.push_back(OptionData{ .type = ODF_NO_VALUE, .id = 'f', .shortname = 'f' });
 	}
@@ -657,7 +657,7 @@ i32 openttd_main(std::Span<std::StringView> arguments)
 	if (dedicated) if ((Severity::Notice) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Notice))) DebugPrint(Facility::Net, Severity::Notice, std::toString("Starting dedicated server, version ", _openttd_revision));
 	if (_dedicated_forks && !dedicated) _dedicated_forks = false;
 
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 	{
   	/* We must fork here, or we'll end up without some resources we need (like sockets) */
   	if (_dedicated_forks) DedicatedFork();

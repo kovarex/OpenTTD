@@ -104,7 +104,7 @@ public:
 	 */
 	static BlitterFactory *GetBlitterFactory(std::StringView name)
 	{
-		static const std::StringView default_blitter = "8bpp-optimized";
+		static const std::StringView default_blitter = config::platform == Platform::Windows ? "8bpp-optimized" : (config::platform == Platform::Linux ? "8bpp-optimized" : "32bpp-anim");
 		if (This::GetBlitters().empty()) return nullptr;
 		std::StringView bname = name.empty() ? default_blitter : name;
 

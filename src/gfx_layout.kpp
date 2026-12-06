@@ -459,6 +459,16 @@ Layouter::Layouter(std::StringView str, i32 maxw, FontSize fontsize) : string(st
   			}
 			}
 
+			if constexpr (config::platform == Platform::Mac)
+			{
+  			if (line.layout == nullptr) {
+  				GetLayouter<CoreTextParagraphLayoutFactory>(line, str_line, state);
+  				if (line.layout == nullptr) {
+  					state = std::move(old_state);
+  				}
+  			}
+			}
+
 			if (line.layout == nullptr) {
 				GetLayouter<FallbackParagraphLayoutFactory>(line, str_line, state);
 			}

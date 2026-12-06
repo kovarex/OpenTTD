@@ -1,20 +1,28 @@
 # OpenTTD in kpp
 
 This directory converts OpenTTD's C++ to [kpp](https://github.com/kovarex/kpp), a C++-like language whose compiler is
-designed for much faster builds ([what kpp changes from C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)).
-This branch is its output: `src/`, the game, and `tests/`, its unit tests, are the kpp code that `convert.sh` writes
-from OpenTTD's C++ of the commit `upstream.txt` names, and `build.kpp` at the root builds them (the root's README.md
-says how). The dedicated server came first, on Linux and Windows, checked against OpenTTD's regression tests; the game
-for Linux and Windows followed it (`--game`), then macOS (`--macos`), and since 2026-12-06 the Windows and Linux
-conversions of the game are one tree, each difference between them chosen by `config::platform` (kovarex: "Just
-convert it to kpp in the kpp branch, replace the cpp/hpp files by kpp and have build.kpp there. I want to do checkout,
-and build it"). OpenTTD's CMake build and its workflows, which build OpenTTD's C++ and publish to OpenTTD's services,
-are not on this branch. Everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json,
+designed for much faster builds ([what kpp changes from
+C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)). This branch is its output: `src/`, the game, and
+`tests/`, its unit tests, are the kpp code that `convert.sh` writes from OpenTTD's C++ of the commit `upstream.txt`
+names, and `build.kpp` at the root builds them (the root's README.md says how). The dedicated server came first, on
+Linux and Windows, checked against OpenTTD's regression tests; the game for Linux and Windows followed it (`--game`),
+then macOS (`--macos`), and since 2026-12-06 the Windows and Linux conversions of the game are one tree, each
+difference between them chosen by `config::platform` (kovarex: "Just convert it to kpp in the kpp branch, replace the
+cpp/hpp files by kpp and have build.kpp there. I want to do checkout, and build it"), macOS's the third platform of it
+since the same evening (kovarex: "commit into openttd the fixed variant, so all platforms build from the same kpp
+code"). OpenTTD's CMake build and its workflows, which build OpenTTD's C++ and publish to OpenTTD's services, are not
+on this branch. Everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json,
 `ported/src/3rdparty/nlohmann/json.kpp`, keeps nlohmann json's MIT notice too).
 
 ## The tree: convert.sh
 
-`kpp/convert.sh KPP WORKDIR` writes this branch's kpp code again, in about ten minutes on 4 cores:
+`kpp/convert.sh KPP WORKDIR MACOS` writes this branch's kpp code again, in about ten minutes on 4 cores, from three
+conversions of the game: Windows' and Linux's, which it makes, and macOS's, MACOS, which needs a Mac (Apple's headers):
+`.github/workflows/kpp-convert-macos.yml`, started by hand, makes it on GitHub's Mac and pushes it to a branch of its
+own, and MACOS is a checkout of that branch (2026-12-06's: claude/project-thread-sz34tb-75, kpp 0.2.2199). Its merge
+needs kpp's three-platform merge of kovarex/kpp#211 (2026-12-06: two tables written whole per platform in one file,
+OpenTTD's settings tables; the first merge's `when`s and blocks with their own conditions; an asm statement no
+declaration).
 
 1. `upstream.sh` fetches the commit `upstream.txt` names, OpenTTD's C++, from this repository into WORKDIR/openttd,
    a repository of that one commit on a branch named kpp, which the scripts below read as OPENTTD. OpenTTD's version
@@ -22,17 +30,25 @@ are not on this branch. Everything here is GPL-2.0, as OpenTTD is (the port of n
    contains the commit would be it instead (OpenTTD's CMake names a build by `git name-rev --tags`).
 2. Windows' conversion of the game (`convert-windows.sh`: `run.sh --windows --game`, below) and Linux's
    (`run.sh --game`), each with KPP_CONVERT_MARKS=1: the converter marks the code of each `#if` group it keeps.
-3. `kpp --convert-merge-platform` makes the two one: a group whose code differs between them becomes `if constexpr`
-   or `when` of `config::platform`, a file that one platform alone has `requires config::platform == Platform::X;`,
-   and each platform's C imports go in a file of their own; it stops where they differ outside a group.
+   macOS's, MACOS, is `run.sh --macos --game` with the marks too; `tools/macos-shared-code.py` makes it say what the
+   other two say where macOS's headers and OpenTTD's macOS defines write it otherwise (OpenTTD's OTTD_Point, OTTD_Rect,
+   OTTD_GetString, OTTD_DrawString and OTTD_CloseConnection are its Point, Rect, GetString, DrawString and
+   CloseConnection again: `added/src/os/macosx/macos_headers.kpp` renames Apple's in the C import instead; the SDK's
+   byte order macros written out are ntohs, htons and htonl again, `added/src/os/macosx/macos_byte_order.kpp`'s; the
+   declarations of macos.mm's functions go), and this checkout's `added/` and `added-game/` replace the ones it has.
+3. `kpp --convert-merge-platform` makes the three one, Linux's and macOS's first (OpenTTD's POSIX code, which they
+   share), then the two against Windows': a group whose code differs between them becomes `if constexpr` or `when` of
+   `config::platform`, a file that one platform alone has `requires config::platform == Platform::X;` (two:
+   `... == Platform::Linux || config::platform == Platform::Mac;`), and each platform's C imports go in a file of
+   their own; it stops where they differ outside a group.
    `patches/platform-neutral-sockets.patch` and `patches/path-to-ottd.patch` give the names that the two would write
    out differently (select's set macros, the socket type, closesocket, a path's native string) a form of their own.
    `kpp --convert-merge` of the tree with itself then takes the marks away.
 4. The tree replaces `src/` (the third-party code keeping its licence files) and its unit tests `tests/`; the
    Windows build's data files replace `bin/lang/` and `bin/baseset/`, and its resource script, OpenTTD's
    `ottdres.rc.in` as its Windows build configures it, is written out as `os/windows/ottdres.rc` (llvm-rc, which kpp
-   compiles it with, reads no MinGW-w64 header). The converter's reports are `CONVERSION-windows.md` and
-   `CONVERSION-linux.md`.
+   compiles it with, reads no MinGW-w64 header). The converter's reports are `CONVERSION-windows.md`,
+   `CONVERSION-linux.md` and `CONVERSION-macos.md`.
 
 ## A platform's conversion: run.sh
 
@@ -212,26 +228,88 @@ picture at each step, and fails when the game dies or shows a dialog box (kpp's 
 them). The release game is packaged as OpenTTD packages its Windows build, a flat zip
 (`openttd-windows-x64.zip`: `openttd.exe`, and `openttd.exe -D` for a dedicated server).
 
-For macOS, whose branches this tree has not yet, GitHub's macos-15 runner (Apple silicon) converts the game from
-OpenTTD's C++ and tests it there, `kpp/ci-convert.sh --macos --game`: kpp's release for macOS (kpp with its bundled
-LLVM clang and lld) converts, checks and builds the game in debug and in release, with Homebrew's liblzma and libpng
-linked statically (zlib and curl are the system's), SDL3 3.4.22 built from its source for macOS 11 (kpp's target
-minimum), the frameworks OpenTTD's CMake links and those SDL3's sdl3.pc names, and iconv. The unit tests, the four
-regression tests and the game's first view are checked as on Linux; the view against OpenTTD's C++ build of the same
-configuration (Apple's clang, with the Cocoa driver and SDL3's), through SDL3's dummy driver (`-v sdl`: its offscreen
-one makes OpenGL windows on macOS, which have no context there). The package is laid out as the Linux one
-(`openttd-macos-arm64.tar.xz`: `./openttd`, from a terminal, and `./openttd -D`), not signed by a developer. Without
-`--macos`, `kpp/ci-convert.sh KPP WORKDIR [--game]` converts, builds and tests the Linux tree the same way.
+On macOS, GitHub's macos-15 runner (Apple silicon) runs `kpp/ci.sh --macos`: kpp's release for macOS (kpp with its
+bundled LLVM clang and lld) builds the game in debug and in release and the unit tests, as `build.kpp` builds them on
+any Mac: libpng and liblzma from `libraries/` (zlib, curl and iconv are the system's), SDL3 3.4.22 built from its
+source for macOS 11 (kpp's target minimum; build.kpp's SDL3 setting, Homebrew's /opt/homebrew by default) and the
+frameworks OpenTTD's CMake links and those SDL3's sdl3.pc names. The unit tests, the four regression tests and the
+game's first view are checked as on Linux; the view against OpenTTD's C++ build of the same configuration (Apple's
+clang, with the Cocoa driver and SDL3's: `tools/macos-sdl3.cmake`), through SDL3's dummy driver (`-v sdl`: its
+offscreen one makes OpenGL windows on macOS, which have no context there). The GUI is not clicked through there
+(`gui-test.sh` drives an X display). The package is laid out as the Linux one (`openttd-macos-arm64.tar.xz`:
+`./openttd`, from a terminal, and `./openttd -D`), not signed by a developer. `kpp/ci-convert.sh KPP WORKDIR [--game]
+[--macos]`, which converted macOS in CI until the tree had it, still converts a platform's game from OpenTTD's C++,
+builds it and tests it.
 
 After a push, the three packages become a release of this repository, its tag `kpp-` and this branch's commit
 (`kpp-0123456`), its notes a few lines, marked latest. The nightly run publishes nothing: it says whether kpp's newest
 release still builds OpenTTD and passes its tests. A run's page shows each step's result and time, and its logs, the
 screens among them, are an artifact. The same by hand: `kpp/ci.sh KPP WORKDIR` on Linux (SDL3: SDL3's install prefix;
 OPENTTD: OpenTTD's C++, `kpp/upstream.sh . DIR`; OPENGFX: a folder with OpenGFX's .tar; Xvfb, xdotool, xwd and
-ImageMagick for the GUI) and `kpp/ci-windows.sh KPP WORKDIR` on Windows, in Git Bash (OPENTTD, OPENGFX, and REFERENCE:
-an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and libpng).
+ImageMagick for the GUI), `kpp/ci.sh KPP WORKDIR --macos` on a Mac (the same, with Homebrew's GNU tools first on PATH,
+and its liblzma and libpng for the C++ build) and `kpp/ci-windows.sh KPP WORKDIR` on Windows, in Git Bash (OPENTTD,
+OPENGFX, and REFERENCE: an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and libpng).
+
+## Build times
+
+OpenTTD's game (not the dedicated server), its C++ against this tree, on a cloud machine of 4 cores and 15 GB, one
+build at a time, 2026-12-06 (`kpp/build-bench.sh`; its log in the commit that added this section):
+
+- C++: OpenTTD 5bf68af440, the commit `upstream.txt` names, configured as `ci.sh` configures its C++ reference (SDL3,
+  FreeType, Fontconfig, curl), clang 19 and lld, CMake 3.28 and Ninja 1.11, `ninja openttd`: 508 compiles and the
+  link. CMake and the generators (strgen, settingsgen, the script API's), whose output this tree has committed, run
+  before it and are not counted (CMake 2.0 to 2.3 s, the generators and the data files 8.9 to 11.5 s).
+- kpp: this tree at c9f2860, `kpp openttd debug` and `kpp openttd release` with clang 19 and lld too, through the
+  compile server, as a person's build runs; the clean builds with no C import cache and no objects. kpp 0.2.2199 for
+  the clean builds, 0.2.2200 for the edits (0.2.2199's compile server missed edits on Linux and macOS,
+  kovarex/kpp#208).
+
+Clean builds, seconds, the rounds of the two interleaved:
+
+| | C++ | kpp |
+|---|---:|---:|
+| debug (C++ `-g`; kpp `-O0`, DWARF) | 210.5, 211.3, 212.4 | 53.9, 53.1, 53.8 |
+| release (C++ RelWithDebInfo, `-O2 -g`; kpp `-O2`, ThinLTO, DWARF) | 267.2, 261.7 | 128.1, 122.1 |
+| C++ RelWithDebInfo with ThinLTO (`CMAKE_INTERPROCEDURAL_OPTIMIZATION`) | 302.1, 282.4 | |
+
+Edits, each made and built, then undone and built, seconds per build:
+
+| | C++ debug | kpp debug | C++ release | C++ release, ThinLTO | kpp release |
+|---|---:|---:|---:|---:|---:|
+| nothing changed | 0 | 0 | 0 | 0 | 0 |
+| one function's body (town_cmd, GetNormalGrowthRate's `/ 50` to `/ 51`) | 4.9 to 5.6 | 1.0 to 1.4 | 6.6 to 8.0 | 65.5 to 69.5 | 67.5, then 7.1 to 8.0 |
+| a template's body that 424 C++ files compile (core/math_func, Clamp's two tests swapped) | 201.3, 207.3 | 3.0, 3.1 | | | |
+| a member added to Vehicle (vehicle_base) | 58.3, 57.4 | 52.0 | 75.2, 75.9 | 130.0, 127.5 | |
+
+- kpp's release link is lld's ThinLTO with a cache: an edit whose modules it has linked before (the undo, the edit
+  made again) links in 1.1 to 1.9 s, a new one in 61.7 s, every module's back end again, as C++ with ThinLTO does at
+  each link (its CMake gives lld no cache). Without LTO, C++ release links in about a second.
+- A member added to a class is no incremental build in kpp: the compile server builds the program again. The 52.0 s
+  is that build. On 15 GB the server ran out of memory doing it (it keeps the build before it, 10.6 GB), and the
+  build went on without it: kpp 0.2.2200 then exited 0 without linking (kovarex/kpp#210 links).
+- That 10.6 GB, and 11 s of each clean build, are the compile server's record of what each part of the program reads,
+  for the next build's incremental work: OpenTTD records 977 million names (Factorio, a larger program, about 12
+  million). A clean debug build in kpp's own process, `--no-server`, takes 39.5 to 41.1 s (resolve 10.1 to 11.0 s)
+  and 2.3 GB; the same with the record (`KPP_DEPENDENCY_STATS=1`, the `kpp-record` phase) 51.4 to 52.4 s (resolve
+  20.8 to 22.0 s) and 10.6 GB, as through the server (51.4 to 53.4 s, the `kpp-server` phase).
 
 ## State
+
+Run 10 (2026-12-06): OpenTTD 5bf68af4, the game for Windows, Linux and macOS made one tree: `convert.sh`'s output is
+this branch's `src/` and `tests/` (8 min 17 s on 4 cores), Windows' and Linux's conversions by kovarex/kpp#211's
+branch (master 52448ceb with the three-platform merge), macOS's by kpp 0.2.2199 on GitHub's Mac
+(`kpp-convert-macos.yml`, branch claude/project-thread-sz34tb-75).
+
+- Windows' and Linux's conversions are run 9's: 1,169 and 1,171 files, 534 and 517 errors before the fix passes, none
+  after them. macOS's: 1,175 files; `tools/macos-shared-code.py` gave 2,604 names in 155 files OpenTTD's spelling
+  again, wrote 5 byte order calls as the others do and removed 3 declarations.
+- `kpp --convert-merge-platform`, Linux's and macOS's: 1,188 files, 50 `#if` groups whose code differs, 14 files of
+  one platform; then Windows' against the two: 1,202 files, 126 groups, 38 files of one platform; no problem in
+  either. The tree: 1,183 files in `src/` (384,066 lines) and 21 in `tests/` (3,142 lines); Windows' and Linux's
+  code is run 9's (the converter's reports are unchanged): 37 files changed for macOS, and 12 are new (its own and its C imports).
+- build.kpp on Linux (kpp 0.2.2200): `kpp openttd debug` builds the game in 51.5 s (4 cores; the link 0.3 s), and
+  `kpp openttd_test debug` the unit tests, which pass, 105 of 105; `kpp openttd debug --target windows-gnu --check`
+  finds no error in Windows' (32 s). macOS's needs Apple's SDK: the CI's Mac builds and tests it.
 
 Run 9 (2026-12-06): OpenTTD 5bf68af4, kpp 0.2.2196 (c1ccf9ca), the game for Windows and Linux made one tree:
 `convert.sh`'s output is this branch's `src/` and `tests/` (8 min 49 s on 4 cores).

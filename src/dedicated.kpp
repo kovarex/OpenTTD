@@ -10,7 +10,7 @@
 std::String _log_file; ///< Filename to reroute output of a forked OpenTTD to
 std::Optional<FileHandle> _log_fd; ///< File to reroute output of a forked OpenTTD to
 
-when (config::platform == Platform::Linux) void DedicatedFork()
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) void DedicatedFork()
 {
 	/* Fork the program */
 	pid_t pid = fork();

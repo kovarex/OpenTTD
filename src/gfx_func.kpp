@@ -175,47 +175,47 @@ when (config::platform == Platform::Windows) extern DrawPixelInfo *_cur_dpi;
 
 // macro written out at its uses: GFX_FUNC_H
 
-when (config::platform == Platform::Linux) void CreateConsole();
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) void CreateConsole();
 
-when (config::platform == Platform::Linux) extern DirectionKeys _dirkeys;
-when (config::platform == Platform::Linux) extern bool _fullscreen;
-when (config::platform == Platform::Linux) extern Support8bpp _support8bpp;
-when (config::platform == Platform::Linux) extern CursorVars _cursor;
-when (config::platform == Platform::Linux) extern u16 _game_speed;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern DirectionKeys _dirkeys;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern bool _fullscreen;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern Support8bpp _support8bpp;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern CursorVars _cursor;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern u16 _game_speed;
 
-when (config::platform == Platform::Linux) extern DrawPixelInfo _screen;
-when (config::platform == Platform::Linux) extern bool _screen_disable_anim;   ///< Disable palette animation (important for 32bpp-anim blitter during giant screenshot)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern DrawPixelInfo _screen;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern bool _screen_disable_anim;   ///< Disable palette animation (important for 32bpp-anim blitter during giant screenshot)
 
-when (config::platform == Platform::Linux) extern std::Vector<Dimension> _resolutions;
-when (config::platform == Platform::Linux) extern Dimension _cur_resolution;
-when (config::platform == Platform::Linux) extern Palette _cur_palette; ///< Current palette
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern std::Vector<Dimension> _resolutions;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern Dimension _cur_resolution;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern Palette _cur_palette; ///< Current palette
 
-when (config::platform == Platform::Linux) extern ControlInputs _input_pressed;
-when (config::platform == Platform::Linux) extern ControlInputs _input_clicked;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern ControlInputs _input_pressed;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern ControlInputs _input_clicked;
 
 /**
  * Test if the left mouse button is pressed.
  * @return \c true if the left mouse button is pressed.
  */
-when (config::platform == Platform::Linux) inline bool IsLeftButtonDown() { return _input_pressed.Test(ControlInput::Left); }
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline bool IsLeftButtonDown() { return _input_pressed.Test(ControlInput::Left); }
 
 /**
  * Test if the right mouse button is pressed.
  * @return \c true if the right mouse button is pressed.
  */
-when (config::platform == Platform::Linux) inline bool IsRightButtonDown() { return _input_pressed.Test(ControlInput::Right); }
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline bool IsRightButtonDown() { return _input_pressed.Test(ControlInput::Right); }
 
 /**
  * Test if the ctrl key is pressed.
  * @return \c true if the ctrl key is pressed.
  */
-when (config::platform == Platform::Linux) inline bool IsCtrlPressed() { return _input_pressed.Test(ControlInput::Ctrl); }
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline bool IsCtrlPressed() { return _input_pressed.Test(ControlInput::Ctrl); }
 
 /**
  * Test if the shift key is pressed.
  * @return \c true if the shift is pressed.
  */
-when (config::platform == Platform::Linux) inline bool IsShiftPressed() { return _input_pressed.Test(ControlInput::Shift); }
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline bool IsShiftPressed() { return _input_pressed.Test(ControlInput::Shift); }
 
  /* widget.cpp */
  /* widget.cpp */
@@ -232,13 +232,13 @@ when (config::platform == Platform::Linux) inline bool IsShiftPressed() { return
  * @param fontsize The size of the initial characters.
  * @return In case of left or center alignment the right most pixel we have drawn to. In case of right alignment the left most pixel we have drawn to.
  */
-when (config::platform == Platform::Linux) inline i32 DrawString(const Rect &r, std::StringView str, ExtendedTextColour colour = TextColour::FromString, Alignment align = AlignmentH::Start, bool underline = false, FontSize fontsize = FontSize::Normal)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline i32 DrawString(const Rect &r, std::StringView str, ExtendedTextColour colour = TextColour::FromString, Alignment align = AlignmentH::Start, bool underline = false, FontSize fontsize = FontSize::Normal)
 {
 	return DrawString(r.left, r.right, r.top, str, colour, align, underline, fontsize);
 }
 
 /** @copydoc DrawString(const Rect &r, std::StringView str, ExtendedTextColour colour = TextColour::FromString, Alignment align = AlignmentH::Start, bool underline = false, FontSize fontsize = FontSize::Normal) */
-when (config::platform == Platform::Linux) inline i32 DrawString(const Rect &r, StringID str, ExtendedTextColour colour = TextColour::FromString, Alignment align = AlignmentH::Start, bool underline = false, FontSize fontsize = FontSize::Normal)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline i32 DrawString(const Rect &r, StringID str, ExtendedTextColour colour = TextColour::FromString, Alignment align = AlignmentH::Start, bool underline = false, FontSize fontsize = FontSize::Normal)
 {
 	return DrawString(r.left, r.right, r.top, str, colour, align, underline, fontsize);
 }
@@ -255,13 +255,13 @@ when (config::platform == Platform::Linux) inline i32 DrawString(const Rect &r, 
  *
  * @return If \a align is #AlignmentV::Bottom, the top to where we have written, else the bottom to where we have written.
  */
-when (config::platform == Platform::Linux) inline i32 DrawStringMultiLine(const Rect &r, std::StringView str, ExtendedTextColour colour = TextColour::FromString, Alignment align = {AlignmentH::Start, AlignmentV::Top}, bool underline = false, FontSize fontsize = FontSize::Normal)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline i32 DrawStringMultiLine(const Rect &r, std::StringView str, ExtendedTextColour colour = TextColour::FromString, Alignment align = {AlignmentH::Start, AlignmentV::Top}, bool underline = false, FontSize fontsize = FontSize::Normal)
 {
 	return DrawStringMultiLine(r.left, r.right, r.top, r.bottom, str, colour, align, underline, fontsize);
 }
 
 /** @copydoc DrawStringMultiLine(const Rect &r, std::StringView str, ExtendedTextColour colour = TextColour::FromString, Alignment align = ({AlignmentH::Start, AlignmentV::Top}), bool underline = false, FontSize fontsize = FontSize::Normal) */
-when (config::platform == Platform::Linux) inline i32 DrawStringMultiLine(const Rect &r, StringID str, ExtendedTextColour colour = TextColour::FromString, Alignment align = {AlignmentH::Start, AlignmentV::Top}, bool underline = false, FontSize fontsize = FontSize::Normal)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline i32 DrawStringMultiLine(const Rect &r, StringID str, ExtendedTextColour colour = TextColour::FromString, Alignment align = {AlignmentH::Start, AlignmentV::Top}, bool underline = false, FontSize fontsize = FontSize::Normal)
 {
 	return DrawStringMultiLine(r.left, r.right, r.top, r.bottom, str, colour, align, underline, fontsize);
 }
@@ -280,7 +280,7 @@ when (config::platform == Platform::Linux) inline i32 DrawStringMultiLine(const 
  *
  * @return \c true iff the string was drawn.
  */
-when (config::platform == Platform::Linux) inline bool DrawStringMultiLineWithClipping(const Rect &r, std::StringView str, ExtendedTextColour colour = TextColour::FromString, Alignment align = {AlignmentH::Start, AlignmentV::Top}, bool underline = false, FontSize fontsize = FontSize::Normal)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline bool DrawStringMultiLineWithClipping(const Rect &r, std::StringView str, ExtendedTextColour colour = TextColour::FromString, Alignment align = {AlignmentH::Start, AlignmentV::Top}, bool underline = false, FontSize fontsize = FontSize::Normal)
 {
 	return DrawStringMultiLineWithClipping(r.left, r.right, r.top, r.bottom, str, colour, align, underline, fontsize);
 }
@@ -296,12 +296,12 @@ when (config::platform == Platform::Linux) inline bool DrawStringMultiLineWithCl
  *         FillRectMode::Checker: Like FillRectMode::Opaque, but only draw every second pixel (used to grey out things)
  *         FillRectMode::Recolour: Apply a recolour sprite to every pixel in the rectangle currently on screen
  */
-when (config::platform == Platform::Linux) inline void GfxFillRect(const Rect &r, const PixelColourOrPaletteID &colour, FillRectMode mode = FillRectMode::Opaque)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline void GfxFillRect(const Rect &r, const PixelColourOrPaletteID &colour, FillRectMode mode = FillRectMode::Opaque)
 {
 	GfxFillRect(r.left, r.top, r.right, r.bottom, colour, mode);
 }
 
-when (config::platform == Platform::Linux) inline bool FillDrawPixelInfo(DrawPixelInfo *n, const Rect &r)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) inline bool FillDrawPixelInfo(DrawPixelInfo *n, const Rect &r)
 {
 	return FillDrawPixelInfo(n, r.left, r.top, r.Width(), r.Height());
 }
@@ -310,4 +310,4 @@ when (config::platform == Platform::Linux) inline bool FillDrawPixelInfo(DrawPix
 
 /* gfx.cpp */
 
-when (config::platform == Platform::Linux) extern DrawPixelInfo *_cur_dpi;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) extern DrawPixelInfo *_cur_dpi;

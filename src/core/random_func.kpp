@@ -155,6 +155,8 @@ inline bool Chance16R(const u32 a, const u32 b, u32 &r, const std::CallerLocatio
 
 /** @file random_func.cpp Implementation of the pseudo random generator. */
 
+/* No includes required. */
+
 Randomizer _random, _interactive_random;
 
 /**
@@ -213,6 +215,11 @@ void RandomBytesWithFallback(std::Span<u8> buf)
 	if constexpr (config::platform == Platform::Linux)
 	{
   	if (res > 0 && static_cast<usize>(res) == buf.size()) return;
+	}
+	if constexpr (config::platform == Platform::Mac)
+	{
+  	arc4random_buf(buf.data(), buf.size());
+  	return;
 	}
 
 	static Severity severity = Severity::Critical;

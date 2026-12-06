@@ -402,6 +402,12 @@ i32 StrNaturalCompare(std::StringView s1, std::StringView s2, bool ignore_garbag
   	if (res != 0) return res - 2; // Convert to normal C return values.
 	}
 
+	when (config::platform == Platform::Mac) i32 res = MacOSStringCompare(s1, s2);
+	if constexpr (config::platform == Platform::Mac)
+	{
+  	if (res != 0) return res - 2; // Convert to normal C return values.
+	}
+
 	/* Do a normal comparison if ICU is missing or if we cannot create a collator. */
 	return StrCompareIgnoreCase(s1, s2);
 }
@@ -421,6 +427,12 @@ i32 StrNaturalCompare(std::StringView s1, std::StringView s2, bool ignore_garbag
   	if (res >= 0) return res > 0;
 	}
 
+	when (config::platform == Platform::Mac) i32 res = MacOSStringContains(str, value, false);
+	if constexpr (config::platform == Platform::Mac)
+	{
+  	if (res >= 0) return res > 0;
+	}
+
 	return str.find(value) != std::StringView::npos;
 }
 
@@ -435,6 +447,12 @@ i32 StrNaturalCompare(std::StringView s1, std::StringView s2, bool ignore_garbag
 {
 	when (config::platform == Platform::Windows) i32 res = Win32StringContains(str, value, true);
 	if constexpr (config::platform == Platform::Windows)
+	{
+  	if (res >= 0) return res > 0;
+	}
+
+	when (config::platform == Platform::Mac) i32 res = MacOSStringContains(str, value, true);
+	if constexpr (config::platform == Platform::Mac)
 	{
   	if (res >= 0) return res > 0;
 	}
@@ -498,7 +516,7 @@ bool ConvertHexToBytes(std::StringView hex, std::Span<u8> bytes)
 }
 
 /** Fallback simple string iterator. */
-when (config::platform == Platform::Linux) class DefaultStringIterator : public StringIterator
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) class DefaultStringIterator : public StringIterator
 {
 	Utf8View string; ///< Current string.
 	Utf8View::iterator cur_pos; ///< Current iteration position.
@@ -579,6 +597,14 @@ public:
 
 /* static */ when (config::platform == Platform::Linux) std::UniquePtr<StringIterator> StringIterator::Create()
 {
+	return std::makeUnique<DefaultStringIterator>();
+}
+
+/* static */ when (config::platform == Platform::Mac) std::UniquePtr<StringIterator> StringIterator::Create()
+{
+	std::UniquePtr<StringIterator> i = OSXStringIterator::Create();
+	if (i != nullptr) return i;
+
 	return std::makeUnique<DefaultStringIterator>();
 }
 

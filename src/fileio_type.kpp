@@ -133,6 +133,19 @@ when (config::platform == Platform::Windows) enum class Searchpath : u8 {
 	AutodownloadPersonalDir,///< Search within the autodownload directory located in the personal directory.
 	AutodownloadPersonalDirXdg, ///< Search within the autodownload directory located in the personal directory (XDG variant).
 	End, ///< End marker.
+};when (config::platform == Platform::Mac) enum class Searchpath : u8 {
+	Begin, ///< The lowest valid value.
+	WorkingDir = Searchpath::Begin, ///< Search in the working directory.
+	PersonalDir, ///< Search in the personal directory.
+	SharedDir, ///< Search in the shared directory, like 'Shared Files' under Windows.
+	BinaryDir, ///< Search in the directory where the binary resides.
+	InstallationDir, ///< Search in the installation directory.
+	ApplicationBundleDir, ///< Search within the application bundle.
+	TransportTycoonDeluxeDir, ///< Search within the Transport Tycoon Deluxe data directory (if installed).
+	AutodownloadDir, ///< Search within the autodownload directory.
+	AutodownloadPersonalDir,///< Search within the autodownload directory located in the personal directory.
+	AutodownloadPersonalDirXdg, ///< Search within the autodownload directory located in the personal directory (XDG variant).
+	End, ///< End marker.
 };
 
 class FileHandle {

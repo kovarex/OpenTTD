@@ -125,7 +125,7 @@ std::String FioFindFullPath(Subdirectory subdir, std::StringView filename)
 		std::String buf = FioGetDirectory(sp, subdir);
 		buf << filename;
 		if (FileExists(buf)) return buf;
-		if constexpr (config::platform == Platform::Linux)
+		if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 		{
   		/* Be, as opening files, aware that sometimes the filename
   		 * might be in uppercase when it is in lowercase on the
@@ -178,7 +178,7 @@ private std::Optional<FileHandle> FioFOpenFileSp(std::StringView filename, std::
 	}
 
 	auto f = FileHandle::Open(buf, mode);
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 	{
   	if (!f.has_value() && strtolower(buf, subdir == Subdirectory::None ? 0 : _searchpaths[sp].size() - 1) ) {
   		f = FileHandle::Open(buf, mode);
@@ -637,7 +637,7 @@ if constexpr (config::platform == Platform::Windows)
   /** Mimics the getcwd from POSIX for Windows. */
 }
 
-if constexpr (config::platform == Platform::Linux)
+if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 {
   /**
    * Changes the working directory to the path of the give executable.
@@ -650,6 +650,16 @@ if constexpr (config::platform == Platform::Linux)
   private bool ChangeWorkingDirectoryToExecutable(std::StringView exe)
   {
   	std::String path{exe};
+
+  	if constexpr (config::platform == Platform::Mac)
+  	{
+    	for (usize pos = path.find_first_of('.'); pos != std::String::npos; pos = path.find_first_of('.', pos + 1)) {
+    		if (StrEqualsIgnoreCase(path.substr(pos, 4), ".app")) {
+    			path.erase(pos);
+    			break;
+    		}
+    	}
+  	}
 
   	usize pos = path.find_last_of(PATHSEPCHAR);
   	if (pos == std::String::npos) return false;
@@ -675,7 +685,7 @@ if constexpr (config::platform == Platform::Linux)
  * OpenTTD directories.
  * @return true if it should be scanned.
  */
-when (config::platform == Platform::Linux) bool DoScanWorkingDirectory()
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) bool DoScanWorkingDirectory()
 {
 	/* No working directory, so nothing to do. */
 	if (_searchpaths[Searchpath::WorkingDir].empty()) return false;
@@ -686,13 +696,13 @@ when (config::platform == Platform::Linux) bool DoScanWorkingDirectory()
 	/* No personal/home directory, so the working directory won't be that. */
 	if (_searchpaths[Searchpath::PersonalDir].empty()) return true;
 
-	std::String tmp = _searchpaths[Searchpath::WorkingDir] + ".openttd";
+	std::String tmp = _searchpaths[Searchpath::WorkingDir] + (config::platform == Platform::Linux ? ".openttd" : "Documents/OpenTTD");
 	AppendPathSeparator(tmp);
 
 	return _searchpaths[Searchpath::PersonalDir] != tmp;
 }
 
-if constexpr (config::platform == Platform::Linux)
+if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 {
   /**
    * Gets the home directory of the user.
@@ -714,39 +724,42 @@ if constexpr (config::platform == Platform::Linux)
  * Determine the base (personal dir and game data dir) paths
  * @param exe the path to the executable
  */
-when (config::platform == Platform::Linux) void DetermineBasePaths(std::StringView exe)
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) void DetermineBasePaths(std::StringView exe)
 {
 	std::String tmp;
 	const std::String homedir = GetHomeDir();
-	if (auto xdg_data_home = GetEnv("XDG_DATA_HOME"); xdg_data_home.has_value()) {
-		tmp = *xdg_data_home;
-		tmp << "/";
-		tmp << (".openttd"[0] == '.' ? &".openttd"[1] : ".openttd");
-		AppendPathSeparator(tmp);
-		_searchpaths[Searchpath::PersonalDirXdg] = tmp;
+	if constexpr (config::platform == Platform::Linux)
+	{
+  	if (auto xdg_data_home = GetEnv("XDG_DATA_HOME"); xdg_data_home.has_value()) {
+  		tmp = *xdg_data_home;
+  		tmp << "/";
+  		tmp << (".openttd"[0] == '.' ? &".openttd"[1] : ".openttd");
+  		AppendPathSeparator(tmp);
+  		_searchpaths[Searchpath::PersonalDirXdg] = tmp;
 
-		tmp << "content_download";
-		AppendPathSeparator(tmp);
-		_searchpaths[Searchpath::AutodownloadPersonalDirXdg] = tmp;
-	} else if (!homedir.empty()) {
-		tmp = homedir;
-		tmp << "/" ".local" "/" "share" "/";
-		tmp << (".openttd"[0] == '.' ? &".openttd"[1] : ".openttd");
-		AppendPathSeparator(tmp);
-		_searchpaths[Searchpath::PersonalDirXdg] = tmp;
+  		tmp << "content_download";
+  		AppendPathSeparator(tmp);
+  		_searchpaths[Searchpath::AutodownloadPersonalDirXdg] = tmp;
+  	} else if (!homedir.empty()) {
+  		tmp = homedir;
+  		tmp << "/" ".local" "/" "share" "/";
+  		tmp << (".openttd"[0] == '.' ? &".openttd"[1] : ".openttd");
+  		AppendPathSeparator(tmp);
+  		_searchpaths[Searchpath::PersonalDirXdg] = tmp;
 
-		tmp << "content_download";
-		AppendPathSeparator(tmp);
-		_searchpaths[Searchpath::AutodownloadPersonalDirXdg] = tmp;
-	} else {
-		_searchpaths[Searchpath::PersonalDirXdg].clear();
-		_searchpaths[Searchpath::AutodownloadPersonalDirXdg].clear();
+  		tmp << "content_download";
+  		AppendPathSeparator(tmp);
+  		_searchpaths[Searchpath::AutodownloadPersonalDirXdg] = tmp;
+  	} else {
+  		_searchpaths[Searchpath::PersonalDirXdg].clear();
+  		_searchpaths[Searchpath::AutodownloadPersonalDirXdg].clear();
+  	}
 	}
 
 	if (!homedir.empty()) {
 		tmp = std::move(homedir);
 		tmp << "/";
-		tmp << ".openttd";
+		tmp << (config::platform == Platform::Linux ? ".openttd" : "Documents/OpenTTD");
 		AppendPathSeparator(tmp);
 		_searchpaths[Searchpath::PersonalDir] = tmp;
 
@@ -758,7 +771,14 @@ when (config::platform == Platform::Linux) void DetermineBasePaths(std::StringVi
 		_searchpaths[Searchpath::AutodownloadPersonalDir].clear();
 	}
 
-	_searchpaths[Searchpath::SharedDir].clear();
+	if constexpr (config::platform == Platform::Linux)
+  _searchpaths[Searchpath::SharedDir].clear();
+	if constexpr (config::platform == Platform::Mac)
+	{
+  	tmp = "/Library/Application Support/OpenTTD";
+  	AppendPathSeparator(tmp);
+  	_searchpaths[Searchpath::SharedDir] = tmp;
+	}
 
 	char cwd[MAX_PATH];
 	if (getcwd(cwd, MAX_PATH) == nullptr) *cwd = '\0';
@@ -804,10 +824,18 @@ when (config::platform == Platform::Linux) void DetermineBasePaths(std::StringVi
 		}
 	}
 
-	tmp = "/usr/local/share/games/openttd";
-	AppendPathSeparator(tmp);
-	_searchpaths[Searchpath::InstallationDir] = std::move(tmp);
-	_searchpaths[Searchpath::ApplicationBundleDir].clear();
+	if constexpr (config::platform == Platform::Linux)
+	{
+  	tmp = "/usr/local/share/games/openttd";
+  	AppendPathSeparator(tmp);
+  	_searchpaths[Searchpath::InstallationDir] = std::move(tmp);
+	}
+	if constexpr (config::platform == Platform::Mac)
+  _searchpaths[Searchpath::InstallationDir].clear();
+	if constexpr (config::platform == Platform::Linux)
+  _searchpaths[Searchpath::ApplicationBundleDir].clear();
+	if constexpr (config::platform == Platform::Mac)
+  CocoaSetApplicationBundleDir();
 
 	/* Look for Atari release of Transport Tycoon Deluxe for original data files */
 	std::String config_file_path;
@@ -815,12 +843,24 @@ when (config::platform == Platform::Linux) void DetermineBasePaths(std::StringVi
 
 	_searchpaths[Searchpath::TransportTycoonDeluxeDir].clear();
 
-	config_file_path = GetHomeDir();
+	if constexpr (config::platform == Platform::Linux)
+	{
+  	config_file_path = GetHomeDir();
 
-	if (!config_file_path.empty()) {
-		AppendPathSeparator(config_file_path);
-		config_file_path << ".local/share/";
-		config_file_path << atari_ini_filename;
+  	if (!config_file_path.empty()) {
+  		AppendPathSeparator(config_file_path);
+  		config_file_path << ".local/share/";
+  		config_file_path << atari_ini_filename;
+  	}
+	}
+	if constexpr (config::platform == Platform::Mac)
+	{
+  	config_file_path = CocoaGetAppSupportDir();
+
+  	if (!config_file_path.empty()) {
+  		AppendPathSeparator(config_file_path);
+  		config_file_path << atari_ini_filename;
+  	}
 	}
 
 	if (!config_file_path.empty()) {
@@ -830,6 +870,12 @@ when (config::platform == Platform::Linux) void DetermineBasePaths(std::StringVi
 		if (installpath != nullptr && installpath_len > 0) {
 			std::String ttd_path = installpath.get();
 			AppendPathSeparator(ttd_path);
+
+			if constexpr (config::platform == Platform::Mac)
+			{
+  			/* The path provided is to the TTD.app/Contents/MacOS folder */
+  			ttd_path << "../Resources/";
+			}
 
 			ttd_path << "CD";
 			AppendPathSeparator(ttd_path);
@@ -903,6 +949,19 @@ void DeterminePaths(std::StringView exe, bool only_local_path)
   			/* No previous configuration file found. Use the configuration folder from XDG. */
   			config_dir = config_home;
 			}
+			when (config::platform == Platform::Mac) static const Searchpath new_openttd_cfg_order[] = {
+					Searchpath::PersonalDir, Searchpath::BinaryDir, Searchpath::WorkingDir, Searchpath::SharedDir, Searchpath::InstallationDir
+				};
+			if constexpr (config::platform == Platform::Mac)
+			{
+  			config_dir.clear();
+  			for (const auto &searchpath : new_openttd_cfg_order) {
+  				if (IsValidSearchPath(searchpath)) {
+  					config_dir = _searchpaths[searchpath];
+  					break;
+  				}
+  			}
+			}
 		}
 		_config_file = config_dir + "openttd.cfg";
 	}
@@ -941,6 +1000,12 @@ if constexpr (config::platform == Platform::Linux)
   			_searchpaths[Searchpath::WorkingDir] = _searchpaths[Searchpath::PersonalDirXdg];
   		}
   	} else
+  	{
+  		_personal_dir = config_dir;
+  	}
+}
+if constexpr (config::platform == Platform::Mac)
+{
   	{
   		_personal_dir = config_dir;
   	}
@@ -1143,7 +1208,7 @@ std::Optional<FileHandle> FileHandle::Open(const std::String &filename, std::Str
 {
 	/* Windows also requires mode to be wchar_t. */
 	when (config::platform == Platform::Windows) auto f = _wfopen(OTTD2FS(filename).c_str(), OTTD2FS(mode).c_str());
-	when (config::platform == Platform::Linux) auto f = fopen(filename.c_str(), std::String{mode}.c_str());
+	when (config::platform == Platform::Linux || config::platform == Platform::Mac) auto f = fopen(filename.c_str(), std::String{mode}.c_str());
 
 	if (f == nullptr) return std::nullopt;
 	return FileHandle(f);

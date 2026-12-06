@@ -229,7 +229,7 @@ if constexpr (config::platform == Platform::Windows)
   			return;
   		}
 }
-if constexpr (config::platform == Platform::Linux)
+if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 {
   		if (it->second->GetMainScript() == info->GetMainScript()) {
   			return;

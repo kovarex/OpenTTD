@@ -2,9 +2,9 @@
 # release, and tested: on Linux (kpp/ci.sh) and on Windows (kpp/ci-windows.sh), the game in debug and in release and
 # OpenTTD's unit tests; the unit tests, OpenTTD's four regression tests with both builds of the game, the first view of
 # a new game against OpenTTD's C++ build of the commit this branch was converted from (kpp/upstream.txt), byte for byte,
-# and the GUI clicked through (each menu of the main toolbar and its first item, then the Exit dialog). The game for
-# macOS is converted from that C++ on a Mac and tested there (kpp/ci-convert.sh --macos --game) until this branch's
-# code has macOS's branches. A push to the kpp branch then publishes the three as a release of this repository.
+# and the GUI clicked through (each menu of the main toolbar and its first item, then the Exit dialog); and on a Mac
+# with Apple silicon (kpp/ci.sh --macos) the same but the GUI. A push to the kpp branch then publishes the three as a
+# release of this repository.
 # OpenTTD's own workflows are not on this branch: they build OpenTTD's C++ and publish to OpenTTD's services.
 # Every night it runs again with kpp's latest release and publishes nothing: a red night is kpp's newest release
 # breaking OpenTTD.
@@ -264,12 +264,12 @@ jobs:
             ${{ runner.temp }}/work/package/openttd-windows-x64.zip
           if-no-files-found: error
 
-  # The game for macOS on Apple silicon, converted from OpenTTD's C++ on GitHub's Mac (kpp/ci-convert.sh --macos --game):
-  # kpp's release for macOS converts and checks the macOS tree and builds it with its bundled toolchain; OpenTTD's CMake
-  # there gives the macOS sources and flags. Its video is SDL3's, built from its source as on Linux (OpenTTD's own macOS
+  # The game for macOS on Apple silicon: kpp's release for macOS builds this checkout by its build.kpp with its bundled
+  # toolchain and Apple's SDK, and kpp/ci.sh --macos tests it as kpp/ci.sh tests Linux's, but for the GUI's clicks
+  # (kpp/gui-test.sh drives an X display). Its video is SDL3's, built from its source as on Linux (OpenTTD's own macOS
   # video driver is Cocoa's, in Objective-C++, which kpp does not read); its fonts, text layout, sound and music are
   # macOS's own. The first view of a new game is checked against OpenTTD's C++ build of the same configuration, through
-  # SDL3 too.
+  # SDL3 too (kpp/tools/macos-sdl3.cmake).
   macos:
     needs: opengfx
     runs-on: macos-15
@@ -282,14 +282,14 @@ jobs:
         with:
           path: openttd
 
-      # OpenTTD's C++ that this branch was converted from, which the scripts read as OPENTTD (kpp/upstream.sh).
+      # OpenTTD's C++ that this branch was converted from, which ci.sh reads as OPENTTD (kpp/upstream.sh).
       - name: OpenTTD's C++
         run: |
           bash openttd/kpp/upstream.sh "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/openttd-cpp"
           echo "OPENTTD=$RUNNER_TEMP/openttd-cpp" >> "$GITHUB_ENV"
 
-      # Ninja, the libraries OpenTTD's CMake finds beside the SDK's (Homebrew's liblzma and libpng, which the game links
-      # statically), and GNU's tools first on PATH (coreutils, sed, find, grep, tar), which kpp/run.sh's scripts use.
+      # Ninja, the libraries OpenTTD's C++ build finds beside the SDK's (Homebrew's liblzma and libpng; the kpp build
+      # builds both from libraries/), and GNU's tools first on PATH (coreutils, sed, find, grep, tar), which ci.sh uses.
       - name: Tools
         run: |
           brew install ninja xz libpng coreutils gnu-sed findutils grep gnu-tar 2>&1 | tail -n 3
@@ -298,8 +298,7 @@ jobs:
           clang --version | head -n 1
           echo "CPUs: $(sysctl -n hw.ncpu), memory: $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
 
-      # kpp: its release for macOS (the binary beside its stdlib and its toolchain, LLVM's clang and lld), and kovarex/kpp's
-      # scripts that kpp/run.sh's fix passes run, at the release's commit (KPP_ROOT).
+      # kpp: its release for macOS, the binary beside its stdlib and its toolchain, LLVM's clang and lld.
       - name: kpp
         env:
           GH_TOKEN: ${{ github.token }}
@@ -310,21 +309,7 @@ jobs:
           gh release download "$tag" --repo kovarex/kpp --pattern 'kpp-*-macos-arm64.tar.xz' --output "$RUNNER_TEMP/kpp.tar.xz"
           mkdir -p "$RUNNER_TEMP/kpp"
           tar -xJf "$RUNNER_TEMP/kpp.tar.xz" -C "$RUNNER_TEMP/kpp" --strip-components=1
-          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
-          echo "$version"
-          commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
-          [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
-          echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
-
-      - uses: actions/checkout@v4
-        with:
-          repository: kovarex/kpp
-          ref: ${{ env.KPP_COMMIT }}
-          path: kpp-scripts
-          sparse-checkout: |
-            programs/factorio
-            tools/ports
-            tools/unused
+          "$RUNNER_TEMP/kpp/kpp" --version | head -n 1
 
       - uses: actions/download-artifact@v4
         with:
@@ -352,14 +337,13 @@ jobs:
           cmake --install "$RUNNER_TEMP/sdl3-build" > /dev/null
           ls -l "$RUNNER_TEMP/sdl3/lib"
 
-      - name: Convert, build and test
+      - name: Build and test
         env:
-          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+          SDL3: ${{ runner.temp }}/sdl3
           OPENGFX: ${{ runner.temp }}/opengfx
         run: |
           status=0
-          CMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" bash openttd/kpp/ci-convert.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --macos \
-            --game || status=$?
+          bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --macos || status=$?
           cat "$RUNNER_TEMP/work/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           exit $status
 

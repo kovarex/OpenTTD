@@ -65,6 +65,25 @@ when (config::platform == Platform::Linux) inline i32 closesocket(SOCKET s) { re
 when (config::platform == Platform::Linux) inline void SocketSetClear(fd_set *set) { (*(fd_set*)(set) = fd_set{}); }
 when (config::platform == Platform::Linux) inline void SocketSetAdd(SOCKET s, fd_set *set) { ((void)(((__fd_mask*)(set))[(s) / (8 * (i32)sizeof(__fd_mask))] |= (__fd_mask)1 << ((s) % (8 * (i32)sizeof(__fd_mask))))); }
 when (config::platform == Platform::Linux) inline bool SocketSetHas(SOCKET s, fd_set *set) { return ((((__fd_mask*)(set))[(s) / (8 * (i32)sizeof(__fd_mask))] & ((__fd_mask)1 << ((s) % (8 * (i32)sizeof(__fd_mask))))) != 0) != 0; }
+/* kpp: a socket's type and closesocket as names of their own, as Windows has them, not macros written out at their uses
+ * (int, close), so that the conversions of the code that uses them are one text for the platforms. */
+when (config::platform == Platform::Mac) typedef i32 SOCKET;
+when (config::platform == Platform::Mac) const auto INVALID_SOCKET = -1;
+/* Need this for FIONREAD on solaris */
+// macro written out at its uses: BSD_COMP
+
+/* Includes needed for UNIX-like systems */
+
+/* Haiku says it supports FD_SETSIZE fds, but it really only supports 512. */
+
+when (config::platform == Platform::Mac) inline i32 closesocket(SOCKET s) { return close(s); }
+
+/* kpp: select's set macros as functions of the same names on every platform (their expansions differ: Windows' a count
+ * and an array of sockets, POSIX's a set of bits), so that the conversions of the code that uses them are one text for
+ * the platforms, and the kpp code one program for them. */
+when (config::platform == Platform::Mac) inline void SocketSetClear(fd_set *set) { (*(fd_set*)(set) = fd_set{}); }
+when (config::platform == Platform::Mac) inline void SocketSetAdd(SOCKET s, fd_set *set) { __darwin_fd_set((s), (set)); }
+when (config::platform == Platform::Mac) inline bool SocketSetHas(SOCKET s, fd_set *set) { return (__darwin_fd_isset((s), (set)) != 0) != 0; }
 
 /* Make sure these structures have the size we expect them to be */
 static_assert(sizeof(in_addr)  ==  4); ///< IPv4 addresses should be 4 bytes.
@@ -135,7 +154,7 @@ bool NetworkError::WouldBlock() const
 {
 	if constexpr (config::platform == Platform::Windows)
   return this.error == WSAEWOULDBLOCK;
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 	{
   	/* Usually EWOULDBLOCK and EAGAIN are the same, but sometimes they are not
   	 * and the POSIX.1 specification states that either should be checked. */
@@ -151,7 +170,7 @@ bool NetworkError::IsConnectionReset() const
 {
 	if constexpr (config::platform == Platform::Windows)
   return this.error == WSAECONNRESET;
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   return this.error == ECONNRESET;
 }
 
@@ -163,7 +182,7 @@ bool NetworkError::IsConnectInProgress() const
 {
 	if constexpr (config::platform == Platform::Windows)
   return this.error == WSAEWOULDBLOCK;
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   return this.error == EINPROGRESS;
 }
 
@@ -189,9 +208,9 @@ std::StringView NetworkError::AsString() const
 		 * The problem with the non-POSIX variant is that it does not necessarily fill the buffer with
 		 * the error message but can also return a pointer to a static bit of memory, whereas the POSIX
 		 * variant always fills the buffer. This makes the behaviour too erratic to work with. */
-		when (config::platform == Platform::Linux) static std::Mutex mutex;
-		when (config::platform == Platform::Linux) std::LockGuard<std::Mutex> guard(mutex);
-		if constexpr (config::platform == Platform::Linux)
+		when (config::platform == Platform::Linux || config::platform == Platform::Mac) static std::Mutex mutex;
+		when (config::platform == Platform::Linux || config::platform == Platform::Mac) std::LockGuard<std::Mutex> guard(mutex);
+		if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   this.message.assign(strerror(this.error));
 	}
 	return this.message;
@@ -211,7 +230,7 @@ bool NetworkError::HasError() const { return this.error != 0; }
 {
 	if constexpr (config::platform == Platform::Windows)
   return NetworkError(WSAGetLastError());
-	if constexpr (config::platform == Platform::Linux)
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   return NetworkError((*std::platform::errnoLocation()));
 }
 
@@ -225,8 +244,8 @@ bool SetNonBlocking([[maybe_unused]] SOCKET d)
 	when (config::platform == Platform::Windows) u_long nonblocking = 1;
 	if constexpr (config::platform == Platform::Windows)
   return ioctlsocket(d, FIONBIO, &nonblocking) == 0;
-	when (config::platform == Platform::Linux) i32 nonblocking = 1;
-	if constexpr (config::platform == Platform::Linux)
+	when (config::platform == Platform::Linux || config::platform == Platform::Mac) i32 nonblocking = 1;
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   return ioctl(d, FIONBIO, &nonblocking) == 0;
 }
 
@@ -253,8 +272,8 @@ bool SetReusePort(SOCKET d)
 	when (config::platform == Platform::Windows) i32 reuse_port = 1;
 	if constexpr (config::platform == Platform::Windows)
   return setsockopt(d, SOL_SOCKET, SO_REUSEADDR, (const char *)&reuse_port, sizeof(reuse_port)) == 0;
-	when (config::platform == Platform::Linux) i32 reuse_port = 1;
-	if constexpr (config::platform == Platform::Linux)
+	when (config::platform == Platform::Linux || config::platform == Platform::Mac) i32 reuse_port = 1;
+	if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
   return setsockopt(d, SOL_SOCKET, SO_REUSEPORT, &reuse_port, sizeof(reuse_port)) == 0;
 }
 

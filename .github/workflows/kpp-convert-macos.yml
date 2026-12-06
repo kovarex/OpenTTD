@@ -1,0 +1,123 @@
+# Started by hand, when kpp/convert.sh is to write this branch's tree again (another OpenTTD commit in kpp/upstream.txt,
+# a converter's change): OpenTTD's game converted for macOS with each #if group marked (KPP_CONVERT_MARKS=1), the third
+# platform of convert.sh's merge, which needs a Mac (Apple's headers): kpp/run.sh --macos --game on GitHub's Mac, by the
+# kpp release whose converter convert.sh's KPP has, which converts Windows and Linux. The converted tree (out/src,
+# out/CONVERSION.md) is pushed as a commit of its own (no parent) to a new branch, OUTPUT, whose checkout is
+# convert.sh's MACOS (a run's artifacts are not readable everywhere: a cloud session's proxy refuses them).
+# 2026-12-06's, kpp 0.2.2199: branch claude/project-thread-sz34tb-75.
+name: kpp-convert-macos
+
+on:
+  workflow_dispatch:
+    inputs:
+      kpp:
+        description: "kpp's release to convert with, a version such as 0.2.2199 (convert.sh's for Windows and Linux)"
+        required: true
+      output:
+        description: A new branch for the converted tree (a push to one that exists fails)
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  KPP_VERSION: ${{ inputs.kpp }}
+  OUTPUT: ${{ inputs.output }}
+
+jobs:
+  convert:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openttd
+
+      - name: OpenTTD's C++
+        run: |
+          bash openttd/kpp/upstream.sh "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/openttd-cpp"
+          echo "OPENTTD=$RUNNER_TEMP/openttd-cpp" >> "$GITHUB_ENV"
+
+      - name: Tools
+        run: |
+          brew install ninja xz libpng coreutils gnu-sed findutils grep gnu-tar 2>&1 | tail -n 3
+          for tool in coreutils gnu-sed findutils grep gnu-tar; do echo "$(brew --prefix $tool)/libexec/gnubin" >> "$GITHUB_PATH"; done
+          sw_vers
+          clang --version | head -n 1
+
+      - name: kpp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$KPP_VERSION" --repo kovarex/kpp --pattern 'kpp-*-macos-arm64.tar.xz' --output "$RUNNER_TEMP/kpp.tar.xz"
+          mkdir -p "$RUNNER_TEMP/kpp"
+          tar -xJf "$RUNNER_TEMP/kpp.tar.xz" -C "$RUNNER_TEMP/kpp" --strip-components=1
+          version=$("$RUNNER_TEMP/kpp/kpp" --version | head -n 1)
+          echo "$version"
+          commit=$(echo "$version" | sed -n 's/^kpp .*, commit \([0-9a-f]\{40\}\)$/\1/p')
+          [ -n "$commit" ] || { echo "kpp --version names no commit"; exit 1; }
+          echo "KPP_COMMIT=$commit" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kovarex/kpp
+          ref: ${{ env.KPP_COMMIT }}
+          path: kpp-scripts
+          sparse-checkout: |
+            programs/factorio
+            tools/ports
+            tools/unused
+
+      - name: SDL3 from the cache
+        id: sdl3
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/sdl3
+          key: sdl3-release-3.4.22-macos-15-arm64-1
+
+      - name: SDL3
+        if: steps.sdl3.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/sdl3-source"
+          cmake -S "$RUNNER_TEMP/sdl3-source" -B "$RUNNER_TEMP/sdl3-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF \
+            -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl3" > "$RUNNER_TEMP/sdl3-configure.log"
+          cmake --build "$RUNNER_TEMP/sdl3-build" > /dev/null
+          cmake --install "$RUNNER_TEMP/sdl3-build" > /dev/null
+          ls -l "$RUNNER_TEMP/sdl3/lib"
+
+      - name: Convert
+        env:
+          KPP_ROOT: ${{ github.workspace }}/kpp-scripts
+          KPP_CONVERT_MARKS: 1
+        run: |
+          CMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" bash openttd/kpp/run.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --macos --game
+          grep -rl 'kpp:if ' "$RUNNER_TEMP/work/out/src" | wc -l
+          find "$RUNNER_TEMP/work/out/src" -name '*.kpp' | wc -l
+
+      # The tree as a commit of its own (no parent), made in the checkout's repository with an index of its own, so
+      # that the checkout's credentials push it.
+      - name: Push
+        run: |
+          git_dir=$GITHUB_WORKSPACE/openttd/.git
+          export GIT_INDEX_FILE=$RUNNER_TEMP/conversion.index
+          cd "$RUNNER_TEMP/work/out"
+          git --git-dir="$git_dir" --work-tree=. add -A src CONVERSION.md
+          tree=$(git --git-dir="$git_dir" write-tree)
+          commit=$(git --git-dir="$git_dir" -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$tree" \
+            -m "OpenTTD's macOS conversion (kpp/run.sh --macos --game, KPP_CONVERT_MARKS=1, kpp $KPP_VERSION) of $GITHUB_SHA")
+          unset GIT_INDEX_FILE
+          git --git-dir="$git_dir" push origin "$commit:refs/heads/$OUTPUT"
+          echo "pushed $commit to $OUTPUT"
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-convert-macos
+          path: ${{ runner.temp }}/work/logs
+          if-no-files-found: ignore

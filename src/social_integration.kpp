@@ -131,7 +131,7 @@ class SocialIntegrationFileScanner : FileScanner {
 public:
 	void Scan()
 	{
-		std::String extension = config::platform == Platform::Windows ? "-social.dll" : "-social.so";
+		std::String extension = config::platform == Platform::Windows ? "-social.dll" : (config::platform == Platform::Linux ? "-social.so" : "-social.dylib");
 
 		this.FileScanner::Scan(extension, Subdirectory::SocialIntegration, false);
 	}

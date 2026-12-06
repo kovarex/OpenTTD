@@ -26,10 +26,7 @@ using namespace literals::string_view_literals;
 /* Stuff for GCC */
 // macro written out at its uses: CDECL
 
-if constexpr (config::platform == Platform::Windows)
-{
-  // macro written out at its uses: WIN32_LEAN_AND_MEAN
-}
+// macro written out at its uses: WIN32_LEAN_AND_MEAN
 
 // macro written out at its uses: EMPTY_BASES
 
@@ -43,11 +40,14 @@ if constexpr (config::platform == Platform::Windows)
 		/* kpp: a path's name as OpenTTD's UTF-8, which every platform's conversion writes as one text, as it does not
 		 * FS2OTTD(path.native()): kpp's path is wide on every platform, so a POSIX conversion writes its string(). */
 		when (config::platform == Platform::Linux) inline std::String PathToOTTD(const std::filesystem::path &path) { return FS2OTTD(path.string()); }
+		/* kpp: a path's name as OpenTTD's UTF-8, which every platform's conversion writes as one text, as it does not
+		 * FS2OTTD(path.native()): kpp's path is wide on every platform, so a POSIX conversion writes its string(). */
+		when (config::platform == Platform::Mac) inline std::String PathToOTTD(const std::filesystem::path &path) { return FS2OTTD(path.string()); }
 
 when (config::platform == Platform::Windows) const auto PATHSEP = "\\";
 when (config::platform == Platform::Windows) const auto PATHSEPCHAR = '\\';
-when (config::platform == Platform::Linux) const auto PATHSEP = "/";
-when (config::platform == Platform::Linux) const auto PATHSEPCHAR = '/';
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) const auto PATHSEP = "/";
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) const auto PATHSEPCHAR = '/';
 
 /** @def debug_inline
  * When making a (pure) debug build, the compiler will by default disable
@@ -83,10 +83,7 @@ when (config::platform == Platform::Linux) const auto PATHSEPCHAR = '/';
 	when (config::platform == Platform::Windows) typedef u32 uint;
 
 /* Define the the platforms that use XDG */
-if constexpr (config::platform == Platform::Linux)
-{
-  // macro written out at its uses: USE_XDG
-}
+// macro written out at its uses: USE_XDG
 
 /* Check if the types have the bitsizes like we are using them */
 static_assert(sizeof(u64) == 8);
@@ -108,6 +105,9 @@ char (&ArraySizeHelper(T (&array)[N]))[N];
  */
 
 /* take care of some name clashes on MacOS */
+// macro written out at its uses: GetString
+// macro written out at its uses: DrawString
+// macro written out at its uses: CloseConnection
 
 /* For non-debug builds with assertions enabled use the special assertion handler. */
 
@@ -120,4 +120,4 @@ char (&ArraySizeHelper(T (&array)[N]))[N];
 	}
 
 	/* Use the value from PATH_MAX, if it exists */
-when (config::platform == Platform::Linux) const auto MAX_PATH = PATH_MAX;
+when (config::platform == Platform::Linux || config::platform == Platform::Mac) const auto MAX_PATH = PATH_MAX;

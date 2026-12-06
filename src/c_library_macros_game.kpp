@@ -1,4 +1,4 @@
-requires config::platform == Platform::Linux;
+requires config::platform == Platform::Linux || config::platform == Platform::Mac;
 // The game's own C libraries beside the server's, on Linux and macOS (kpp/run.sh --game copies this directory into the
 // converted tree as it does kpp/added/): the macros of SDL3 that OpenTTD's code uses and the C import does not take,
 // function-like ones, in kpp, each what its macro expands to (c_library_macros.kpp has the server's). Linux's fonts,

@@ -63,7 +63,7 @@ if constexpr (config::platform == Platform::Windows)
   }
 }
 
-if constexpr (config::platform == Platform::Linux)
+if constexpr (config::platform == Platform::Linux || config::platform == Platform::Mac)
 {
   private void NetworkFindBroadcastIPsInternal(NetworkAddressList *broadcast)
   {
@@ -73,10 +73,24 @@ if constexpr (config::platform == Platform::Linux)
 
   	for (ifa = ifap; ifa != nullptr; ifa = ifa->ifa_next) {
   		if (!(ifa->ifa_flags & IFF_BROADCAST)) continue;
-  		if (ifa->ifa_ifu.ifu_broadaddr == nullptr) continue;
-  		if (ifa->ifa_ifu.ifu_broadaddr->sa_family != AF_INET) continue;
+  		if constexpr (config::platform == Platform::Linux)
+  		{
+    		if (ifa->ifa_ifu.ifu_broadaddr == nullptr) continue;
+  		}
+  		if constexpr (config::platform == Platform::Mac)
+  		{
+    		if (ifa->ifa_dstaddr == nullptr) continue;
+  		}
+  		if constexpr (config::platform == Platform::Linux)
+  		{
+    		if (ifa->ifa_ifu.ifu_broadaddr->sa_family != AF_INET) continue;
+  		}
+  		if constexpr (config::platform == Platform::Mac)
+  		{
+    		if (ifa->ifa_dstaddr->sa_family != AF_INET) continue;
+  		}
 
-  		NetworkAddress addr(ifa->ifa_ifu.ifu_broadaddr, sizeof(sockaddr));
+  		when (config::platform == Platform::Linux) NetworkAddress addr(ifa->ifa_ifu.ifu_broadaddr, sizeof(sockaddr));		when (config::platform == Platform::Mac) NetworkAddress addr(ifa->ifa_dstaddr, sizeof(sockaddr));
   		if (std::noneOf(broadcast->begin(), broadcast->end(), [&addr](NetworkAddress const &elem) -> bool { return elem == addr; })) broadcast->push_back(std::move(addr));
   	}
   	freeifaddrs(ifap);
