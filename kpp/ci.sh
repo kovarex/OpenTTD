@@ -88,6 +88,8 @@ build() {
   pkill -f "^$K --serve" 2> /dev/null
   if [ "$status" -ne 0 ]; then
     failed "Build: $label" "kpp exit $status, $(grep -c 'error:' "$L/build-$name.log") errors (logs/build-$name.log)"
+    # (its first errors in the job's own log too: a run's artifacts are not readable everywhere; no error line, its end)
+    if grep -q 'error:' "$L/build-$name.log"; then grep -m 20 -A 3 'error:' "$L/build-$name.log" | head -n 80; else tail -n 30 "$L/build-$name.log"; fi
     return 1
   fi
   row "Build: $label" "$(seconds $start)"
