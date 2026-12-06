@@ -3,7 +3,7 @@
 Work on converting OpenTTD to [kpp](https://github.com/kovarex/kpp), a C++-like language whose compiler is
 designed for much faster builds ([what kpp changes from C++](https://github.com/kovarex/kpp/blob/master/docs/primer.md)).
 The dedicated server came first, on Linux and Windows, checked against OpenTTD's regression tests; the game for
-Linux and Windows follows it (`--game`), then macOS. This branch adds this `kpp/` directory and its CI (`.github/workflows/kpp.yml`, in place
+Linux and Windows followed it (`--game`), then macOS (`--macos`). This branch adds this `kpp/` directory and its CI (`.github/workflows/kpp.yml`, in place
 of OpenTTD's workflows, which build OpenTTD's C++ and publish to OpenTTD's services): OpenTTD's sources are untouched,
 and everything here is GPL-2.0, as OpenTTD is (the port of nlohmann json, `ported/src/3rdparty/nlohmann/json.kpp`,
 keeps nlohmann json's MIT notice too).
@@ -116,6 +116,30 @@ FreeType, Fontconfig and curl.
   game in WinMain, as OpenTTD's release build opens none (the tree is converted from the Debug configuration, whose
   _DEBUG opens one).
 
+`kpp/run.sh KPP WORKDIR --macos [--game]` converts the macOS tree, on a Mac (Apple silicon), in about six minutes on
+GitHub's runner:
+
+- OpenTTD's CMake configured there gives the macOS sources (src/os/macosx/: CoreText's fonts and text layout,
+  font_osx.cpp and string_osx.cpp, the crash log, the survey) and their -D flags; WITH_COCOA is one, in OpenTTD's every
+  macOS build. macos.mm and the Cocoa video driver (src/video/cocoa/) are Objective-C++, which kpp does not read:
+  `added/src/os/macosx/macos_mm.kpp` is what the converted code calls of macos.mm, in kpp, through the Objective-C
+  runtime's C functions (objc_msgSend cast to each method's C type), and the Cocoa video driver's setting
+  `_allow_hidpi_window`, which the settings table names; `macos_headers.kpp` gives Apple's headers osx_stdafx.h's
+  renames (Rect, Point, WindowClass, ...). Both are macOS's alone (`requires config::platform == Platform::Mac;`).
+- The predefined macros are Apple's clang's for arm64, and `kpp --convert-platform mac` converts with macOS's own C
+  header macros (sys/select.h's FD_SET, sys/_endian.h's htons, ...); Apple's headers that OpenTTD includes are C
+  imports. kpp, with its bundled clang and the SDK, checks the tree and builds its IR for macOS, with `cinclude/`:
+  Homebrew's liblzma and libpng headers (the SDK has none). The json port is the Linux run's to check.
+- `--game`: the game's video and sound drivers are SDL3's, as on Linux: OpenTTD's own macOS video driver is Cocoa's,
+  in Objective-C++, and its CMake looks for SDL3 on every system but macOS, so `tools/macos-sdl3.cmake`, included at
+  the end of OpenTTD's `project()` (CMAKE_PROJECT_INCLUDE), looks for it there too (OpenTTD's sources stay as they
+  are). Its fonts, text layout, sound and music stay macOS's own, as OpenTTD's are there (CoreText, AudioUnit's
+  cocoa_s.cpp, AudioToolbox's cocoa_m.cpp: their driver priority is above SDL3's), and its HTTP is the SDK's curl.
+  `added-game/`'s FreeType and Fontconfig imports are Linux's alone.
+
+Besides the Linux run's tools it needs Xcode's command line tools, Homebrew's xz and libpng, and GNU's coreutils, sed,
+findutils, grep and tar first on PATH; `--game` SDL3 (a static build, CMAKE_PREFIX_PATH).
+
 ## CI and releases
 
 `.github/workflows/kpp.yml` runs `kpp/ci.sh` on GitHub's Ubuntu 24.04 runner, and `kpp/ci-windows.sh` on it and on
@@ -158,7 +182,18 @@ For Windows, in two jobs:
    packages its Windows build, a flat zip (`openttd-<revision>-windows-x86_64.zip`: `openttd.exe`, and `openttd.exe -D`
    for a dedicated server), beside the Windows tree it was built from (`openttd-<revision>-kpp-source-windows.tar.xz`).
 
-After a push, both packages become a release of this repository, named by OpenTTD's revision of the build (the
+For macOS, on GitHub's macos-15 runner (Apple silicon), `kpp/ci.sh --macos --game`: kpp's release for macOS (kpp with
+its bundled LLVM clang and lld) converts, checks and builds the game in debug and in release, with Homebrew's liblzma
+and libpng linked statically (zlib and curl are the system's), SDL3 3.4.22 built from its source for macOS 11 (kpp's
+target minimum), the frameworks OpenTTD's CMake links and those SDL3's sdl3.pc names, and iconv. The unit tests, the
+four regression tests and the game's first view are checked as on Linux; the view against OpenTTD's C++ build of the
+same configuration (Apple's clang, with the Cocoa driver and SDL3's), through SDL3's dummy driver (`-v sdl`: its
+offscreen one makes OpenGL windows on macOS, which have no context there). The package is laid out as the Linux one (`openttd-<revision>-macos-arm64.tar.xz`: `./openttd`, from a terminal, and
+`./openttd -D`), not signed by a developer, with the macOS tree it was built from
+(`openttd-<revision>-kpp-source-macos.tar.xz`). `kpp/ci.sh KPP WORKDIR --macos` (without `--game`) builds, tests and
+packages the dedicated server.
+
+After a push, the three packages become a release of this repository, named by OpenTTD's revision of the build (the
 commit's date, the branch and the commit, as `20261205-kpp-g0123456789`) and marked latest. The nightly run publishes
 nothing: it says whether kpp's newest release still converts, builds and passes OpenTTD. A run's page shows each
 step's result and time, and its logs are an artifact. `kpp/ci.sh KPP WORKDIR --game` runs the same by hand (OPENGFX:
@@ -166,7 +201,7 @@ a directory with OpenGFX's .tar; without it the regression tests and the screen 
 without `--game` it builds, tests and packages the dedicated server), and so do `kpp/ci-windows.sh tree KPP WORKDIR
 [--game]` and `kpp/ci-windows.sh build KPP WORKDIR TREE LIBRARIES` (LIBRARIES: an MSYS2 CLANG64 prefix with zlib,
 liblzma and libpng; for the game, REFERENCE: an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib, liblzma and
-libpng). macOS comes next.
+libpng).
 
 ## State
 

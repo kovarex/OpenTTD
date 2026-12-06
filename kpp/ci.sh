@@ -438,10 +438,11 @@ fi
   echo "KPP_VERSION=$kpp_version"
   echo "KPP_COMMIT=$kpp_commit"
 } > "$P/release.env"
-# (the release's notes: this line and the Linux package's; the Windows job's notes-windows.md adds its package's)
+# (the release's notes: this line and the Linux package's; the Windows job's notes-windows.md and the macOS job's
+# notes-macos.md add their packages')
 if [ -n "$GAME" ]; then
   cat > "$P/notes.md" <<EOF
-OpenTTD, the game, for Linux and Windows x86-64 (each a dedicated server too, \`-D\`), built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD's C++ converted to kpp by [kpp/run.sh](https://github.com/kovarex/OpenTTD/blob/kpp/kpp/README.md), with no error. Each needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`.
+OpenTTD, the game, for Linux and Windows x86-64 and for macOS on Apple silicon (each a dedicated server too, \`-D\`), built by kpp $kpp_version (kovarex/kpp@$kpp_commit) from this commit: OpenTTD's C++ converted to kpp by [kpp/run.sh](https://github.com/kovarex/OpenTTD/blob/kpp/kpp/README.md), with no error. Each needs a graphics set, as OpenTTD does: [OpenGFX](https://www.openttd.org/downloads/opengfx-releases/latest) in \`baseset/\`.
 
 - \`$NAME.tar.xz\`: the game for Linux x86-64 (\`./openttd\`; \`./openttd -D\`, a dedicated server), laid out as OpenTTD's Linux build, SDL3 $(sed -n 's/^Version: *//p' "$pc") linked in (X11 or Wayland, ALSA, PulseAudio or PipeWire, found as it starts), with the system's FreeType, Fontconfig, libcurl, libpng, zlib and liblzma (glibc 2.39 or later); tested with OpenTTD's unit tests ($units), its four regression tests, and the first view of a new game, byte for byte the one OpenTTD's C++ build of this commit makes, with this build and with a debug build. \`openttd-$REV-kpp-source.tar.xz\`: the kpp code it was built from, OpenTTD's Linux sources converted.
 EOF

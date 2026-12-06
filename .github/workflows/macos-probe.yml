@@ -18,16 +18,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [server, game]
+        what: [game]
     name: probe (${{ matrix.what }})
     runs-on: macos-15
     timeout-minutes: 120
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
-      # (kovarex/kpp's branch with the converter's imports of the macOS game's AudioUnit.h and AudioToolbox.h, on
-      # kovarex/kpp's master with the fixes of the server's macOS errors: not released yet; empty for kpp's latest release)
-      KPP_REF: claude/project-thread-sz34tb-62
+      # (empty: kpp's latest release, 0.2.2193 or newer, with every fix the macOS game needs)
+      KPP_REF: ''
     steps:
       - uses: actions/checkout@v4
         with:
