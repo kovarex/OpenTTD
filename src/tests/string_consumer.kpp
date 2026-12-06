@@ -1,0 +1,528 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file string_consumer.cpp Test functionality from core/string_consumer. */
+
+/*kpp:if string_consumer.cpp:@837*/test StringConsumerBasic/*kpp:endif string_consumer.cpp:@837*/
+{
+	StringConsumer consumer("ab"sv);
+	/*kpp:if string_consumer.cpp:@910*/check(!consumer.AnyBytesRead())/*kpp:endif string_consumer.cpp:@910*/;
+	/*kpp:if string_consumer.cpp:@944*/check(consumer.GetBytesRead() == 0)/*kpp:endif string_consumer.cpp:@944*/;
+	/*kpp:if string_consumer.cpp:@982*/check(consumer.AnyBytesLeft())/*kpp:endif string_consumer.cpp:@982*/;
+	/*kpp:if string_consumer.cpp:@1015*/check(consumer.GetBytesLeft() == 2)/*kpp:endif string_consumer.cpp:@1015*/;
+	/*kpp:if string_consumer.cpp:@1053*/check(consumer.GetOrigData() == "ab")/*kpp:endif string_consumer.cpp:@1053*/;
+	/*kpp:if string_consumer.cpp:@1093*/check(consumer.GetReadData() == "")/*kpp:endif string_consumer.cpp:@1093*/;
+	/*kpp:if string_consumer.cpp:@1131*/check(consumer.GetLeftData() == "ab")/*kpp:endif string_consumer.cpp:@1131*/;
+	consumer.Skip(1);
+	/*kpp:if string_consumer.cpp:@1190*/check(consumer.AnyBytesRead())/*kpp:endif string_consumer.cpp:@1190*/;
+	/*kpp:if string_consumer.cpp:@1223*/check(consumer.GetBytesRead() == 1)/*kpp:endif string_consumer.cpp:@1223*/;
+	/*kpp:if string_consumer.cpp:@1261*/check(consumer.AnyBytesLeft())/*kpp:endif string_consumer.cpp:@1261*/;
+	/*kpp:if string_consumer.cpp:@1294*/check(consumer.GetBytesLeft() == 1)/*kpp:endif string_consumer.cpp:@1294*/;
+	/*kpp:if string_consumer.cpp:@1332*/check(consumer.GetOrigData() == "ab")/*kpp:endif string_consumer.cpp:@1332*/;
+	/*kpp:if string_consumer.cpp:@1372*/check(consumer.GetReadData() == "a")/*kpp:endif string_consumer.cpp:@1372*/;
+	/*kpp:if string_consumer.cpp:@1411*/check(consumer.GetLeftData() == "b")/*kpp:endif string_consumer.cpp:@1411*/;
+	consumer.SkipAll();
+	/*kpp:if string_consumer.cpp:@1471*/check(consumer.AnyBytesRead())/*kpp:endif string_consumer.cpp:@1471*/;
+	/*kpp:if string_consumer.cpp:@1504*/check(consumer.GetBytesRead() == 2)/*kpp:endif string_consumer.cpp:@1504*/;
+	/*kpp:if string_consumer.cpp:@1542*/check(!consumer.AnyBytesLeft())/*kpp:endif string_consumer.cpp:@1542*/;
+	/*kpp:if string_consumer.cpp:@1576*/check(consumer.GetBytesLeft() == 0)/*kpp:endif string_consumer.cpp:@1576*/;
+	/*kpp:if string_consumer.cpp:@1614*/check(consumer.GetOrigData() == "ab")/*kpp:endif string_consumer.cpp:@1614*/;
+	/*kpp:if string_consumer.cpp:@1654*/check(consumer.GetReadData() == "ab")/*kpp:endif string_consumer.cpp:@1654*/;
+	/*kpp:if string_consumer.cpp:@1694*/check(consumer.GetLeftData() == "")/*kpp:endif string_consumer.cpp:@1694*/;
+	consumer.Skip(1);
+	/*kpp:if string_consumer.cpp:@1751*/check(consumer.AnyBytesRead())/*kpp:endif string_consumer.cpp:@1751*/;
+	/*kpp:if string_consumer.cpp:@1784*/check(consumer.GetBytesRead() == 2)/*kpp:endif string_consumer.cpp:@1784*/;
+	/*kpp:if string_consumer.cpp:@1822*/check(!consumer.AnyBytesLeft())/*kpp:endif string_consumer.cpp:@1822*/;
+	/*kpp:if string_consumer.cpp:@1856*/check(consumer.GetBytesLeft() == 0)/*kpp:endif string_consumer.cpp:@1856*/;
+	/*kpp:if string_consumer.cpp:@1894*/check(consumer.GetOrigData() == "ab")/*kpp:endif string_consumer.cpp:@1894*/;
+	/*kpp:if string_consumer.cpp:@1934*/check(consumer.GetReadData() == "ab")/*kpp:endif string_consumer.cpp:@1934*/;
+	/*kpp:if string_consumer.cpp:@1974*/check(consumer.GetLeftData() == "")/*kpp:endif string_consumer.cpp:@1974*/;
+}
+
+/*kpp:if string_consumer.cpp:@2014*/test StringConsumerBinary8/*kpp:endif string_consumer.cpp:@2014*/
+{
+	StringConsumer consumer("\xFF\xFE\xFD\0"sv);
+	/*kpp:if string_consumer.cpp:@2101*/check(consumer.PeekUint8() == 0xFF)/*kpp:endif string_consumer.cpp:@2101*/;
+	/*kpp:if string_consumer.cpp:@2139*/check(consumer.PeekSint8() == -1)/*kpp:endif string_consumer.cpp:@2139*/;
+	/*kpp:if string_consumer.cpp:@2175*/check(consumer.PeekChar() == static_cast<char>(-1))/*kpp:endif string_consumer.cpp:@2175*/;
+	consumer.SkipUint8();
+	/*kpp:if string_consumer.cpp:@2252*/check(consumer.PeekUint8() == 0xFE)/*kpp:endif string_consumer.cpp:@2252*/;
+	/*kpp:if string_consumer.cpp:@2290*/check(consumer.PeekSint8() == -2)/*kpp:endif string_consumer.cpp:@2290*/;
+	/*kpp:if string_consumer.cpp:@2326*/check(consumer.PeekChar() == static_cast<char>(-2))/*kpp:endif string_consumer.cpp:@2326*/;
+	/*kpp:if string_consumer.cpp:@2380*/check(consumer.ReadUint8() == 0xFE)/*kpp:endif string_consumer.cpp:@2380*/;
+	/*kpp:if string_consumer.cpp:@2418*/check(consumer.PeekUint8() == 0xFD)/*kpp:endif string_consumer.cpp:@2418*/;
+	/*kpp:if string_consumer.cpp:@2456*/check(consumer.PeekSint8() == -3)/*kpp:endif string_consumer.cpp:@2456*/;
+	/*kpp:if string_consumer.cpp:@2492*/check(consumer.PeekChar() == static_cast<char>(-3))/*kpp:endif string_consumer.cpp:@2492*/;
+	/*kpp:if string_consumer.cpp:@2546*/check(consumer.ReadSint8() == -3)/*kpp:endif string_consumer.cpp:@2546*/;
+	/*kpp:if string_consumer.cpp:@2582*/check(consumer.PeekUint8() == 0)/*kpp:endif string_consumer.cpp:@2582*/;
+	/*kpp:if string_consumer.cpp:@2617*/check(consumer.PeekSint8() == 0)/*kpp:endif string_consumer.cpp:@2617*/;
+	/*kpp:if string_consumer.cpp:@2652*/check(consumer.PeekChar() == 0)/*kpp:endif string_consumer.cpp:@2652*/;
+	/*kpp:if string_consumer.cpp:@2686*/check(consumer.ReadChar() == 0)/*kpp:endif string_consumer.cpp:@2686*/;
+	/*kpp:if string_consumer.cpp:@2720*/check(consumer.PeekUint8() == std::nullopt)/*kpp:endif string_consumer.cpp:@2720*/;
+	/*kpp:if string_consumer.cpp:@2766*/check(consumer.PeekSint8() == std::nullopt)/*kpp:endif string_consumer.cpp:@2766*/;
+	/*kpp:if string_consumer.cpp:@2812*/check(consumer.PeekChar() == std::nullopt)/*kpp:endif string_consumer.cpp:@2812*/;
+	/*kpp:if string_consumer.cpp:@2857*/check(consumer.ReadUint8(42) == 42)/*kpp:endif string_consumer.cpp:@2857*/;
+	consumer.SkipSint8();
+	/*kpp:if string_consumer.cpp:@2918*/check(consumer.ReadSint8(42) == 42)/*kpp:endif string_consumer.cpp:@2918*/;
+	/*kpp:if string_consumer.cpp:@2956*/check(consumer.ReadChar(42) == 42)/*kpp:endif string_consumer.cpp:@2956*/;
+}
+
+/*kpp:if string_consumer.cpp:@2995*/test StringConsumerBinary16/*kpp:endif string_consumer.cpp:@2995*/
+{
+	StringConsumer consumer("\xFF\xFF\xFE\xFF\xFD\xFF"sv);
+	/*kpp:if string_consumer.cpp:@3093*/check(consumer.PeekUint16LE() == 0xFFFF)/*kpp:endif string_consumer.cpp:@3093*/;
+	/*kpp:if string_consumer.cpp:@3136*/check(consumer.PeekSint16LE() == -1)/*kpp:endif string_consumer.cpp:@3136*/;
+	consumer.SkipUint16LE();
+	/*kpp:if string_consumer.cpp:@3201*/check(consumer.PeekUint16LE() == 0xFFFE)/*kpp:endif string_consumer.cpp:@3201*/;
+	/*kpp:if string_consumer.cpp:@3244*/check(consumer.PeekSint16LE() == -2)/*kpp:endif string_consumer.cpp:@3244*/;
+	/*kpp:if string_consumer.cpp:@3283*/check(consumer.ReadUint16LE() == 0xFFFE)/*kpp:endif string_consumer.cpp:@3283*/;
+	/*kpp:if string_consumer.cpp:@3326*/check(consumer.PeekUint16LE() == 0xFFFD)/*kpp:endif string_consumer.cpp:@3326*/;
+	/*kpp:if string_consumer.cpp:@3369*/check(consumer.PeekSint16LE() == -3)/*kpp:endif string_consumer.cpp:@3369*/;
+	/*kpp:if string_consumer.cpp:@3408*/check(consumer.ReadSint16LE() == -3)/*kpp:endif string_consumer.cpp:@3408*/;
+	/*kpp:if string_consumer.cpp:@3447*/check(consumer.PeekUint16LE() == std::nullopt)/*kpp:endif string_consumer.cpp:@3447*/;
+	/*kpp:if string_consumer.cpp:@3496*/check(consumer.PeekSint16LE() == std::nullopt)/*kpp:endif string_consumer.cpp:@3496*/;
+	/*kpp:if string_consumer.cpp:@3545*/check(consumer.ReadUint16LE(42) == 42)/*kpp:endif string_consumer.cpp:@3545*/;
+	consumer.SkipSint16LE();
+	/*kpp:if string_consumer.cpp:@3612*/check(consumer.ReadSint16LE(42) == 42)/*kpp:endif string_consumer.cpp:@3612*/;
+}
+
+/*kpp:if string_consumer.cpp:@3655*/test StringConsumerBinary32/*kpp:endif string_consumer.cpp:@3655*/
+{
+	StringConsumer consumer("\xFF\xFF\xFF\xFF\xFE\xFF\xFF\xFF\xFD\xFF\xFF\xFF"sv);
+	/*kpp:if string_consumer.cpp:@3777*/check(consumer.PeekUint32LE() == 0xFFFFFFFF)/*kpp:endif string_consumer.cpp:@3777*/;
+	/*kpp:if string_consumer.cpp:@3824*/check(consumer.PeekSint32LE() == -1)/*kpp:endif string_consumer.cpp:@3824*/;
+	consumer.SkipUint32LE();
+	/*kpp:if string_consumer.cpp:@3889*/check(consumer.PeekUint32LE() == 0xFFFFFFFE)/*kpp:endif string_consumer.cpp:@3889*/;
+	/*kpp:if string_consumer.cpp:@3936*/check(consumer.PeekSint32LE() == -2)/*kpp:endif string_consumer.cpp:@3936*/;
+	/*kpp:if string_consumer.cpp:@3975*/check(consumer.ReadUint32LE() == 0xFFFFFFFE)/*kpp:endif string_consumer.cpp:@3975*/;
+	/*kpp:if string_consumer.cpp:@4022*/check(consumer.PeekUint32LE() == 0xFFFFFFFD)/*kpp:endif string_consumer.cpp:@4022*/;
+	/*kpp:if string_consumer.cpp:@4069*/check(consumer.PeekSint32LE() == -3)/*kpp:endif string_consumer.cpp:@4069*/;
+	/*kpp:if string_consumer.cpp:@4108*/check(consumer.ReadSint32LE() == -3)/*kpp:endif string_consumer.cpp:@4108*/;
+	/*kpp:if string_consumer.cpp:@4147*/check(consumer.PeekUint32LE() == std::nullopt)/*kpp:endif string_consumer.cpp:@4147*/;
+	/*kpp:if string_consumer.cpp:@4196*/check(consumer.PeekSint32LE() == std::nullopt)/*kpp:endif string_consumer.cpp:@4196*/;
+	/*kpp:if string_consumer.cpp:@4245*/check(consumer.ReadUint32LE(42) == 42)/*kpp:endif string_consumer.cpp:@4245*/;
+	consumer.SkipSint32LE();
+	/*kpp:if string_consumer.cpp:@4312*/check(consumer.ReadSint32LE(42) == 42)/*kpp:endif string_consumer.cpp:@4312*/;
+}
+
+/*kpp:if string_consumer.cpp:@4355*/test StringConsumerBinary64/*kpp:endif string_consumer.cpp:@4355*/
+{
+	StringConsumer consumer("\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFE\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFD\xFF\xFF\xFF\xFF\xFF\xFF\xFF"sv);
+	/*kpp:if string_consumer.cpp:@4525*/check(consumer.PeekUint64LE() == 0xFFFFFFFF'FFFFFFFF)/*kpp:endif string_consumer.cpp:@4525*/;
+	/*kpp:if string_consumer.cpp:@4581*/check(consumer.PeekSint64LE() == -1)/*kpp:endif string_consumer.cpp:@4581*/;
+	consumer.SkipUint64LE();
+	/*kpp:if string_consumer.cpp:@4646*/check(consumer.PeekUint64LE() == 0xFFFFFFFF'FFFFFFFE)/*kpp:endif string_consumer.cpp:@4646*/;
+	/*kpp:if string_consumer.cpp:@4702*/check(consumer.PeekSint64LE() == -2)/*kpp:endif string_consumer.cpp:@4702*/;
+	/*kpp:if string_consumer.cpp:@4741*/check(consumer.ReadUint64LE() == 0xFFFFFFFF'FFFFFFFE)/*kpp:endif string_consumer.cpp:@4741*/;
+	/*kpp:if string_consumer.cpp:@4797*/check(consumer.PeekUint64LE() == 0xFFFFFFFF'FFFFFFFD)/*kpp:endif string_consumer.cpp:@4797*/;
+	/*kpp:if string_consumer.cpp:@4853*/check(consumer.PeekSint64LE() == -3)/*kpp:endif string_consumer.cpp:@4853*/;
+	/*kpp:if string_consumer.cpp:@4892*/check(consumer.ReadSint64LE() == -3)/*kpp:endif string_consumer.cpp:@4892*/;
+	/*kpp:if string_consumer.cpp:@4931*/check(consumer.PeekUint64LE() == std::nullopt)/*kpp:endif string_consumer.cpp:@4931*/;
+	/*kpp:if string_consumer.cpp:@4980*/check(consumer.PeekSint64LE() == std::nullopt)/*kpp:endif string_consumer.cpp:@4980*/;
+	/*kpp:if string_consumer.cpp:@5029*/check(consumer.ReadUint64LE(42) == 42)/*kpp:endif string_consumer.cpp:@5029*/;
+	consumer.SkipSint64LE();
+	/*kpp:if string_consumer.cpp:@5096*/check(consumer.ReadSint64LE(42) == 42)/*kpp:endif string_consumer.cpp:@5096*/;
+}
+
+/*kpp:if string_consumer.cpp:@5139*/test StringConsumerUtf8/*kpp:endif string_consumer.cpp:@5139*/
+{
+	StringConsumer consumer("a\u1234\xFF\xFE""b"sv);
+	/*kpp:if string_consumer.cpp:@5227*/check(consumer.PeekUtf8() == std::Pair<StringConsumer::size_type, char32_t>(1, 'a'))/*kpp:endif string_consumer.cpp:@5227*/;
+	consumer.SkipUtf8();
+	/*kpp:if string_consumer.cpp:@5336*/check(consumer.PeekUtf8() == std::Pair<StringConsumer::size_type, char32_t>(3, 0x1234))/*kpp:endif string_consumer.cpp:@5336*/;
+	/*kpp:if string_consumer.cpp:@5426*/check(consumer.ReadUtf8() == 0x1234)/*kpp:endif string_consumer.cpp:@5426*/;
+	/*kpp:if string_consumer.cpp:@5465*/check(consumer.PeekUint8() == 0xFF)/*kpp:endif string_consumer.cpp:@5465*/;
+	/*kpp:if string_consumer.cpp:@5503*/check(consumer.PeekUtf8() == std::Pair<StringConsumer::size_type, char32_t>(0, 0))/*kpp:endif string_consumer.cpp:@5503*/;
+	/*kpp:if string_consumer.cpp:@5588*/check(consumer.ReadUtf8() == '?')/*kpp:endif string_consumer.cpp:@5588*/;
+	/*kpp:if string_consumer.cpp:@5624*/check(consumer.PeekUint8() == 0xFE)/*kpp:endif string_consumer.cpp:@5624*/;
+	/*kpp:if string_consumer.cpp:@5662*/check(consumer.PeekUtf8() == std::Pair<StringConsumer::size_type, char32_t>(0, 0))/*kpp:endif string_consumer.cpp:@5662*/;
+	consumer.SkipUtf8();
+	/*kpp:if string_consumer.cpp:@5769*/check(consumer.PeekUtf8() == std::Pair<StringConsumer::size_type, char32_t>(1, 'b'))/*kpp:endif string_consumer.cpp:@5769*/;
+	/*kpp:if string_consumer.cpp:@5856*/check(consumer.ReadUtf8() == 'b')/*kpp:endif string_consumer.cpp:@5856*/;
+	/*kpp:if string_consumer.cpp:@5892*/check(!consumer.AnyBytesLeft())/*kpp:endif string_consumer.cpp:@5892*/;
+	/*kpp:if string_consumer.cpp:@5926*/check(consumer.PeekUtf8() == std::Pair<StringConsumer::size_type, char32_t>(0, 0))/*kpp:endif string_consumer.cpp:@5926*/;
+	/*kpp:if string_consumer.cpp:@6011*/check(consumer.ReadUtf8() == '?')/*kpp:endif string_consumer.cpp:@6011*/;
+}
+
+/*kpp:if string_consumer.cpp:@6049*/test StringConsumerConditions/*kpp:endif string_consumer.cpp:@6049*/
+{
+	StringConsumer consumer("ABCDabcde\u0234@@@gh\0\0\0ij\0\0\0kl"sv);
+	/*kpp:if string_consumer.cpp:@6161*/check(consumer.PeekIf("AB"))/*kpp:endif string_consumer.cpp:@6161*/;
+	/*kpp:if string_consumer.cpp:@6192*/check(consumer.PeekCharIf('A'))/*kpp:endif string_consumer.cpp:@6192*/;
+	/*kpp:if string_consumer.cpp:@6226*/check(consumer.PeekUtf8If('A'))/*kpp:endif string_consumer.cpp:@6226*/;
+	/*kpp:if string_consumer.cpp:@6260*/check(!consumer.PeekIf("CD"))/*kpp:endif string_consumer.cpp:@6260*/;
+	/*kpp:if string_consumer.cpp:@6292*/check(!consumer.ReadIf("CD"))/*kpp:endif string_consumer.cpp:@6292*/;
+	consumer.SkipIf("CD");
+	/*kpp:if string_consumer.cpp:@6348*/check(consumer.ReadIf("AB"))/*kpp:endif string_consumer.cpp:@6348*/;
+	/*kpp:if string_consumer.cpp:@6379*/check(consumer.PeekIf("CD"))/*kpp:endif string_consumer.cpp:@6379*/;
+	consumer.SkipIf("CD");
+	/*kpp:if string_consumer.cpp:@6434*/check(consumer.Peek(2) == "ab")/*kpp:endif string_consumer.cpp:@6434*/;
+	/*kpp:if string_consumer.cpp:@6468*/check(consumer.Read(2) == "ab")/*kpp:endif string_consumer.cpp:@6468*/;
+	/*kpp:if string_consumer.cpp:@6502*/check(consumer.Peek(2) == "cd")/*kpp:endif string_consumer.cpp:@6502*/;
+	/*kpp:if string_consumer.cpp:@6536*/check(consumer.Find("e\u0234") == 2)/*kpp:endif string_consumer.cpp:@6536*/;
+	/*kpp:if string_consumer.cpp:@6575*/check(consumer.Find("ab") == StringConsumer::npos)/*kpp:endif string_consumer.cpp:@6575*/;
+	/*kpp:if string_consumer.cpp:@6628*/check(consumer.FindChar('e') == 2)/*kpp:endif string_consumer.cpp:@6628*/;
+	/*kpp:if string_consumer.cpp:@6665*/check(consumer.FindChar('a') == StringConsumer::npos)/*kpp:endif string_consumer.cpp:@6665*/;
+	/*kpp:if string_consumer.cpp:@6721*/check(consumer.FindUtf8(0x234) == 3)/*kpp:endif string_consumer.cpp:@6721*/;
+	/*kpp:if string_consumer.cpp:@6760*/check(consumer.FindUtf8(0x1234) == StringConsumer::npos)/*kpp:endif string_consumer.cpp:@6760*/;
+	consumer.Skip(2);
+	/*kpp:if string_consumer.cpp:@6838*/check(consumer.Peek(3) == "e\u0234")/*kpp:endif string_consumer.cpp:@6838*/;
+	/*kpp:if string_consumer.cpp:@6877*/check(consumer.PeekUntil("e", StringConsumer::READ_ALL_SEPARATORS) == "e")/*kpp:endif string_consumer.cpp:@6877*/;
+	/*kpp:if string_consumer.cpp:@6954*/check(consumer.PeekUntil("e", StringConsumer::READ_ONE_SEPARATOR) == "e")/*kpp:endif string_consumer.cpp:@6954*/;
+	/*kpp:if string_consumer.cpp:@7030*/check(consumer.PeekUntil("e", StringConsumer::KEEP_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@7030*/;
+	/*kpp:if string_consumer.cpp:@7101*/check(consumer.PeekUntil("e", StringConsumer::SKIP_ONE_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@7101*/;
+	/*kpp:if string_consumer.cpp:@7176*/check(consumer.PeekUntil("e", StringConsumer::SKIP_ALL_SEPARATORS) == "")/*kpp:endif string_consumer.cpp:@7176*/;
+	/*kpp:if string_consumer.cpp:@7252*/check(consumer.PeekUntil("@", StringConsumer::READ_ALL_SEPARATORS) == "e\u0234@@@")/*kpp:endif string_consumer.cpp:@7252*/;
+	/*kpp:if string_consumer.cpp:@7338*/check(consumer.PeekUntil("@", StringConsumer::READ_ONE_SEPARATOR) == "e\u0234@")/*kpp:endif string_consumer.cpp:@7338*/;
+	/*kpp:if string_consumer.cpp:@7421*/check(consumer.PeekUntil("@", StringConsumer::KEEP_SEPARATOR) == "e\u0234")/*kpp:endif string_consumer.cpp:@7421*/;
+	/*kpp:if string_consumer.cpp:@7499*/check(consumer.PeekUntil("@", StringConsumer::SKIP_ONE_SEPARATOR) == "e\u0234")/*kpp:endif string_consumer.cpp:@7499*/;
+	/*kpp:if string_consumer.cpp:@7581*/check(consumer.PeekUntil("@", StringConsumer::SKIP_ALL_SEPARATORS) == "e\u0234")/*kpp:endif string_consumer.cpp:@7581*/;
+	/*kpp:if string_consumer.cpp:@7664*/check(consumer.ReadUntil("@", StringConsumer::KEEP_SEPARATOR) == "e\u0234")/*kpp:endif string_consumer.cpp:@7664*/;
+	/*kpp:if string_consumer.cpp:@7742*/check(consumer.ReadUntil("@", StringConsumer::READ_ONE_SEPARATOR) == "@")/*kpp:endif string_consumer.cpp:@7742*/;
+	/*kpp:if string_consumer.cpp:@7818*/check(consumer.ReadUntil("@", StringConsumer::READ_ALL_SEPARATORS) == "@@")/*kpp:endif string_consumer.cpp:@7818*/;
+	/*kpp:if string_consumer.cpp:@7896*/check(consumer.PeekUntilChar('\0', StringConsumer::READ_ALL_SEPARATORS) == "gh\0\0\0"sv)/*kpp:endif string_consumer.cpp:@7896*/;
+	/*kpp:if string_consumer.cpp:@7987*/check(consumer.PeekUntilChar('\0', StringConsumer::READ_ONE_SEPARATOR) == "gh\0"sv)/*kpp:endif string_consumer.cpp:@7987*/;
+	/*kpp:if string_consumer.cpp:@8073*/check(consumer.PeekUntilChar('\0', StringConsumer::KEEP_SEPARATOR) == "gh")/*kpp:endif string_consumer.cpp:@8073*/;
+	/*kpp:if string_consumer.cpp:@8151*/check(consumer.PeekUntilChar('\0', StringConsumer::SKIP_ONE_SEPARATOR) == "gh")/*kpp:endif string_consumer.cpp:@8151*/;
+	/*kpp:if string_consumer.cpp:@8233*/check(consumer.PeekUntilChar('\0', StringConsumer::SKIP_ALL_SEPARATORS) == "gh")/*kpp:endif string_consumer.cpp:@8233*/;
+	/*kpp:if string_consumer.cpp:@8316*/check(consumer.ReadUntilChar('\0', StringConsumer::READ_ONE_SEPARATOR) == "gh\0"sv)/*kpp:endif string_consumer.cpp:@8316*/;
+	/*kpp:if string_consumer.cpp:@8402*/check(consumer.PeekUntilChar('\0', StringConsumer::READ_ALL_SEPARATORS) == "\0\0"sv)/*kpp:endif string_consumer.cpp:@8402*/;
+	/*kpp:if string_consumer.cpp:@8489*/check(consumer.ReadUntilChar('\0', StringConsumer::SKIP_ONE_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@8489*/;
+	/*kpp:if string_consumer.cpp:@8569*/check(consumer.PeekUntilChar('\0', StringConsumer::READ_ALL_SEPARATORS) == "\0"sv)/*kpp:endif string_consumer.cpp:@8569*/;
+	consumer.SkipUntilUtf8(0, StringConsumer::READ_ALL_SEPARATORS);
+	/*kpp:if string_consumer.cpp:@8719*/check(consumer.PeekUntilUtf8(0, StringConsumer::KEEP_SEPARATOR) == "ij")/*kpp:endif string_consumer.cpp:@8719*/;
+	consumer.SkipUntilUtf8(0, StringConsumer::SKIP_ALL_SEPARATORS);
+	/*kpp:if string_consumer.cpp:@8859*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::READ_ALL_SEPARATORS) == "kl")/*kpp:endif string_consumer.cpp:@8859*/;
+	/*kpp:if string_consumer.cpp:@8943*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::READ_ONE_SEPARATOR) == "kl")/*kpp:endif string_consumer.cpp:@8943*/;
+	/*kpp:if string_consumer.cpp:@9026*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::KEEP_SEPARATOR) == "kl")/*kpp:endif string_consumer.cpp:@9026*/;
+	/*kpp:if string_consumer.cpp:@9105*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::SKIP_ONE_SEPARATOR) == "kl")/*kpp:endif string_consumer.cpp:@9105*/;
+	/*kpp:if string_consumer.cpp:@9188*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::SKIP_ALL_SEPARATORS) == "kl")/*kpp:endif string_consumer.cpp:@9188*/;
+	/*kpp:if string_consumer.cpp:@9272*/check(consumer.ReadUntilUtf8(0x234, StringConsumer::READ_ALL_SEPARATORS) == "kl")/*kpp:endif string_consumer.cpp:@9272*/;
+	/*kpp:if string_consumer.cpp:@9356*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::READ_ALL_SEPARATORS) == "")/*kpp:endif string_consumer.cpp:@9356*/;
+	/*kpp:if string_consumer.cpp:@9438*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::READ_ONE_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@9438*/;
+	/*kpp:if string_consumer.cpp:@9519*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::KEEP_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@9519*/;
+	/*kpp:if string_consumer.cpp:@9596*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::SKIP_ONE_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@9596*/;
+	/*kpp:if string_consumer.cpp:@9677*/check(consumer.PeekUntilUtf8(0x234, StringConsumer::SKIP_ALL_SEPARATORS) == "")/*kpp:endif string_consumer.cpp:@9677*/;
+	/*kpp:if string_consumer.cpp:@9759*/check(consumer.ReadUntilUtf8(0x234, StringConsumer::READ_ALL_SEPARATORS) == "")/*kpp:endif string_consumer.cpp:@9759*/;
+	/*kpp:if string_consumer.cpp:@9841*/check(consumer.ReadUntilUtf8(0x234, StringConsumer::READ_ONE_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@9841*/;
+	/*kpp:if string_consumer.cpp:@9922*/check(consumer.ReadUntilUtf8(0x234, StringConsumer::KEEP_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@9922*/;
+	/*kpp:if string_consumer.cpp:@9999*/check(consumer.ReadUntilUtf8(0x234, StringConsumer::SKIP_ONE_SEPARATOR) == "")/*kpp:endif string_consumer.cpp:@9999*/;
+	/*kpp:if string_consumer.cpp:@10080*/check(consumer.ReadUntilUtf8(0x234, StringConsumer::SKIP_ALL_SEPARATORS) == "")/*kpp:endif string_consumer.cpp:@10080*/;
+	/*kpp:if string_consumer.cpp:@10162*/check(consumer.Peek(2) == "")/*kpp:endif string_consumer.cpp:@10162*/;
+	/*kpp:if string_consumer.cpp:@10194*/check(consumer.Read(2) == "")/*kpp:endif string_consumer.cpp:@10194*/;
+}
+
+/*kpp:if string_consumer.cpp:@10228*/test StringConsumerAscii/*kpp:endif string_consumer.cpp:@10228*/
+{
+	StringConsumer consumer("abcdefgh  \r\n\tAB  \r\n\t"sv);
+	/*kpp:if string_consumer.cpp:@10325*/check(consumer.FindCharIn("dc") == 2)/*kpp:endif string_consumer.cpp:@10325*/;
+	/*kpp:if string_consumer.cpp:@10365*/check(consumer.FindCharIn("xy") == StringConsumer::npos)/*kpp:endif string_consumer.cpp:@10365*/;
+	/*kpp:if string_consumer.cpp:@10424*/check(consumer.FindCharNotIn("ba") == 2)/*kpp:endif string_consumer.cpp:@10424*/;
+	/*kpp:if string_consumer.cpp:@10467*/check(consumer.PeekUntilCharNotIn("ba") == "ab")/*kpp:endif string_consumer.cpp:@10467*/;
+	/*kpp:if string_consumer.cpp:@10518*/check(consumer.PeekUntilCharNotIn("dc") == "")/*kpp:endif string_consumer.cpp:@10518*/;
+	/*kpp:if string_consumer.cpp:@10567*/check(consumer.PeekUntilCharIn("ba") == "")/*kpp:endif string_consumer.cpp:@10567*/;
+	/*kpp:if string_consumer.cpp:@10613*/check(consumer.PeekUntilCharIn("dc") == "ab")/*kpp:endif string_consumer.cpp:@10613*/;
+	/*kpp:if string_consumer.cpp:@10661*/check(consumer.ReadUntilCharNotIn("dc") == "")/*kpp:endif string_consumer.cpp:@10661*/;
+	/*kpp:if string_consumer.cpp:@10710*/check(consumer.ReadUntilCharNotIn("ba") == "ab")/*kpp:endif string_consumer.cpp:@10710*/;
+	/*kpp:if string_consumer.cpp:@10761*/check(consumer.ReadUntilCharIn("dc") == "")/*kpp:endif string_consumer.cpp:@10761*/;
+	/*kpp:if string_consumer.cpp:@10807*/check(consumer.ReadUntilCharIn("fe") == "cd")/*kpp:endif string_consumer.cpp:@10807*/;
+	/*kpp:if string_consumer.cpp:@10855*/check(consumer.PeekIf("ef"))/*kpp:endif string_consumer.cpp:@10855*/;
+	consumer.SkipUntilCharNotIn("ji");
+	/*kpp:if string_consumer.cpp:@10922*/check(consumer.PeekIf("ef"))/*kpp:endif string_consumer.cpp:@10922*/;
+	consumer.SkipUntilCharNotIn("fe");
+	/*kpp:if string_consumer.cpp:@10989*/check(consumer.PeekIf("gh"))/*kpp:endif string_consumer.cpp:@10989*/;
+	consumer.SkipUntilCharIn("hg");
+	/*kpp:if string_consumer.cpp:@11053*/check(consumer.PeekIf("gh"))/*kpp:endif string_consumer.cpp:@11053*/;
+	consumer.SkipUntilCharIn(StringConsumer::WHITESPACE_OR_NEWLINE);
+	/*kpp:if string_consumer.cpp:@11150*/check(consumer.PeekCharIfIn(StringConsumer::WHITESPACE_OR_NEWLINE) == ' ')/*kpp:endif string_consumer.cpp:@11150*/;
+	/*kpp:if string_consumer.cpp:@11227*/check(consumer.ReadCharIfIn(StringConsumer::WHITESPACE_OR_NEWLINE) == ' ')/*kpp:endif string_consumer.cpp:@11227*/;
+	consumer.SkipCharIfIn(StringConsumer::WHITESPACE_OR_NEWLINE);
+	/*kpp:if string_consumer.cpp:@11367*/check(consumer.PeekUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE) == "\r")/*kpp:endif string_consumer.cpp:@11367*/;
+	/*kpp:if string_consumer.cpp:@11451*/check(consumer.ReadUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE) == "\r")/*kpp:endif string_consumer.cpp:@11451*/;
+	consumer.SkipUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE);
+	/*kpp:if string_consumer.cpp:@11604*/check(consumer.PeekCharIfIn(StringConsumer::WHITESPACE_OR_NEWLINE) == '\n')/*kpp:endif string_consumer.cpp:@11604*/;
+	/*kpp:if string_consumer.cpp:@11682*/check(consumer.ReadCharIfIn(StringConsumer::WHITESPACE_OR_NEWLINE) == '\n')/*kpp:endif string_consumer.cpp:@11682*/;
+	/*kpp:if string_consumer.cpp:@11760*/check(consumer.PeekUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE) == "\t")/*kpp:endif string_consumer.cpp:@11760*/;
+	/*kpp:if string_consumer.cpp:@11844*/check(consumer.ReadUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE) == "\t")/*kpp:endif string_consumer.cpp:@11844*/;
+	consumer.SkipUntilCharNotIn(StringConsumer::WHITESPACE_NO_NEWLINE);
+	/*kpp:if string_consumer.cpp:@11997*/check(consumer.PeekUntilCharIn(StringConsumer::WHITESPACE_OR_NEWLINE) == "AB")/*kpp:endif string_consumer.cpp:@11997*/;
+	/*kpp:if string_consumer.cpp:@12078*/check(consumer.ReadUntilCharIn(StringConsumer::WHITESPACE_OR_NEWLINE) == "AB")/*kpp:endif string_consumer.cpp:@12078*/;
+	/*kpp:if string_consumer.cpp:@12159*/check(consumer.PeekUntilCharNotIn(StringConsumer::WHITESPACE_OR_NEWLINE) == "  \r\n\t")/*kpp:endif string_consumer.cpp:@12159*/;
+	consumer.SkipUntilCharNotIn(StringConsumer::WHITESPACE_OR_NEWLINE);
+	/*kpp:if string_consumer.cpp:@12318*/check(!consumer.AnyBytesLeft())/*kpp:endif string_consumer.cpp:@12318*/;
+}
+
+/*kpp:if string_consumer.cpp:@12354*/test StringConsumerParseInt/*kpp:endif string_consumer.cpp:@12354*/
+{
+	StringConsumer consumer("1 a -a -2 -8 ffffFFFF ffffFFFF -1aaaAAAA -1aaaAAAA +3 1234567890123 1234567890123 1234567890123 ffffFFFFffffFFFE ffffFFFFffffFFFE ffffFFFFffffFFFE ffffFFFFffffFFFE -0x1aaaAAAAaaaaAAAA -1234567890123 "sv);
+	/*kpp:if string_consumer.cpp:@12628*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(1, 1))/*kpp:endif string_consumer.cpp:@12628*/;
+	/*kpp:if string_consumer.cpp:@12731*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(1, 1))/*kpp:endif string_consumer.cpp:@12731*/;
+	/*kpp:if string_consumer.cpp:@12832*/check(consumer.PeekIntegerBase<u32>(8) == std::Pair<StringConsumer::size_type, u32>(1, 1))/*kpp:endif string_consumer.cpp:@12832*/;
+	/*kpp:if string_consumer.cpp:@12935*/check(consumer.PeekIntegerBase<i32>(8) == std::Pair<StringConsumer::size_type, i32>(1, 1))/*kpp:endif string_consumer.cpp:@12935*/;
+	/*kpp:if string_consumer.cpp:@13036*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(1, 1))/*kpp:endif string_consumer.cpp:@13036*/;
+	/*kpp:if string_consumer.cpp:@13140*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(1, 1))/*kpp:endif string_consumer.cpp:@13140*/;
+	/*kpp:if string_consumer.cpp:@13242*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(1, 1))/*kpp:endif string_consumer.cpp:@13242*/;
+	/*kpp:if string_consumer.cpp:@13346*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(1, 1))/*kpp:endif string_consumer.cpp:@13346*/;
+	/*kpp:if string_consumer.cpp:@13448*/check(consumer.TryReadIntegerBase<u32>(10) == 1)/*kpp:endif string_consumer.cpp:@13448*/;
+	/*kpp:if string_consumer.cpp:@13504*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@13504*/;
+	/*kpp:if string_consumer.cpp:@13540*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@13540*/;
+	/*kpp:if string_consumer.cpp:@13643*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@13643*/;
+	/*kpp:if string_consumer.cpp:@13744*/check(consumer.PeekIntegerBase<u32>(8) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@13744*/;
+	/*kpp:if string_consumer.cpp:@13847*/check(consumer.PeekIntegerBase<i32>(8) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@13847*/;
+	/*kpp:if string_consumer.cpp:@13948*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@13948*/;
+	/*kpp:if string_consumer.cpp:@14052*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@14052*/;
+	/*kpp:if string_consumer.cpp:@14154*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(1, 0xa))/*kpp:endif string_consumer.cpp:@14154*/;
+	/*kpp:if string_consumer.cpp:@14260*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(1, 0xa))/*kpp:endif string_consumer.cpp:@14260*/;
+	/*kpp:if string_consumer.cpp:@14364*/check(consumer.ReadIntegerBase<u32>(16) == 0xa)/*kpp:endif string_consumer.cpp:@14364*/;
+	/*kpp:if string_consumer.cpp:@14419*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@14419*/;
+	/*kpp:if string_consumer.cpp:@14455*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@14455*/;
+	/*kpp:if string_consumer.cpp:@14558*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@14558*/;
+	/*kpp:if string_consumer.cpp:@14659*/check(consumer.PeekIntegerBase<u32>(8) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@14659*/;
+	/*kpp:if string_consumer.cpp:@14762*/check(consumer.PeekIntegerBase<i32>(8) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@14762*/;
+	/*kpp:if string_consumer.cpp:@14863*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@14863*/;
+	/*kpp:if string_consumer.cpp:@14967*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@14967*/;
+	/*kpp:if string_consumer.cpp:@15069*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@15069*/;
+	/*kpp:if string_consumer.cpp:@15173*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(2, -0xa))/*kpp:endif string_consumer.cpp:@15173*/;
+	/*kpp:if string_consumer.cpp:@15278*/check(consumer.ReadIntegerBase<i32>(16) == -0xa)/*kpp:endif string_consumer.cpp:@15278*/;
+	/*kpp:if string_consumer.cpp:@15333*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@15333*/;
+	/*kpp:if string_consumer.cpp:@15369*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@15369*/;
+	/*kpp:if string_consumer.cpp:@15472*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(2, -2))/*kpp:endif string_consumer.cpp:@15472*/;
+	/*kpp:if string_consumer.cpp:@15574*/check(consumer.PeekIntegerBase<u32>(8) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@15574*/;
+	/*kpp:if string_consumer.cpp:@15677*/check(consumer.PeekIntegerBase<i32>(8) == std::Pair<StringConsumer::size_type, i32>(2, -2))/*kpp:endif string_consumer.cpp:@15677*/;
+	/*kpp:if string_consumer.cpp:@15779*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@15779*/;
+	/*kpp:if string_consumer.cpp:@15883*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(2, -2))/*kpp:endif string_consumer.cpp:@15883*/;
+	/*kpp:if string_consumer.cpp:@15986*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@15986*/;
+	/*kpp:if string_consumer.cpp:@16090*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(2, -2))/*kpp:endif string_consumer.cpp:@16090*/;
+	/*kpp:if string_consumer.cpp:@16193*/check(consumer.TryReadIntegerBase<u32>(10) == std::nullopt)/*kpp:endif string_consumer.cpp:@16193*/;
+	/*kpp:if string_consumer.cpp:@16260*/check(consumer.ReadIntegerBase<u32>(10) == 0)/*kpp:endif string_consumer.cpp:@16260*/;
+	/*kpp:if string_consumer.cpp:@16313*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@16313*/;
+	/*kpp:if string_consumer.cpp:@16349*/check(consumer.PeekIntegerBase<u32>(8) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@16349*/;
+	/*kpp:if string_consumer.cpp:@16452*/check(consumer.PeekIntegerBase<i32>(8) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@16452*/;
+	/*kpp:if string_consumer.cpp:@16553*/check(consumer.TryReadIntegerBase<u32>(8) == std::nullopt)/*kpp:endif string_consumer.cpp:@16553*/;
+	/*kpp:if string_consumer.cpp:@16619*/check(consumer.TryReadIntegerBase<i32>(8) == std::nullopt)/*kpp:endif string_consumer.cpp:@16619*/;
+	/*kpp:if string_consumer.cpp:@16684*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@16684*/;
+	/*kpp:if string_consumer.cpp:@16788*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(2, -8))/*kpp:endif string_consumer.cpp:@16788*/;
+	/*kpp:if string_consumer.cpp:@16891*/check(consumer.TryReadIntegerBase<u32>(10) == std::nullopt)/*kpp:endif string_consumer.cpp:@16891*/;
+	/*kpp:if string_consumer.cpp:@16958*/check(consumer.ReadIntegerBase<i32>(10) == -8)/*kpp:endif string_consumer.cpp:@16958*/;
+	/*kpp:if string_consumer.cpp:@17011*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@17011*/;
+	/*kpp:if string_consumer.cpp:@17047*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(8, 0xffffffff))/*kpp:endif string_consumer.cpp:@17047*/;
+	/*kpp:if string_consumer.cpp:@17160*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@17160*/;
+	/*kpp:if string_consumer.cpp:@17262*/check(consumer.PeekIntegerBase<u32>(16, true) == std::Pair<StringConsumer::size_type, u32>(8, 0xffffffff))/*kpp:endif string_consumer.cpp:@17262*/;
+	/*kpp:if string_consumer.cpp:@17381*/check(consumer.PeekIntegerBase<i32>(16, true) == std::Pair<StringConsumer::size_type, i32>(8, 0x7fffffff))/*kpp:endif string_consumer.cpp:@17381*/;
+	/*kpp:if string_consumer.cpp:@17498*/check(consumer.TryReadIntegerBase<i32>(16) == std::nullopt)/*kpp:endif string_consumer.cpp:@17498*/;
+	/*kpp:if string_consumer.cpp:@17564*/check(consumer.ReadIntegerBase<i32>(16) == 0)/*kpp:endif string_consumer.cpp:@17564*/;
+	/*kpp:if string_consumer.cpp:@17616*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@17616*/;
+	/*kpp:if string_consumer.cpp:@17652*/check(consumer.TryReadIntegerBase<u32>(16) == 0xffffffff)/*kpp:endif string_consumer.cpp:@17652*/;
+	/*kpp:if string_consumer.cpp:@17717*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@17717*/;
+	/*kpp:if string_consumer.cpp:@17753*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@17753*/;
+	/*kpp:if string_consumer.cpp:@17857*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(9, -0x1aaaaaaa))/*kpp:endif string_consumer.cpp:@17857*/;
+	/*kpp:if string_consumer.cpp:@17969*/check(consumer.PeekIntegerBase<u32>(16, true) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@17969*/;
+	/*kpp:if string_consumer.cpp:@18079*/check(consumer.PeekIntegerBase<i32>(16, true) == std::Pair<StringConsumer::size_type, i32>(9, -0x1aaaaaaa))/*kpp:endif string_consumer.cpp:@18079*/;
+	/*kpp:if string_consumer.cpp:@18197*/check(consumer.TryReadIntegerBase<u32>(16) == std::nullopt)/*kpp:endif string_consumer.cpp:@18197*/;
+	/*kpp:if string_consumer.cpp:@18264*/check(consumer.ReadIntegerBase<u32>(16) == 0)/*kpp:endif string_consumer.cpp:@18264*/;
+	/*kpp:if string_consumer.cpp:@18317*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@18317*/;
+	/*kpp:if string_consumer.cpp:@18353*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@18353*/;
+	/*kpp:if string_consumer.cpp:@18457*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(9, -0x1aaaaaaa))/*kpp:endif string_consumer.cpp:@18457*/;
+	/*kpp:if string_consumer.cpp:@18569*/check(consumer.TryReadIntegerBase<u32>(16) == std::nullopt)/*kpp:endif string_consumer.cpp:@18569*/;
+	/*kpp:if string_consumer.cpp:@18636*/check(consumer.ReadIntegerBase<i32>(16) == -0x1aaaaaaa)/*kpp:endif string_consumer.cpp:@18636*/;
+	/*kpp:if string_consumer.cpp:@18698*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@18698*/;
+	/*kpp:if string_consumer.cpp:@18734*/check(consumer.PeekIntegerBase<u32>(8) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@18734*/;
+	/*kpp:if string_consumer.cpp:@18837*/check(consumer.PeekIntegerBase<i32>(8) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@18837*/;
+	/*kpp:if string_consumer.cpp:@18938*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@18938*/;
+	/*kpp:if string_consumer.cpp:@19042*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@19042*/;
+	consumer.SkipIntegerBase(10);
+	/*kpp:if string_consumer.cpp:@19175*/check(consumer.ReadUtf8() == '+')/*kpp:endif string_consumer.cpp:@19175*/;
+	/*kpp:if string_consumer.cpp:@19211*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(1, 3))/*kpp:endif string_consumer.cpp:@19211*/;
+	/*kpp:if string_consumer.cpp:@19315*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(1, 3))/*kpp:endif string_consumer.cpp:@19315*/;
+	consumer.SkipIntegerBase(10);
+	/*kpp:if string_consumer.cpp:@19448*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@19448*/;
+	/*kpp:if string_consumer.cpp:@19484*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@19484*/;
+	/*kpp:if string_consumer.cpp:@19588*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@19588*/;
+	/*kpp:if string_consumer.cpp:@19690*/check(consumer.PeekIntegerBase<u64>(10) == std::Pair<StringConsumer::size_type, u64>(13, 1234567890123))/*kpp:endif string_consumer.cpp:@19690*/;
+	/*kpp:if string_consumer.cpp:@19807*/check(consumer.PeekIntegerBase<i64>(10) == std::Pair<StringConsumer::size_type, i64>(13, 1234567890123))/*kpp:endif string_consumer.cpp:@19807*/;
+	/*kpp:if string_consumer.cpp:@19922*/check(consumer.PeekIntegerBase<u32>(10, true) == std::Pair<StringConsumer::size_type, u32>(13, 0xffffffff))/*kpp:endif string_consumer.cpp:@19922*/;
+	/*kpp:if string_consumer.cpp:@20042*/check(consumer.PeekIntegerBase<i32>(10, true) == std::Pair<StringConsumer::size_type, i32>(13, 0x7fffffff))/*kpp:endif string_consumer.cpp:@20042*/;
+	/*kpp:if string_consumer.cpp:@20160*/check(consumer.PeekIntegerBase<u64>(10, true) == std::Pair<StringConsumer::size_type, u64>(13, 1234567890123))/*kpp:endif string_consumer.cpp:@20160*/;
+	/*kpp:if string_consumer.cpp:@20283*/check(consumer.PeekIntegerBase<i64>(10, true) == std::Pair<StringConsumer::size_type, i64>(13, 1234567890123))/*kpp:endif string_consumer.cpp:@20283*/;
+	/*kpp:if string_consumer.cpp:@20404*/check(consumer.TryReadIntegerBase<u32>(10) == std::nullopt)/*kpp:endif string_consumer.cpp:@20404*/;
+	/*kpp:if string_consumer.cpp:@20471*/check(consumer.ReadIntegerBase<u32>(10) == 0)/*kpp:endif string_consumer.cpp:@20471*/;
+	/*kpp:if string_consumer.cpp:@20524*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@20524*/;
+	/*kpp:if string_consumer.cpp:@20560*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@20560*/;
+	/*kpp:if string_consumer.cpp:@20664*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@20664*/;
+	/*kpp:if string_consumer.cpp:@20766*/check(consumer.PeekIntegerBase<u64>(10) == std::Pair<StringConsumer::size_type, u64>(13, 1234567890123))/*kpp:endif string_consumer.cpp:@20766*/;
+	/*kpp:if string_consumer.cpp:@20883*/check(consumer.PeekIntegerBase<i64>(10) == std::Pair<StringConsumer::size_type, i64>(13, 1234567890123))/*kpp:endif string_consumer.cpp:@20883*/;
+	/*kpp:if string_consumer.cpp:@20998*/check(consumer.TryReadIntegerBase<i32>(10) == std::nullopt)/*kpp:endif string_consumer.cpp:@20998*/;
+	/*kpp:if string_consumer.cpp:@21064*/check(consumer.ReadIntegerBase<i32>(10) == 0)/*kpp:endif string_consumer.cpp:@21064*/;
+	/*kpp:if string_consumer.cpp:@21116*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@21116*/;
+	/*kpp:if string_consumer.cpp:@21152*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@21152*/;
+	/*kpp:if string_consumer.cpp:@21256*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@21256*/;
+	/*kpp:if string_consumer.cpp:@21358*/check(consumer.PeekIntegerBase<u64>(10) == std::Pair<StringConsumer::size_type, u64>(13, 1234567890123))/*kpp:endif string_consumer.cpp:@21358*/;
+	/*kpp:if string_consumer.cpp:@21475*/check(consumer.PeekIntegerBase<i64>(10) == std::Pair<StringConsumer::size_type, i64>(13, 1234567890123))/*kpp:endif string_consumer.cpp:@21475*/;
+	/*kpp:if string_consumer.cpp:@21590*/check(consumer.ReadIntegerBase<u64>(10) == 1234567890123)/*kpp:endif string_consumer.cpp:@21590*/;
+	/*kpp:if string_consumer.cpp:@21655*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@21655*/;
+	/*kpp:if string_consumer.cpp:@21691*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@21691*/;
+	/*kpp:if string_consumer.cpp:@21795*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@21795*/;
+	/*kpp:if string_consumer.cpp:@21897*/check(consumer.PeekIntegerBase<u64>(16) == std::Pair<StringConsumer::size_type, u64>(16, 0xffffffff'fffffffe))/*kpp:endif string_consumer.cpp:@21897*/;
+	/*kpp:if string_consumer.cpp:@22020*/check(consumer.PeekIntegerBase<i64>(16) == std::Pair<StringConsumer::size_type, i64>(0, 0))/*kpp:endif string_consumer.cpp:@22020*/;
+	/*kpp:if string_consumer.cpp:@22122*/check(consumer.PeekIntegerBase<u32>(16, true) == std::Pair<StringConsumer::size_type, u32>(16, 0xffffffff))/*kpp:endif string_consumer.cpp:@22122*/;
+	/*kpp:if string_consumer.cpp:@22242*/check(consumer.PeekIntegerBase<i32>(16, true) == std::Pair<StringConsumer::size_type, i32>(16, 0x7fffffff))/*kpp:endif string_consumer.cpp:@22242*/;
+	/*kpp:if string_consumer.cpp:@22360*/check(consumer.PeekIntegerBase<u64>(16, true) == std::Pair<StringConsumer::size_type, u64>(16, 0xffffffff'fffffffe))/*kpp:endif string_consumer.cpp:@22360*/;
+	/*kpp:if string_consumer.cpp:@22489*/check(consumer.PeekIntegerBase<i64>(16, true) == std::Pair<StringConsumer::size_type, i64>(16, 0x7fffffff'ffffffff))/*kpp:endif string_consumer.cpp:@22489*/;
+	/*kpp:if string_consumer.cpp:@22616*/check(consumer.ReadIntegerBase<u32>(16) == 0)/*kpp:endif string_consumer.cpp:@22616*/;
+	/*kpp:if string_consumer.cpp:@22669*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@22669*/;
+	/*kpp:if string_consumer.cpp:@22705*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@22705*/;
+	/*kpp:if string_consumer.cpp:@22809*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@22809*/;
+	/*kpp:if string_consumer.cpp:@22911*/check(consumer.PeekIntegerBase<u64>(16) == std::Pair<StringConsumer::size_type, u64>(16, 0xffffffff'fffffffe))/*kpp:endif string_consumer.cpp:@22911*/;
+	/*kpp:if string_consumer.cpp:@23034*/check(consumer.PeekIntegerBase<i64>(16) == std::Pair<StringConsumer::size_type, i64>(0, 0))/*kpp:endif string_consumer.cpp:@23034*/;
+	/*kpp:if string_consumer.cpp:@23136*/check(consumer.ReadIntegerBase<i32>(16) == 0)/*kpp:endif string_consumer.cpp:@23136*/;
+	/*kpp:if string_consumer.cpp:@23188*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@23188*/;
+	/*kpp:if string_consumer.cpp:@23224*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@23224*/;
+	/*kpp:if string_consumer.cpp:@23328*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@23328*/;
+	/*kpp:if string_consumer.cpp:@23430*/check(consumer.PeekIntegerBase<u64>(16) == std::Pair<StringConsumer::size_type, u64>(16, 0xffffffff'fffffffe))/*kpp:endif string_consumer.cpp:@23430*/;
+	/*kpp:if string_consumer.cpp:@23553*/check(consumer.PeekIntegerBase<i64>(16) == std::Pair<StringConsumer::size_type, i64>(0, 0))/*kpp:endif string_consumer.cpp:@23553*/;
+	/*kpp:if string_consumer.cpp:@23655*/check(consumer.ReadIntegerBase<i64>(16) == 0)/*kpp:endif string_consumer.cpp:@23655*/;
+	/*kpp:if string_consumer.cpp:@23707*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@23707*/;
+	/*kpp:if string_consumer.cpp:@23743*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@23743*/;
+	/*kpp:if string_consumer.cpp:@23847*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@23847*/;
+	/*kpp:if string_consumer.cpp:@23949*/check(consumer.PeekIntegerBase<u64>(16) == std::Pair<StringConsumer::size_type, u64>(16, 0xffffffff'fffffffe))/*kpp:endif string_consumer.cpp:@23949*/;
+	/*kpp:if string_consumer.cpp:@24072*/check(consumer.PeekIntegerBase<i64>(16) == std::Pair<StringConsumer::size_type, i64>(0, 0))/*kpp:endif string_consumer.cpp:@24072*/;
+	/*kpp:if string_consumer.cpp:@24174*/check(consumer.ReadIntegerBase<u64>(16) == 0xffffffff'fffffffe)/*kpp:endif string_consumer.cpp:@24174*/;
+	/*kpp:if string_consumer.cpp:@24245*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@24245*/;
+	/*kpp:if string_consumer.cpp:@24281*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@24281*/;
+	/*kpp:if string_consumer.cpp:@24385*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(2, 0))/*kpp:endif string_consumer.cpp:@24385*/;
+	/*kpp:if string_consumer.cpp:@24487*/check(consumer.PeekIntegerBase<u64>(16) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@24487*/;
+	/*kpp:if string_consumer.cpp:@24591*/check(consumer.PeekIntegerBase<i64>(16) == std::Pair<StringConsumer::size_type, i64>(2, 0))/*kpp:endif string_consumer.cpp:@24591*/;
+	/*kpp:if string_consumer.cpp:@24693*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@24693*/;
+	/*kpp:if string_consumer.cpp:@24796*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@24796*/;
+	/*kpp:if string_consumer.cpp:@24897*/check(consumer.PeekIntegerBase<u64>(0) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@24897*/;
+	/*kpp:if string_consumer.cpp:@25000*/check(consumer.PeekIntegerBase<i64>(0) == std::Pair<StringConsumer::size_type, i64>(19, -0x1aaaaaaa'aaaaaaaa))/*kpp:endif string_consumer.cpp:@25000*/;
+	/*kpp:if string_consumer.cpp:@25121*/check(consumer.ReadIntegerBase<i64>(0) == -0x1aaaaaaa'aaaaaaaa)/*kpp:endif string_consumer.cpp:@25121*/;
+	/*kpp:if string_consumer.cpp:@25191*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@25191*/;
+	/*kpp:if string_consumer.cpp:@25227*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@25227*/;
+	/*kpp:if string_consumer.cpp:@25331*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@25331*/;
+	/*kpp:if string_consumer.cpp:@25433*/check(consumer.PeekIntegerBase<u64>(10) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@25433*/;
+	/*kpp:if string_consumer.cpp:@25537*/check(consumer.PeekIntegerBase<i64>(10) == std::Pair<StringConsumer::size_type, i64>(14, -1234567890123))/*kpp:endif string_consumer.cpp:@25537*/;
+	/*kpp:if string_consumer.cpp:@25653*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@25653*/;
+	/*kpp:if string_consumer.cpp:@25756*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@25756*/;
+	/*kpp:if string_consumer.cpp:@25857*/check(consumer.PeekIntegerBase<u64>(0) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@25857*/;
+	/*kpp:if string_consumer.cpp:@25960*/check(consumer.PeekIntegerBase<i64>(0) == std::Pair<StringConsumer::size_type, i64>(14, -1234567890123))/*kpp:endif string_consumer.cpp:@25960*/;
+	/*kpp:if string_consumer.cpp:@26075*/check(consumer.ReadIntegerBase<i64>(0) == -1234567890123)/*kpp:endif string_consumer.cpp:@26075*/;
+	/*kpp:if string_consumer.cpp:@26139*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@26139*/;
+	/*kpp:if string_consumer.cpp:@26243*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@26243*/;
+	/*kpp:if string_consumer.cpp:@26345*/check(consumer.PeekIntegerBase<u64>(10) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@26345*/;
+	/*kpp:if string_consumer.cpp:@26449*/check(consumer.PeekIntegerBase<i64>(10) == std::Pair<StringConsumer::size_type, i64>(0, 0))/*kpp:endif string_consumer.cpp:@26449*/;
+	/*kpp:if string_consumer.cpp:@26551*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@26551*/;
+	/*kpp:if string_consumer.cpp:@26654*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@26654*/;
+	/*kpp:if string_consumer.cpp:@26755*/check(consumer.PeekIntegerBase<u64>(0) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@26755*/;
+	/*kpp:if string_consumer.cpp:@26858*/check(consumer.PeekIntegerBase<i64>(0) == std::Pair<StringConsumer::size_type, i64>(0, 0))/*kpp:endif string_consumer.cpp:@26858*/;
+	consumer.SkipIntegerBase(10);
+	consumer.SkipIntegerBase(10);
+	consumer.SkipIntegerBase(0);
+	consumer.SkipIntegerBase(0);
+	/*kpp:if string_consumer.cpp:@27081*/check(consumer.ReadIntegerBase<u32>(10, 42) == 42)/*kpp:endif string_consumer.cpp:@27081*/;
+	/*kpp:if string_consumer.cpp:@27139*/check(consumer.ReadIntegerBase<i32>(10, 42) == 42)/*kpp:endif string_consumer.cpp:@27139*/;
+	/*kpp:if string_consumer.cpp:@27196*/check(consumer.ReadIntegerBase<u64>(10, 42) == 42)/*kpp:endif string_consumer.cpp:@27196*/;
+	/*kpp:if string_consumer.cpp:@27254*/check(consumer.ReadIntegerBase<i64>(10, 42) == 42)/*kpp:endif string_consumer.cpp:@27254*/;
+	/*kpp:if string_consumer.cpp:@27311*/check(consumer.ReadIntegerBase<u32>(0, 42) == 42)/*kpp:endif string_consumer.cpp:@27311*/;
+	/*kpp:if string_consumer.cpp:@27368*/check(consumer.ReadIntegerBase<i32>(0, 42) == 42)/*kpp:endif string_consumer.cpp:@27368*/;
+	/*kpp:if string_consumer.cpp:@27424*/check(consumer.ReadIntegerBase<u64>(0, 42) == 42)/*kpp:endif string_consumer.cpp:@27424*/;
+	/*kpp:if string_consumer.cpp:@27481*/check(consumer.ReadIntegerBase<i64>(0, 42) == 42)/*kpp:endif string_consumer.cpp:@27481*/;
+	/*kpp:if string_consumer.cpp:@27537*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@27537*/;
+	/*kpp:if string_consumer.cpp:@27573*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@27573*/;
+	/*kpp:if string_consumer.cpp:@27677*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@27677*/;
+	/*kpp:if string_consumer.cpp:@27779*/check(consumer.PeekIntegerBase<u64>(10) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@27779*/;
+	/*kpp:if string_consumer.cpp:@27883*/check(consumer.PeekIntegerBase<i64>(10) == std::Pair<StringConsumer::size_type, i64>(0, 0))/*kpp:endif string_consumer.cpp:@27883*/;
+	/*kpp:if string_consumer.cpp:@27985*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@27985*/;
+	/*kpp:if string_consumer.cpp:@28088*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@28088*/;
+	/*kpp:if string_consumer.cpp:@28189*/check(consumer.PeekIntegerBase<u64>(0) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@28189*/;
+	/*kpp:if string_consumer.cpp:@28292*/check(consumer.PeekIntegerBase<i64>(0) == std::Pair<StringConsumer::size_type, i64>(0, 0))/*kpp:endif string_consumer.cpp:@28292*/;
+	consumer.SkipIntegerBase(10);
+	consumer.SkipIntegerBase(10);
+	/*kpp:if string_consumer.cpp:@28455*/check(consumer.ReadIntegerBase<u32>(10, 42) == 42)/*kpp:endif string_consumer.cpp:@28455*/;
+	/*kpp:if string_consumer.cpp:@28513*/check(consumer.ReadIntegerBase<i32>(10, 42) == 42)/*kpp:endif string_consumer.cpp:@28513*/;
+	/*kpp:if string_consumer.cpp:@28570*/check(consumer.ReadIntegerBase<u64>(10, 42) == 42)/*kpp:endif string_consumer.cpp:@28570*/;
+	/*kpp:if string_consumer.cpp:@28628*/check(consumer.ReadIntegerBase<i64>(10, 42) == 42)/*kpp:endif string_consumer.cpp:@28628*/;
+	/*kpp:if string_consumer.cpp:@28685*/check(consumer.ReadIntegerBase<u32>(0, 42) == 42)/*kpp:endif string_consumer.cpp:@28685*/;
+	/*kpp:if string_consumer.cpp:@28742*/check(consumer.ReadIntegerBase<i32>(0, 42) == 42)/*kpp:endif string_consumer.cpp:@28742*/;
+	/*kpp:if string_consumer.cpp:@28798*/check(consumer.ReadIntegerBase<u64>(0, 42) == 42)/*kpp:endif string_consumer.cpp:@28798*/;
+	/*kpp:if string_consumer.cpp:@28855*/check(consumer.ReadIntegerBase<i64>(0, 42) == 42)/*kpp:endif string_consumer.cpp:@28855*/;
+}
+
+/*kpp:if string_consumer.cpp:@28913*/test StringConsumerInvalidInt/*kpp:endif string_consumer.cpp:@28913*/
+{
+	StringConsumer consumer("x 0x - -0x 0y"sv);
+	/*kpp:if string_consumer.cpp:@29003*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@29003*/;
+	/*kpp:if string_consumer.cpp:@29106*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@29106*/;
+	/*kpp:if string_consumer.cpp:@29207*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@29207*/;
+	/*kpp:if string_consumer.cpp:@29311*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@29311*/;
+	/*kpp:if string_consumer.cpp:@29413*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@29413*/;
+	/*kpp:if string_consumer.cpp:@29517*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@29517*/;
+	consumer.SkipIntegerBase(0);
+	consumer.SkipIntegerBase(10);
+	consumer.SkipIntegerBase(16);
+	/*kpp:if string_consumer.cpp:@29711*/check(consumer.ReadUtf8() == 'x')/*kpp:endif string_consumer.cpp:@29711*/;
+	/*kpp:if string_consumer.cpp:@29747*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@29747*/;
+	/*kpp:if string_consumer.cpp:@29783*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@29783*/;
+	/*kpp:if string_consumer.cpp:@29886*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@29886*/;
+	/*kpp:if string_consumer.cpp:@29987*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(1, 0))/*kpp:endif string_consumer.cpp:@29987*/;
+	/*kpp:if string_consumer.cpp:@30091*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(1, 0))/*kpp:endif string_consumer.cpp:@30091*/;
+	/*kpp:if string_consumer.cpp:@30193*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(1, 0))/*kpp:endif string_consumer.cpp:@30193*/;
+	/*kpp:if string_consumer.cpp:@30297*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(1, 0))/*kpp:endif string_consumer.cpp:@30297*/;
+	consumer.SkipIntegerBase(0);
+	/*kpp:if string_consumer.cpp:@30429*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@30429*/;
+	/*kpp:if string_consumer.cpp:@30465*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@30465*/;
+	/*kpp:if string_consumer.cpp:@30568*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@30568*/;
+	/*kpp:if string_consumer.cpp:@30669*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@30669*/;
+	/*kpp:if string_consumer.cpp:@30773*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@30773*/;
+	/*kpp:if string_consumer.cpp:@30875*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@30875*/;
+	/*kpp:if string_consumer.cpp:@30979*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@30979*/;
+	consumer.SkipIntegerBase(0);
+	/*kpp:if string_consumer.cpp:@31111*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@31111*/;
+	/*kpp:if string_consumer.cpp:@31147*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@31147*/;
+	/*kpp:if string_consumer.cpp:@31250*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@31250*/;
+	/*kpp:if string_consumer.cpp:@31351*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@31351*/;
+	/*kpp:if string_consumer.cpp:@31455*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(2, 0))/*kpp:endif string_consumer.cpp:@31455*/;
+	/*kpp:if string_consumer.cpp:@31557*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@31557*/;
+	/*kpp:if string_consumer.cpp:@31661*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(2, 0))/*kpp:endif string_consumer.cpp:@31661*/;
+	consumer.SkipIntegerBase(0);
+	/*kpp:if string_consumer.cpp:@31793*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@31793*/;
+	/*kpp:if string_consumer.cpp:@31829*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(1, 0))/*kpp:endif string_consumer.cpp:@31829*/;
+	/*kpp:if string_consumer.cpp:@31932*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(1, 0))/*kpp:endif string_consumer.cpp:@31932*/;
+	/*kpp:if string_consumer.cpp:@32033*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(1, 0))/*kpp:endif string_consumer.cpp:@32033*/;
+	/*kpp:if string_consumer.cpp:@32137*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(1, 0))/*kpp:endif string_consumer.cpp:@32137*/;
+	/*kpp:if string_consumer.cpp:@32239*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(1, 0))/*kpp:endif string_consumer.cpp:@32239*/;
+	/*kpp:if string_consumer.cpp:@32343*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(1, 0))/*kpp:endif string_consumer.cpp:@32343*/;
+	consumer.SkipIntegerBase(0);
+	/*kpp:if string_consumer.cpp:@32475*/check(consumer.ReadUtf8() == 'y')/*kpp:endif string_consumer.cpp:@32475*/;
+}
+
+/*kpp:if string_consumer.cpp:@32513*/test StringConsumerMostNegative/*kpp:endif string_consumer.cpp:@32513*/
+{
+	StringConsumer consumer("-80000000 -0x80000000 -2147483648 -9223372036854775808"sv);
+	/*kpp:if string_consumer.cpp:@32646*/check(consumer.PeekIntegerBase<u32>(16) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@32646*/;
+	/*kpp:if string_consumer.cpp:@32750*/check(consumer.PeekIntegerBase<i32>(16) == std::Pair<StringConsumer::size_type, i32>(9, 0x80000000))/*kpp:endif string_consumer.cpp:@32750*/;
+	/*kpp:if string_consumer.cpp:@32861*/check(consumer.PeekIntegerBase<u32>(16, true) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@32861*/;
+	/*kpp:if string_consumer.cpp:@32971*/check(consumer.PeekIntegerBase<i32>(16, true) == std::Pair<StringConsumer::size_type, i32>(9, 0x80000000))/*kpp:endif string_consumer.cpp:@32971*/;
+	consumer.SkipIntegerBase(16);
+	/*kpp:if string_consumer.cpp:@33119*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@33119*/;
+	/*kpp:if string_consumer.cpp:@33155*/check(consumer.PeekIntegerBase<u32>(0) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@33155*/;
+	/*kpp:if string_consumer.cpp:@33258*/check(consumer.PeekIntegerBase<i32>(0) == std::Pair<StringConsumer::size_type, i32>(11, 0x80000000))/*kpp:endif string_consumer.cpp:@33258*/;
+	consumer.SkipIntegerBase(0);
+	/*kpp:if string_consumer.cpp:@33399*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@33399*/;
+	/*kpp:if string_consumer.cpp:@33435*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@33435*/;
+	/*kpp:if string_consumer.cpp:@33539*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(11, 0x80000000))/*kpp:endif string_consumer.cpp:@33539*/;
+	consumer.SkipIntegerBase(0);
+	/*kpp:if string_consumer.cpp:@33681*/check(consumer.ReadUtf8() == ' ')/*kpp:endif string_consumer.cpp:@33681*/;
+	/*kpp:if string_consumer.cpp:@33717*/check(consumer.PeekIntegerBase<u32>(10) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@33717*/;
+	/*kpp:if string_consumer.cpp:@33821*/check(consumer.PeekIntegerBase<i32>(10) == std::Pair<StringConsumer::size_type, i32>(0, 0))/*kpp:endif string_consumer.cpp:@33821*/;
+	/*kpp:if string_consumer.cpp:@33923*/check(consumer.PeekIntegerBase<u64>(10) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@33923*/;
+	/*kpp:if string_consumer.cpp:@34027*/check(consumer.PeekIntegerBase<i64>(10) == std::Pair<StringConsumer::size_type, i64>(20, 0x80000000'00000000))/*kpp:endif string_consumer.cpp:@34027*/;
+	/*kpp:if string_consumer.cpp:@34148*/check(consumer.PeekIntegerBase<u32>(10, true) == std::Pair<StringConsumer::size_type, u32>(0, 0))/*kpp:endif string_consumer.cpp:@34148*/;
+	/*kpp:if string_consumer.cpp:@34258*/check(consumer.PeekIntegerBase<i32>(10, true) == std::Pair<StringConsumer::size_type, i32>(20, 0x80000000))/*kpp:endif string_consumer.cpp:@34258*/;
+	/*kpp:if string_consumer.cpp:@34376*/check(consumer.PeekIntegerBase<u64>(10, true) == std::Pair<StringConsumer::size_type, u64>(0, 0))/*kpp:endif string_consumer.cpp:@34376*/;
+	/*kpp:if string_consumer.cpp:@34486*/check(consumer.PeekIntegerBase<i64>(10, true) == std::Pair<StringConsumer::size_type, i64>(20, 0x80000000'00000000))/*kpp:endif string_consumer.cpp:@34486*/;
+}

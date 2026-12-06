@@ -1,0 +1,186 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file dedicated_v.h Base for the dedicated video driver. */
+
+/*kpp:if dedicated_v.h:0*/
+// macro written out at its uses: VIDEO_DEDICATED_H
+
+/** The dedicated server video driver. */
+class VideoDriver_Dedicated : public VideoDriver {
+public:
+	std::Optional<std::StringView> Start(const StringList &param) override;
+
+	void Stop() override;
+
+	void MakeDirty(i32 left, i32 top, i32 width, i32 height) override;
+
+	void MainLoop() override;
+
+	bool ChangeResolution(i32 w, i32 h) override;
+
+	bool ToggleFullscreen(bool fullscreen) override;
+	std::StringView GetName() const override { return "dedicated"; }
+	bool HasGUI() const override { return false; }
+};
+
+/** Factory for the dedicated server video driver. */
+class FVideoDriver_Dedicated : public DriverFactoryBase {
+public:
+/*kpp:if dedicated_v.h:1*/
+	static const i32 PRIORITY = 0;
+/*kpp:endif dedicated_v.h:1*/
+	FVideoDriver_Dedicated() : DriverFactoryBase(Driver::Type::Video, This::PRIORITY, "dedicated", "Dedicated Video Driver") {}
+	std::UniquePtr<Driver> CreateInstance() const override { return std::makeUnique<VideoDriver_Dedicated>(); }
+};
+
+/*kpp:endif dedicated_v.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file dedicated_v.cpp Dedicated server video 'driver'. */
+
+/*kpp:if dedicated_v.cpp:0*/
+private const auto STDIN = 0  /* file descriptor for standard input */;
+
+/** Dedicated exit requested. */
+std::Atomic<bool> _dedicated_exit_requested;
+
+/* Signal handlers */
+private void DedicatedSignalHandler(i32 sig)
+{
+	_dedicated_exit_requested = true;
+	signal(sig, DedicatedSignalHandler);
+}
+/*kpp:endif dedicated_v.cpp:0*/
+
+/*kpp:if dedicated_v.cpp:1*/
+/*kpp:endif dedicated_v.cpp:1*/
+
+private std::UniqueArray<u8> _dedicated_video_mem;
+
+/** Whether a fork has been done. */
+bool _dedicated_forks;
+
+private FVideoDriver_Dedicated iFVideoDriver_Dedicated;
+
+std::Optional<std::StringView> VideoDriver_Dedicated::Start(const StringList &)
+{
+	this.UpdateAutoResolution();
+
+	i32 bpp = BlitterFactory::GetCurrentBlitter()->GetScreenDepth();
+	if (bpp != 0) _dedicated_video_mem = std::makeUniqueArray<u8>(static_cast<usize>(_cur_resolution.width) * _cur_resolution.height * (bpp / 8));
+
+	_screen.width  = _screen.pitch = _cur_resolution.width;
+	_screen.height = _cur_resolution.height;
+	_screen.dst_ptr = _dedicated_video_mem.get();
+	ScreenSizeChanged();
+	BlitterFactory::GetCurrentBlitter()->PostResize();
+
+/*kpp:if dedicated_v.cpp:2*/
+/*kpp:endif dedicated_v.cpp:2*/
+
+/*kpp:if dedicated_v.cpp:3*/
+/*kpp:endif dedicated_v.cpp:3*/
+
+	/*kpp:if dedicated_v.cpp:@4710*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("Loading dedicated server"));/*kpp:endif dedicated_v.cpp:@4710*/
+	return std::nullopt;
+}
+
+void VideoDriver_Dedicated::Stop()
+{
+/*kpp:if dedicated_v.cpp:4*/
+/*kpp:endif dedicated_v.cpp:4*/
+	_dedicated_video_mem = nullptr;
+}
+
+void VideoDriver_Dedicated::MakeDirty(i32, i32, i32, i32) {}
+bool VideoDriver_Dedicated::ChangeResolution(i32, i32) { return false; }
+bool VideoDriver_Dedicated::ToggleFullscreen(bool) { return false; }
+
+/*kpp:if dedicated_v.cpp:5*/
+private bool InputWaiting()
+{
+	struct timeval tv;
+	fd_set readfds;
+
+	tv.tv_sec = 0;
+	tv.tv_usec = 1;
+
+	(*(fd_set*)(&readfds) = fd_set{});
+	__darwin_fd_set((STDIN), (&readfds));
+
+	/* don't care about writefds and exceptfds: */
+	return select(STDIN + 1, &readfds, nullptr, nullptr, &tv) > 0;
+}
+
+/*kpp:endif dedicated_v.cpp:5*/
+
+private void DedicatedHandleKeyInput()
+{
+	if (!InputWaiting()) return;
+
+	if (_exit_game) return;
+
+	std::String input_line;
+/*kpp:if dedicated_v.cpp:6*/
+	/* kpp: a line of C's stdin, as std::getline reads one from std::cin, which kpp's standard library does not have:
+	 * up to a newline, which is not kept, or the end of the input, and nothing at all is a failure. */
+	i32 c;
+	while ((c = getchar()) != EOF && c != '\n') input_line << static_cast<char>(c);
+	if (c == EOF && input_line.empty()) return;
+/*kpp:endif dedicated_v.cpp:6*/
+
+	/* Remove any trailing \r or \n, and ensure the string is valid. */
+	auto p = input_line.find_last_not_of("\r\n");
+	if (p != std::String::npos) p++;
+	IConsoleCmdExec(StrMakeValid(input_line.substr(0, p)));
+}
+
+void VideoDriver_Dedicated::MainLoop()
+{
+	/* Signal handlers */
+/*kpp:if dedicated_v.cpp:7*/
+	signal(SIGTERM, DedicatedSignalHandler);
+	signal(SIGINT, DedicatedSignalHandler);
+	signal(SIGQUIT, DedicatedSignalHandler);
+/*kpp:endif dedicated_v.cpp:7*/
+
+	/* Load the dedicated server stuff */
+	_is_network_server = true;
+	_network_dedicated = true;
+	_current_company = _local_company = COMPANY_SPECTATOR;
+
+	/* If SwitchMode is SwitchMode::LoadGame / SwitchMode::StartHeightmap, it means that the user used the '-g' options */
+	if (_switch_mode != SwitchMode::LoadGame && _switch_mode != SwitchMode::StartHeightmap) {
+		StartNewGameWithoutGUI(GENERATE_NEW_SEED);
+	}
+
+	this.is_game_threaded = false;
+
+	/* Done loading, start game! */
+
+	while (!_exit_game) {
+		if (!_dedicated_forks) DedicatedHandleKeyInput();
+		this.DrainCommandQueue();
+
+		this.Tick();
+		this.SleepTillNextTick();
+
+/*kpp:if dedicated_v.cpp:8*/
+		if (_dedicated_exit_requested) {
+			if (_game_mode == GameMode::Normal && _settings_client.gui.autosave_on_exit) DoExitSave();
+			_exit_game = true;
+		}
+/*kpp:endif dedicated_v.cpp:8*/
+	}
+}

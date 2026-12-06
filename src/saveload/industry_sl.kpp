@@ -1,0 +1,386 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file industry_sl.cpp Code handling saving and loading of industries. */
+
+private OldPersistentStorage _old_ind_persistent_storage;
+
+class SlIndustryAcceptedHistory : public DefaultSaveLoadHandler<SlIndustryAcceptedHistory, Industry::AcceptedCargo> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("accepted", /*kpp:if industry_sl.cpp:@1157*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::AcceptedHistory *>(b)->accepted); }/*kpp:endif industry_sl.cpp:@1157*/),
+		SaveLoad::Variable<VarFileType::U16>("waiting", /*kpp:if industry_sl.cpp:@1265*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::AcceptedHistory *>(b)->waiting); }/*kpp:endif industry_sl.cpp:@1265*/),
+	};
+	static inline const SaveLoadCompatTable compat_description = _industry_produced_history_sl_compat;
+
+	void Save(Industry::AcceptedCargo *a) const override
+	{
+		if (!IsValidCargoType(a->cargo) || a->history == nullptr) {
+			/* Don't save any history if cargo slot isn't used. */
+			SlSetStructListLength(0);
+			return;
+		}
+
+		SlSetStructListLength(a->history->size());
+
+		for (auto &h : *a->history) {
+			SlObject(&h, this.GetDescription());
+		}
+	}
+
+	void Load(Industry::AcceptedCargo *a) const override
+	{
+		usize len = SlGetStructListLength(UINT32_MAX);
+		if (len == 0) return;
+
+		auto &history = a->GetOrCreateHistory();
+		for (auto &h : history) {
+			if (--len > history.size()) break; // unsigned so wraps after hitting zero.
+			SlObject(&h, this.GetLoadDescription());
+		}
+	}
+};
+
+class SlIndustryAccepted : public VectorSaveLoadHandler<SlIndustryAccepted, Industry, Industry::AcceptedCargo, INDUSTRY_NUM_INPUTS> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U8>("cargo", /*kpp:if industry_sl.cpp:@2351*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::AcceptedCargo *>(b)->cargo); }/*kpp:endif industry_sl.cpp:@2351*/),
+		SaveLoad::Variable<VarFileType::U16>("waiting", /*kpp:if industry_sl.cpp:@2454*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::AcceptedCargo *>(b)->waiting); }/*kpp:endif industry_sl.cpp:@2454*/),
+		SaveLoad::Variable<VarFileType::I32>("last_accepted", /*kpp:if industry_sl.cpp:@2565*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::AcceptedCargo *>(b)->last_accepted); }/*kpp:endif industry_sl.cpp:@2565*/),
+		SaveLoad::Variable<VarFileType::U32>("accumulated_waiting", /*kpp:if industry_sl.cpp:@2688*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::AcceptedCargo *>(b)->accumulated_waiting); }/*kpp:endif industry_sl.cpp:@2688*/, SaveLoadVersion::IndustryAcceptedHistory),
+		SaveLoad::StructList<SlIndustryAcceptedHistory>("history", SaveLoadVersion::IndustryAcceptedHistory),
+	};
+	static inline const SaveLoadCompatTable compat_description = _industry_accepts_sl_compat;
+
+	std::Vector<Industry::AcceptedCargo> &GetVector(Industry *i) const override { return i->accepted; }
+
+	/** @{
+	 * Old array structures used by INDYChunkHandler for savegames before SaveLoadVersion::IndustryCargoReorganise. */
+	static inline std::Array<CargoType, INDUSTRY_NUM_INPUTS> old_cargo;
+	static inline std::Array<u16, INDUSTRY_NUM_INPUTS> old_waiting;
+	static inline std::Array<TimerGameEconomy::Date, INDUSTRY_NUM_INPUTS> old_last_accepted;
+	/** @} */
+
+	static void ResetOldStructure()
+	{
+		SlIndustryAccepted::old_cargo.fill(INVALID_CARGO);
+		SlIndustryAccepted::old_waiting.fill(0);
+		SlIndustryAccepted::old_last_accepted.fill(TimerGameEconomy::Date{});
+	}
+};
+
+class SlIndustryProducedHistory : public DefaultSaveLoadHandler<SlIndustryProducedHistory, Industry::ProducedCargo> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("production", /*kpp:if industry_sl.cpp:@3902*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::ProducedHistory *>(b)->production); }/*kpp:endif industry_sl.cpp:@3902*/),
+		SaveLoad::Variable<VarFileType::U16>("transported", /*kpp:if industry_sl.cpp:@4016*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::ProducedHistory *>(b)->transported); }/*kpp:endif industry_sl.cpp:@4016*/),
+	};
+	static inline const SaveLoadCompatTable compat_description = _industry_produced_history_sl_compat;
+
+	void Save(Industry::ProducedCargo *p) const override
+	{
+		if (!IsValidCargoType(p->cargo)) {
+			/* Don't save any history if cargo slot isn't used. */
+			SlSetStructListLength(0);
+			return;
+		}
+
+		SlSetStructListLength(p->history.size());
+
+		for (auto &h : p->history) {
+			SlObject(&h, this.GetDescription());
+		}
+	}
+
+	void Load(Industry::ProducedCargo *p) const override
+	{
+		usize len = SlGetStructListLength(p->history.size());
+
+		for (auto &h : p->history) {
+			if (--len > p->history.size()) break; // unsigned so wraps after hitting zero.
+			SlObject(&h, this.GetLoadDescription());
+		}
+	}
+};
+
+class SlIndustryProduced : public VectorSaveLoadHandler<SlIndustryProduced, Industry, Industry::ProducedCargo, INDUSTRY_NUM_OUTPUTS> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U8>("cargo", /*kpp:if industry_sl.cpp:@5026*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::ProducedCargo *>(b)->cargo); }/*kpp:endif industry_sl.cpp:@5026*/),
+		SaveLoad::Variable<VarFileType::U16>("waiting", /*kpp:if industry_sl.cpp:@5129*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::ProducedCargo *>(b)->waiting); }/*kpp:endif industry_sl.cpp:@5129*/),
+		SaveLoad::Variable<VarFileType::U8>("rate", /*kpp:if industry_sl.cpp:@5230*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry::ProducedCargo *>(b)->rate); }/*kpp:endif industry_sl.cpp:@5230*/),
+		SaveLoad::StructList<SlIndustryProducedHistory>("history"),
+	};
+	static inline const SaveLoadCompatTable compat_description = _industry_produced_sl_compat;
+
+	std::Vector<Industry::ProducedCargo> &GetVector(Industry *i) const override { return i->produced; }
+
+	/** @{
+	 * Old array structures used by INDYChunkHandler for savegames before SaveLoadVersion::IndustryCargoReorganise. */
+	static inline std::Array<CargoType, INDUSTRY_NUM_OUTPUTS> old_cargo;
+	static inline std::Array<u16, INDUSTRY_NUM_OUTPUTS> old_waiting;
+	static inline std::Array<u8, INDUSTRY_NUM_OUTPUTS> old_rate;
+	static inline std::Array<u16, INDUSTRY_NUM_OUTPUTS> old_this_month_production;
+	static inline std::Array<u16, INDUSTRY_NUM_OUTPUTS> old_this_month_transported;
+	static inline std::Array<u16, INDUSTRY_NUM_OUTPUTS> old_last_month_production;
+	static inline std::Array<u16, INDUSTRY_NUM_OUTPUTS> old_last_month_transported;
+	/** @} */
+
+	static void ResetOldStructure()
+	{
+		SlIndustryProduced::old_cargo.fill(INVALID_CARGO);
+		SlIndustryProduced::old_waiting.fill(0);
+		SlIndustryProduced::old_rate.fill(0);
+		SlIndustryProduced::old_this_month_production.fill(0);
+		SlIndustryProduced::old_this_month_transported.fill(0);
+		SlIndustryProduced::old_last_month_production.fill(0);
+		SlIndustryProduced::old_this_month_production.fill(0);
+	}
+};
+
+private const SaveLoad _industry_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("location.tile", /*kpp:if industry_sl.cpp:@6735*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->location.tile); }/*kpp:endif industry_sl.cpp:@6735*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U32>("location.tile", /*kpp:if industry_sl.cpp:@6901*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->location.tile); }/*kpp:endif industry_sl.cpp:@6901*/, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U8>("location.w", /*kpp:if industry_sl.cpp:@7034*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->location.w); }/*kpp:endif industry_sl.cpp:@7034*/),
+	SaveLoad::Variable<VarFileType::U8>("location.h", /*kpp:if industry_sl.cpp:@7128*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->location.h); }/*kpp:endif industry_sl.cpp:@7128*/),
+	SaveLoad::Reference<SLRefType::Town>("town", /*kpp:if industry_sl.cpp:@7217*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->town); }/*kpp:endif industry_sl.cpp:@7217*/),
+	SaveLoad::Reference<SLRefType::Station>("neutral_station", /*kpp:if industry_sl.cpp:@7314*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->neutral_station); }/*kpp:endif industry_sl.cpp:@7314*/, SaveLoadVersion::ServeNeutralIndustries),
+	SaveLoad::Array<VarFileType::U8, INDUSTRY_ORIGINAL_NUM_OUTPUTS>("produced_cargo", /*kpp:if industry_sl.cpp:@7486*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_cargo); }/*kpp:endif industry_sl.cpp:@7486*/, SaveLoadVersion::StoreIndustryCargo, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U8, INDUSTRY_NUM_OUTPUTS>("produced_cargo", /*kpp:if industry_sl.cpp:@7692*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_cargo); }/*kpp:endif industry_sl.cpp:@7692*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_ORIGINAL_NUM_INPUTS>("incoming_cargo_waiting", /*kpp:if industry_sl.cpp:@7920*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryAccepted::old_waiting); }/*kpp:endif industry_sl.cpp:@7920*/, SaveLoadVersion::CargoPaymentOverflow, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_NUM_INPUTS>("incoming_cargo_waiting", /*kpp:if industry_sl.cpp:@8138*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryAccepted::old_waiting); }/*kpp:endif industry_sl.cpp:@8138*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_ORIGINAL_NUM_OUTPUTS>("produced_cargo_waiting", /*kpp:if industry_sl.cpp:@8369*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_waiting); }/*kpp:endif industry_sl.cpp:@8369*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_NUM_OUTPUTS>("produced_cargo_waiting", /*kpp:if industry_sl.cpp:@8578*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_waiting); }/*kpp:endif industry_sl.cpp:@8578*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Array<VarFileType::U8, INDUSTRY_ORIGINAL_NUM_OUTPUTS>("production_rate", /*kpp:if industry_sl.cpp:@8801*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_rate); }/*kpp:endif industry_sl.cpp:@8801*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U8, INDUSTRY_NUM_OUTPUTS>("production_rate", /*kpp:if industry_sl.cpp:@8999*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_rate); }/*kpp:endif industry_sl.cpp:@8999*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Array<VarFileType::U8, INDUSTRY_ORIGINAL_NUM_INPUTS>("accepts_cargo", /*kpp:if industry_sl.cpp:@9216*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryAccepted::old_cargo); }/*kpp:endif industry_sl.cpp:@9216*/, SaveLoadVersion::StoreIndustryCargo, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U8, INDUSTRY_NUM_INPUTS>("accepts_cargo", /*kpp:if industry_sl.cpp:@9420*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryAccepted::old_cargo); }/*kpp:endif industry_sl.cpp:@9420*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Variable<VarFileType::U8>("prod_level", /*kpp:if industry_sl.cpp:@9608*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->prod_level); }/*kpp:endif industry_sl.cpp:@9608*/),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_ORIGINAL_NUM_OUTPUTS>("this_month_production", /*kpp:if industry_sl.cpp:@9742*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_this_month_production); }/*kpp:endif industry_sl.cpp:@9742*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_NUM_OUTPUTS>("this_month_production", /*kpp:if industry_sl.cpp:@9964*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_this_month_production); }/*kpp:endif industry_sl.cpp:@9964*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_ORIGINAL_NUM_OUTPUTS>("this_month_transported", /*kpp:if industry_sl.cpp:@10209*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_this_month_transported); }/*kpp:endif industry_sl.cpp:@10209*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_NUM_OUTPUTS>("this_month_transported", /*kpp:if industry_sl.cpp:@10433*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_this_month_transported); }/*kpp:endif industry_sl.cpp:@10433*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_ORIGINAL_NUM_OUTPUTS>("last_month_production", /*kpp:if industry_sl.cpp:@10678*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_last_month_production); }/*kpp:endif industry_sl.cpp:@10678*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_NUM_OUTPUTS>("last_month_production", /*kpp:if industry_sl.cpp:@10900*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_last_month_production); }/*kpp:endif industry_sl.cpp:@10900*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_ORIGINAL_NUM_OUTPUTS>("last_month_transported", /*kpp:if industry_sl.cpp:@11145*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_last_month_transported); }/*kpp:endif industry_sl.cpp:@11145*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::U16, INDUSTRY_NUM_OUTPUTS>("last_month_transported", /*kpp:if industry_sl.cpp:@11369*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryProduced::old_last_month_transported); }/*kpp:endif industry_sl.cpp:@11369*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+
+	SaveLoad::Variable<VarFileType::U16>("counter", /*kpp:if industry_sl.cpp:@11573*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->counter); }/*kpp:endif industry_sl.cpp:@11573*/),
+
+	SaveLoad::Variable<VarFileType::U8>("type", /*kpp:if industry_sl.cpp:@11659*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->type); }/*kpp:endif industry_sl.cpp:@11659*/),
+	SaveLoad::Variable<VarFileType::U8>("owner", /*kpp:if industry_sl.cpp:@11742*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->owner); }/*kpp:endif industry_sl.cpp:@11742*/),
+	SaveLoad::Variable<VarFileType::U8>("random_colour", /*kpp:if industry_sl.cpp:@11834*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->random_colour); }/*kpp:endif industry_sl.cpp:@11834*/),
+	SaveLoad::Variable<VarFileType::U8>("last_prod_year", /*kpp:if industry_sl.cpp:@11935*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->last_prod_year); }/*kpp:endif industry_sl.cpp:@11935*/, SaveLoadVersion::MinVersion, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::I32>("last_prod_year", /*kpp:if industry_sl.cpp:@12094*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->last_prod_year); }/*kpp:endif industry_sl.cpp:@12094*/, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::U8>("was_cargo_delivered", /*kpp:if industry_sl.cpp:@12228*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->was_cargo_delivered); }/*kpp:endif industry_sl.cpp:@12228*/),
+	SaveLoad::Variable<VarFileType::U8>("ctlflags", /*kpp:if industry_sl.cpp:@12329*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->ctlflags); }/*kpp:endif industry_sl.cpp:@12329*/, SaveLoadVersion::GSIndustryControl),
+
+	SaveLoad::Variable<VarFileType::U8>("founder", /*kpp:if industry_sl.cpp:@12455*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->founder); }/*kpp:endif industry_sl.cpp:@12455*/, SaveLoadVersion::CargoPaymentOverflow),
+	SaveLoad::Variable<VarFileType::I32>("construction_date", /*kpp:if industry_sl.cpp:@12593*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->construction_date); }/*kpp:endif industry_sl.cpp:@12593*/, SaveLoadVersion::CargoPaymentOverflow),
+	SaveLoad::Variable<VarFileType::U8>("construction_type", /*kpp:if industry_sl.cpp:@12740*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->construction_type); }/*kpp:endif industry_sl.cpp:@12740*/, SaveLoadVersion::CargoPaymentOverflow),
+	SaveLoad::Variable<VarFileType::I32>("last_cargo_accepted_at[0]", /*kpp:if industry_sl.cpp:@12896*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryAccepted::old_last_accepted[0]); }/*kpp:endif industry_sl.cpp:@12896*/, SaveLoadVersion::CargoPaymentOverflow, SaveLoadVersion::ExtendIndustryCargoSlots),
+	SaveLoad::Array<VarFileType::I32, 16>("last_cargo_accepted_at", /*kpp:if industry_sl.cpp:@13106*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlIndustryAccepted::old_last_accepted); }/*kpp:endif industry_sl.cpp:@13106*/, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::Variable<VarFileType::U8>("selected_layout", /*kpp:if industry_sl.cpp:@13307*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->selected_layout); }/*kpp:endif industry_sl.cpp:@13307*/, SaveLoadVersion::NewGRFIndustryLayout),
+	SaveLoad::Variable<VarFileType::U8>("exclusive_supplier", /*kpp:if industry_sl.cpp:@13453*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->exclusive_supplier); }/*kpp:endif industry_sl.cpp:@13453*/, SaveLoadVersion::GSIndustryControl),
+	SaveLoad::Variable<VarFileType::U8>("exclusive_consumer", /*kpp:if industry_sl.cpp:@13599*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->exclusive_consumer); }/*kpp:endif industry_sl.cpp:@13599*/, SaveLoadVersion::GSIndustryControl),
+
+	SaveLoad::Array<VarFileType::U32, 16>("storage", /*kpp:if industry_sl.cpp:@13737*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_ind_persistent_storage.storage); }/*kpp:endif industry_sl.cpp:@13737*/, SaveLoadVersion::NewGRFPersistentStorage, SaveLoadVersion::PersistentStoragePool),
+	SaveLoad::Reference<SLRefType::Storage>("psa", /*kpp:if industry_sl.cpp:@13925*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->psa); }/*kpp:endif industry_sl.cpp:@13925*/, SaveLoadVersion::PersistentStoragePool),
+
+	SaveLoad::Variable<VarFileType::U16>("random", /*kpp:if industry_sl.cpp:@14050*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->random); }/*kpp:endif industry_sl.cpp:@14050*/, SaveLoadVersion::NewGRFIndustryRandomTriggers),
+	SaveLoad::String("text", /*kpp:if industry_sl.cpp:@14162*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->text); }/*kpp:endif industry_sl.cpp:@14162*/, StringValidationSetting::AllowControlCode, SaveLoadVersion::IndustryText),
+
+	SaveLoad::Variable<VarFileType::U64>("valid_history", /*kpp:if industry_sl.cpp:@14329*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Industry *>(b)->valid_history); }/*kpp:endif industry_sl.cpp:@14329*/, SaveLoadVersion::IndustryNumValidHistory),
+
+	SaveLoad::StructList<SlIndustryAccepted>("accepted", SaveLoadVersion::IndustryCargoReorganise),
+	SaveLoad::StructList<SlIndustryProduced>("produced", SaveLoadVersion::IndustryCargoReorganise),
+};
+
+class INDYChunkHandler : public ChunkHandler {
+public:
+	INDYChunkHandler() : ChunkHandler("INDY", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_industry_desc);
+
+		/* Write the industries */
+		for (Industry *ind : Industry::Iterate()) {
+			SlSetArrayIndex(ind->index);
+			SlObject(ind, _industry_desc);
+		}
+	}
+
+	void LoadMoveAcceptsProduced(Industry *i, uint inputs, uint outputs) const
+	{
+		i->accepted.reserve(inputs);
+		for (uint j = 0; j != inputs; ++j) {
+			auto &a = i->accepted.emplace_back();
+			a.cargo = SlIndustryAccepted::old_cargo[j];
+			a.waiting = SlIndustryAccepted::old_waiting[j];
+			a.last_accepted = SlIndustryAccepted::old_last_accepted[j];
+		}
+
+		i->produced.reserve(outputs);
+		for (uint j = 0; j != outputs; ++j) {
+			auto &p = i->produced.emplace_back();
+			p.cargo = SlIndustryProduced::old_cargo[j];
+			p.waiting = SlIndustryProduced::old_waiting[j];
+			p.rate = SlIndustryProduced::old_rate[j];
+			p.history[THIS_MONTH].production = SlIndustryProduced::old_this_month_production[j];
+			p.history[THIS_MONTH].transported = SlIndustryProduced::old_this_month_transported[j];
+			p.history[LAST_MONTH].production = SlIndustryProduced::old_last_month_production[j];
+			p.history[LAST_MONTH].transported = SlIndustryProduced::old_last_month_transported[j];
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_industry_desc, _industry_sl_compat);
+
+		i32 index;
+
+		SlIndustryAccepted::ResetOldStructure();
+		SlIndustryProduced::ResetOldStructure();
+
+		while ((index = SlIterateArray()) != -1) {
+			Industry *i = Industry::CreateAtIndex(IndustryID(index));
+			SlObject(i, slt);
+
+			/* Before savegame version 161, persistent storages were not stored in a pool. */
+			if (IsSavegameVersionBefore(SaveLoadVersion::PersistentStoragePool) && !IsSavegameVersionBefore(SaveLoadVersion::NewGRFPersistentStorage)) {
+				/* Store the old persistent storage. The GRFID will be added later. */
+				assert(PersistentStorage::CanAllocateItem());
+				i->psa = PersistentStorage::Create(GrfID{}, GrfSpecFeature::Invalid, TileIndex{});
+				std::copy(std::begin(_old_ind_persistent_storage.storage), std::end(_old_ind_persistent_storage.storage), std::begin(i->psa->storage));
+			}
+			if (IsSavegameVersionBefore(SaveLoadVersion::ExtendIndustryCargoSlots)) {
+				this.LoadMoveAcceptsProduced(i, INDUSTRY_ORIGINAL_NUM_INPUTS, INDUSTRY_ORIGINAL_NUM_OUTPUTS);
+			} else if (IsSavegameVersionBefore(SaveLoadVersion::IndustryCargoReorganise)) {
+				this.LoadMoveAcceptsProduced(i, INDUSTRY_NUM_INPUTS, INDUSTRY_NUM_OUTPUTS);
+			}
+
+			if (IsSavegameVersionBefore(SaveLoadVersion::IndustryNumValidHistory)) {
+				/* The last month has always been recorded. */
+				usize oldest_valid = LAST_MONTH;
+				if (!IsSavegameVersionBefore(SaveLoadVersion::ProductionHistory)) {
+					/* History was extended but we did not keep track of valid history, so assume it from the oldest non-zero value. */
+					for (const auto &p : i->produced) {
+						if (!IsValidCargoType(p.cargo)) continue;
+						for (usize n = LAST_MONTH; n < std::size(p.history); ++n) {
+							if (p.history[n].production == 0 && p.history[n].transported == 0) continue;
+							oldest_valid = std::max(oldest_valid, n);
+						}
+					}
+				}
+				/* Set mask bits up to and including the oldest valid record. */
+				i->valid_history = (std::Limits<u64>::max() >> (std::Limits<u64>::digits - (oldest_valid + 1 - LAST_MONTH))) << LAST_MONTH;
+			}
+
+			Industry::industries[i->type].insert(i->index);
+		}
+	}
+
+	void FixPointers() const override
+	{
+		for (Industry *i : Industry::Iterate()) {
+			SlObject(i, _industry_desc);
+		}
+	}
+};
+
+class IIDSChunkHandler : public NewGRFMappingChunkHandler {
+public:
+	IIDSChunkHandler() : NewGRFMappingChunkHandler("IIDS", _industry_mngr) {}
+};
+
+class TIDSChunkHandler : public NewGRFMappingChunkHandler {
+public:
+	TIDSChunkHandler() : NewGRFMappingChunkHandler("TIDS", _industile_mngr) {}
+};
+
+/** Description of the data to save and load in #IndustryBuildData. */
+private const SaveLoad _industry_builder_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("wanted_inds", /*kpp:if industry_sl.cpp:@18710*/+[] (const void *, usize) -> const auto * { return std::addressOf(_industry_builder.wanted_inds); }/*kpp:endif industry_sl.cpp:@18710*/),
+};
+
+/** Industry builder. */
+class IBLDChunkHandler : public ChunkHandler {
+public:
+	IBLDChunkHandler() : ChunkHandler("IBLD", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_industry_builder_desc);
+
+		SlSetArrayIndex(0);
+		SlGlobList(_industry_builder_desc);
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_industry_builder_desc, _industry_builder_sl_compat);
+
+		if (!IsSavegameVersionBefore(SaveLoadVersion::RiffToArray) && SlIterateArray() == -1) return;
+		SlGlobList(slt);
+		if (!IsSavegameVersionBefore(SaveLoadVersion::RiffToArray) && SlIterateArray() != -1) SlErrorCorrupt("Too many IBLD entries");
+	}
+};
+
+/** Description of the data to save and load in #IndustryTypeBuildData. */
+private const SaveLoad _industrytype_builder_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("probability", /*kpp:if industry_sl.cpp:@19610*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const IndustryTypeBuildData *>(b)->probability); }/*kpp:endif industry_sl.cpp:@19610*/),
+	SaveLoad::Variable<VarFileType::U8>("min_number", /*kpp:if industry_sl.cpp:@19718*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const IndustryTypeBuildData *>(b)->min_number); }/*kpp:endif industry_sl.cpp:@19718*/),
+	SaveLoad::Variable<VarFileType::U16>("target_count", /*kpp:if industry_sl.cpp:@19828*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const IndustryTypeBuildData *>(b)->target_count); }/*kpp:endif industry_sl.cpp:@19828*/),
+	SaveLoad::Variable<VarFileType::U16>("max_wait", /*kpp:if industry_sl.cpp:@19936*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const IndustryTypeBuildData *>(b)->max_wait); }/*kpp:endif industry_sl.cpp:@19936*/),
+	SaveLoad::Variable<VarFileType::U16>("wait_count", /*kpp:if industry_sl.cpp:@20042*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const IndustryTypeBuildData *>(b)->wait_count); }/*kpp:endif industry_sl.cpp:@20042*/),
+};
+
+/** Industry-type build data. */
+class ITBLChunkHandler : public ChunkHandler {
+public:
+	ITBLChunkHandler() : ChunkHandler("ITBL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_industrytype_builder_desc);
+
+		for (i32 i = 0; i < NUM_INDUSTRYTYPES; i++) {
+			SlSetArrayIndex(i);
+			SlObject(_industry_builder.builddata + i, _industrytype_builder_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_industrytype_builder_desc, _industrytype_builder_sl_compat);
+
+		for (IndustryType it = 0; it < NUM_INDUSTRYTYPES; it++) {
+			_industry_builder.builddata[it].Reset();
+		}
+		i32 index;
+		while ((index = SlIterateArray()) != -1) {
+			if ((uint)index >= NUM_INDUSTRYTYPES) SlErrorCorrupt("Too many industry builder datas");
+			SlObject(_industry_builder.builddata + index, slt);
+		}
+	}
+};
+
+private const INDYChunkHandler INDY;
+private const IIDSChunkHandler IIDS;
+private const TIDSChunkHandler TIDS;
+private const IBLDChunkHandler IBLD;
+private const ITBLChunkHandler ITBL;
+private const ChunkHandlerRef industry_chunk_handlers[] = {
+	INDY,
+	IIDS,
+	TIDS,
+	IBLD,
+	ITBL,
+};
+
+extern const ChunkHandlerTable _industry_chunk_handlers = ChunkHandlerTable(industry_chunk_handlers);

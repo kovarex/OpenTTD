@@ -1,0 +1,205 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file vehicle_sl_compat.h Loading of vehicle chunks before table headers were added. */
+
+/*kpp:if vehicle_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_VEHICLE_H
+
+/** Original field order for SlVehicleCommon. */
+const SaveLoadCompat _vehicle_common_sl_compat[] = {
+	/*kpp:if vehicle_sl_compat.h:@894*/{"subtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@894*/,
+	/*kpp:if vehicle_sl_compat.h:@915*/{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@915*/,
+	/*kpp:if vehicle_sl_compat.h:@933*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@933*/,
+	/*kpp:if vehicle_sl_compat.h:@951*/{"unitnumber", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@951*/,
+	/*kpp:if vehicle_sl_compat.h:@975*/{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@975*/,
+	/*kpp:if vehicle_sl_compat.h:@994*/{"tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@994*/,
+	/*kpp:if vehicle_sl_compat.h:@1012*/{"dest_tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1012*/,
+	/*kpp:if vehicle_sl_compat.h:@1035*/{"x_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1035*/,
+	/*kpp:if vehicle_sl_compat.h:@1054*/{"y_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1054*/,
+	/*kpp:if vehicle_sl_compat.h:@1073*/{"z_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1073*/,
+	/*kpp:if vehicle_sl_compat.h:@1092*/{"direction", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1092*/,
+	/*kpp:if vehicle_sl_compat.h:@1115*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::VeryLowTownIndustryNumber}/*kpp:endif vehicle_sl_compat.h:@1115*/,
+	/*kpp:if vehicle_sl_compat.h:@1202*/{"spritenum", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1202*/,
+	/*kpp:if vehicle_sl_compat.h:@1225*/{{}, 5, SaveLoadVersion::MinVersion, SaveLoadVersion::VeryLowTownIndustryNumber}/*kpp:endif vehicle_sl_compat.h:@1225*/,
+	/*kpp:if vehicle_sl_compat.h:@1312*/{"engine_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1312*/,
+	/*kpp:if vehicle_sl_compat.h:@1337*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::IndustryManagement}/*kpp:endif vehicle_sl_compat.h:@1337*/,
+	/*kpp:if vehicle_sl_compat.h:@1417*/{"cur_speed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1417*/,
+	/*kpp:if vehicle_sl_compat.h:@1440*/{"subspeed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1440*/,
+	/*kpp:if vehicle_sl_compat.h:@1462*/{"acceleration", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1462*/,
+	/*kpp:if vehicle_sl_compat.h:@1488*/{"motion_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1488*/,
+	/*kpp:if vehicle_sl_compat.h:@1516*/{"progress", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1516*/,
+	/*kpp:if vehicle_sl_compat.h:@1538*/{"vehstatus", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1538*/,
+	/*kpp:if vehicle_sl_compat.h:@1561*/{"last_station_visited", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1561*/,
+	/*kpp:if vehicle_sl_compat.h:@1595*/{"last_loading_station", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1595*/,
+	/*kpp:if vehicle_sl_compat.h:@1629*/{"cargo_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1629*/,
+	/*kpp:if vehicle_sl_compat.h:@1653*/{"cargo_subtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1653*/,
+	/*kpp:if vehicle_sl_compat.h:@1680*/{"cargo_days", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1680*/,
+	/*kpp:if vehicle_sl_compat.h:@1704*/{"cargo_source", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1704*/,
+	/*kpp:if vehicle_sl_compat.h:@1730*/{"cargo_source_xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1730*/,
+	/*kpp:if vehicle_sl_compat.h:@1759*/{"cargo_cap", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1759*/,
+	/*kpp:if vehicle_sl_compat.h:@1782*/{"refit_cap", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1782*/,
+	/*kpp:if vehicle_sl_compat.h:@1805*/{"cargo_count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1805*/,
+	/*kpp:if vehicle_sl_compat.h:@1830*/{"cargo.packets", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1830*/,
+	/*kpp:if vehicle_sl_compat.h:@1857*/{"cargo.action_counts", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1857*/,
+	/*kpp:if vehicle_sl_compat.h:@1890*/{"cargo_age_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1890*/,
+	/*kpp:if vehicle_sl_compat.h:@1921*/{"day_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1921*/,
+	/*kpp:if vehicle_sl_compat.h:@1946*/{"tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1946*/,
+	/*kpp:if vehicle_sl_compat.h:@1972*/{"running_ticks", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1972*/,
+	/*kpp:if vehicle_sl_compat.h:@1999*/{"cur_implicit_order_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@1999*/,
+	/*kpp:if vehicle_sl_compat.h:@2037*/{"cur_real_order_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2037*/,
+	/*kpp:if vehicle_sl_compat.h:@2071*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::OrderList}/*kpp:endif vehicle_sl_compat.h:@2071*/,
+	/*kpp:if vehicle_sl_compat.h:@2142*/{"current_order.type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2142*/,
+	/*kpp:if vehicle_sl_compat.h:@2174*/{"current_order.flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2174*/,
+	/*kpp:if vehicle_sl_compat.h:@2207*/{"current_order.dest", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2207*/,
+	/*kpp:if vehicle_sl_compat.h:@2239*/{"current_order.refit_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2239*/,
+	/*kpp:if vehicle_sl_compat.h:@2278*/{{}, 1, SaveLoadVersion::RefitOrders, SaveLoadVersion::GoalProgressPlaneAcceleration}/*kpp:endif vehicle_sl_compat.h:@2278*/,
+	/*kpp:if vehicle_sl_compat.h:@2370*/{"current_order.wait_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2370*/,
+	/*kpp:if vehicle_sl_compat.h:@2407*/{"current_order.travel_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2407*/,
+	/*kpp:if vehicle_sl_compat.h:@2446*/{"current_order.max_speed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2446*/,
+	/*kpp:if vehicle_sl_compat.h:@2483*/{"timetable_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2483*/,
+	/*kpp:if vehicle_sl_compat.h:@2512*/{"orders", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2512*/,
+	/*kpp:if vehicle_sl_compat.h:@2532*/{"age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2532*/,
+	/*kpp:if vehicle_sl_compat.h:@2549*/{"max_age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2549*/,
+	/*kpp:if vehicle_sl_compat.h:@2570*/{"date_of_last_service", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2570*/,
+	/*kpp:if vehicle_sl_compat.h:@2604*/{"service_interval", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2604*/,
+	/*kpp:if vehicle_sl_compat.h:@2634*/{"reliability", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2634*/,
+	/*kpp:if vehicle_sl_compat.h:@2659*/{"reliability_spd_dec", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2659*/,
+	/*kpp:if vehicle_sl_compat.h:@2692*/{"breakdown_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2692*/,
+	/*kpp:if vehicle_sl_compat.h:@2719*/{"breakdown_delay", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2719*/,
+	/*kpp:if vehicle_sl_compat.h:@2748*/{"breakdowns_since_last_service", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2748*/,
+	/*kpp:if vehicle_sl_compat.h:@2791*/{"breakdown_chance", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2791*/,
+	/*kpp:if vehicle_sl_compat.h:@2821*/{"build_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2821*/,
+	/*kpp:if vehicle_sl_compat.h:@2845*/{"load_unload_ticks", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2845*/,
+	/*kpp:if vehicle_sl_compat.h:@2876*/{"cargo_paid_for", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2876*/,
+	/*kpp:if vehicle_sl_compat.h:@2904*/{"vehicle_flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2904*/,
+	/*kpp:if vehicle_sl_compat.h:@2931*/{"profit_this_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2931*/,
+	/*kpp:if vehicle_sl_compat.h:@2961*/{"profit_last_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2961*/,
+	/*kpp:if vehicle_sl_compat.h:@2991*/{"cargo_feeder_share", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@2991*/,
+	/*kpp:if vehicle_sl_compat.h:@3023*/{{}, 4, SaveLoadVersion::FeederShare, SaveLoadVersion::CargoPackets}/*kpp:endif vehicle_sl_compat.h:@3023*/,
+	/*kpp:if vehicle_sl_compat.h:@3098*/{"value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3098*/,
+	/*kpp:if vehicle_sl_compat.h:@3117*/{"random_bits", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3117*/,
+	/*kpp:if vehicle_sl_compat.h:@3142*/{"waiting_triggers", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3142*/,
+	/*kpp:if vehicle_sl_compat.h:@3172*/{"next_shared", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3172*/,
+	/*kpp:if vehicle_sl_compat.h:@3197*/{{}, 2, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::MoreCargoPackets}/*kpp:endif vehicle_sl_compat.h:@3197*/,
+	/*kpp:if vehicle_sl_compat.h:@3294*/{{}, 4, SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::NewGRFPalette}/*kpp:endif vehicle_sl_compat.h:@3294*/,
+	/*kpp:if vehicle_sl_compat.h:@3375*/{"group_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3375*/,
+	/*kpp:if vehicle_sl_compat.h:@3397*/{"current_order_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3397*/,
+	/*kpp:if vehicle_sl_compat.h:@3429*/{"lateness_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3429*/,
+	/*kpp:if vehicle_sl_compat.h:@3459*/{{}, 10, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif vehicle_sl_compat.h:@3459*/,
+};
+
+/** Original field order for SlVehicleTrain. */
+const SaveLoadCompat _vehicle_train_sl_compat[] = {
+	/*kpp:if vehicle_sl_compat.h:@3675*/{"common", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3675*/,
+	/*kpp:if vehicle_sl_compat.h:@3695*/{"crash_anim_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3695*/,
+	/*kpp:if vehicle_sl_compat.h:@3723*/{"force_proceed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3723*/,
+	/*kpp:if vehicle_sl_compat.h:@3750*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::EngineMultiRailtype}/*kpp:endif vehicle_sl_compat.h:@3750*/,
+	/*kpp:if vehicle_sl_compat.h:@3831*/{"track", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3831*/,
+	/*kpp:if vehicle_sl_compat.h:@3850*/{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3850*/,
+	/*kpp:if vehicle_sl_compat.h:@3869*/{{}, 2, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::VehicleGroups}/*kpp:endif vehicle_sl_compat.h:@3869*/,
+	/*kpp:if vehicle_sl_compat.h:@3963*/{"wait_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@3963*/,
+	/*kpp:if vehicle_sl_compat.h:@3989*/{{}, 2, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::NoMultiheadReference}/*kpp:endif vehicle_sl_compat.h:@3989*/,
+	/*kpp:if vehicle_sl_compat.h:@4090*/{"gv_flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4090*/,
+	/*kpp:if vehicle_sl_compat.h:@4112*/{{}, 11, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif vehicle_sl_compat.h:@4112*/,
+};
+
+/** Original field order for SlVehicleRoadVeh. */
+const SaveLoadCompat _vehicle_roadveh_sl_compat[] = {
+	/*kpp:if vehicle_sl_compat.h:@4332*/{"common", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4332*/,
+	/*kpp:if vehicle_sl_compat.h:@4352*/{"state", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4352*/,
+	/*kpp:if vehicle_sl_compat.h:@4371*/{"frame", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4371*/,
+	/*kpp:if vehicle_sl_compat.h:@4390*/{"blocked_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4390*/,
+	/*kpp:if vehicle_sl_compat.h:@4415*/{"overtaking", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4415*/,
+	/*kpp:if vehicle_sl_compat.h:@4439*/{"overtaking_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4439*/,
+	/*kpp:if vehicle_sl_compat.h:@4467*/{"crashed_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4467*/,
+	/*kpp:if vehicle_sl_compat.h:@4492*/{"reverse_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4492*/,
+	/*kpp:if vehicle_sl_compat.h:@4517*/{"path.td", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4517*/,
+	/*kpp:if vehicle_sl_compat.h:@4538*/{"path.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4538*/,
+	/*kpp:if vehicle_sl_compat.h:@4561*/{{}, 2, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::MoreCargoPackets}/*kpp:endif vehicle_sl_compat.h:@4561*/,
+	/*kpp:if vehicle_sl_compat.h:@4646*/{"gv_flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@4646*/,
+	/*kpp:if vehicle_sl_compat.h:@4668*/{{}, 4, SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::MaximumDepotPenalty}/*kpp:endif vehicle_sl_compat.h:@4668*/,
+	/*kpp:if vehicle_sl_compat.h:@4755*/{{}, 2, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::MaximumDepotPenalty}/*kpp:endif vehicle_sl_compat.h:@4755*/,
+	/*kpp:if vehicle_sl_compat.h:@4843*/{{}, 16, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif vehicle_sl_compat.h:@4843*/,
+};
+
+/** Original field order for SlVehicleShip. */
+const SaveLoadCompat _vehicle_ship_sl_compat[] = {
+	/*kpp:if vehicle_sl_compat.h:@5057*/{"common", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5057*/,
+	/*kpp:if vehicle_sl_compat.h:@5077*/{"state", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5077*/,
+	/*kpp:if vehicle_sl_compat.h:@5096*/{"path", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5096*/,
+	/*kpp:if vehicle_sl_compat.h:@5114*/{"rotation", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5114*/,
+	/*kpp:if vehicle_sl_compat.h:@5136*/{{}, 16, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif vehicle_sl_compat.h:@5136*/,
+};
+
+/** Original field order for SlVehicleAircraft. */
+const SaveLoadCompat _vehicle_aircraft_sl_compat[] = {
+	/*kpp:if vehicle_sl_compat.h:@5358*/{"common", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5358*/,
+	/*kpp:if vehicle_sl_compat.h:@5378*/{"crashed_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5378*/,
+	/*kpp:if vehicle_sl_compat.h:@5407*/{"pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5407*/,
+	/*kpp:if vehicle_sl_compat.h:@5424*/{"targetairport", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5424*/,
+	/*kpp:if vehicle_sl_compat.h:@5451*/{"state", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5451*/,
+	/*kpp:if vehicle_sl_compat.h:@5470*/{"previous_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5470*/,
+	/*kpp:if vehicle_sl_compat.h:@5496*/{"last_direction", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5496*/,
+	/*kpp:if vehicle_sl_compat.h:@5524*/{"number_consecutive_turns", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5524*/,
+	/*kpp:if vehicle_sl_compat.h:@5562*/{"turn_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5562*/,
+	/*kpp:if vehicle_sl_compat.h:@5588*/{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5588*/,
+	/*kpp:if vehicle_sl_compat.h:@5607*/{{}, 13, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif vehicle_sl_compat.h:@5607*/,
+};
+
+/** Original field order for SlVehicleEffect. */
+const SaveLoadCompat _vehicle_effect_sl_compat[] = {
+	/*kpp:if vehicle_sl_compat.h:@5825*/{"subtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5825*/,
+	/*kpp:if vehicle_sl_compat.h:@5846*/{"tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5846*/,
+	/*kpp:if vehicle_sl_compat.h:@5864*/{"x_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5864*/,
+	/*kpp:if vehicle_sl_compat.h:@5883*/{"y_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5883*/,
+	/*kpp:if vehicle_sl_compat.h:@5902*/{"z_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5902*/,
+	/*kpp:if vehicle_sl_compat.h:@5921*/{"sprite_cache.sprite_seq.seq[0].sprite", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@5921*/,
+	/*kpp:if vehicle_sl_compat.h:@5972*/{{}, 5, SaveLoadVersion::MinVersion, SaveLoadVersion::TownLayout}/*kpp:endif vehicle_sl_compat.h:@5972*/,
+	/*kpp:if vehicle_sl_compat.h:@6044*/{"progress", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6044*/,
+	/*kpp:if vehicle_sl_compat.h:@6066*/{"vehstatus", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6066*/,
+	/*kpp:if vehicle_sl_compat.h:@6089*/{"animation_state", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6089*/,
+	/*kpp:if vehicle_sl_compat.h:@6118*/{"animation_substate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6118*/,
+	/*kpp:if vehicle_sl_compat.h:@6150*/{"spritenum", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6150*/,
+	/*kpp:if vehicle_sl_compat.h:@6173*/{{}, 15, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif vehicle_sl_compat.h:@6173*/,
+};
+
+/** Original field order for SlVehicleDisaster. */
+const SaveLoadCompat _vehicle_disaster_sl_compat[] = {
+	/*kpp:if vehicle_sl_compat.h:@6395*/{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6395*/,
+	/*kpp:if vehicle_sl_compat.h:@6413*/{"subtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6413*/,
+	/*kpp:if vehicle_sl_compat.h:@6434*/{"tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6434*/,
+	/*kpp:if vehicle_sl_compat.h:@6452*/{"dest_tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6452*/,
+	/*kpp:if vehicle_sl_compat.h:@6475*/{"x_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6475*/,
+	/*kpp:if vehicle_sl_compat.h:@6494*/{"y_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6494*/,
+	/*kpp:if vehicle_sl_compat.h:@6513*/{"z_pos", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6513*/,
+	/*kpp:if vehicle_sl_compat.h:@6532*/{"direction", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6532*/,
+	/*kpp:if vehicle_sl_compat.h:@6555*/{{}, 5, SaveLoadVersion::MinVersion, SaveLoadVersion::VeryLowTownIndustryNumber}/*kpp:endif vehicle_sl_compat.h:@6555*/,
+	/*kpp:if vehicle_sl_compat.h:@6642*/{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6642*/,
+	/*kpp:if vehicle_sl_compat.h:@6661*/{"vehstatus", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6661*/,
+	/*kpp:if vehicle_sl_compat.h:@6684*/{"current_order.dest", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6684*/,
+	/*kpp:if vehicle_sl_compat.h:@6716*/{"sprite_cache.sprite_seq.seq[0].sprite", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6716*/,
+	/*kpp:if vehicle_sl_compat.h:@6767*/{"age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6767*/,
+	/*kpp:if vehicle_sl_compat.h:@6784*/{"tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6784*/,
+	/*kpp:if vehicle_sl_compat.h:@6810*/{"image_override", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6810*/,
+	/*kpp:if vehicle_sl_compat.h:@6838*/{"big_ufo_destroyer_target", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6838*/,
+	/*kpp:if vehicle_sl_compat.h:@6876*/{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@6876*/,
+	/*kpp:if vehicle_sl_compat.h:@6895*/{{}, 16, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif vehicle_sl_compat.h:@6895*/,
+};
+
+/** Original field order for vehicle_desc. */
+const SaveLoadCompat _vehicle_sl_compat[] = {
+	/*kpp:if vehicle_sl_compat.h:@7103*/{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@7103*/,
+	/*kpp:if vehicle_sl_compat.h:@7121*/{"train", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@7121*/,
+	/*kpp:if vehicle_sl_compat.h:@7140*/{"roadveh", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@7140*/,
+	/*kpp:if vehicle_sl_compat.h:@7161*/{"ship", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@7161*/,
+	/*kpp:if vehicle_sl_compat.h:@7179*/{"aircraft", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@7179*/,
+	/*kpp:if vehicle_sl_compat.h:@7201*/{"effect", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@7201*/,
+	/*kpp:if vehicle_sl_compat.h:@7221*/{"disaster", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif vehicle_sl_compat.h:@7221*/,
+};
+
+/*kpp:endif vehicle_sl_compat.h:0*/

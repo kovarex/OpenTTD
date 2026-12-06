@@ -1,0 +1,26 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file saveload_error.hpp Functions/types related to errors from savegames. */
+
+/*kpp:if saveload_error.hpp:0*/
+// macro written out at its uses: SAVELOAD_ERROR_HPP
+
+/**
+ * Issue an SlErrorCorrupt with a format string.
+ * @param format The formatting string to tell what to do with the remaining arguments.
+ * @param fmt_args The arguments to be passed to fmt.
+ * @tparam Args The types of the fmt arguments.
+ * @note This function does never return as it throws an exception to
+ *       break out of all the saveload code.
+ */
+[[noreturn]] inline void SlErrorCorruptFmt(std::Text text)
+{
+	SlErrorCorrupt(std::toString(text));
+}
+
+/*kpp:endif saveload_error.hpp:0*/

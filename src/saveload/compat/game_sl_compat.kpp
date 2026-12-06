@@ -1,0 +1,33 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file game_sl_compat.h Loading for game chunks before table headers were added. */
+
+/*kpp:if game_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_GAME_H
+
+/** Original field order for _game_script_desc. */
+const SaveLoadCompat _game_script_sl_compat[] = {
+	/*kpp:if game_sl_compat.h:@882*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif game_sl_compat.h:@882*/,
+	/*kpp:if game_sl_compat.h:@900*/{"settings", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif game_sl_compat.h:@900*/,
+	/*kpp:if game_sl_compat.h:@922*/{"version", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif game_sl_compat.h:@922*/,
+	/*kpp:if game_sl_compat.h:@943*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::AILocalConfig}/*kpp:endif game_sl_compat.h:@943*/,
+};
+
+/** Original field order for SlGameLanguageString. */
+const SaveLoadCompat _game_language_string_sl_compat[] = {
+	/*kpp:if game_sl_compat.h:@1135*/{"string", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif game_sl_compat.h:@1135*/,
+};
+
+/** Original field order for _game_language_desc. */
+const SaveLoadCompat _game_language_sl_compat[] = {
+	/*kpp:if game_sl_compat.h:@1264*/{"language", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif game_sl_compat.h:@1264*/,
+	/*kpp:if game_sl_compat.h:@1286*/{"count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif game_sl_compat.h:@1286*/,
+	/*kpp:if game_sl_compat.h:@1305*/{"strings", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif game_sl_compat.h:@1305*/,
+};
+
+/*kpp:endif game_sl_compat.h:0*/

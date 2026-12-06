@@ -1,0 +1,229 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_query.h Query part of the network protocol. */
+
+/*kpp:if network_query.h:0*/
+// macro written out at its uses: NETWORK_QUERY_H
+
+/** Class for handling the client side of querying a game server. */
+class QueryNetworkGameSocketHandler : public NetworkGameSocketHandler {
+private:
+	static std::Vector<std::UniquePtr<QueryNetworkGameSocketHandler>> queries; ///< Pending queries.
+	std::String connection_string; ///< Address we are connected to.
+
+protected:
+	NetworkRecvStatus ReceiveServerFull(Packet &p) override;
+	NetworkRecvStatus ReceiveServerBanned(Packet &p) override;
+	NetworkRecvStatus ReceiveServerError(Packet &p) override;
+	NetworkRecvStatus ReceiveServerGameInfo(Packet &p) override;
+
+	NetworkRecvStatus SendGameInfo();
+
+	bool CheckConnection();
+	void Send();
+	bool Receive();
+
+public:
+	/**
+	 * Create a new socket for the client side of querying game server.
+	 * @param s The socket to connect with.
+	 * @param connection_string The connection string of the server.
+	 */
+	QueryNetworkGameSocketHandler(SOCKET s, std::StringView connection_string) : NetworkGameSocketHandler(s), connection_string(connection_string) {}
+
+	/**
+	 * Start to query a server based on an open socket.
+	 * @param s The socket to connect with.
+	 * @param connection_string The connection string of the server.
+	 */
+	static void QueryServer(SOCKET s, std::StringView connection_string)
+	{
+		auto query = std::makeUnique<QueryNetworkGameSocketHandler>(s, connection_string);
+		query->SendGameInfo();
+
+		QueryNetworkGameSocketHandler::queries.push_back(std::move(query));
+	}
+
+	static void SendReceive();
+
+	NetworkRecvStatus /*kpp:if network_query.h:@2230*/OTTD_CloseConnection/*kpp:endif network_query.h:@2230*/(NetworkRecvStatus status) override;
+};
+
+/*kpp:endif network_query.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_query.cpp Query part of the network protocol. */
+
+std::Vector<std::UniquePtr<QueryNetworkGameSocketHandler>> QueryNetworkGameSocketHandler::queries = {};
+
+NetworkRecvStatus QueryNetworkGameSocketHandler::/*kpp:if network_query.cpp:@994*/OTTD_CloseConnection/*kpp:endif network_query.cpp:@994*/(NetworkRecvStatus status)
+{
+	assert(status != NetworkRecvStatus::Okay);
+	assert(this.sock != INVALID_SOCKET);
+
+	/* Connection is closed, but we never received a packet. Must be offline. */
+	NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+	if (item->refreshing) {
+		item->status = NetworkGameStatus::Offline;
+		item->refreshing = false;
+
+		UpdateNetworkGameWindow();
+	}
+
+	return status;
+}
+
+/**
+ * Check the connection's state, i.e. is the connection still up?
+ * @return \c true if the connection remains valid, otherwise it will be closed.
+ */
+bool QueryNetworkGameSocketHandler::CheckConnection()
+{
+	std::SteadyClock::duration lag = std::SteadyClock::now() - this.last_packet;
+
+	/* If there was no response in 5 seconds, terminate the query. */
+	if (lag > std::Seconds(5)) {
+		/*kpp:if network_query.cpp:@1837*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Critical))) DebugPrint(Facility::Net, Severity::Critical, std::toString("Timeout while waiting for response from ", this.connection_string));/*kpp:endif network_query.cpp:@1837*/
+		this./*kpp:if network_query.cpp:@1958*/OTTD_CloseConnection/*kpp:endif network_query.cpp:@1958*/(NetworkRecvStatus::ConnectionLost);
+		return false;
+	}
+
+	return true;
+}
+
+/**
+ * Check whether we received/can send some data from/to the server and
+ * when that's the case handle it appropriately.
+ * @return true when everything went okay.
+ */
+bool QueryNetworkGameSocketHandler::Receive()
+{
+	if (this.CanSendReceive()) {
+		NetworkRecvStatus res = this.ReceivePackets();
+		if (res != NetworkRecvStatus::Okay) {
+			this./*kpp:if network_query.cpp:@2396*/OTTD_CloseConnection/*kpp:endif network_query.cpp:@2396*/(res);
+			return false;
+		}
+	}
+	return true;
+}
+
+/** Send the packets of this socket handler. */
+void QueryNetworkGameSocketHandler::Send()
+{
+	this.SendPackets();
+}
+
+/**
+ * Query the server for server information.
+ * @return The status the network should have.
+ */
+NetworkRecvStatus QueryNetworkGameSocketHandler::SendGameInfo()
+{
+	/*kpp:if network_query.cpp:@2743*/if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::SendGameInfo()"));/*kpp:endif network_query.cpp:@2743*/
+
+	this.SendPacket(std::makeUnique<Packet>(&this, PacketGameType::ClientGameInfo));
+	return NetworkRecvStatus::Okay;
+}
+
+NetworkRecvStatus QueryNetworkGameSocketHandler::ReceiveServerFull(Packet &)
+{
+	/*kpp:if network_query.cpp:@3008*/if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::ReceiveServerFull()"));/*kpp:endif network_query.cpp:@3008*/
+
+	NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+	item->status = NetworkGameStatus::Full;
+	item->refreshing = false;
+
+	UpdateNetworkGameWindow();
+
+	return NetworkRecvStatus::CloseQuery;
+}
+
+NetworkRecvStatus QueryNetworkGameSocketHandler::ReceiveServerBanned(Packet &)
+{
+	/*kpp:if network_query.cpp:@3371*/if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::ReceiveServerBanned()"));/*kpp:endif network_query.cpp:@3371*/
+
+	NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+	item->status = NetworkGameStatus::Banned;
+	item->refreshing = false;
+
+	UpdateNetworkGameWindow();
+
+	return NetworkRecvStatus::CloseQuery;
+}
+
+NetworkRecvStatus QueryNetworkGameSocketHandler::ReceiveServerGameInfo(Packet &p)
+{
+	/*kpp:if network_query.cpp:@3741*/if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::ReceiveServerGameInfo()"));/*kpp:endif network_query.cpp:@3741*/
+
+	NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+
+	/* Clear any existing GRFConfig chain. */
+	ClearGRFConfigList(item->info.grfconfig);
+	/* Retrieve the NetworkGameInfo from the packet. */
+	DeserializeNetworkGameInfo(p, item->info);
+	/* Check for compatibility with the client. */
+	CheckGameCompatibility(item->info);
+	/* Ensure we consider the server online. */
+	item->status = NetworkGameStatus::Online;
+	item->refreshing = false;
+
+	UpdateNetworkGameWindow();
+
+	return NetworkRecvStatus::CloseQuery;
+}
+
+NetworkRecvStatus QueryNetworkGameSocketHandler::ReceiveServerError(Packet &p)
+{
+	NetworkErrorCode error = static_cast<NetworkErrorCode>(p.Recv_uint8());
+
+	/*kpp:if network_query.cpp:@4498*/if ((Severity::Trace3) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Trace3))) DebugPrint(Facility::Net, Severity::Trace3, std::toString("Query::ReceiveServerError(): error=", u8(error)));/*kpp:endif network_query.cpp:@4498*/
+
+	NetworkGame *item = NetworkGameListAddItem(this.connection_string);
+
+	if (error == NetworkErrorCode::NotExpected) {
+		/* If we query a server that is 1.11.1 or older, we get an
+		 * NetworkErrorCode::NotExpected on requesting the game info. Show to the
+		 * user this server is too old to query.
+		 */
+		item->status = NetworkGameStatus::TooOld;
+	} else {
+		item->status = NetworkGameStatus::Offline;
+	}
+	item->refreshing = false;
+
+	UpdateNetworkGameWindow();
+
+	return NetworkRecvStatus::CloseQuery;
+}
+
+/**
+ * Check if any query needs to send or receive.
+ */
+/* static */ void QueryNetworkGameSocketHandler::SendReceive()
+{
+	for (auto it = QueryNetworkGameSocketHandler::queries.begin(); it != QueryNetworkGameSocketHandler::queries.end(); /* nothing */) {
+		if (!(*it)->Receive()) {
+			it = QueryNetworkGameSocketHandler::queries.erase(it);
+		} else if (!(*it)->CheckConnection()) {
+			it = QueryNetworkGameSocketHandler::queries.erase(it);
+		} else {
+			it++;
+		}
+	}
+
+	for (auto &query : QueryNetworkGameSocketHandler::queries) {
+		query->Send();
+	}
+}

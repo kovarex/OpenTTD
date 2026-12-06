@@ -1,0 +1,108 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_objecttype.hpp Everything to query and build industries. */
+
+/*kpp:if script_objecttype.hpp:0*/
+// macro written out at its uses: SCRIPT_OBJECTTYPE_HPP
+
+/**
+ * Class that handles all object-type related functions.
+ * @api ai game
+ */
+class ScriptObjectType : public ScriptObject {
+public:
+	/**
+	 * Checks whether the given object-type is valid.
+	 * @param object_type The type to check.
+	 * @return True if and only if the object-type is valid.
+	 */
+	static bool IsValidObjectType(ObjectType object_type);
+
+	/**
+	 * Get the name of an object-type.
+	 * @param object_type The type to get the name for.
+	 * @pre IsValidObjectType(object_type).
+	 * @return The name of an object.
+	 */
+	static std::Optional<std::String> GetName(ObjectType object_type);
+
+	/**
+	 * Get the number of views for an object-type.
+	 * @param object_type The type to get the number of views for.
+	 * @pre IsValidObjectType(object_type).
+	 * @return The number of views for an object.
+	 */
+	static SQInteger GetViews(ObjectType object_type);
+
+	/**
+	 * Build an object of the specified type.
+	 * @param object_type The type of the object to build.
+	 * @param view The view for the object.
+	 * @param tile The tile to build the object on.
+	 * @pre IsValidObjectType(object_type).
+	 * @return True if the object was successfully build.
+	 */
+	static bool BuildObject(ObjectType object_type, SQInteger view, TileIndex tile);
+
+	/**
+	 * Get a specific object-type from a grf.
+	 * @param grfid The ID of the NewGRF.
+	 * @param grf_local_id The ID of the object, local to the NewGRF.
+	 * @pre 0x00 <= grf_local_id < NUM_OBJECTS_PER_GRF.
+	 * @return the object-type ID, local to the current game (this diverges from the grf_local_id).
+	 */
+	static ObjectType ResolveNewGRFID(SQInteger grfid, SQInteger grf_local_id);
+};
+
+/*kpp:endif script_objecttype.hpp:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_objecttype.cpp Implementation of ScriptObjectType. */
+
+/* static */ bool ScriptObjectType::IsValidObjectType(ObjectType object_type)
+{
+	if (object_type >= ObjectSpec::Count()) return false;
+	return ObjectSpec::Get(object_type)->IsEverAvailable();
+}
+
+/* static */ std::Optional<std::String> ScriptObjectType::GetName(ObjectType object_type)
+{
+	/*kpp:if script_objecttype.cpp:@1205*/if (!(This::IsValidObjectType(object_type))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return std::nullopt; }/*kpp:endif script_objecttype.cpp:@1205*/;
+
+	return ::StrMakeValid(::/*kpp:if script_objecttype.cpp:@1298*/OTTD_GetString/*kpp:endif script_objecttype.cpp:@1298*/(ObjectSpec::Get(object_type)->name), {});
+}
+
+/* static */ SQInteger ScriptObjectType::GetViews(ObjectType object_type)
+{
+	/*kpp:if script_objecttype.cpp:@1430*/if (!(This::IsValidObjectType(object_type))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return 0; }/*kpp:endif script_objecttype.cpp:@1430*/;
+
+	return ObjectSpec::Get(object_type)->views;
+}
+
+/* static */ bool ScriptObjectType::BuildObject(ObjectType object_type, SQInteger view, TileIndex tile)
+{
+	/*kpp:if script_objecttype.cpp:@1642*/if (!(ScriptCompanyMode::IsDeity() || ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_objecttype.cpp:@1642*/;
+	/*kpp:if script_objecttype.cpp:@1682*/if (!(This::IsValidObjectType(object_type))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_objecttype.cpp:@1682*/;
+	/*kpp:if script_objecttype.cpp:@1743*/if (!(view >= 0 && view < This::GetViews(object_type))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_objecttype.cpp:@1743*/;
+	/*kpp:if script_objecttype.cpp:@1815*/if (!(ScriptMap::IsValidTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_objecttype.cpp:@1815*/;
+
+	return ScriptObject::Command<Commands::BuildObject>::Do(tile, object_type, view);
+}
+
+/* static */ ObjectType ScriptObjectType::ResolveNewGRFID(SQInteger grfid, SQInteger grf_local_id)
+{
+	/*kpp:if script_objecttype.cpp:@2062*/if (!(IsInsideBS(grf_local_id, 0x00, NUM_OBJECTS_PER_GRF))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return INVALID_OBJECT_TYPE; }/*kpp:endif script_objecttype.cpp:@2062*/;
+
+	return _object_mngr.GetID(grf_local_id, UnflattenNewGRFLabel<GrfID>(std::byteswap(static_cast<u32>(grfid))));
+}

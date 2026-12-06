@@ -1,0 +1,283 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file road_land.h Sprite constructs for road depots. */
+
+const DrawTileSeqStruct _road_depot_NE[] = {
+	/*kpp:if road_land.h:@805*/{ 0, 15, 0, 16, 1, 20, {0x584 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif road_land.h:@805*/
+};
+
+const DrawTileSeqStruct _road_depot_SE[] = {
+	/*kpp:if road_land.h:@940*/{ 0, 0, 0, 1, 16, 20, {0x580 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif road_land.h:@940*/
+	/*kpp:if road_land.h:@1018*/{ 15, 0, 0, 1, 16, 20, {0x581 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif road_land.h:@1018*/
+};
+
+const DrawTileSeqStruct _road_depot_SW[] = {
+	/*kpp:if road_land.h:@1153*/{ 0, 0, 0, 16, 1, 20, {0x582 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif road_land.h:@1153*/
+	/*kpp:if road_land.h:@1231*/{ 0, 15, 0, 16, 1, 20, {0x583 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif road_land.h:@1231*/
+};
+
+const DrawTileSeqStruct _road_depot_NW[] = {
+	/*kpp:if road_land.h:@1366*/{ 15, 0, 0, 1, 16, 20, {0x585 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif road_land.h:@1366*/
+};
+
+/** Sprite layout for a road depot for each direction. */
+const DiagDirectionIndexArray<DrawTileSpriteSpan> _road_depot{{{
+	{ {0xA4A, PAL_NONE}, _road_depot_NE },
+	{ {0xA4A, PAL_NONE}, _road_depot_SE },
+	{ {0xA4A, PAL_NONE}, _road_depot_SW },
+	{ {0xA4A, PAL_NONE}, _road_depot_NW }
+}}};
+
+/**
+ * Sprite layout for level crossings.
+ * The SpriteIDs are actually offsets from the base SpriteID returned from the NewGRF sprite resolver.
+ */
+const DrawTileSeqStruct _crossing_layout_ALL[] = {
+	/*kpp:if road_land.h:@1951*/{ 0, 0, 0, 3, 3, 20, {2, PAL_NONE} },/*kpp:endif road_land.h:@1951*/
+	/*kpp:if road_land.h:@1993*/{ 0, 13, 0, 3, 3, 20, {4, PAL_NONE} },/*kpp:endif road_land.h:@1993*/
+	/*kpp:if road_land.h:@2035*/{ 13, 0, 0, 3, 3, 20, {6, PAL_NONE} },/*kpp:endif road_land.h:@2035*/
+	/*kpp:if road_land.h:@2077*/{ 13, 13, 0, 3, 3, 20, {8, PAL_NONE} },/*kpp:endif road_land.h:@2077*/
+};
+
+const DrawTileSpriteSpan _crossing_layout = {
+	{0, PAL_NONE}, _crossing_layout_ALL
+};
+
+const DrawTileSeqStruct _crossing_layout_SW_ALL[] = {
+	/*kpp:if road_land.h:@2278*/{ 13, 0, 0, 3, 3, 20, {6, PAL_NONE} },/*kpp:endif road_land.h:@2278*/
+	/*kpp:if road_land.h:@2320*/{ 13, 13, 0, 3, 3, 20, {8, PAL_NONE} },/*kpp:endif road_land.h:@2320*/
+};
+
+const DrawTileSpriteSpan _crossing_layout_SW = {
+	{0, PAL_NONE}, _crossing_layout_SW_ALL
+};
+
+const DrawTileSeqStruct _crossing_layout_NW_ALL[] = {
+	/*kpp:if road_land.h:@2527*/{ 0, 0, 0, 3, 3, 20, {2, PAL_NONE} },/*kpp:endif road_land.h:@2527*/
+	/*kpp:if road_land.h:@2569*/{ 13, 0, 0, 3, 3, 20, {6, PAL_NONE} },/*kpp:endif road_land.h:@2569*/
+};
+
+const DrawTileSpriteSpan _crossing_layout_NW = {
+	{0, PAL_NONE}, _crossing_layout_NW_ALL
+};
+
+const DrawTileSeqStruct _crossing_layout_NE_ALL[] = {
+	/*kpp:if road_land.h:@2776*/{ 0, 0, 0, 3, 3, 20, {2, PAL_NONE} },/*kpp:endif road_land.h:@2776*/
+	/*kpp:if road_land.h:@2818*/{ 0, 13, 0, 3, 3, 20, {4, PAL_NONE} },/*kpp:endif road_land.h:@2818*/
+};
+
+const DrawTileSpriteSpan _crossing_layout_NE = {
+	{0, PAL_NONE}, _crossing_layout_NE_ALL
+};
+
+const DrawTileSeqStruct _crossing_layout_SE_ALL[] = {
+	/*kpp:if road_land.h:@3025*/{ 0, 13, 0, 3, 3, 20, {4, PAL_NONE} },/*kpp:endif road_land.h:@3025*/
+	/*kpp:if road_land.h:@3067*/{ 13, 13, 0, 3, 3, 20, {8, PAL_NONE} },/*kpp:endif road_land.h:@3067*/
+};
+
+const DrawTileSpriteSpan _crossing_layout_SE = {
+	{0, PAL_NONE}, _crossing_layout_SE_ALL
+};
+
+const SpriteID _road_tile_sprites_1[16] = {
+	    0, 0x546, 0x545, 0x53B, 0x544, 0x534, 0x53E, 0x539,
+	0x543, 0x53C, 0x535, 0x538, 0x53D, 0x537, 0x53A, 0x536
+};
+
+const SpriteID _road_backpole_sprites_1[16] = {
+	0, 0x54, 0x55, 0x5B, 0x54, 0x54, 0x5E, 0x5A, 0x55, 0x5C, 0x55, 0x58, 0x5D, 0x57, 0x59, 0x56
+};
+
+const SpriteID _road_frontwire_sprites_1[16] = {
+	0, 0x38, 0x39, 0x40, 0x38, 0x38, 0x43, 0x3E, 0x39, 0x41, 0x39, 0x3C, 0x42, 0x3B, 0x3D, 0x3A
+};
+
+// macro written out at its uses: ENDLINE
+
+const DrawRoadTileStruct _roadside_nothing[] = {
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_3[] = {
+	/*kpp:if road_land.h:@3907*/{ 0x57f, 1, 8 },/*kpp:endif road_land.h:@3907*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_5[] = {
+	/*kpp:if road_land.h:@4006*/{ 0x57f, 1, 8 },/*kpp:endif road_land.h:@4006*/
+	/*kpp:if road_land.h:@4031*/{ 0x57e, 14, 8 },/*kpp:endif road_land.h:@4031*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_6[] = {
+	/*kpp:if road_land.h:@4130*/{ 0x57e, 8, 1 },/*kpp:endif road_land.h:@4130*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_7[] = {
+	/*kpp:if road_land.h:@4229*/{ 0x57f, 1, 8 },/*kpp:endif road_land.h:@4229*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_9[] = {
+	/*kpp:if road_land.h:@4328*/{ 0x57f, 8, 14 },/*kpp:endif road_land.h:@4328*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_10[] = {
+	/*kpp:if road_land.h:@4428*/{ 0x57f, 8, 14 },/*kpp:endif road_land.h:@4428*/
+	/*kpp:if road_land.h:@4453*/{ 0x57e, 8, 1 },/*kpp:endif road_land.h:@4453*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_11[] = {
+	/*kpp:if road_land.h:@4553*/{ 0x57f, 8, 14 },/*kpp:endif road_land.h:@4553*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_12[] = {
+	/*kpp:if road_land.h:@4653*/{ 0x57e, 8, 1 },/*kpp:endif road_land.h:@4653*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_13[] = {
+	/*kpp:if road_land.h:@4753*/{ 0x57e, 14, 8 },/*kpp:endif road_land.h:@4753*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_14[] = {
+	/*kpp:if road_land.h:@4853*/{ 0x57e, 8, 1 },/*kpp:endif road_land.h:@4853*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_19[] = {
+	/*kpp:if road_land.h:@4953*/{ 0x1212, 0, 2 },/*kpp:endif road_land.h:@4953*/
+	/*kpp:if road_land.h:@4979*/{ 0x1212, 3, 9 },/*kpp:endif road_land.h:@4979*/
+	/*kpp:if road_land.h:@5005*/{ 0x1212, 10, 12 },/*kpp:endif road_land.h:@5005*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_21[] = {
+	/*kpp:if road_land.h:@5106*/{ 0x1212, 0, 2 },/*kpp:endif road_land.h:@5106*/
+	/*kpp:if road_land.h:@5132*/{ 0x1212, 0, 10 },/*kpp:endif road_land.h:@5132*/
+	/*kpp:if road_land.h:@5158*/{ 0x1212, 12, 2 },/*kpp:endif road_land.h:@5158*/
+	/*kpp:if road_land.h:@5184*/{ 0x1212, 12, 10 },/*kpp:endif road_land.h:@5184*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_22[] = {
+	/*kpp:if road_land.h:@5285*/{ 0x1212, 10, 0 },/*kpp:endif road_land.h:@5285*/
+	/*kpp:if road_land.h:@5311*/{ 0x1212, 3, 3 },/*kpp:endif road_land.h:@5311*/
+	/*kpp:if road_land.h:@5337*/{ 0x1212, 0, 10 },/*kpp:endif road_land.h:@5337*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_23[] = {
+	/*kpp:if road_land.h:@5438*/{ 0x1212, 0, 2 },/*kpp:endif road_land.h:@5438*/
+	/*kpp:if road_land.h:@5464*/{ 0x1212, 0, 10 },/*kpp:endif road_land.h:@5464*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_25[] = {
+	/*kpp:if road_land.h:@5565*/{ 0x1212, 12, 2 },/*kpp:endif road_land.h:@5565*/
+	/*kpp:if road_land.h:@5591*/{ 0x1212, 9, 9 },/*kpp:endif road_land.h:@5591*/
+	/*kpp:if road_land.h:@5617*/{ 0x1212, 2, 12 },/*kpp:endif road_land.h:@5617*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_26[] = {
+	/*kpp:if road_land.h:@5718*/{ 0x1212, 2, 0 },/*kpp:endif road_land.h:@5718*/
+	/*kpp:if road_land.h:@5744*/{ 0x1212, 10, 0 },/*kpp:endif road_land.h:@5744*/
+	/*kpp:if road_land.h:@5770*/{ 0x1212, 2, 12 },/*kpp:endif road_land.h:@5770*/
+	/*kpp:if road_land.h:@5796*/{ 0x1212, 10, 12 },/*kpp:endif road_land.h:@5796*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_27[] = {
+	/*kpp:if road_land.h:@5897*/{ 0x1212, 2, 12 },/*kpp:endif road_land.h:@5897*/
+	/*kpp:if road_land.h:@5923*/{ 0x1212, 10, 12 },/*kpp:endif road_land.h:@5923*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_28[] = {
+	/*kpp:if road_land.h:@6024*/{ 0x1212, 2, 0 },/*kpp:endif road_land.h:@6024*/
+	/*kpp:if road_land.h:@6050*/{ 0x1212, 9, 3 },/*kpp:endif road_land.h:@6050*/
+	/*kpp:if road_land.h:@6076*/{ 0x1212, 12, 10 },/*kpp:endif road_land.h:@6076*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_29[] = {
+	/*kpp:if road_land.h:@6177*/{ 0x1212, 12, 2 },/*kpp:endif road_land.h:@6177*/
+	/*kpp:if road_land.h:@6203*/{ 0x1212, 12, 10 },/*kpp:endif road_land.h:@6203*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct _road_display_datas2_30[] = {
+	/*kpp:if road_land.h:@6304*/{ 0x1212, 2, 0 },/*kpp:endif road_land.h:@6304*/
+	/*kpp:if road_land.h:@6329*/{ 0x1212, 10, 0 },/*kpp:endif road_land.h:@6329*/
+	{ 0, 0, 0 }
+};
+
+const DrawRoadTileStruct * const _roadside_none[] = {
+	_roadside_nothing, _roadside_nothing,
+	_roadside_nothing, _roadside_nothing,
+	_roadside_nothing, _roadside_nothing,
+	_roadside_nothing, _roadside_nothing,
+	_roadside_nothing, _roadside_nothing,
+	_roadside_nothing, _roadside_nothing,
+	_roadside_nothing, _roadside_nothing,
+	_roadside_nothing, _roadside_nothing
+};
+
+const DrawRoadTileStruct * const _roadside_lamps[] = {
+	_roadside_nothing,
+	_roadside_nothing,
+	_roadside_nothing,
+	_road_display_datas2_3,
+	_roadside_nothing,
+	_road_display_datas2_5,
+	_road_display_datas2_6,
+	_road_display_datas2_7,
+	_roadside_nothing,
+	_road_display_datas2_9,
+	_road_display_datas2_10,
+	_road_display_datas2_11,
+	_road_display_datas2_12,
+	_road_display_datas2_13,
+	_road_display_datas2_14,
+	_roadside_nothing,
+};
+
+const DrawRoadTileStruct * const _roadside_trees[] = {
+	_roadside_nothing,
+	_roadside_nothing,
+	_roadside_nothing,
+	_road_display_datas2_19,
+	_roadside_nothing,
+	_road_display_datas2_21,
+	_road_display_datas2_22,
+	_road_display_datas2_23,
+
+	_roadside_nothing,
+	_road_display_datas2_25,
+	_road_display_datas2_26,
+	_road_display_datas2_27,
+	_road_display_datas2_28,
+	_road_display_datas2_29,
+	_road_display_datas2_30,
+	_roadside_nothing,
+};
+
+const DrawRoadTileStruct * const * const _road_display_table[] = {
+	_roadside_none,
+	_roadside_none,
+	_roadside_none,
+	_roadside_lamps,
+	_roadside_none,
+	_roadside_trees,
+};

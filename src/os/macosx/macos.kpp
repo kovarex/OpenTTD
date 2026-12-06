@@ -1,0 +1,35 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file macos.h Functions related to MacOS support. */
+
+/*kpp:if macos.h:0*/
+// macro written out at its uses: MACOS_H
+
+void ShowMacDialog(std::StringView title, std::StringView message, std::StringView button_label);
+
+std::Tuple<i32, i32, i32> GetMacOSVersion();
+
+bool IsMonospaceFont(CFStringRef name);
+
+void MacOSSetThreadName(const std::String &name);
+
+u64 MacOSGetPhysicalMemory();
+
+/** Deleter that calls CFRelease rather than deleting the pointer. */
+template <typename T> struct CFDeleter {
+	void operator()(T *p)
+	{
+		if (p) ::CFRelease(p);
+	}
+};
+
+/** Specialisation of std::UniquePtr for CoreFoundation objects. */
+template <typename T>
+using CFAutoRelease = std::UniquePtr<std::RemovePointer<T>, CFDeleter<std::RemovePointer<T>>>;
+
+/*kpp:endif macos.h:0*/

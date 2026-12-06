@@ -1,0 +1,54 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file autoreplace_sl.cpp Code handling saving and loading of autoreplace rules. */
+
+/** Temporary storage for conversion from old engine renew pool. */
+OldEngineRenewPool _old_engine_renew_saveload_pool;
+
+class ERNWChunkHandler : public ChunkHandler {
+public:
+	ERNWChunkHandler() : ChunkHandler("ERNW", ChunkType::ReadOnly) {}
+
+	/** Saveload description for handler. */
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("from", /*kpp:if autoreplace_sl.cpp:@1240*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldEngineRenewPool::Item *>(b)->value.from); }/*kpp:endif autoreplace_sl.cpp:@1240*/),
+		SaveLoad::Variable<VarFileType::U16>("to", /*kpp:if autoreplace_sl.cpp:@1344*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldEngineRenewPool::Item *>(b)->value.to); }/*kpp:endif autoreplace_sl.cpp:@1344*/),
+		SaveLoad::Variable<VarFileType::U16>("next", /*kpp:if autoreplace_sl.cpp:@1448*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldEngineRenewPool::Item *>(b)->next); }/*kpp:endif autoreplace_sl.cpp:@1448*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCargoPackets),
+		SaveLoad::Variable<VarFileType::U32>("next", /*kpp:if autoreplace_sl.cpp:@1612*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldEngineRenewPool::Item *>(b)->next); }/*kpp:endif autoreplace_sl.cpp:@1612*/, SaveLoadVersion::MoreCargoPackets),
+		SaveLoad::Variable<VarFileType::U16>("group_id", /*kpp:if autoreplace_sl.cpp:@1751*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldEngineRenewPool::Item *>(b)->value.group_id); }/*kpp:endif autoreplace_sl.cpp:@1751*/, SaveLoadVersion::VehicleGroups),
+		SaveLoad::Variable<VarFileType::Bool>("replace_when_old", /*kpp:if autoreplace_sl.cpp:@1906*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const OldEngineRenewPool::Item *>(b)->value.replace_when_old); }/*kpp:endif autoreplace_sl.cpp:@1906*/, SaveLoadVersion::AutoreplaceWhenOldTreeLimit),
+	};
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(This::description, _engine_renew_sl_compat);
+
+		i32 index;
+
+		while ((index = SlIterateArray()) != -1) {
+			auto &item = _old_engine_renew_saveload_pool.Allocate(index);
+			SlObject(&item, slt);
+
+			/* Advanced vehicle lists, ungrouped vehicles got added */
+			if (IsSavegameVersionBefore(SaveLoadVersion::VehicleGroups)) {
+				item.value.group_id = ALL_GROUP;
+			} else if (IsSavegameVersionBefore(SaveLoadVersion::UngroupedVehicles)) {
+				if (item.value.group_id == DEFAULT_GROUP) item.value.group_id = ALL_GROUP;
+			}
+			/* Since SaveLoadVersion::EngineRenewsOwnership like-for-like replacements are always explicitly replace when old. */
+			if (item.value.from == item.value.to) item.value.replace_when_old = true;
+		}
+	}
+};
+
+private const ERNWChunkHandler ERNW;
+private const ChunkHandlerRef autoreplace_chunk_handlers[] = {
+	ERNW,
+};
+
+extern const ChunkHandlerTable _autoreplace_chunk_handlers = ChunkHandlerTable(autoreplace_chunk_handlers);

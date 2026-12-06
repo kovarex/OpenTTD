@@ -1,0 +1,89 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file math_func.cpp Test functionality from core/math_func. */
+
+/*kpp:if math_func.cpp:@798*/test DivideApproxTestNegative/*kpp:endif math_func.cpp:@798*/
+{
+	/*kpp:if math_func.cpp:@842*/check(-2 == DivideApprox(-5, 2))/*kpp:endif math_func.cpp:@842*/;
+	/*kpp:if math_func.cpp:@877*/check(2 == DivideApprox(-5, -2))/*kpp:endif math_func.cpp:@877*/;
+	/*kpp:if math_func.cpp:@912*/check(-1 == DivideApprox(-66, 80))/*kpp:endif math_func.cpp:@912*/;
+}
+
+/*kpp:if math_func.cpp:@951*/test DivideApproxTestDivide/*kpp:endif math_func.cpp:@951*/
+{
+	/*kpp:if math_func.cpp:@992*/check(2 == DivideApprox(5, 2))/*kpp:endif math_func.cpp:@992*/;
+	/*kpp:if math_func.cpp:@1025*/check(3 == DivideApprox(80, 30))/*kpp:endif math_func.cpp:@1025*/;
+	/*kpp:if math_func.cpp:@1060*/check(3 == DivideApprox(8, 3))/*kpp:endif math_func.cpp:@1060*/;
+	/*kpp:if math_func.cpp:@1093*/check(0 == DivideApprox(3, 8))/*kpp:endif math_func.cpp:@1093*/;
+}
+
+/*kpp:if math_func.cpp:@1128*/test IntSqrtTestZero/*kpp:endif math_func.cpp:@1128*/
+{
+	/*kpp:if math_func.cpp:@1163*/check(0 == IntSqrt(0))/*kpp:endif math_func.cpp:@1163*/;
+}
+
+/*kpp:if math_func.cpp:@1190*/test IntSqrtTestFindSqRt/*kpp:endif math_func.cpp:@1190*/
+{
+	/*kpp:if math_func.cpp:@1229*/check(5 == IntSqrt(25))/*kpp:endif math_func.cpp:@1229*/;
+	/*kpp:if math_func.cpp:@1255*/check(10 == IntSqrt(100))/*kpp:endif math_func.cpp:@1255*/;
+	/*kpp:if math_func.cpp:@1283*/check(9 == IntSqrt(88))/*kpp:endif math_func.cpp:@1283*/;
+	/*kpp:if math_func.cpp:@1309*/check(1696 == IntSqrt(2876278))/*kpp:endif math_func.cpp:@1309*/;
+}
+
+/*kpp:if math_func.cpp:@1346*/test ClampTo/*kpp:endif math_func.cpp:@1346*/
+{
+	/*kpp:if math_func.cpp:@1370*/check(0 == ClampTo<u8>(std::Limits<i64>::lowest()))/*kpp:endif math_func.cpp:@1370*/;
+	/*kpp:if math_func.cpp:@1441*/check(0 == ClampTo<u8>(-1))/*kpp:endif math_func.cpp:@1441*/;
+	/*kpp:if math_func.cpp:@1476*/check(0 == ClampTo<u8>(0))/*kpp:endif math_func.cpp:@1476*/;
+	/*kpp:if math_func.cpp:@1510*/check(1 == ClampTo<u8>(1))/*kpp:endif math_func.cpp:@1510*/;
+
+	/*kpp:if math_func.cpp:@1545*/check(255 == ClampTo<u8>(std::Limits<u64>::max()))/*kpp:endif math_func.cpp:@1545*/;
+	/*kpp:if math_func.cpp:@1616*/check(255 == ClampTo<u8>(256))/*kpp:endif math_func.cpp:@1616*/;
+	/*kpp:if math_func.cpp:@1654*/check(255 == ClampTo<u8>(255))/*kpp:endif math_func.cpp:@1654*/;
+	/*kpp:if math_func.cpp:@1692*/check(254 == ClampTo<u8>(254))/*kpp:endif math_func.cpp:@1692*/;
+
+	/*kpp:if math_func.cpp:@1731*/check(-128 == ClampTo<i8>(std::Limits<i64>::lowest()))/*kpp:endif math_func.cpp:@1731*/;
+	/*kpp:if math_func.cpp:@1804*/check(-128 == ClampTo<i8>(-129))/*kpp:endif math_func.cpp:@1804*/;
+	/*kpp:if math_func.cpp:@1843*/check(-128 == ClampTo<i8>(-128))/*kpp:endif math_func.cpp:@1843*/;
+	/*kpp:if math_func.cpp:@1882*/check(-127 == ClampTo<i8>(-127))/*kpp:endif math_func.cpp:@1882*/;
+
+	/*kpp:if math_func.cpp:@1922*/check(127 == ClampTo<i8>(std::Limits<u64>::max()))/*kpp:endif math_func.cpp:@1922*/;
+	/*kpp:if math_func.cpp:@1992*/check(127 == ClampTo<i8>(128))/*kpp:endif math_func.cpp:@1992*/;
+	/*kpp:if math_func.cpp:@2029*/check(127 == ClampTo<i8>(127))/*kpp:endif math_func.cpp:@2029*/;
+	/*kpp:if math_func.cpp:@2066*/check(126 == ClampTo<i8>(126))/*kpp:endif math_func.cpp:@2066*/;
+
+	/*kpp:if math_func.cpp:@2104*/check(126 == ClampTo<i64>(static_cast<u8>(126)))/*kpp:endif math_func.cpp:@2104*/;
+	/*kpp:if math_func.cpp:@2164*/check(126 == ClampTo<u64>(static_cast<i8>(126)))/*kpp:endif math_func.cpp:@2164*/;
+	/*kpp:if math_func.cpp:@2224*/check(0 == ClampTo<u64>(static_cast<i8>(-126)))/*kpp:endif math_func.cpp:@2224*/;
+	/*kpp:if math_func.cpp:@2283*/check(0 == ClampTo<u8>(static_cast<i8>(-126)))/*kpp:endif math_func.cpp:@2283*/;
+
+	/* The realm around 64 bits types is tricky as there is not one type/method that works for all. */
+
+	/* lowest/max uint64_t does not get clamped when clamping to uint64_t. */
+	/*kpp:if math_func.cpp:@2518*/check(std::Limits<u64>::lowest() == ClampTo<u64>(std::Limits<u64>::lowest()))/*kpp:endif math_func.cpp:@2518*/;
+	/*kpp:if math_func.cpp:@2629*/check(std::Limits<u64>::max() == ClampTo<u64>(std::Limits<u64>::max()))/*kpp:endif math_func.cpp:@2629*/;
+
+	/* negative int64_t get clamped to 0. */
+	/*kpp:if math_func.cpp:@2777*/check(0 == ClampTo<u64>(std::Limits<i64>::lowest()))/*kpp:endif math_func.cpp:@2777*/;
+	/*kpp:if math_func.cpp:@2849*/check(0 == ClampTo<u64>(i64(-1)))/*kpp:endif math_func.cpp:@2849*/;
+	/* positive int64_t remain the same. */
+	/*kpp:if math_func.cpp:@2935*/check(1 == ClampTo<u64>(i64(1)))/*kpp:endif math_func.cpp:@2935*/;
+	/*kpp:if math_func.cpp:@2979*/check(static_cast<u64>(std::Limits<i64>::max()) == ClampTo<u64>(std::Limits<i64>::max()))/*kpp:endif math_func.cpp:@2979*/;
+
+	/* max uint64_t gets clamped to max int64_t. */
+	/*kpp:if math_func.cpp:@3155*/check(std::Limits<i64>::max() == ClampTo<i64>(std::Limits<u64>::max()))/*kpp:endif math_func.cpp:@3155*/;
+}
+
+/*kpp:if math_func.cpp:@3261*/test SoftClamp/*kpp:endif math_func.cpp:@3261*/
+{
+	/* Special behaviour of soft clamp returning the average of min/max when min is higher than max. */
+	/*kpp:if math_func.cpp:@3388*/check(1250 == SoftClamp(0, 1500, 1000))/*kpp:endif math_func.cpp:@3388*/;
+	i32 million = 1000 * 1000;
+	/*kpp:if math_func.cpp:@3458*/check(1250 * million == SoftClamp(0, 1500 * million, 1000 * million))/*kpp:endif math_func.cpp:@3458*/;
+	/*kpp:if math_func.cpp:@3530*/check(0 == SoftClamp(0, 1500 * million, -1500 * million))/*kpp:endif math_func.cpp:@3530*/;
+}

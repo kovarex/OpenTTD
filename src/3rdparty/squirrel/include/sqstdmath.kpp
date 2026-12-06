@@ -1,0 +1,5 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if sqstdmath.h:0*/
+// macro written out at its uses: _SQSTD_MATH_H_
+
+/*kpp:endif sqstdmath.h:0*/

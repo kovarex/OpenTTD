@@ -1,0 +1,39 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cheat_sl_compat.h Loading for cheat chunks before table headers were added. */
+
+/*kpp:if cheat_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_CHEAT_H
+
+/** Original field order for _cheats_desc. */
+const SaveLoadCompat _cheats_sl_compat[] = {
+	/*kpp:if cheat_sl_compat.h:@876*/{"magic_bulldozer.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@876*/,
+	/*kpp:if cheat_sl_compat.h:@915*/{"magic_bulldozer.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@915*/,
+	/*kpp:if cheat_sl_compat.h:@950*/{"switch_company.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@950*/,
+	/*kpp:if cheat_sl_compat.h:@988*/{"switch_company.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@988*/,
+	/*kpp:if cheat_sl_compat.h:@1022*/{"money.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1022*/,
+	/*kpp:if cheat_sl_compat.h:@1051*/{"money.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1051*/,
+	/*kpp:if cheat_sl_compat.h:@1076*/{"crossing_tunnels.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1076*/,
+	/*kpp:if cheat_sl_compat.h:@1116*/{"crossing_tunnels.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1116*/,
+	/*kpp:if cheat_sl_compat.h:@1152*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}/*kpp:endif cheat_sl_compat.h:@1152*/,
+	/*kpp:if cheat_sl_compat.h:@1225*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}/*kpp:endif cheat_sl_compat.h:@1225*/, // Need to be two NULL fields. See Load_CHTS().
+	/*kpp:if cheat_sl_compat.h:@1346*/{"no_jetcrash.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1346*/,
+	/*kpp:if cheat_sl_compat.h:@1381*/{"no_jetcrash.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1381*/,
+	/*kpp:if cheat_sl_compat.h:@1412*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}/*kpp:endif cheat_sl_compat.h:@1412*/,
+	/*kpp:if cheat_sl_compat.h:@1485*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}/*kpp:endif cheat_sl_compat.h:@1485*/, // Need to be two NULL fields. See Load_CHTS().
+	/*kpp:if cheat_sl_compat.h:@1606*/{"change_date.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1606*/,
+	/*kpp:if cheat_sl_compat.h:@1641*/{"change_date.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1641*/,
+	/*kpp:if cheat_sl_compat.h:@1672*/{"setup_prod.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1672*/,
+	/*kpp:if cheat_sl_compat.h:@1706*/{"setup_prod.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1706*/,
+	/*kpp:if cheat_sl_compat.h:@1736*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}/*kpp:endif cheat_sl_compat.h:@1736*/,
+	/*kpp:if cheat_sl_compat.h:@1809*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}/*kpp:endif cheat_sl_compat.h:@1809*/, // Need to be two NULL fields. See Load_CHTS().
+	/*kpp:if cheat_sl_compat.h:@1930*/{"edit_max_hl.been_used", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1930*/,
+	/*kpp:if cheat_sl_compat.h:@1965*/{"edit_max_hl.value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cheat_sl_compat.h:@1965*/,
+};
+
+/*kpp:endif cheat_sl_compat.h:0*/

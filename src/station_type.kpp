@@ -1,0 +1,156 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file station_type.h Types related to stations. */
+
+/*kpp:if station_type.h:0*/
+// macro written out at its uses: STATION_TYPE_H
+
+using StationID = PoolID<u16, struct StationIDTag, 64000, 0xFFFF>;
+constexpr StationID NEW_STATION{0xFFFD};
+constexpr StationID ADJACENT_STATION{0xFFFE};
+
+using RoadStopID = PoolID<u16, struct RoadStopIDTag, 64000, 0xFFFF>;
+
+/** Station types */
+enum class StationType : u8 {
+	Rail, ///< Railways/train station.
+	Airport, ///< Airports and heliports, excluding the ones on oil rigs.
+	Truck, ///< Road stop for trucks.
+	Bus, ///< Road stop for busses.
+	Oilrig, ///< Heliport on an oil rig.
+	Dock, ///< Ship port.
+	Buoy, ///< Waypoint for ships.
+	RailWaypoint, ///< Waypoint for trains.
+	RoadWaypoint, ///< Waypoint for trucks and busses.
+	End, ///< End marker.
+};
+
+/** Types of RoadStops */
+enum class RoadStopType : u8 {
+	Bus, ///< A standard stop for buses
+	Truck, ///< A standard stop for trucks
+	End, ///< End of valid types
+};
+
+/** The facilities a station might be having */
+enum class StationFacility : u8 {
+	Train     = 0, ///< Station with train station
+	TruckStop = 1, ///< Station with truck stops
+	BusStop   = 2, ///< Station with bus stops
+	Airport   = 3, ///< Station with an airport
+	Dock      = 4, ///< Station with a dock
+	Waypoint  = 7, ///< Station is a waypoint
+};
+
+/** Bitset of \c StationFacility elements. */
+using StationFacilities = EnumBitSet<StationFacility, u8>;
+
+/** Fake 'facility' to allow toggling display of recently-removed station signs. */
+constexpr StationFacility STATION_FACILITY_GHOST{6};
+
+/** The vehicles that may have visited a station */
+enum class StationVehicleType : u8 {
+	Train = 1, ///< Station has seen a train
+	Bus = 2, ///< Station has seen a bus
+	Truck = 3, ///< Station has seen a truck
+	Aircraft = 4, ///< Station has seen an aircraft
+	Ship = 5, ///< Station has seen a ship
+
+	Waypoint = 6, ///< Station is a waypoint (Save load conversion and NewGRF only!)
+};
+
+/** Bitset of \c StationVehicleType elements. */
+using StationVehicleTypes = EnumBitSet<StationVehicleType, u8>;
+
+/** Scope of station/roadstop animation or randomisation trigger. */
+enum class TriggerArea : u8 {
+	Tile, ///< Trigger an individual tile.
+	Platform, ///< Trigger a single platform.
+	Whole, ///< Trigger the entire station.
+};
+
+/** Randomisation triggers for stations and roadstops */
+enum class StationRandomTrigger : u8 {
+	NewCargo, ///< Trigger station on new cargo arrival.
+	CargoTaken, ///< Trigger station when cargo is completely taken.
+	VehicleArrives, ///< Trigger platform when train arrives.
+	VehicleDeparts, ///< Trigger platform when train leaves.
+	VehicleLoads, ///< Trigger platform when train loads/unloads.
+	PathReservation, ///< Trigger platform when train reserves path.
+	End, ///< End marker.
+};
+
+/** Bitset of \c StationRandomTrigger elements. */
+using StationRandomTriggers = EnumBitSet<StationRandomTrigger, u8>;
+
+/** Animation triggers for stations and roadstops. */
+enum class StationAnimationTrigger : u8 {
+	Built, ///< Trigger tile when built.
+	NewCargo, ///< Trigger station on new cargo arrival.
+	CargoTaken, ///< Trigger station when cargo is completely taken.
+	VehicleArrives, ///< Trigger platform when train arrives.
+	VehicleDeparts, ///< Trigger platform when train leaves.
+	VehicleLoads, ///< Trigger platform when train loads/unloads.
+	AcceptanceTick, ///< Trigger station every 250 ticks.
+	TileLoop, ///< Trigger in the periodic tile loop.
+	PathReservation, ///< Trigger platform when train reserves path.
+	End, ///< End marker.
+};
+
+/** Bitset of \c StationAnimationTrigger elements. */
+using StationAnimationTriggers = EnumBitSet<StationAnimationTrigger, u16>;
+
+/** Animation triggers for airport tiles */
+enum class AirportAnimationTrigger : u8 {
+	Built, ///< Triggered when the airport is built (for all tiles at the same time).
+	TileLoop, ///< Triggered in the periodic tile loop.
+	NewCargo, ///< Triggered when new cargo arrives at the station (for all tiles at the same time).
+	CargoTaken, ///< Triggered when a cargo type is completely removed from the station (for all tiles at the same time).
+	AcceptanceTick, ///< Triggered every 250 ticks (for all tiles at the same time).
+	AirplaneTouchdown, ///< Triggered when an airplane (not a helicopter) touches down at the airport (for single tile).
+};
+
+/** Bitset of \c AirportAnimationTrigger elements. */
+using AirportAnimationTriggers = EnumBitSet<AirportAnimationTrigger, u8>;
+
+/* The different catchment area sizes. */
+constexpr uint CA_NONE = 0; ///< Catchment when the station has no facilities
+constexpr uint CA_BUS = 3; ///< Catchment for bus stops with "modified catchment" enabled
+constexpr uint CA_TRUCK = 3; ///< Catchment for truck stops with "modified catchment" enabled
+constexpr uint CA_TRAIN = 4; ///< Catchment for train stations with "modified catchment" enabled
+constexpr uint CA_DOCK = 5; ///< Catchment for docks with "modified catchment" enabled
+
+constexpr uint CA_UNMODIFIED = 4; ///< Catchment for all stations with "modified catchment" disabled
+
+constexpr uint MAX_CATCHMENT = 10; ///< Maximum catchment for airports with "modified catchment" enabled
+
+const uint MAX_LENGTH_STATION_NAME_CHARS = 32; ///< The maximum length of a station name in characters including '\0'
+
+struct StationCompare {
+	bool operator() (const Station *lhs, const Station *rhs) const;
+};
+
+/** List of stations */
+typedef std::Set<Station *, StationCompare> StationList;
+
+/**
+ * Structure contains cached list of stations nearby. The list
+ * is created upon first call to GetStations()
+ */
+class StationFinder : TileArea {
+	StationList stations; ///< List of stations nearby
+public:
+	/**
+	 * Constructs StationFinder
+	 * @param area the area to search from
+	 */
+	implicit StationFinder(const TileArea &area) : TileArea(area) {}
+	const StationList &GetStations();
+};
+
+/*kpp:endif station_type.h:0*/

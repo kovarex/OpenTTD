@@ -1,0 +1,16 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file settings_cmd.h Command definitions related to settings. */
+
+/*kpp:if settings_cmd.h:0*/
+// macro written out at its uses: SETTINGS_CMD_H
+
+/*kpp:if settings_cmd.h:@939*/template <> struct CommandTraits<Commands::ChangeSetting> { using ProcType = decltype(&CmdChangeSetting); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::ChangeSetting; static constexpr auto &proc = CmdChangeSetting; static constexpr CommandFlags flags = CommandFlags({CommandFlag::Server, CommandFlag::NoEst}); static constexpr CommandType type = CommandType::ServerSetting; static constexpr std::StringView name = "CmdChangeSetting"; };/*kpp:endif settings_cmd.h:@939*/
+/*kpp:if settings_cmd.h:@1081*/template <> struct CommandTraits<Commands::ChangeCompanySetting> { using ProcType = decltype(&CmdChangeCompanySetting); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::ChangeCompanySetting; static constexpr auto &proc = CmdChangeCompanySetting; static constexpr CommandFlags flags = CommandFlag::NoEst; static constexpr CommandType type = CommandType::CompanySetting; static constexpr std::StringView name = "CmdChangeCompanySetting"; };/*kpp:endif settings_cmd.h:@1081*/
+
+/*kpp:endif settings_cmd.h:0*/

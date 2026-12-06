@@ -1,0 +1,159 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_stringmapping.h NewGRF string mapping definition. */
+
+/*kpp:if newgrf_stringmapping.h:0*/
+// macro written out at its uses: NEWGRF_STRINGMAPPING_H
+
+/*kpp:endif newgrf_stringmapping.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_stringmapping.cpp NewGRF string mapping implementation. */
+
+/**
+ * Information for mapping static StringIDs.
+ */
+struct StringIDMapping {
+	GrfID grfid; ///< Source NewGRF.
+	GRFStringID source; ///< Source grf-local GRFStringID.
+	std::Function<void(StringID)> func; ///< Function for mapping result.
+};
+
+/** Strings to be mapped during load. */
+private std::Vector<StringIDMapping> _string_to_grf_mapping;
+
+/**
+ * Record a static StringID for getting translated later.
+ * @param source Source grf-local GRFStringID.
+ * @param func Function to call to set the mapping result.
+ */
+void AddStringForMapping(GRFStringID source, std::Function<void(StringID)> &&func)
+{
+	func(STR_UNDEFINED);
+	_string_to_grf_mapping.emplace_back(_cur_gps.grffile->grfid, source, std::move(func));
+}
+
+/**
+ * Record a static StringID for getting translated later.
+ * @param source Source grf-local GRFStringID.
+ * @param target Destination for the mapping result.
+ */
+void AddStringForMapping(GRFStringID source, StringID *target)
+{
+	AddStringForMapping(source, [target](StringID str) { *target = str; });
+}
+
+/**
+ * Perform a mapping from TTDPatch's string IDs to OpenTTD's
+ * string IDs, but only for the ones we are aware off; the rest
+ * like likely unused and will show a warning.
+ * @param str Grf-local GRFStringID to convert.
+ * @return the converted string ID
+ */
+private StringID TTDPStringIDToOTTDStringIDMapping(GRFStringID str)
+{
+	/* StringID table for TextIDs 0x4E->0x6D */
+	static const StringID units_volume[] = {
+		STR_ITEMS,      STR_PASSENGERS, STR_TONS,       STR_BAGS,
+		STR_LITERS,     STR_ITEMS,      STR_CRATES,     STR_TONS,
+		STR_TONS,       STR_TONS,       STR_TONS,       STR_BAGS,
+		STR_TONS,       STR_TONS,       STR_TONS,       STR_BAGS,
+		STR_TONS,       STR_TONS,       STR_BAGS,       STR_LITERS,
+		STR_TONS,       STR_LITERS,     STR_TONS,       STR_ITEMS,
+		STR_BAGS,       STR_LITERS,     STR_TONS,       STR_ITEMS,
+		STR_TONS,       STR_ITEMS,      STR_LITERS,     STR_ITEMS
+	};
+
+	/* A string straight from a NewGRF; this was already translated by MapGRFStringID(). */
+	assert(!IsInsideMM(str.base(), 0xD000, 0xD7FF));
+
+	/* We have some changes in our cargo strings, resulting in some missing. */
+	/*kpp:if newgrf_stringmapping.cpp:@3341*/static_assert(STR_CARGO_PLURAL_FIZZY_DRINKS.base() - STR_CARGO_PLURAL_NOTHING.base() == 0x002D - 0x000E); if (str.base() >= 0x000E && str.base() <= 0x002D) return StringID{str.base() + (STR_CARGO_PLURAL_NOTHING.base() - 0x000E)}/*kpp:endif newgrf_stringmapping.cpp:@3341*/;
+	/*kpp:if newgrf_stringmapping.cpp:@3456*/static_assert(STR_CARGO_SINGULAR_FIZZY_DRINK.base() - STR_CARGO_SINGULAR_NOTHING.base() == 0x004D - 0x002E); if (str.base() >= 0x002E && str.base() <= 0x004D) return StringID{str.base() + (STR_CARGO_SINGULAR_NOTHING.base() - 0x002E)}/*kpp:endif newgrf_stringmapping.cpp:@3456*/;
+	if (str.base() >= 0x004E && str.base() <= 0x006D) return units_volume[str.base() - 0x004E];
+	/*kpp:if newgrf_stringmapping.cpp:@3665*/static_assert(STR_QUANTITY_FIZZY_DRINKS.base() - STR_QUANTITY_NOTHING.base() == 0x008D - 0x006E); if (str.base() >= 0x006E && str.base() <= 0x008D) return StringID{str.base() + (STR_QUANTITY_NOTHING.base() - 0x006E)}/*kpp:endif newgrf_stringmapping.cpp:@3665*/;
+	/*kpp:if newgrf_stringmapping.cpp:@3776*/static_assert(STR_ABBREV_FIZZY_DRINKS.base() - STR_ABBREV_NOTHING.base() == 0x00AD - 0x008E); if (str.base() >= 0x008E && str.base() <= 0x00AD) return StringID{str.base() + (STR_ABBREV_NOTHING.base() - 0x008E)}/*kpp:endif newgrf_stringmapping.cpp:@3776*/;
+	/*kpp:if newgrf_stringmapping.cpp:@3885*/static_assert(STR_COLOUR_WHITE.base() - STR_COLOUR_DARK_BLUE.base() == 0x00E0 - 0x00D1); if (str.base() >= 0x00D1 && str.base() <= 0x00E0) return StringID{str.base() + (STR_COLOUR_DARK_BLUE.base() - 0x00D1)}/*kpp:endif newgrf_stringmapping.cpp:@3885*/;
+
+	/* Map building names according to our lang file changes. There are several
+	 * ranges of house ids, all of which need to be remapped to allow newgrfs
+	 * to use original house names. */
+	/*kpp:if newgrf_stringmapping.cpp:@4176*/static_assert(STR_TOWN_BUILDING_NAME_OLD_HOUSES_1.base() - STR_TOWN_BUILDING_NAME_TALL_OFFICE_BLOCK_1.base() == 0x201F - 0x200F); if (str.base() >= 0x200F && str.base() <= 0x201F) return StringID{str.base() + (STR_TOWN_BUILDING_NAME_TALL_OFFICE_BLOCK_1.base() - 0x200F)}/*kpp:endif newgrf_stringmapping.cpp:@4176*/;
+	/*kpp:if newgrf_stringmapping.cpp:@4297*/static_assert(STR_TOWN_BUILDING_NAME_SHOPPING_MALL_1.base() - STR_TOWN_BUILDING_NAME_COTTAGES_1.base() == 0x2041 - 0x2036); if (str.base() >= 0x2036 && str.base() <= 0x2041) return StringID{str.base() + (STR_TOWN_BUILDING_NAME_COTTAGES_1.base() - 0x2036)}/*kpp:endif newgrf_stringmapping.cpp:@4297*/;
+	/*kpp:if newgrf_stringmapping.cpp:@4421*/static_assert(STR_TOWN_BUILDING_NAME_PIGGY_BANK_1.base() - STR_TOWN_BUILDING_NAME_IGLOO_1.base() == 0x205C - 0x2059); if (str.base() >= 0x2059 && str.base() <= 0x205C) return StringID{str.base() + (STR_TOWN_BUILDING_NAME_IGLOO_1.base() - 0x2059)}/*kpp:endif newgrf_stringmapping.cpp:@4421*/;
+
+	/* Same thing for industries */
+	/*kpp:if newgrf_stringmapping.cpp:@4576*/static_assert(STR_INDUSTRY_NAME_SUGAR_MINE.base() - STR_INDUSTRY_NAME_COAL_MINE.base() == 0x4826 - 0x4802); if (str.base() >= 0x4802 && str.base() <= 0x4826) return StringID{str.base() + (STR_INDUSTRY_NAME_COAL_MINE.base() - 0x4802)}/*kpp:endif newgrf_stringmapping.cpp:@4576*/;
+	/*kpp:if newgrf_stringmapping.cpp:@4690*/static_assert(STR_NEWS_INDUSTRY_PLANTED.base() - STR_NEWS_INDUSTRY_CONSTRUCTION.base() == 0x482E - 0x482D); if (str.base() >= 0x482D && str.base() <= 0x482E) return StringID{str.base() + (STR_NEWS_INDUSTRY_CONSTRUCTION.base() - 0x482D)}/*kpp:endif newgrf_stringmapping.cpp:@4690*/;
+	/*kpp:if newgrf_stringmapping.cpp:@4801*/static_assert(STR_NEWS_INDUSTRY_CLOSURE_LACK_OF_TREES.base() - STR_NEWS_INDUSTRY_CLOSURE_GENERAL.base() == 0x4834 - 0x4832); if (str.base() >= 0x4832 && str.base() <= 0x4834) return StringID{str.base() + (STR_NEWS_INDUSTRY_CLOSURE_GENERAL.base() - 0x4832)}/*kpp:endif newgrf_stringmapping.cpp:@4801*/;
+	/*kpp:if newgrf_stringmapping.cpp:@4926*/static_assert(STR_NEWS_INDUSTRY_PRODUCTION_INCREASE_FARM.base() - STR_NEWS_INDUSTRY_PRODUCTION_INCREASE_GENERAL.base() == 0x4838 - 0x4835); if (str.base() >= 0x4835 && str.base() <= 0x4838) return StringID{str.base() + (STR_NEWS_INDUSTRY_PRODUCTION_INCREASE_GENERAL.base() - 0x4835)}/*kpp:endif newgrf_stringmapping.cpp:@4926*/;
+	/*kpp:if newgrf_stringmapping.cpp:@5054*/static_assert(STR_NEWS_INDUSTRY_PRODUCTION_DECREASE_FARM.base() - STR_NEWS_INDUSTRY_PRODUCTION_DECREASE_GENERAL.base() == 0x483A - 0x4839); if (str.base() >= 0x4839 && str.base() <= 0x483A) return StringID{str.base() + (STR_NEWS_INDUSTRY_PRODUCTION_DECREASE_GENERAL.base() - 0x4839)}/*kpp:endif newgrf_stringmapping.cpp:@5054*/;
+
+	switch (str.base()) {
+		case 0x4830: return STR_ERROR_CAN_T_CONSTRUCT_THIS_INDUSTRY;
+		case 0x4831: return STR_ERROR_FOREST_CAN_ONLY_BE_PLANTED;
+		case 0x483B: return STR_ERROR_CAN_ONLY_BE_POSITIONED;
+	}
+
+	if (str.base() == 0) return STR_EMPTY;
+
+	/*kpp:if newgrf_stringmapping.cpp:@5456*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("Unknown StringID 0x", std::hexUpper(str.base(), 4), " remapped to STR_EMPTY. Please open a Feature Request if you need it"));/*kpp:endif newgrf_stringmapping.cpp:@5456*/
+
+	return STR_EMPTY;
+}
+
+/**
+ * Used when setting an object's property to map to the GRF's strings
+ * while taking in consideration the "drift" between TTDPatch string system and OpenTTD's one
+ * @param grfid Id of the grf file.
+ * @param str GRF-local GRFStringID that we want to have the equivalent in OpenTTD.
+ * @return The properly adjusted StringID.
+ */
+StringID MapGRFStringID(GrfID grfid, GRFStringID str)
+{
+	if (IsInsideMM(str.base(), 0xD800, 0x10000)) {
+		/* General text provided by NewGRF.
+		 * In the specs this is called the 0xDCxx range (misc persistent texts),
+		 * but we meanwhile extended the range to 0xD800-0xFFFF.
+		 * Note: We are not involved in the "persistent" business, since we do not store
+		 * any NewGRF strings in savegames. */
+		return GetGRFStringID(grfid, str);
+	} else if (IsInsideMM(str.base(), 0xD000, 0xD800)) {
+		/* Callback text provided by NewGRF.
+		 * In the specs this is called the 0xD0xx range (misc graphics texts).
+		 * These texts can be returned by various callbacks.
+		 *
+		 * Due to how TTDP implements the GRF-local- to global-textid translation
+		 * texts included via 0x80 or 0x81 control codes have to add 0x400 to the textid.
+		 * We do not care about that difference and just mask out the 0x400 bit.
+		 */
+		str = GRFStringID(str.base() & ~0x400);
+		return GetGRFStringID(grfid, str);
+	} else {
+		/* The NewGRF wants to include/reference an original TTD string.
+		 * Try our best to find an equivalent one. */
+		return TTDPStringIDToOTTDStringIDMapping(str);
+	}
+}
+
+/**
+ * Finalise all string mappings.
+ */
+void FinaliseStringMapping()
+{
+	for (StringIDMapping &it : _string_to_grf_mapping) {
+		it.func(MapGRFStringID(it.grfid, it.source));
+	}
+	_string_to_grf_mapping.clear();
+}

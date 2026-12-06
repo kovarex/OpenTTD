@@ -1,0 +1,15 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file economy_cmd.h Command definitions related to the economy. */
+
+/*kpp:if economy_cmd.h:0*/
+// macro written out at its uses: ECONOMY_CMD_H
+
+/*kpp:if economy_cmd.h:@872*/template <> struct CommandTraits<Commands::BuyCompany> { using ProcType = decltype(&CmdBuyCompany); using Args = typename CommandFunctionTraitHelper<ProcType>::Args; using RetTypes = typename CommandFunctionTraitHelper<ProcType>::RetTypes; using CbArgs = typename CommandFunctionTraitHelper<ProcType>::CbArgs; using RetCallbackProc = typename CommandFunctionTraitHelper<ProcType>::CbProcType; static constexpr Commands cmd = Commands::BuyCompany; static constexpr auto &proc = CmdBuyCompany; static constexpr CommandFlags flags = {}; static constexpr CommandType type = CommandType::MoneyManagement; static constexpr std::StringView name = "CmdBuyCompany"; };/*kpp:endif economy_cmd.h:@872*/
+
+/*kpp:endif economy_cmd.h:0*/

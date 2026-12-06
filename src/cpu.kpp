@@ -1,0 +1,66 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cpu.h Functions related to CPU specific instructions. */
+
+/*kpp:if cpu.h:0*/
+// macro written out at its uses: CPU_H
+
+/**
+ * Check whether the current CPU has the given flag.
+ * @param type  The type to be passing to cpuid (usually 1).
+ * @param index The index in the returned info array.
+ * @param bit   The bit index that needs to be set.
+ * @return The value of the bit, or false when there is no CPUID or the type is not available.
+ */
+
+/*kpp:endif cpu.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cpu.cpp OS/CPU/compiler dependent CPU specific calls. */
+
+/** Container for CPUID information. */
+using CPUIDArray = std::Array<i32, 4>;
+
+/**
+ * Get the CPUID information from the CPU.
+ *
+ * Definitions for CPU detection:
+ *
+ * MSVC offers cpu information while gcc only implements in gcc 4.8
+ * __builtin_cpu_supports and friends
+ * http://msdn.microsoft.com/library/vstudio/hskdteyh%28v=vs.100%29.aspx
+ * http://gcc.gnu.org/onlinedocs/gcc/X86-Built-in-Functions.html
+ *
+ * Other platforms/architectures don't have CPUID, so zero the info and then
+ * most (if not all) of the features are set as if they do not exist.
+ * @param type The information this instruction should retrieve.
+ * @return The retrieved info. All zeros on architectures without CPUID.
+ */
+private CPUIDArray CPUID([[maybe_unused]] i32 type)
+{
+	CPUIDArray info{};
+/*kpp:if cpu.cpp:0*/
+/*kpp:endif cpu.cpp:0*/
+	return info;
+}
+
+bool HasCPUIDFlag(uint type, uint index, uint bit)
+{
+	CPUIDArray cpu_info = CPUID(0);
+	uint max_info_type = cpu_info[0];
+	if (max_info_type < type) return false;
+
+	cpu_info = CPUID(type);
+	return HasBit(cpu_info[index], bit);
+}

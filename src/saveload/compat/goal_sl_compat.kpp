@@ -1,0 +1,23 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file goal_sl_compat.h Loading of goal chunks before table headers were added. */
+
+/*kpp:if goal_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_GOAL_H
+
+/** Original field order for _goals_desc. */
+const SaveLoadCompat _goals_sl_compat[] = {
+	/*kpp:if goal_sl_compat.h:@869*/{"company", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif goal_sl_compat.h:@869*/,
+	/*kpp:if goal_sl_compat.h:@890*/{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif goal_sl_compat.h:@890*/,
+	/*kpp:if goal_sl_compat.h:@908*/{"dst", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif goal_sl_compat.h:@908*/,
+	/*kpp:if goal_sl_compat.h:@925*/{"text", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif goal_sl_compat.h:@925*/,
+	/*kpp:if goal_sl_compat.h:@943*/{"progress", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif goal_sl_compat.h:@943*/,
+	/*kpp:if goal_sl_compat.h:@965*/{"completed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif goal_sl_compat.h:@965*/,
+};
+
+/*kpp:endif goal_sl_compat.h:0*/

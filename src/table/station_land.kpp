@@ -1,0 +1,946 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file station_land.h Sprites to use and how to display them for station tiles. */
+
+/**
+ * Constructor macro for an image without a palette in a DrawTileSeqStruct array.
+ * @param dx  Offset in x direction
+ * @param dy  Offset in y direction
+ * @param dz  Offset in z direction
+ * @param sx  Size in x direction
+ * @param sy  Size in y direction
+ * @param sz  Size in z direction
+ * @param img Sprite to draw
+ */
+
+/**
+ * Constructor macro for an image with a palette in a DrawTileSeqStruct array.
+ * @param dx  Offset in x direction
+ * @param dy  Offset in y direction
+ * @param dz  Offset in z direction
+ * @param sx  Size in x direction
+ * @param sy  Size in y direction
+ * @param sz  Size in z direction
+ * @param img Sprite to draw
+ * @param pal Palette sprite
+ */
+
+/**
+ * Constructor macro for an image without bounding box.
+ * @param dx  Screen X offset from parent sprite
+ * @param dy  Screen Y offset from parent sprite
+ * @param img Sprite to draw
+ * @param pal Palette sprite
+ */
+
+/**
+ * Constructor macro for additional ground sprites.
+ * These need to be at the front of a DrawTileSeqStruct sequence.
+ * @param dx  Offset in x direction
+ * @param dy  Offset in y direction
+ * @param dz  Offset in z direction
+ * @param img Sprite to draw
+ */
+
+const DrawTileSeqStruct _station_display_datas_0[] = {
+	/*kpp:if station_land.h:@2332*/{ 0, 0, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_REAR  | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@2332*/
+	/*kpp:if station_land.h:@2432*/{ 0, 11, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@2432*/
+};
+
+const DrawTileSeqStruct _station_display_datas_1[] = {
+	/*kpp:if station_land.h:@2598*/{ 0, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_REAR  | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@2598*/
+	/*kpp:if station_land.h:@2698*/{ 11, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@2698*/
+};
+
+const DrawTileSeqStruct _station_display_datas_2[] = {
+	/*kpp:if station_land.h:@2864*/{ 0, 0, 0, 16, 5, 15, {SPR_RAIL_PLATFORM_BUILDING_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@2864*/
+	/*kpp:if station_land.h:@2967*/{ 0, 11, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_FRONT    | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@2967*/
+};
+
+const DrawTileSeqStruct _station_display_datas_3[] = {
+	/*kpp:if station_land.h:@3136*/{ 0, 0, 0, 5, 16, 15, {SPR_RAIL_PLATFORM_BUILDING_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@3136*/
+	/*kpp:if station_land.h:@3239*/{ 11, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_FRONT    | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@3239*/
+};
+
+const DrawTileSeqStruct _station_display_datas_4[] = {
+	/*kpp:if station_land.h:@3408*/{ 0, 0, 0, 16, 5, 7, {SPR_RAIL_PLATFORM_PILLARS_X_REAR | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@3408*/
+	/*kpp:if station_land.h:@3515*/{ 0, 11, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_FRONT        | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@3515*/
+	/*kpp:if station_land.h:@3622*/{ 0, 0, 16, 16, 16, 10, {SPR_RAIL_ROOF_STRUCTURE_X_TILE_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@3622*/
+	/*kpp:if station_land.h:@3729*/{ 0, 0, (i8)0x80, 0, 0, 0, {SPR_RAIL_ROOF_GLASS_X_TILE_A     | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT} },/*kpp:endif station_land.h:@3729*/
+};
+
+const DrawTileSeqStruct _station_display_datas_5[] = {
+	/*kpp:if station_land.h:@3931*/{ 0, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_PILLARS_Y_REAR | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@3931*/
+	/*kpp:if station_land.h:@4038*/{ 11, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_FRONT        | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@4038*/
+	/*kpp:if station_land.h:@4145*/{ 0, 0, 16, 16, 16, 10, {SPR_RAIL_ROOF_STRUCTURE_Y_TILE_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@4145*/
+	/*kpp:if station_land.h:@4252*/{ 0, 0, (i8)0x80, 0, 0, 0, {SPR_RAIL_ROOF_GLASS_Y_TILE_A     | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT} },/*kpp:endif station_land.h:@4252*/
+};
+
+const DrawTileSeqStruct _station_display_datas_6[] = {
+	/*kpp:if station_land.h:@4454*/{ 0, 0, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_X_REAR          | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@4454*/
+	/*kpp:if station_land.h:@4562*/{ 0, 11, 0, 16, 5, 2, {SPR_RAIL_PLATFORM_PILLARS_X_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@4562*/
+	/*kpp:if station_land.h:@4670*/{ 0, 0, 16, 16, 16, 10, {SPR_RAIL_ROOF_STRUCTURE_X_TILE_B  | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@4670*/
+	/*kpp:if station_land.h:@4778*/{ 0, 0, (i8)0x80, 0, 0, 0, {SPR_RAIL_ROOF_GLASS_X_TILE_B      | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT} },/*kpp:endif station_land.h:@4778*/
+};
+
+const DrawTileSeqStruct _station_display_datas_7[] = {
+	/*kpp:if station_land.h:@4981*/{ 0, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_Y_REAR          | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@4981*/
+	/*kpp:if station_land.h:@5089*/{ 11, 0, 0, 5, 16, 2, {SPR_RAIL_PLATFORM_PILLARS_Y_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@5089*/
+	/*kpp:if station_land.h:@5197*/{ 0, 0, 16, 16, 16, 10, {SPR_RAIL_ROOF_STRUCTURE_Y_TILE_B  | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@5197*/
+	/*kpp:if station_land.h:@5305*/{ 0, 0, (i8)0x80, 0, 0, 0, {SPR_RAIL_ROOF_GLASS_Y_TILE_B      | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT} },/*kpp:endif station_land.h:@5305*/
+};
+
+const DrawTileSeqStruct _station_display_fence_nw[] = {
+	/*kpp:if station_land.h:@5509*/{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@5509*/ // fences north
+};
+
+const DrawTileSeqStruct _station_display_fence_ne[] = {
+	/*kpp:if station_land.h:@5676*/{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@5676*/
+};
+
+const DrawTileSeqStruct _station_display_fence_sw[] = {
+	/*kpp:if station_land.h:@5827*/{ 2 * (0 - 15), 15 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@5827*/ // fences west
+};
+
+const DrawTileSeqStruct _station_display_fence_se[] = {
+	/*kpp:if station_land.h:@5993*/{ 2 * (15 - 0), 0 + 15 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@5993*/
+};
+
+const DrawTileSeqStruct _station_display_terminal_a[] = {
+	/*kpp:if station_land.h:@6146*/{ 2, 0, 0, 11, 16, 40, {SPR_AIRPORT_TERMINAL_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@6146*/
+};
+
+const DrawTileSeqStruct _station_display_tower_fence_sw[] = {
+	/*kpp:if station_land.h:@6316*/{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_TOWER | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@6316*/
+	/*kpp:if station_land.h:@6408*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@6408*/
+};
+
+const DrawTileSeqStruct _station_display_concourse[] = {
+	/*kpp:if station_land.h:@6570*/{ 0, 1, 0, 14, 14, 30, {SPR_AIRPORT_CONCOURSE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@6570*/
+};
+
+const DrawTileSeqStruct _station_display_datas_terminal_b[] = {
+	/*kpp:if station_land.h:@6741*/{ 3, 3, 0, 10, 11, 35, {SPR_AIRPORT_TERMINAL_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@6741*/
+};
+
+const DrawTileSeqStruct _station_display_datas_terminal_c[] = {
+	/*kpp:if station_land.h:@6913*/{ 0, 3, 0, 16, 11, 40, {SPR_AIRPORT_TERMINAL_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@6913*/
+};
+
+const DrawTileSeqStruct _station_display_hangar_se[] = {
+	/*kpp:if station_land.h:@7078*/{ 14, 0, 0, 2, 17, 28, {SPR_AIRPORT_HANGAR_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@7078*/
+	/*kpp:if station_land.h:@7177*/{ 0, 0, 0, 2, 17, 28, {SPR_AIRPORT_HANGAR_REAR | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@7177*/
+};
+
+const DrawTileSeqStruct _station_display_jetway_1[] = {
+	/*kpp:if station_land.h:@7342*/{ 7, 11, 0, 3, 3, 14, {SPR_AIRPORT_JETWAY_1 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@7342*/
+	/*kpp:if station_land.h:@7437*/{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@7437*/
+};
+
+const DrawTileSeqStruct _station_display_jetway_2[] = {
+	/*kpp:if station_land.h:@7598*/{ 2, 7, 0, 3, 3, 14, {SPR_AIRPORT_JETWAY_2 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@7598*/
+};
+
+const DrawTileSeqStruct _station_display_jetway_3[] = {
+	/*kpp:if station_land.h:@7760*/{ 3, 2, 0, 3, 3, 14, {SPR_AIRPORT_JETWAY_3 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@7760*/
+};
+
+const DrawTileSeqStruct _station_display_passenger_tunnel[] = {
+	/*kpp:if station_land.h:@7930*/{ 0, 8, 0, 14, 3, 14, {SPR_AIRPORT_PASSENGER_TUNNEL | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@7930*/
+};
+
+const DrawTileSeqStruct _station_display_radar_1_fence_sw[] = {
+	/*kpp:if station_land.h:@8108*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_1, PAL_NONE} },/*kpp:endif station_land.h:@8108*/
+	/*kpp:if station_land.h:@8168*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@8168*/
+};
+
+const DrawTileSeqStruct _station_display_radar_2_fence_sw[] = {
+	/*kpp:if station_land.h:@8337*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_2, PAL_NONE} },/*kpp:endif station_land.h:@8337*/
+	/*kpp:if station_land.h:@8397*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@8397*/
+};
+
+const DrawTileSeqStruct _station_display_radar_3_fence_sw[] = {
+	/*kpp:if station_land.h:@8566*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_3, PAL_NONE} },/*kpp:endif station_land.h:@8566*/
+	/*kpp:if station_land.h:@8626*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@8626*/
+};
+
+const DrawTileSeqStruct _station_display_radar_4_fence_sw[] = {
+	/*kpp:if station_land.h:@8795*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_4, PAL_NONE} },/*kpp:endif station_land.h:@8795*/
+	/*kpp:if station_land.h:@8855*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@8855*/
+};
+
+const DrawTileSeqStruct _station_display_radar_5_fence_sw[] = {
+	/*kpp:if station_land.h:@9024*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_5, PAL_NONE} },/*kpp:endif station_land.h:@9024*/
+	/*kpp:if station_land.h:@9084*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@9084*/
+};
+
+const DrawTileSeqStruct _station_display_radar_6_fence_sw[] = {
+	/*kpp:if station_land.h:@9253*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_6, PAL_NONE} },/*kpp:endif station_land.h:@9253*/
+	/*kpp:if station_land.h:@9313*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@9313*/
+};
+
+const DrawTileSeqStruct _station_display_radar_7_fence_sw[] = {
+	/*kpp:if station_land.h:@9482*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_7, PAL_NONE} },/*kpp:endif station_land.h:@9482*/
+	/*kpp:if station_land.h:@9542*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@9542*/
+};
+
+const DrawTileSeqStruct _station_display_radar_8_fence_sw[] = {
+	/*kpp:if station_land.h:@9711*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_8, PAL_NONE} },/*kpp:endif station_land.h:@9711*/
+	/*kpp:if station_land.h:@9771*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@9771*/
+};
+
+const DrawTileSeqStruct _station_display_radar_9_fence_sw[] = {
+	/*kpp:if station_land.h:@9940*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_9, PAL_NONE} },/*kpp:endif station_land.h:@9940*/
+	/*kpp:if station_land.h:@10000*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@10000*/
+};
+
+const DrawTileSeqStruct _station_display_radar_10_fence_sw[] = {
+	/*kpp:if station_land.h:@10170*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_A, PAL_NONE} },/*kpp:endif station_land.h:@10170*/
+	/*kpp:if station_land.h:@10230*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@10230*/
+};
+
+const DrawTileSeqStruct _station_display_radar_11_fence_sw[] = {
+	/*kpp:if station_land.h:@10400*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_B, PAL_NONE} },/*kpp:endif station_land.h:@10400*/
+	/*kpp:if station_land.h:@10460*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@10460*/
+};
+
+const DrawTileSeqStruct _station_display_radar_12_fence_sw[] = {
+	/*kpp:if station_land.h:@10630*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_C, PAL_NONE} },/*kpp:endif station_land.h:@10630*/
+	/*kpp:if station_land.h:@10690*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@10690*/
+};
+
+const DrawTileSeqStruct _station_display_transmitter_fence_ne[] = {
+	/*kpp:if station_land.h:@10863*/{ 7, 7, 0, 2, 2, 70, {SPR_TRANSMITTER, PAL_NONE} },/*kpp:endif station_land.h:@10863*/
+	/*kpp:if station_land.h:@10919*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@10919*/
+};
+
+const DrawTileSeqStruct _station_display_datas_terminal_c_2[] = {
+	/*kpp:if station_land.h:@11090*/{ 0, 0, 0, 15, 15, 30, {SPR_AIRFIELD_TERM_C_BUILD | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@11090*/
+};
+
+const DrawTileSeqStruct _station_display_flag_1_fence_ne[] = {
+	/*kpp:if station_land.h:@11264*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@11264*/
+	/*kpp:if station_land.h:@11358*/{ 4, 11, 0, 1, 1, 20, {SPR_AIRFIELD_WIND_1 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@11358*/
+};
+
+const DrawTileSeqStruct _station_display_flag_2_fence_ne[] = {
+	/*kpp:if station_land.h:@11526*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@11526*/
+	/*kpp:if station_land.h:@11620*/{ 4, 11, 0, 1, 1, 20, {SPR_AIRFIELD_WIND_2 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@11620*/
+};
+
+const DrawTileSeqStruct _station_display_flag_3_fence_ne[] = {
+	/*kpp:if station_land.h:@11788*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@11788*/
+	/*kpp:if station_land.h:@11882*/{ 4, 11, 0, 1, 1, 20, {SPR_AIRFIELD_WIND_3 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@11882*/
+};
+
+const DrawTileSeqStruct _station_display_flag_4_fence_ne[] = {
+	/*kpp:if station_land.h:@12050*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@12050*/
+	/*kpp:if station_land.h:@12144*/{ 4, 11, 0, 1, 1, 20, {SPR_AIRFIELD_WIND_4 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@12144*/
+};
+
+const DrawTileSeqStruct _station_display_small_depot_se[] = {
+	/*kpp:if station_land.h:@12311*/{ 14, 0, 0, 2, 17, 28, {SPR_AIRFIELD_HANGAR_FRONT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@12311*/
+	/*kpp:if station_land.h:@12411*/{ 0, 0, 0, 2, 17, 28, {SPR_AIRFIELD_HANGAR_REAR | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@12411*/
+};
+
+const DrawTileSeqStruct _station_display_heliport[] = {
+	/*kpp:if station_land.h:@12577*/{ 0, 0, 0, 16, 16, 60, {SPR_HELIPORT | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@12577*/
+};
+
+const DrawTileSeqStruct _station_display_datas_67[] = {
+	/*kpp:if station_land.h:@12731*/{ 0, 15, 0, 13, 1, 10, {SPR_TRUCK_STOP_NE_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@12731*/
+	/*kpp:if station_land.h:@12831*/{ 13, 0, 0, 3, 16, 10, {SPR_TRUCK_STOP_NE_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@12831*/
+	/*kpp:if station_land.h:@12931*/{ 2, 0, 0, 11, 1, 10, {SPR_TRUCK_STOP_NE_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@12931*/
+};
+
+const DrawTileSeqStruct _station_display_datas_68[] = {
+	/*kpp:if station_land.h:@13098*/{ 15, 3, 0, 1, 13, 10, {SPR_TRUCK_STOP_SE_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@13098*/
+	/*kpp:if station_land.h:@13198*/{ 0, 0, 0, 16, 3, 10, {SPR_TRUCK_STOP_SE_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@13198*/
+	/*kpp:if station_land.h:@13298*/{ 0, 3, 0, 1, 11, 10, {SPR_TRUCK_STOP_SE_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@13298*/
+};
+
+const DrawTileSeqStruct _station_display_datas_69[] = {
+	/*kpp:if station_land.h:@13465*/{ 3, 0, 0, 13, 1, 10, {SPR_TRUCK_STOP_SW_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@13465*/
+	/*kpp:if station_land.h:@13565*/{ 0, 0, 0, 3, 16, 10, {SPR_TRUCK_STOP_SW_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@13565*/
+	/*kpp:if station_land.h:@13665*/{ 3, 15, 0, 11, 1, 10, {SPR_TRUCK_STOP_SW_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@13665*/
+};
+
+const DrawTileSeqStruct _station_display_datas_70[] = {
+	/*kpp:if station_land.h:@13832*/{ 0, 0, 0, 1, 13, 10, {SPR_TRUCK_STOP_NW_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@13832*/
+	/*kpp:if station_land.h:@13932*/{ 0, 13, 0, 16, 3, 10, {SPR_TRUCK_STOP_NW_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@13932*/
+	/*kpp:if station_land.h:@14032*/{ 15, 2, 0, 1, 11, 10, {SPR_TRUCK_STOP_NW_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@14032*/
+};
+
+const DrawTileSeqStruct _station_display_datas_71[] = {
+	/*kpp:if station_land.h:@14199*/{ 2, 0, 0, 11, 1, 10, {SPR_BUS_STOP_NE_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@14199*/
+	/*kpp:if station_land.h:@14297*/{ 13, 0, 0, 3, 16, 10, {SPR_BUS_STOP_NE_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@14297*/
+	/*kpp:if station_land.h:@14395*/{ 0, 13, 0, 13, 3, 10, {SPR_BUS_STOP_NE_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@14395*/
+};
+
+const DrawTileSeqStruct _station_display_datas_72[] = {
+	/*kpp:if station_land.h:@14560*/{ 0, 3, 0, 1, 11, 10, {SPR_BUS_STOP_SE_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@14560*/
+	/*kpp:if station_land.h:@14658*/{ 0, 0, 0, 16, 3, 10, {SPR_BUS_STOP_SE_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@14658*/
+	/*kpp:if station_land.h:@14756*/{ 13, 3, 0, 3, 13, 10, {SPR_BUS_STOP_SE_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@14756*/
+};
+
+const DrawTileSeqStruct _station_display_datas_73[] = {
+	/*kpp:if station_land.h:@14921*/{ 3, 15, 0, 11, 1, 10, {SPR_BUS_STOP_SW_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@14921*/
+	/*kpp:if station_land.h:@15019*/{ 0, 0, 0, 3, 16, 10, {SPR_BUS_STOP_SW_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@15019*/
+	/*kpp:if station_land.h:@15117*/{ 3, 0, 0, 13, 3, 10, {SPR_BUS_STOP_SW_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@15117*/
+};
+
+const DrawTileSeqStruct _station_display_datas_74[] = {
+	/*kpp:if station_land.h:@15282*/{ 15, 2, 0, 1, 11, 10, {SPR_BUS_STOP_NW_BUILD_A | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@15282*/
+	/*kpp:if station_land.h:@15380*/{ 0, 13, 0, 16, 3, 10, {SPR_BUS_STOP_NW_BUILD_B | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@15380*/
+	/*kpp:if station_land.h:@15478*/{ 0, 0, 0, 3, 13, 10, {SPR_BUS_STOP_NW_BUILD_C | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@15478*/
+};
+
+const DrawTileSeqStruct _station_display_datas_76[] = {
+	/*kpp:if station_land.h:@15643*/{ 0, 4, 0, 16, 8, 8, {SPR_DOCK_SLOPE_NE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@15643*/
+};
+
+const DrawTileSeqStruct _station_display_datas_77[] = {
+	/*kpp:if station_land.h:@15802*/{ 4, 0, 0, 8, 16, 8, {SPR_DOCK_SLOPE_SE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@15802*/
+};
+
+const DrawTileSeqStruct _station_display_datas_78[] = {
+	/*kpp:if station_land.h:@15961*/{ 0, 4, 0, 16, 8, 8, {SPR_DOCK_SLOPE_SW | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@15961*/
+};
+
+const DrawTileSeqStruct _station_display_datas_79[] = {
+	/*kpp:if station_land.h:@16120*/{ 4, 0, 0, 8, 16, 8, {SPR_DOCK_SLOPE_NW | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@16120*/
+};
+
+const DrawTileSeqStruct _station_display_datas_80[] = {
+	/*kpp:if station_land.h:@16279*/{ 0, 4, 0, 16, 8, 8, {SPR_DOCK_FLAT_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@16279*/
+};
+
+const DrawTileSeqStruct _station_display_datas_81[] = {
+	/*kpp:if station_land.h:@16436*/{ 4, 0, 0, 8, 16, 8, {SPR_DOCK_FLAT_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@16436*/
+};
+
+/** Buoy, which will _always_ drown under the ship. */
+const DrawTileSeqStruct _station_display_datas_82[] = {
+	/*kpp:if station_land.h:@16648*/{ 4, -1, 0, 0, 0, 0, {SPR_IMG_BUOY, PAL_NONE} },/*kpp:endif station_land.h:@16648*/
+};
+
+/** Control tower without fence. */
+const DrawTileSeqStruct _station_display_tower[] = {
+	/*kpp:if station_land.h:@16802*/{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_TOWER | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@16802*/  // control tower
+};
+
+/** @{
+ * Turning radar with fences on north -- needs 12 tiles. */
+const DrawTileSeqStruct _station_display_radar_1_fence_ne[] = {
+	/*kpp:if station_land.h:@17054*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_1, PAL_NONE} },/*kpp:endif station_land.h:@17054*/   // turning radar
+	/*kpp:if station_land.h:@17132*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@17132*/
+};
+
+const DrawTileSeqStruct _station_display_radar_2_fence_ne[] = {
+	/*kpp:if station_land.h:@17300*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_2, PAL_NONE} },/*kpp:endif station_land.h:@17300*/
+	/*kpp:if station_land.h:@17359*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@17359*/
+};
+
+const DrawTileSeqStruct _station_display_radar_3_fence_ne[] = {
+	/*kpp:if station_land.h:@17527*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_3, PAL_NONE} },/*kpp:endif station_land.h:@17527*/
+	/*kpp:if station_land.h:@17586*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@17586*/
+};
+
+const DrawTileSeqStruct _station_display_radar_4_fence_ne[] = {
+	/*kpp:if station_land.h:@17754*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_4, PAL_NONE} },/*kpp:endif station_land.h:@17754*/
+	/*kpp:if station_land.h:@17813*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@17813*/
+};
+
+const DrawTileSeqStruct _station_display_radar_5_fence_ne[] = {
+	/*kpp:if station_land.h:@17981*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_5, PAL_NONE} },/*kpp:endif station_land.h:@17981*/
+	/*kpp:if station_land.h:@18040*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@18040*/
+};
+
+const DrawTileSeqStruct _station_display_radar_6_fence_ne[] = {
+	/*kpp:if station_land.h:@18208*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_6, PAL_NONE} },/*kpp:endif station_land.h:@18208*/
+	/*kpp:if station_land.h:@18267*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@18267*/
+};
+
+const DrawTileSeqStruct _station_display_radar_7_fence_ne[] = {
+	/*kpp:if station_land.h:@18435*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_7, PAL_NONE} },/*kpp:endif station_land.h:@18435*/
+	/*kpp:if station_land.h:@18494*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@18494*/
+};
+
+const DrawTileSeqStruct _station_display_radar_8_fence_ne[] = {
+	/*kpp:if station_land.h:@18662*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_8, PAL_NONE} },/*kpp:endif station_land.h:@18662*/
+	/*kpp:if station_land.h:@18721*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@18721*/
+};
+
+const DrawTileSeqStruct _station_display_radar_9_fence_ne[] = {
+	/*kpp:if station_land.h:@18889*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_9, PAL_NONE} },/*kpp:endif station_land.h:@18889*/
+	/*kpp:if station_land.h:@18948*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@18948*/
+};
+
+const DrawTileSeqStruct _station_display_radar_10_fence_ne[] = {
+	/*kpp:if station_land.h:@19117*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_A, PAL_NONE} },/*kpp:endif station_land.h:@19117*/
+	/*kpp:if station_land.h:@19176*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@19176*/
+};
+
+const DrawTileSeqStruct _station_display_radar_11_fence_ne[] = {
+	/*kpp:if station_land.h:@19345*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_B, PAL_NONE} },/*kpp:endif station_land.h:@19345*/
+	/*kpp:if station_land.h:@19404*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@19404*/
+};
+
+const DrawTileSeqStruct _station_display_radar_12_fence_ne[] = {
+	/*kpp:if station_land.h:@19573*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_C, PAL_NONE} },/*kpp:endif station_land.h:@19573*/
+	/*kpp:if station_land.h:@19632*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@19632*/
+};
+/** @} */
+
+/** Helipad for international airport. */
+const DrawTileSeqStruct _station_display_helipad_fence_sw[] = {
+	/*kpp:if station_land.h:@19852*/{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@19852*/
+	/*kpp:if station_land.h:@19912*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@19912*/ // fences bottom
+};
+
+/** Helipad for commuter airport. */
+const DrawTileSeqStruct _station_display_helipad_fence_nw[] = {
+	/*kpp:if station_land.h:@20135*/{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@20135*/
+	/*kpp:if station_land.h:@20195*/{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@20195*/ // fences left
+};
+
+/** Helipad for continental airport. */
+const DrawTileSeqStruct _station_display_helipad[] = {
+	/*kpp:if station_land.h:@20410*/{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@20410*/
+};
+
+/** Asphalt tile with fences in north and south. */
+const DrawTileSeqStruct _station_display_fence_ne_sw[] = {
+	/*kpp:if station_land.h:@20592*/{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@20592*/
+	/*kpp:if station_land.h:@20677*/{ 2 * (0 - 15), 15 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@20677*/
+};
+
+/** Runway tiles with 2 corner fences. */
+const DrawTileSeqStruct _station_display_fence_nw_sw[] = {
+	/*kpp:if station_land.h:@20874*/{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@20874*/ // fences north
+	/*kpp:if station_land.h:@20974*/{ 2 * (0 - 15), 15 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@20974*/ // fences west
+};
+
+/** Runway tiles with 2 corner fences. */
+const DrawTileSeqStruct _station_display_fence_se_sw[] = {
+	/*kpp:if station_land.h:@21185*/{ 2 * (0 - 15), 15 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@21185*/ // fences west
+	/*kpp:if station_land.h:@21284*/{ 2 * (15 - 0), 0 + 15 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@21284*/ // fences south
+};
+
+/** Runway tiles with 2 corner fences. */
+const DrawTileSeqStruct _station_display_fence_ne_nw[] = {
+	/*kpp:if station_land.h:@21496*/{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@21496*/ // fences north
+	/*kpp:if station_land.h:@21596*/{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@21596*/ // fences east
+};
+
+/** Runway tiles with 2 corner fences. */
+const DrawTileSeqStruct _station_display_fence_ne_se[] = {
+	/*kpp:if station_land.h:@21807*/{ 2 * (0 - 0), 0 + 0 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@21807*/ // fences east
+	/*kpp:if station_land.h:@21906*/{ 2 * (15 - 0), 0 + 15 - 0, (i8)0x80, 0, 0, 0, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@21906*/ // fences south
+};
+
+/** Helipad tiles with 2 corner fences top+right. */
+const DrawTileSeqStruct _station_display_helipad_fence_NE_SE[] = {
+	/*kpp:if station_land.h:@22137*/{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@22137*/
+	/*kpp:if station_land.h:@22197*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@22197*/ // fences east
+	/*kpp:if station_land.h:@22306*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@22306*/ // fences south
+};
+
+/** Helidepot office with fences top + left. */
+const DrawTileSeqStruct _station_display_low_building_fence_ne_nw[] = {
+	/*kpp:if station_land.h:@22547*/{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@22547*/ // fences left
+	/*kpp:if station_land.h:@22656*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@22656*/ // fences east
+	/*kpp:if station_land.h:@22765*/{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@22765*/  // helidepot office
+};
+
+/** West facing hangar. */
+const DrawTileSeqStruct _station_display_hangar_sw[] = {
+	/*kpp:if station_land.h:@22984*/{ 14, 0, 0, 2, 17, 28, {SPR_NEWHANGAR_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@22984*/
+	/*kpp:if station_land.h:@23074*/{ 0, 0, 0, 2, 17, 28, {SPR_NEWHANGAR_W_WALL | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@23074*/
+};
+
+/** North facing hangar. */
+const DrawTileSeqStruct _station_display_hangar_nw[] = {
+	/*kpp:if station_land.h:@23265*/{ 14, 0, 0, 2, 16, 28, {SPR_NEWHANGAR_N | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@23265*/
+};
+
+/** East facing hangar. */
+const DrawTileSeqStruct _station_display_hangar_ne[] = {
+	/*kpp:if station_land.h:@23450*/{ 14, 0, 0, 2, 16, 28, {SPR_NEWHANGAR_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@23450*/
+};
+
+/** Helipad for district airport NS. */
+const DrawTileSeqStruct _station_display_helipad_fence_se_sw[] = {
+	/*kpp:if station_land.h:@23658*/{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@23658*/
+	/*kpp:if station_land.h:@23718*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@23718*/ // fences bottom
+	/*kpp:if station_land.h:@23829*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@23829*/ // fences right
+};
+
+/** Helipad for district airport NS. */
+const DrawTileSeqStruct _station_display_helipad_fence_se[] = {
+	/*kpp:if station_land.h:@24054*/{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@24054*/
+	/*kpp:if station_land.h:@24114*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@24114*/ // fences south
+};
+
+/** Helidepot office with fence north. */
+const DrawTileSeqStruct _station_display_low_building_fence_nw[] = {
+	/*kpp:if station_land.h:@24346*/{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@24346*/ // fences north
+	/*kpp:if station_land.h:@24456*/{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@24456*/  // helidepot office
+};
+
+/** Helidepot office with fence east. */
+const DrawTileSeqStruct _station_display_low_building_fence_ne[] = {
+	/*kpp:if station_land.h:@24701*/{ 0, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@24701*/ // fences east
+	/*kpp:if station_land.h:@24810*/{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@24810*/  // helidepot office
+};
+
+/** Helidepot office with fence west. */
+const DrawTileSeqStruct _station_display_low_building_fence_sw[] = {
+	/*kpp:if station_land.h:@25055*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@25055*/ // fences west
+	/*kpp:if station_land.h:@25164*/{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@25164*/  // helidepot office
+};
+
+/** Helidepot office with fence south. */
+const DrawTileSeqStruct _station_display_low_building_fence_se[] = {
+	/*kpp:if station_land.h:@25410*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@25410*/ // fences south
+	/*kpp:if station_land.h:@25520*/{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@25520*/  // helidepot office
+};
+
+/** Helipad for district airport EW.*/
+const DrawTileSeqStruct _station_display_helipad_fence_nw_sw[] = {
+	/*kpp:if station_land.h:@25761*/{ 10, 6, 0, 0, 0, 0, {SPR_AIRPORT_HELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@25761*/
+	/*kpp:if station_land.h:@25821*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@25821*/ // fences west
+	/*kpp:if station_land.h:@25930*/{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@25930*/ // fences north
+};
+
+/** @{
+ * Turning radar with fences on south -- needs 12 tiles. */
+const DrawTileSeqStruct _station_display_radar_1_fence_se[] = {
+	/*kpp:if station_land.h:@26182*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_1, PAL_NONE} },/*kpp:endif station_land.h:@26182*/   // turning radar
+	/*kpp:if station_land.h:@26261*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@26261*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_2_fence_se[] = {
+	/*kpp:if station_land.h:@26446*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_2, PAL_NONE} },/*kpp:endif station_land.h:@26446*/
+	/*kpp:if station_land.h:@26506*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@26506*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_3_fence_se[] = {
+	/*kpp:if station_land.h:@26691*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_3, PAL_NONE} },/*kpp:endif station_land.h:@26691*/
+	/*kpp:if station_land.h:@26751*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@26751*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_4_fence_se[] = {
+	/*kpp:if station_land.h:@26936*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_4, PAL_NONE} },/*kpp:endif station_land.h:@26936*/
+	/*kpp:if station_land.h:@26996*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@26996*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_5_fence_se[] = {
+	/*kpp:if station_land.h:@27181*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_5, PAL_NONE} },/*kpp:endif station_land.h:@27181*/
+	/*kpp:if station_land.h:@27241*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@27241*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_6_fence_se[] = {
+	/*kpp:if station_land.h:@27426*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_6, PAL_NONE} },/*kpp:endif station_land.h:@27426*/
+	/*kpp:if station_land.h:@27486*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@27486*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_7_fence_se[] = {
+	/*kpp:if station_land.h:@27671*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_7, PAL_NONE} },/*kpp:endif station_land.h:@27671*/
+	/*kpp:if station_land.h:@27731*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@27731*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_8_fence_se[] = {
+	/*kpp:if station_land.h:@27916*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_8, PAL_NONE} },/*kpp:endif station_land.h:@27916*/
+	/*kpp:if station_land.h:@27976*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@27976*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_9_fence_se[] = {
+	/*kpp:if station_land.h:@28161*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_9, PAL_NONE} },/*kpp:endif station_land.h:@28161*/
+	/*kpp:if station_land.h:@28221*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@28221*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_10_fence_se[] = {
+	/*kpp:if station_land.h:@28407*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_A, PAL_NONE} },/*kpp:endif station_land.h:@28407*/
+	/*kpp:if station_land.h:@28467*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@28467*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_11_fence_se[] = {
+	/*kpp:if station_land.h:@28653*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_B, PAL_NONE} },/*kpp:endif station_land.h:@28653*/
+	/*kpp:if station_land.h:@28713*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@28713*/ // fences south
+};
+
+const DrawTileSeqStruct _station_display_radar_12_fence_se[] = {
+	/*kpp:if station_land.h:@28899*/{ 7, 7, 0, 2, 2, 8, {SPR_AIRPORT_RADAR_C, PAL_NONE} },/*kpp:endif station_land.h:@28899*/
+	/*kpp:if station_land.h:@28959*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@28959*/ // fences south
+};
+/** @} */
+
+/** Helipad for helistation. */
+const DrawTileSeqStruct _station_display_newhelipad_fence_se_sw[] = {
+	/*kpp:if station_land.h:@29192*/{ 0, 1, 2, 0, 0, 0, {SPR_NEWHELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@29192*/
+	/*kpp:if station_land.h:@29247*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@29247*/ // fences west
+	/*kpp:if station_land.h:@29356*/{ 0, 15, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@29356*/ // fences south
+};
+
+/** Helipad for helistation. */
+const DrawTileSeqStruct _station_display_newhelipad_fence_nw_sw[] = {
+	/*kpp:if station_land.h:@29579*/{ 0, 1, 2, 0, 0, 0, {SPR_NEWHELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@29579*/
+	/*kpp:if station_land.h:@29634*/{ 15, 0, 0, 1, 16, 6, {SPR_AIRPORT_FENCE_Y | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@29634*/ // fences west
+	/*kpp:if station_land.h:@29743*/{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@29743*/ // fences north
+};
+
+/** Helipad for helistation. */
+const DrawTileSeqStruct _station_display_newhelipad_fence_nw[] = {
+	/*kpp:if station_land.h:@29963*/{ 0, 1, 2, 0, 0, 0, {SPR_NEWHELIPAD, PAL_NONE} },/*kpp:endif station_land.h:@29963*/
+	/*kpp:if station_land.h:@30018*/{ 0, 0, 0, 16, 1, 6, {SPR_AIRPORT_FENCE_X | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@30018*/ // fences north
+};
+
+/** Helidepot office without fence. */
+const DrawTileSeqStruct _station_display_low_building[] = {
+	/*kpp:if station_land.h:@30238*/{ 3, 3, 0, 10, 10, 60, {SPR_AIRPORT_HELIDEPOT_OFFICE | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@30238*/  // helidepot office
+};
+
+/** Half grass half SPR_AIRPORT_APRON. */
+const DrawTileSeqStruct _station_display_grass_west[] = {
+	/*kpp:if station_land.h:@30473*/{ 0, 0, 0, 0, 0, 0, {SPR_GRASS_LEFT, PAL_NONE} },/*kpp:endif station_land.h:@30473*/
+};
+
+/** Half grass half SPR_AIRPORT_APRON. */
+const DrawTileSeqStruct _station_display_grass_east[] = {
+	/*kpp:if station_land.h:@30638*/{ 0, 0, 0, 0, 0, 0, {SPR_GRASS_RIGHT, PAL_NONE} },/*kpp:endif station_land.h:@30638*/
+};
+
+/** Drive-through truck stop X. */
+const DrawTileSeqStruct _station_display_datas_0168[] = {
+	/*kpp:if station_land.h:@30797*/{ 0, 0, 0, 16, 3, 16, {SPR_TRUCK_STOP_DT_X_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@30797*/
+	/*kpp:if station_land.h:@30894*/{ 0, 13, 0, 16, 3, 16, {SPR_TRUCK_STOP_DT_X_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@30894*/
+};
+
+/** Drive-through truck stop Y. */
+const DrawTileSeqStruct _station_display_datas_0169[] = {
+	/*kpp:if station_land.h:@31095*/{ 13, 0, 0, 3, 16, 16, {SPR_TRUCK_STOP_DT_Y_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@31095*/
+	/*kpp:if station_land.h:@31191*/{ 0, 0, 0, 3, 16, 16, {SPR_TRUCK_STOP_DT_Y_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@31191*/
+};
+
+/** Drive-through bus stop X. */
+const DrawTileSeqStruct _station_display_datas_0170[] = {
+	/*kpp:if station_land.h:@31389*/{ 0, 0, 0, 16, 3, 16, {SPR_BUS_STOP_DT_X_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@31389*/
+	/*kpp:if station_land.h:@31484*/{ 0, 13, 0, 16, 3, 16, {SPR_BUS_STOP_DT_X_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@31484*/
+};
+
+/** Drive-through bus stop Y. */
+const DrawTileSeqStruct _station_display_datas_0171[] = {
+	/*kpp:if station_land.h:@31681*/{ 13, 0, 0, 3, 16, 16, {SPR_BUS_STOP_DT_Y_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@31681*/
+	/*kpp:if station_land.h:@31776*/{ 0, 0, 0, 3, 16, 16, {SPR_BUS_STOP_DT_Y_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@31776*/
+};
+
+/** Road waypoint X. */
+const DrawTileSeqStruct _station_display_datas_road_waypoint_X[] = {
+	/*kpp:if station_land.h:@31975*/{ 0, 0, 0, 16, 3, 16, {SPR_ROAD_WAYPOINT_X_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@31975*/
+	/*kpp:if station_land.h:@32072*/{ 0, 13, 0, 16, 3, 16, {SPR_ROAD_WAYPOINT_X_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@32072*/
+};
+
+/** Road waypoint Y. */
+const DrawTileSeqStruct _station_display_datas_road_waypoint_Y[] = {
+	/*kpp:if station_land.h:@32273*/{ 13, 0, 0, 3, 16, 16, {SPR_ROAD_WAYPOINT_Y_W | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@32273*/
+	/*kpp:if station_land.h:@32370*/{ 0, 0, 0, 3, 16, 16, {SPR_ROAD_WAYPOINT_Y_E | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@32370*/
+};
+
+const DrawTileSeqStruct _station_display_datas_waypoint_X[] = {
+	/*kpp:if station_land.h:@32542*/{ 0, 0, 0, 16, 5, 16, {SPR_WAYPOINT_X_1 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@32542*/
+	/*kpp:if station_land.h:@32633*/{ 0, 11, 0, 16, 5, 16, {SPR_WAYPOINT_X_2 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@32633*/
+};
+
+const DrawTileSeqStruct _station_display_datas_waypoint_Y[] = {
+	/*kpp:if station_land.h:@32799*/{ 0, 0, 0, 5, 16, 16, {SPR_WAYPOINT_Y_1 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@32799*/
+	/*kpp:if station_land.h:@32890*/{ 11, 0, 0, 5, 16, 16, {SPR_WAYPOINT_Y_2 | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif station_land.h:@32890*/
+};
+
+/**
+ * Constructor macro of a DrawTileSpriteSpan structure
+ * @param img   Ground sprite without palette of the tile
+ * @param dtss  Sequence child sprites of the tile
+ */
+
+extern const DrawTileSpriteSpan _station_display_datas_rail[] = {
+	/*kpp:if station_land.h:@33477*/{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_0 },/*kpp:endif station_land.h:@33477*/
+	/*kpp:if station_land.h:@33553*/{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_1 },/*kpp:endif station_land.h:@33553*/
+	/*kpp:if station_land.h:@33629*/{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_2 },/*kpp:endif station_land.h:@33629*/
+	/*kpp:if station_land.h:@33705*/{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_3 },/*kpp:endif station_land.h:@33705*/
+	/*kpp:if station_land.h:@33781*/{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_4 },/*kpp:endif station_land.h:@33781*/
+	/*kpp:if station_land.h:@33857*/{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_5 },/*kpp:endif station_land.h:@33857*/
+	/*kpp:if station_land.h:@33933*/{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_6 },/*kpp:endif station_land.h:@33933*/
+	/*kpp:if station_land.h:@34009*/{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_7 },/*kpp:endif station_land.h:@34009*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_airport[] = {
+	/*kpp:if station_land.h:@34158*/{ {SPR_AIRPORT_APRON, PAL_NONE} },/*kpp:endif station_land.h:@34158*/  // APT_APRON
+	/*kpp:if station_land.h:@34217*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_nw },/*kpp:endif station_land.h:@34217*/ // APT_APRON_FENCE_NW
+	/*kpp:if station_land.h:@34316*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_sw },/*kpp:endif station_land.h:@34316*/ // APT_APRON_FENCE_SW
+	/*kpp:if station_land.h:@34415*/{ {SPR_AIRPORT_AIRCRAFT_STAND, PAL_NONE} },/*kpp:endif station_land.h:@34415*/  // APT_STAND
+	/*kpp:if station_land.h:@34483*/{ {SPR_AIRPORT_TAXIWAY_NS_WEST, PAL_NONE} },/*kpp:endif station_land.h:@34483*/  // APT_APRON_W
+	/*kpp:if station_land.h:@34554*/{ {SPR_AIRPORT_TAXIWAY_EW_SOUTH, PAL_NONE} },/*kpp:endif station_land.h:@34554*/  // APT_APRON_S
+	/*kpp:if station_land.h:@34626*/{ {SPR_AIRPORT_TAXIWAY_XING_SOUTH, PAL_NONE} },/*kpp:endif station_land.h:@34626*/  // APT_APRON_VER_CROSSING_S
+	/*kpp:if station_land.h:@34713*/{ {SPR_AIRPORT_TAXIWAY_XING_WEST, PAL_NONE} },/*kpp:endif station_land.h:@34713*/  // APT_APRON_HOR_CROSSING_W
+	/*kpp:if station_land.h:@34799*/{ {SPR_AIRPORT_TAXIWAY_NS_CTR, PAL_NONE} },/*kpp:endif station_land.h:@34799*/  // APT_APRON_VER_CROSSING_N
+	/*kpp:if station_land.h:@34882*/{ {SPR_AIRPORT_TAXIWAY_XING_EAST, PAL_NONE} },/*kpp:endif station_land.h:@34882*/  // APT_APRON_HOR_CROSSING_E
+	/*kpp:if station_land.h:@34968*/{ {SPR_AIRPORT_TAXIWAY_NS_EAST, PAL_NONE} },/*kpp:endif station_land.h:@34968*/  // APT_APRON_E
+	/*kpp:if station_land.h:@35039*/{ {SPR_AIRPORT_TAXIWAY_EW_NORTH, PAL_NONE} },/*kpp:endif station_land.h:@35039*/  // APT_ARPON_N
+	/*kpp:if station_land.h:@35111*/{ {SPR_AIRPORT_TAXIWAY_EW_CTR, PAL_NONE} },/*kpp:endif station_land.h:@35111*/  // APT_APRON_HOR
+	/*kpp:if station_land.h:@35183*/{ {SPR_AIRPORT_TAXIWAY_EW_NORTH, PAL_NONE}, _station_display_fence_sw },/*kpp:endif station_land.h:@35183*/ // APT_APRON_N_FENCE_SW
+	/*kpp:if station_land.h:@35284*/{ {SPR_AIRPORT_RUNWAY_EXIT_A, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@35284*/ // APT_RUNWAY_1
+	/*kpp:if station_land.h:@35377*/{ {SPR_AIRPORT_RUNWAY_EXIT_B, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@35377*/ // APT_RUNWAY_2
+	/*kpp:if station_land.h:@35470*/{ {SPR_AIRPORT_RUNWAY_EXIT_C, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@35470*/ // APT_RUNWAY_3
+	/*kpp:if station_land.h:@35563*/{ {SPR_AIRPORT_RUNWAY_EXIT_D, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@35563*/ // APT_RUNWAY_4
+	/*kpp:if station_land.h:@35656*/{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@35656*/ // APT_RUNWAY_END_FENCE_SE
+	/*kpp:if station_land.h:@35760*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_terminal_a },/*kpp:endif station_land.h:@35760*/ // APT_BUILDING_2
+	/*kpp:if station_land.h:@35857*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_tower_fence_sw },/*kpp:endif station_land.h:@35857*/ // APT_TOWER_FENCE_SW
+	/*kpp:if station_land.h:@35962*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_concourse },/*kpp:endif station_land.h:@35962*/ // APT_ROUND_TERMINAL
+	/*kpp:if station_land.h:@36062*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_datas_terminal_b },/*kpp:endif station_land.h:@36062*/ // APT_BUILDING_3
+	/*kpp:if station_land.h:@36165*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_datas_terminal_c },/*kpp:endif station_land.h:@36165*/ // APT_BUILDING_1
+	/*kpp:if station_land.h:@36268*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_hangar_se },/*kpp:endif station_land.h:@36268*/ // APT_DEPOT_SE
+	/*kpp:if station_land.h:@36362*/{ {SPR_AIRPORT_AIRCRAFT_STAND, PAL_NONE}, _station_display_jetway_1 },/*kpp:endif station_land.h:@36362*/  // APT_STAND_1
+	/*kpp:if station_land.h:@36455*/{ {SPR_AIRPORT_AIRCRAFT_STAND, PAL_NONE}, _station_display_jetway_2 },/*kpp:endif station_land.h:@36455*/  // APT_STAND_PIER_NE
+	/*kpp:if station_land.h:@36554*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_jetway_3 },/*kpp:endif station_land.h:@36554*/  // APT_PIER_NW_NE
+	/*kpp:if station_land.h:@36650*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_passenger_tunnel },/*kpp:endif station_land.h:@36650*/ // APT_PIER
+	/*kpp:if station_land.h:@36747*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE} },/*kpp:endif station_land.h:@36747*/   // APT_EMPTY
+	/*kpp:if station_land.h:@36809*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_fence_ne },/*kpp:endif station_land.h:@36809*/  // APT_EMPTY_FENCE_NE
+	/*kpp:if station_land.h:@36909*/{ {0, 0} },/*kpp:endif station_land.h:@36909*/ // APT_RADAR_GRASS_FENCE_SW
+	/*kpp:if station_land.h:@36957*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_transmitter_fence_ne },/*kpp:endif station_land.h:@36957*/ // APT_RADIO_TOWER_FENCE_NE
+	/*kpp:if station_land.h:@37074*/{ {SPR_AIRFIELD_TERM_A, PAL_NONE} },/*kpp:endif station_land.h:@37074*/   // APT_SMALL_BUILDING_3
+	/*kpp:if station_land.h:@37147*/{ {SPR_AIRFIELD_TERM_B, PAL_NONE} },/*kpp:endif station_land.h:@37147*/   // APT_SMALL_BUILDING_2
+	/*kpp:if station_land.h:@37220*/{ {SPR_AIRFIELD_TERM_C_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_terminal_c_2 },/*kpp:endif station_land.h:@37220*/ // APT_SMALL_BUILDING_1
+	/*kpp:if station_land.h:@37361*/{ {SPR_AIRFIELD_APRON_A, PAL_NONE}, _station_display_fence_sw },/*kpp:endif station_land.h:@37361*/  // APT_GRASS_FENCE_SW
+	/*kpp:if station_land.h:@37461*/{ {SPR_AIRFIELD_APRON_B, PAL_NONE} },/*kpp:endif station_land.h:@37461*/   // APT_GRASS_2
+	/*kpp:if station_land.h:@37526*/{ {SPR_AIRFIELD_APRON_C, PAL_NONE} },/*kpp:endif station_land.h:@37526*/   // APT_GRASS_1
+	/*kpp:if station_land.h:@37591*/{ {0, 0} },/*kpp:endif station_land.h:@37591*/ // APT_GRASS_FENCE_NE_FLAG
+	/*kpp:if station_land.h:@37638*/{ {SPR_AIRFIELD_RUNWAY_NEAR_END, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@37638*/  // APT_RUNWAY_SMALL_NEAR_END
+	/*kpp:if station_land.h:@37745*/{ {SPR_AIRFIELD_RUNWAY_MIDDLE, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@37745*/  // APT_RUNWAY_SMALL_MIDDLE
+	/*kpp:if station_land.h:@37850*/{ {SPR_AIRFIELD_RUNWAY_FAR_END, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@37850*/  // APT_RUNWAY_SMALL_FAR_END
+	/*kpp:if station_land.h:@37956*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_small_depot_se },/*kpp:endif station_land.h:@37956*/ // APT_SMALL_DEPOT_SE
+	/*kpp:if station_land.h:@38061*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_heliport },/*kpp:endif station_land.h:@38061*/  // APT_HELIPORT
+	/*kpp:if station_land.h:@38155*/{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE} },/*kpp:endif station_land.h:@38155*/   // APT_RUNWAY_END
+	/*kpp:if station_land.h:@38225*/{ {SPR_AIRPORT_RUNWAY_EXIT_B, PAL_NONE} },/*kpp:endif station_land.h:@38225*/   // APT_RUNWAY_5
+	/*kpp:if station_land.h:@38296*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_tower },/*kpp:endif station_land.h:@38296*/     // APT_TOWER
+	/*kpp:if station_land.h:@38387*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_ne },/*kpp:endif station_land.h:@38387*/  // APT_APRON_FENCE_NE
+	/*kpp:if station_land.h:@38487*/{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_nw },/*kpp:endif station_land.h:@38487*/  // APT_RUNWAY_END_FENCE_NW
+	/*kpp:if station_land.h:@38592*/{ {SPR_AIRPORT_RUNWAY_EXIT_B, PAL_NONE}, _station_display_fence_nw },/*kpp:endif station_land.h:@38592*/  // APT_RUNWAY_FENCE_NW
+	/*kpp:if station_land.h:@38693*/{ {0, 0} },/*kpp:endif station_land.h:@38693*/ // APT_RADAR_FENCE_SW
+	/*kpp:if station_land.h:@38735*/{ {0, 0} },/*kpp:endif station_land.h:@38735*/ // APT_RADAR_FENCE_NE
+	/*kpp:if station_land.h:@38777*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_helipad_fence_sw },/*kpp:endif station_land.h:@38777*/ // APT_HELIPAD_1
+	/*kpp:if station_land.h:@38879*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_helipad_fence_nw },/*kpp:endif station_land.h:@38879*/ // APT_HELIPAD_2_FENCE_NW
+	/*kpp:if station_land.h:@38990*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_helipad },/*kpp:endif station_land.h:@38990*/     // APT_HELIPAD_2
+	/*kpp:if station_land.h:@39087*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_ne_sw },/*kpp:endif station_land.h:@39087*/ // APT_APRON_FENCE_NE_SW
+	/*kpp:if station_land.h:@39192*/{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_nw_sw },/*kpp:endif station_land.h:@39192*/ // APT_RUNWAY_END_FENCE_NW_SW
+	/*kpp:if station_land.h:@39302*/{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_se_sw },/*kpp:endif station_land.h:@39302*/ // APT_RUNWAY_END_FENCE_SE_SW
+	/*kpp:if station_land.h:@39412*/{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_ne_nw },/*kpp:endif station_land.h:@39412*/ // APT_RUNWAY_END_FENCE_NE_NW
+	/*kpp:if station_land.h:@39522*/{ {SPR_AIRPORT_RUNWAY_END, PAL_NONE}, _station_display_fence_ne_se },/*kpp:endif station_land.h:@39522*/ // APT_RUNWAY_END_FENCE_NE_SE
+	/*kpp:if station_land.h:@39632*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_helipad_fence_NE_SE },/*kpp:endif station_land.h:@39632*/ // APT_HELIPAD_2_FENCE_NE_SE
+	/*kpp:if station_land.h:@39749*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_se_sw },/*kpp:endif station_land.h:@39749*/ // APT_APRON_FENCE_SE_SW
+	/*kpp:if station_land.h:@39854*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_low_building_fence_ne_nw },/*kpp:endif station_land.h:@39854*/ // APT_LOW_BUILDING_FENCE_N
+	/*kpp:if station_land.h:@39975*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_low_building_fence_nw },/*kpp:endif station_land.h:@39975*/ // APT_LOW_BUILDING_FENCE_NW
+	/*kpp:if station_land.h:@40094*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_se },/*kpp:endif station_land.h:@40094*/ // APT_APRON_FENCE_SE
+	/*kpp:if station_land.h:@40193*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_newhelipad_fence_se_sw },/*kpp:endif station_land.h:@40193*/ // APT_HELIPAD_3_FENCE_SE_SW
+	/*kpp:if station_land.h:@40313*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_newhelipad_fence_nw_sw },/*kpp:endif station_land.h:@40313*/ // APT_HELIPAD_3_FENCE_NW_SW
+	/*kpp:if station_land.h:@40433*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_newhelipad_fence_nw },/*kpp:endif station_land.h:@40433*/ // APT_HELIPAD_3_FENCE_NW
+	/*kpp:if station_land.h:@40547*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_low_building },/*kpp:endif station_land.h:@40547*/ // APT_LOW_BUILDING
+	/*kpp:if station_land.h:@40648*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_fence_ne_se },/*kpp:endif station_land.h:@40648*/ // APT_APRON_FENCE_NE_SE
+	/*kpp:if station_land.h:@40753*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_grass_west },/*kpp:endif station_land.h:@40753*/ // APT_APRON_HALF_EAST
+	/*kpp:if station_land.h:@40855*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_grass_east },/*kpp:endif station_land.h:@40855*/ // APT_APRON_HALF_WEST
+	/*kpp:if station_land.h:@40957*/{ {0, 0} },/*kpp:endif station_land.h:@40957*/ // APT_GRASS_FENCE_NE_FLAG_2
+};
+
+const DrawTileSpriteSpan _station_display_datas_airport_radar_grass_fence_sw[] = {
+	/*kpp:if station_land.h:@41100*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_1_fence_sw },/*kpp:endif station_land.h:@41100*/ // APT_RADAR_GRASS_FENCE_SW
+	/*kpp:if station_land.h:@41213*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_2_fence_sw },/*kpp:endif station_land.h:@41213*/
+	/*kpp:if station_land.h:@41298*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_3_fence_sw },/*kpp:endif station_land.h:@41298*/
+	/*kpp:if station_land.h:@41383*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_4_fence_sw },/*kpp:endif station_land.h:@41383*/
+	/*kpp:if station_land.h:@41468*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_5_fence_sw },/*kpp:endif station_land.h:@41468*/
+	/*kpp:if station_land.h:@41553*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_6_fence_sw },/*kpp:endif station_land.h:@41553*/
+	/*kpp:if station_land.h:@41638*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_7_fence_sw },/*kpp:endif station_land.h:@41638*/
+	/*kpp:if station_land.h:@41723*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_8_fence_sw },/*kpp:endif station_land.h:@41723*/
+	/*kpp:if station_land.h:@41808*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_9_fence_sw },/*kpp:endif station_land.h:@41808*/
+	/*kpp:if station_land.h:@41893*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_10_fence_sw },/*kpp:endif station_land.h:@41893*/
+	/*kpp:if station_land.h:@41979*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_11_fence_sw },/*kpp:endif station_land.h:@41979*/
+	/*kpp:if station_land.h:@42065*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_radar_12_fence_sw },/*kpp:endif station_land.h:@42065*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_airport_flag_grass_fence_ne[] = {
+	/*kpp:if station_land.h:@42244*/{ {SPR_AIRFIELD_APRON_D, PAL_NONE}, _station_display_flag_1_fence_ne },/*kpp:endif station_land.h:@42244*/ // APT_GRASS_FENCE_NE_FLAG
+	/*kpp:if station_land.h:@42355*/{ {SPR_AIRFIELD_APRON_D, PAL_NONE}, _station_display_flag_2_fence_ne },/*kpp:endif station_land.h:@42355*/
+	/*kpp:if station_land.h:@42439*/{ {SPR_AIRFIELD_APRON_D, PAL_NONE}, _station_display_flag_3_fence_ne },/*kpp:endif station_land.h:@42439*/
+	/*kpp:if station_land.h:@42523*/{ {SPR_AIRFIELD_APRON_D, PAL_NONE}, _station_display_flag_4_fence_ne },/*kpp:endif station_land.h:@42523*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_airport_radar_fence_sw[] = {
+	/*kpp:if station_land.h:@42695*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_1_fence_sw },/*kpp:endif station_land.h:@42695*/ // APT_RADAR_FENCE_SW
+	/*kpp:if station_land.h:@42802*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_2_fence_sw },/*kpp:endif station_land.h:@42802*/
+	/*kpp:if station_land.h:@42887*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_3_fence_sw },/*kpp:endif station_land.h:@42887*/
+	/*kpp:if station_land.h:@42972*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_4_fence_sw },/*kpp:endif station_land.h:@42972*/
+	/*kpp:if station_land.h:@43057*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_5_fence_sw },/*kpp:endif station_land.h:@43057*/
+	/*kpp:if station_land.h:@43142*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_6_fence_sw },/*kpp:endif station_land.h:@43142*/
+	/*kpp:if station_land.h:@43227*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_7_fence_sw },/*kpp:endif station_land.h:@43227*/
+	/*kpp:if station_land.h:@43312*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_8_fence_sw },/*kpp:endif station_land.h:@43312*/
+	/*kpp:if station_land.h:@43397*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_9_fence_sw },/*kpp:endif station_land.h:@43397*/
+	/*kpp:if station_land.h:@43482*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_10_fence_sw },/*kpp:endif station_land.h:@43482*/
+	/*kpp:if station_land.h:@43568*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_11_fence_sw },/*kpp:endif station_land.h:@43568*/
+	/*kpp:if station_land.h:@43654*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_12_fence_sw },/*kpp:endif station_land.h:@43654*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_airport_radar_fence_ne[] = {
+	/*kpp:if station_land.h:@43828*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_1_fence_ne },/*kpp:endif station_land.h:@43828*/ // APT_RADAR_FENCE_NE
+	/*kpp:if station_land.h:@43935*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_2_fence_ne },/*kpp:endif station_land.h:@43935*/
+	/*kpp:if station_land.h:@44020*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_3_fence_ne },/*kpp:endif station_land.h:@44020*/
+	/*kpp:if station_land.h:@44105*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_4_fence_ne },/*kpp:endif station_land.h:@44105*/
+	/*kpp:if station_land.h:@44190*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_5_fence_ne },/*kpp:endif station_land.h:@44190*/
+	/*kpp:if station_land.h:@44275*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_6_fence_ne },/*kpp:endif station_land.h:@44275*/
+	/*kpp:if station_land.h:@44360*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_7_fence_ne },/*kpp:endif station_land.h:@44360*/
+	/*kpp:if station_land.h:@44445*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_8_fence_ne },/*kpp:endif station_land.h:@44445*/
+	/*kpp:if station_land.h:@44530*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_9_fence_ne },/*kpp:endif station_land.h:@44530*/
+	/*kpp:if station_land.h:@44615*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_10_fence_ne },/*kpp:endif station_land.h:@44615*/
+	/*kpp:if station_land.h:@44701*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_11_fence_ne },/*kpp:endif station_land.h:@44701*/
+	/*kpp:if station_land.h:@44787*/{ {SPR_AIRPORT_APRON, PAL_NONE}, _station_display_radar_12_fence_ne },/*kpp:endif station_land.h:@44787*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_airport_flag_grass_fence_ne_2[] = {
+	/*kpp:if station_land.h:@44968*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_flag_1_fence_ne },/*kpp:endif station_land.h:@44968*/ // APT_GRASS_FENCE_NE_FLAG_2
+	/*kpp:if station_land.h:@45081*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_flag_2_fence_ne },/*kpp:endif station_land.h:@45081*/
+	/*kpp:if station_land.h:@45165*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_flag_3_fence_ne },/*kpp:endif station_land.h:@45165*/
+	/*kpp:if station_land.h:@45249*/{ {SPR_FLAT_GRASS_TILE, PAL_NONE}, _station_display_flag_4_fence_ne },/*kpp:endif station_land.h:@45249*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_truck[] = {
+	/*kpp:if station_land.h:@45405*/{ {SPR_TRUCK_STOP_NE_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_67 },/*kpp:endif station_land.h:@45405*/
+	/*kpp:if station_land.h:@45510*/{ {SPR_TRUCK_STOP_SE_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_68 },/*kpp:endif station_land.h:@45510*/
+	/*kpp:if station_land.h:@45615*/{ {SPR_TRUCK_STOP_SW_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_69 },/*kpp:endif station_land.h:@45615*/
+	/*kpp:if station_land.h:@45720*/{ {SPR_TRUCK_STOP_NW_GROUND | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_70 },/*kpp:endif station_land.h:@45720*/
+	/*kpp:if station_land.h:@45825*/{ {SPR_ROAD_PAVED_STRAIGHT_X, PAL_NONE}, _station_display_datas_0168 },/*kpp:endif station_land.h:@45825*/
+	/*kpp:if station_land.h:@45904*/{ {SPR_ROAD_PAVED_STRAIGHT_Y, PAL_NONE}, _station_display_datas_0169 },/*kpp:endif station_land.h:@45904*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_bus[] = {
+	/*kpp:if station_land.h:@46052*/{ {SPR_BUS_STOP_NE_GROUND   | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_71 },/*kpp:endif station_land.h:@46052*/
+	/*kpp:if station_land.h:@46157*/{ {SPR_BUS_STOP_SE_GROUND   | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_72 },/*kpp:endif station_land.h:@46157*/
+	/*kpp:if station_land.h:@46262*/{ {SPR_BUS_STOP_SW_GROUND   | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_73 },/*kpp:endif station_land.h:@46262*/
+	/*kpp:if station_land.h:@46367*/{ {SPR_BUS_STOP_NW_GROUND   | (1U << PALETTE_MODIFIER_COLOUR), PAL_NONE}, _station_display_datas_74 },/*kpp:endif station_land.h:@46367*/
+	/*kpp:if station_land.h:@46472*/{ {SPR_ROAD_PAVED_STRAIGHT_X, PAL_NONE}, _station_display_datas_0170 },/*kpp:endif station_land.h:@46472*/
+	/*kpp:if station_land.h:@46551*/{ {SPR_ROAD_PAVED_STRAIGHT_Y, PAL_NONE}, _station_display_datas_0171 },/*kpp:endif station_land.h:@46551*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_road_waypoint[] = {
+	/*kpp:if station_land.h:@46709*/{ {0, 0} },/*kpp:endif station_land.h:@46709*/
+	/*kpp:if station_land.h:@46729*/{ {0, 0} },/*kpp:endif station_land.h:@46729*/
+	/*kpp:if station_land.h:@46749*/{ {0, 0} },/*kpp:endif station_land.h:@46749*/
+	/*kpp:if station_land.h:@46769*/{ {0, 0} },/*kpp:endif station_land.h:@46769*/
+	/*kpp:if station_land.h:@46789*/{ {SPR_ROAD_PAVED_STRAIGHT_X, PAL_NONE}, _station_display_datas_road_waypoint_X },/*kpp:endif station_land.h:@46789*/
+	/*kpp:if station_land.h:@46879*/{ {SPR_ROAD_PAVED_STRAIGHT_Y, PAL_NONE}, _station_display_datas_road_waypoint_Y },/*kpp:endif station_land.h:@46879*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_oilrig[] = {
+	/*kpp:if station_land.h:@47041*/{ {SPR_FLAT_WATER_TILE, PAL_NONE} },/*kpp:endif station_land.h:@47041*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_dock[] = {
+	/*kpp:if station_land.h:@47158*/{ {SPR_SHORE_BASE + SLOPE_SW, PAL_NONE}, _station_display_datas_76 },/*kpp:endif station_land.h:@47158*/
+	/*kpp:if station_land.h:@47235*/{ {SPR_SHORE_BASE + SLOPE_NW, PAL_NONE}, _station_display_datas_77 },/*kpp:endif station_land.h:@47235*/
+	/*kpp:if station_land.h:@47312*/{ {SPR_SHORE_BASE + SLOPE_NE, PAL_NONE}, _station_display_datas_78 },/*kpp:endif station_land.h:@47312*/
+	/*kpp:if station_land.h:@47389*/{ {SPR_SHORE_BASE + SLOPE_SE, PAL_NONE}, _station_display_datas_79 },/*kpp:endif station_land.h:@47389*/
+	/*kpp:if station_land.h:@47466*/{ {SPR_FLAT_WATER_TILE, PAL_NONE}, _station_display_datas_80 },/*kpp:endif station_land.h:@47466*/
+	/*kpp:if station_land.h:@47543*/{ {SPR_FLAT_WATER_TILE, PAL_NONE}, _station_display_datas_81 },/*kpp:endif station_land.h:@47543*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_buoy[] = {
+	/*kpp:if station_land.h:@47690*/{ {SPR_FLAT_WATER_TILE, PAL_NONE}, _station_display_datas_82 },/*kpp:endif station_land.h:@47690*/
+};
+
+const DrawTileSpriteSpan _station_display_datas_waypoint[] = {
+	/*kpp:if station_land.h:@47841*/{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_waypoint_X },/*kpp:endif station_land.h:@47841*/
+	/*kpp:if station_land.h:@47926*/{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_waypoint_Y },/*kpp:endif station_land.h:@47926*/
+	/*kpp:if station_land.h:@48011*/{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_waypoint_X },/*kpp:endif station_land.h:@48011*/
+	/*kpp:if station_land.h:@48096*/{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_waypoint_Y },/*kpp:endif station_land.h:@48096*/
+	/*kpp:if station_land.h:@48181*/{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_waypoint_X },/*kpp:endif station_land.h:@48181*/
+	/*kpp:if station_land.h:@48266*/{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_waypoint_Y },/*kpp:endif station_land.h:@48266*/
+	/*kpp:if station_land.h:@48351*/{ {SPR_RAIL_TRACK_X, PAL_NONE}, _station_display_datas_waypoint_X },/*kpp:endif station_land.h:@48351*/
+	/*kpp:if station_land.h:@48436*/{ {SPR_RAIL_TRACK_Y, PAL_NONE}, _station_display_datas_waypoint_Y },/*kpp:endif station_land.h:@48436*/
+};
+
+/* Default waypoint is also drawn as fallback for NewGRF waypoints.
+ * As these are drawn/build like stations, they may use the same number of layouts. */
+static_assert(/*kpp:if station_land.h:@48774*/(sizeof(ArraySizeHelper(_station_display_datas_rail)))/*kpp:endif station_land.h:@48774*/ == /*kpp:if station_land.h:@48815*/(sizeof(ArraySizeHelper(_station_display_datas_waypoint)))/*kpp:endif station_land.h:@48815*/);
+
+constexpr EnumIndexArray<std::Span<const DrawTileSpriteSpan>, StationType, StationType::End> _station_display_datas{
+	_station_display_datas_rail,
+	_station_display_datas_airport,
+	_station_display_datas_truck,
+	_station_display_datas_bus,
+	_station_display_datas_oilrig,
+	_station_display_datas_dock,
+	_station_display_datas_buoy,
+	_station_display_datas_waypoint,
+	_station_display_datas_road_waypoint,
+};
+
+const BridgeableTileInfo _station_bridgeable_info_rail[] = {
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis empty platform.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis empty platform.
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis small building.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis small building.
+	{5, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE, BridgePillarFlag::EdgeSE, BridgePillarFlag::CornerE, BridgePillarFlag::CornerS}}, // X large building north.
+	{5, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE, BridgePillarFlag::EdgeSW, BridgePillarFlag::CornerS, BridgePillarFlag::CornerW}}, // Y large building north.
+	{5, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE, BridgePillarFlag::EdgeNW, BridgePillarFlag::CornerN, BridgePillarFlag::CornerW}}, // X large building south.
+	{5, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE, BridgePillarFlag::EdgeNE, BridgePillarFlag::CornerN, BridgePillarFlag::CornerE}}, // Y large building south.
+};
+
+const BridgeableTileInfo _station_bridgeable_info_waypoint[] = {
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis waypoint.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis waypoint.
+};
+
+const BridgeableTileInfo _station_bridgeable_info_dock[] = {
+	{2, {}}, // Northeast slope.
+	{2, {}}, // Southeast slope.
+	{2, {}}, // Southwest slope.
+	{2, {}}, // Northwest slope.
+	{3, {}}, // X-axis part on water.
+	{3, {}}, // Y-axis part on water.
+};
+
+const BridgeableTileInfo _station_bridgeable_info_buoy[] = {
+	{1, {}},
+};
+
+const BridgeableTileInfo _station_bridgeable_info_roadstop[] = {
+	{2, {BridgePillarFlag::EdgeNE}}, // NE bay.
+	{2, {BridgePillarFlag::EdgeSE}}, // SE bay.
+	{2, {BridgePillarFlag::EdgeSW}}, // SW bay.
+	{2, {BridgePillarFlag::EdgeNW}}, // NW bay.
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis drive-through.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis drive-through.
+};
+
+const BridgeableTileInfo _station_bridgeable_info_road_waypoint[] = {
+	{}, // NE bay (unused)
+	{}, // SE bay (unused)
+	{}, // SW bay (unused)
+	{}, // NW bay (unused)
+	{2, {BridgePillarFlag::EdgeSW, BridgePillarFlag::EdgeNE}}, // X-axis waypoint.
+	{2, {BridgePillarFlag::EdgeNW, BridgePillarFlag::EdgeSE}}, // Y-axis waypoint.
+};
+
+constexpr EnumIndexArray<std::Span<const BridgeableTileInfo>, StationType, StationType::End> _station_bridgeable_info{
+	_station_bridgeable_info_rail, // Rail
+	{}, // Airport
+	_station_bridgeable_info_roadstop, // Truck
+	_station_bridgeable_info_roadstop, // Bus
+	{}, // Oilrig
+	_station_bridgeable_info_dock, // Dock
+	_station_bridgeable_info_buoy, // Buoy
+	_station_bridgeable_info_waypoint, // RailWaypoint
+	_station_bridgeable_info_road_waypoint, // RoadWaypoint
+};

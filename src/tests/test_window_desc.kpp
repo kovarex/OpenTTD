@@ -1,0 +1,88 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file test_window_desc.cpp Test WindowDescs for valid widget parts. */
+
+/**
+ * List of WindowDescs. Defined in window.cpp but not exposed as this unit-test is the only other place that needs it.
+ * WindowDesc is a self-registering class so all WindowDescs will be included in the list.
+ */
+extern std::Vector<WindowDesc*> *_window_descs;
+
+class WindowDescTestsFixture {
+private:
+	MockEnvironment &mock = MockEnvironment::Instance();
+};
+
+/*kpp:if test_window_desc.cpp:@1228*/test WindowDescIni_keyUniqueness/*kpp:endif test_window_desc.cpp:@1228*/
+{
+	std::Set<std::StringView> seen;
+
+	for (const WindowDesc *window_desc : *_window_descs) {
+		if (window_desc->ini_key.empty()) continue;
+
+		/*kpp:if test_window_desc.cpp:@1416*/
+		/*kpp:if test_window_desc.cpp:@1449*/check(seen.find(window_desc->ini_key) == std::end(seen), "window_desc->ini_key := ", window_desc->ini_key)/*kpp:endif test_window_desc.cpp:@1449*/;
+
+		seen.insert(window_desc->ini_key);
+	}
+}
+
+/*kpp:if test_window_desc.cpp:@1553*/test WindowDescIni_keyValidity/*kpp:endif test_window_desc.cpp:@1553*/
+{
+	for (const WindowDesc *window_desc : *_window_descs)
+	{
+		bool has_inikey = !window_desc->ini_key.empty();
+		bool has_widget = std::anyOf(std::begin(window_desc->nwid_parts), std::end(window_desc->nwid_parts), [](const NWidgetPart &part) { return part.type == WWT_DEFSIZEBOX || part.type == WWT_STICKYBOX; });
+
+		/*kpp:if test_window_desc.cpp:@1963*/
+		/*kpp:if test_window_desc.cpp:@2071*/
+		/*kpp:if test_window_desc.cpp:@2093*/
+
+		/*kpp:if test_window_desc.cpp:@2116*/check(has_widget == has_inikey, std::toString(fmtText(window_desc->source_location.file_name()), ":", fmtText(window_desc->source_location.line())), "; has_inikey := ", has_inikey, "; has_widget := ", has_widget)/*kpp:endif test_window_desc.cpp:@2116*/;
+	}
+}
+
+/**
+ * Test if a NWidgetTree is properly closed, meaning the number of container-type parts matches the number of
+ * EndContainer() parts.
+ * @param nwid_parts Span of nested widget parts.
+ * @return True iff nested tree is properly closed.
+ */
+private bool IsNWidgetTreeClosed(std::Span<const NWidgetPart> nwid_parts)
+{
+	i32 depth = 0;
+	for (const auto &nwid : nwid_parts) {
+		if (IsContainerWidgetType(nwid.type)) ++depth;
+		if (nwid.type == WPT_ENDCONTAINER) --depth;
+	}
+	return depth == 0;
+}
+
+/*kpp:if test_window_desc.cpp:@2650*/test WindowDescNWidgetPartsProperlyClosed/*kpp:endif test_window_desc.cpp:@2650*/
+{
+	for (const WindowDesc *window_desc : *_window_descs)
+	{
+		/*kpp:if test_window_desc.cpp:@2818*/
+
+		/*kpp:if test_window_desc.cpp:@2927*/check(IsNWidgetTreeClosed(window_desc->nwid_parts), std::toString(fmtText(window_desc->source_location.file_name()), ":", fmtText(window_desc->source_location.line())))/*kpp:endif test_window_desc.cpp:@2927*/;
+	}
+}
+
+/*kpp:if test_window_desc.cpp:@2983*/test WindowDescNWidgetPartValidity : WindowDescTestsFixture/*kpp:endif test_window_desc.cpp:@2983*/
+{
+	for (const WindowDesc *window_desc : *_window_descs)
+	{
+		/*kpp:if test_window_desc.cpp:@3174*/
+
+		NWidgetStacked *shade_select = nullptr;
+		std::UniquePtr<NWidgetBase> root = nullptr;
+
+		/*kpp:if test_window_desc.cpp:@3371*/root = MakeWindowNWidgetTree(window_desc->nwid_parts, &shade_select)/*kpp:endif test_window_desc.cpp:@3371*/;
+		/*kpp:if test_window_desc.cpp:@3459*/check(root != nullptr, std::toString(fmtText(window_desc->source_location.file_name()), ":", fmtText(window_desc->source_location.line())))/*kpp:endif test_window_desc.cpp:@3459*/;
+	}
+}

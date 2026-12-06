@@ -1,0 +1,90 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file group_sl.cpp Code handling saving and loading of groups. */
+
+/** Saveload handler for group engine renew entries. */
+class SlGroupEngineRenews : public VectorSaveLoadHandler<SlGroupEngineRenews, Group, EngineRenew> {
+public:
+	/** Saveload description for handler. Definition common with \c SlCompanyEngineRenews */
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("old_engine", /*kpp:if group_sl.cpp:@1222*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const EngineRenew *>(b)->from); }/*kpp:endif group_sl.cpp:@1222*/),
+		SaveLoad::Variable<VarFileType::U16>("new_engine", /*kpp:if group_sl.cpp:@1315*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const EngineRenew *>(b)->to); }/*kpp:endif group_sl.cpp:@1315*/),
+		SaveLoad::Variable<VarFileType::Bool>("replace_when_old", /*kpp:if group_sl.cpp:@1413*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const EngineRenew *>(b)->replace_when_old); }/*kpp:endif group_sl.cpp:@1413*/),
+	};
+	/** Compatibility saveload description for handler. */
+	static inline const SaveLoadCompatTable compat_description = {};
+
+	std::Vector<EngineRenew> &GetVector(Group *g) const override { return g->engine_renew_list; }
+};
+
+private const SaveLoad _group_desc[] = {
+	SaveLoad::Variable<VarFileType::StringID>("name", /*kpp:if group_sl.cpp:@1782*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->name); }/*kpp:endif group_sl.cpp:@1782*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ReplaceCustomNameArray),
+	SaveLoad::String("name", /*kpp:if group_sl.cpp:@1912*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->name); }/*kpp:endif group_sl.cpp:@1912*/, StringValidationSetting::AllowControlCode, SaveLoadVersion::ReplaceCustomNameArray),
+	SaveLoad::Variable<VarFileType::U8>("owner", /*kpp:if group_sl.cpp:@2076*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->owner); }/*kpp:endif group_sl.cpp:@2076*/),
+	SaveLoad::Variable<VarFileType::U8>("vehicle_type", /*kpp:if group_sl.cpp:@2164*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->vehicle_type); }/*kpp:endif group_sl.cpp:@2164*/),
+	SaveLoad::Variable<VarFileType::U8>("flags", /*kpp:if group_sl.cpp:@2252*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->flags); }/*kpp:endif group_sl.cpp:@2252*/),
+	SaveLoad::Variable<VarFileType::U8>("livery.in_use", /*kpp:if group_sl.cpp:@2341*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->livery.in_use); }/*kpp:endif group_sl.cpp:@2341*/, SaveLoadVersion::GroupLiveries),
+	SaveLoad::Variable<VarFileType::U8>("livery.colour1", /*kpp:if group_sl.cpp:@2471*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->livery.colour1); }/*kpp:endif group_sl.cpp:@2471*/, SaveLoadVersion::GroupLiveries),
+	SaveLoad::Variable<VarFileType::U8>("livery.colour2", /*kpp:if group_sl.cpp:@2602*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->livery.colour2); }/*kpp:endif group_sl.cpp:@2602*/, SaveLoadVersion::GroupLiveries),
+	SaveLoad::Variable<VarFileType::U16>("parent", /*kpp:if group_sl.cpp:@2726*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->parent); }/*kpp:endif group_sl.cpp:@2726*/, SaveLoadVersion::GroupHierarchy),
+	SaveLoad::Variable<VarFileType::U16>("number", /*kpp:if group_sl.cpp:@2843*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Group *>(b)->number); }/*kpp:endif group_sl.cpp:@2843*/, SaveLoadVersion::GroupNumbers),
+	SaveLoad::StructList<SlGroupEngineRenews>("engine_renew_list", SaveLoadVersion::EngineRenewsOwnership),
+};
+
+class GRPSChunkHandler : public ChunkHandler {
+public:
+	GRPSChunkHandler() : ChunkHandler("GRPS", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_group_desc);
+
+		for (Group *g : Group::Iterate()) {
+			SlSetArrayIndex(g->index);
+			SlObject(g, _group_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_group_desc, _group_sl_compat);
+
+		i32 index;
+
+		while ((index = SlIterateArray()) != -1) {
+			Group *g = Group::CreateAtIndex(GroupID(index));
+			SlObject(g, slt);
+
+			if (IsSavegameVersionBefore(SaveLoadVersion::GroupHierarchy)) g->parent = GroupID::Invalid();
+		}
+	}
+
+	void FixPointers() const override
+	{
+		for (Group *g : Group::Iterate()) {
+			SlObject(g, _group_desc);
+
+			if (IsSavegameVersionBefore(SaveLoadVersion::EngineRenewsOwnership)) {
+				Company *c = Company::Get(g->owner);
+				/* Migrate engine renews for this group. */
+				_old_engine_renew_saveload_pool.TransformItems(c->old_engine_renew_index, [g](const auto &item) {
+					if (item.group_id == g->index) g->engine_renew_list.emplace_back(item);
+				});
+				/* Sort by from-engine as lookups use binary-search. */
+				std::ranges::sort(g->engine_renew_list, std::Less{}, &EngineRenew::from);
+			}
+		}
+	}
+};
+
+private const GRPSChunkHandler GRPS;
+private const ChunkHandlerRef group_chunk_handlers[] = {
+	GRPS,
+};
+
+extern const ChunkHandlerTable _group_chunk_handlers = ChunkHandlerTable(group_chunk_handlers);

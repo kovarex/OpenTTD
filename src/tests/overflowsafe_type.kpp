@@ -1,0 +1,58 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file overflowsafe_type.cpp Test functionality from core/overflowsafe_type. */
+
+/*kpp:if overflowsafe_type.cpp:@822*/test OverflowSafeIntTests/*kpp:endif overflowsafe_type.cpp:@822*/
+{
+	/* Various initialisers. */
+	/*kpp:if overflowsafe_type.cpp:@889*/check(OverflowSafeInt32{INT8_MIN} == INT8_MIN)/*kpp:endif overflowsafe_type.cpp:@889*/;
+	/*kpp:if overflowsafe_type.cpp:@940*/check(OverflowSafeInt32{INT8_MAX} == INT8_MAX)/*kpp:endif overflowsafe_type.cpp:@940*/;
+	/*kpp:if overflowsafe_type.cpp:@991*/check(OverflowSafeInt32{UINT8_MAX} == UINT8_MAX)/*kpp:endif overflowsafe_type.cpp:@991*/;
+	/*kpp:if overflowsafe_type.cpp:@1044*/check(OverflowSafeInt32{INT16_MIN} == INT16_MIN)/*kpp:endif overflowsafe_type.cpp:@1044*/;
+	/*kpp:if overflowsafe_type.cpp:@1097*/check(OverflowSafeInt32{INT16_MAX} == INT16_MAX)/*kpp:endif overflowsafe_type.cpp:@1097*/;
+	/*kpp:if overflowsafe_type.cpp:@1150*/check(OverflowSafeInt32{UINT16_MAX} == UINT16_MAX)/*kpp:endif overflowsafe_type.cpp:@1150*/;
+	/*kpp:if overflowsafe_type.cpp:@1205*/check(OverflowSafeInt32{INT32_MIN} == INT32_MIN)/*kpp:endif overflowsafe_type.cpp:@1205*/;
+	/*kpp:if overflowsafe_type.cpp:@1258*/check(OverflowSafeInt32{INT32_MAX} == INT32_MAX)/*kpp:endif overflowsafe_type.cpp:@1258*/;
+
+	/*
+	 * These initialisers should not be possible:
+	 *
+	 * CHECK( OverflowSafeInt32{UINT32_MAX} == INT32_MAX );
+	 * CHECK( OverflowSafeInt32{INT64_MIN} == INT32_MIN );
+	 * CHECK( OverflowSafeInt32{INT64_MAX} == INT32_MAX );
+	 * CHECK( OverflowSafeInt32{UINT64_MAX} == INT32_MAX );
+	 */
+
+	/* Positive multiplication. */
+	/*kpp:if overflowsafe_type.cpp:@1631*/check(OverflowSafeInt32{1} * INT16_MAX == INT16_MAX)/*kpp:endif overflowsafe_type.cpp:@1631*/;
+	/*kpp:if overflowsafe_type.cpp:@1688*/check(OverflowSafeInt32{1} * UINT16_MAX == UINT16_MAX)/*kpp:endif overflowsafe_type.cpp:@1688*/;
+	/*kpp:if overflowsafe_type.cpp:@1747*/check(OverflowSafeInt32{1} * INT32_MAX == INT32_MAX)/*kpp:endif overflowsafe_type.cpp:@1747*/;
+	/*kpp:if overflowsafe_type.cpp:@1804*/check(OverflowSafeInt32{2} * INT32_MAX == INT32_MAX)/*kpp:endif overflowsafe_type.cpp:@1804*/;
+
+	/* Negative multiplication. */
+	/*kpp:if overflowsafe_type.cpp:@1894*/check(OverflowSafeInt32{-1} * INT16_MAX == -INT16_MAX)/*kpp:endif overflowsafe_type.cpp:@1894*/;
+	/*kpp:if overflowsafe_type.cpp:@1953*/check(OverflowSafeInt32{-1} * UINT16_MAX == -UINT16_MAX)/*kpp:endif overflowsafe_type.cpp:@1953*/;
+	/*kpp:if overflowsafe_type.cpp:@2014*/check(OverflowSafeInt32{-1} * INT32_MAX == -INT32_MAX)/*kpp:endif overflowsafe_type.cpp:@2014*/;
+	/*kpp:if overflowsafe_type.cpp:@2073*/check(OverflowSafeInt32{-2} * INT32_MAX == INT32_MIN)/*kpp:endif overflowsafe_type.cpp:@2073*/;
+
+	/* Assignment. */
+	OverflowSafeInt32 a{0};
+	a = INT32_MAX;
+	/*kpp:if overflowsafe_type.cpp:@2192*/check(a == INT32_MAX)/*kpp:endif overflowsafe_type.cpp:@2192*/;
+
+	/*
+	 * These assignments should not be possible:
+	 *
+	 * a = UINT32_MAX;
+	 * CHECK( a == INT32_MAX );
+	 * a = INT64_MAX;
+	 * CHECK( a == INT32_MAX );
+	 * a = UINT64_MAX;
+	 * CHECK( a == INT32_MAX );
+	 */
+}

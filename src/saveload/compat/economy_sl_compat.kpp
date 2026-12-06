@@ -1,0 +1,36 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file economy_sl_compat.h Loading for economy chunks before table headers were added. */
+
+/*kpp:if economy_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_ECONOMY_H
+
+/** Original field order for _economy_desc. */
+const SaveLoadCompat _economy_sl_compat[] = {
+	/*kpp:if economy_sl_compat.h:@886*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::UnifyCurrency}/*kpp:endif economy_sl_compat.h:@886*/,
+	/*kpp:if economy_sl_compat.h:@961*/{{}, 8, SaveLoadVersion::UnifyCurrency, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif economy_sl_compat.h:@961*/,
+	/*kpp:if economy_sl_compat.h:@1056*/{"old_max_loan_unround", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1056*/,
+	/*kpp:if economy_sl_compat.h:@1090*/{"old_max_loan_unround_fract", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1090*/,
+	/*kpp:if economy_sl_compat.h:@1130*/{"inflation_prices", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1130*/,
+	/*kpp:if economy_sl_compat.h:@1160*/{"inflation_payment", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1160*/,
+	/*kpp:if economy_sl_compat.h:@1191*/{"fluct", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1191*/,
+	/*kpp:if economy_sl_compat.h:@1210*/{"interest_rate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1210*/,
+	/*kpp:if economy_sl_compat.h:@1237*/{"infl_amount", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1237*/,
+	/*kpp:if economy_sl_compat.h:@1262*/{"infl_amount_pr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1262*/,
+	/*kpp:if economy_sl_compat.h:@1290*/{"industry_daily_change_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1290*/,
+};
+
+/** Original field order for _cargopayment_desc. */
+const SaveLoadCompat _cargopayment_sl_compat[] = {
+	/*kpp:if economy_sl_compat.h:@1440*/{"front", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1440*/,
+	/*kpp:if economy_sl_compat.h:@1459*/{"route_profit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1459*/,
+	/*kpp:if economy_sl_compat.h:@1485*/{"visual_profit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1485*/,
+	/*kpp:if economy_sl_compat.h:@1512*/{"visual_transfer", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif economy_sl_compat.h:@1512*/,
+};
+
+/*kpp:endif economy_sl_compat.h:0*/

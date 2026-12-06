@@ -1,0 +1,177 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file misc_sl.cpp Saving and loading of things that didn't fit anywhere else. */
+
+extern TileIndex _cur_tileloop_tile;
+extern u16 _disaster_delay;
+extern u8 _trees_tick_ctr;
+
+/** @{
+ * Keep track of current game position. */
+i32 _saved_scrollpos_x;
+i32 _saved_scrollpos_y;
+ZoomLevel _saved_scrollpos_zoom;
+/** @} */
+
+void SaveViewportBeforeSaveGame()
+{
+	/* Don't use GetMainWindow() in case the window does not exist. */
+	const Window *w = FindWindowById(WindowClass::MainWindow, 0);
+	if (w == nullptr || w->viewport == nullptr) {
+		/* Ensure saved position is clearly invalid. */
+		_saved_scrollpos_x = INT_MAX;
+		_saved_scrollpos_y = INT_MAX;
+		_saved_scrollpos_zoom = ZoomLevel::End;
+	} else {
+		_saved_scrollpos_x = w->viewport->scrollpos_x;
+		_saved_scrollpos_y = w->viewport->scrollpos_y;
+		_saved_scrollpos_zoom = w->viewport->zoom;
+	}
+}
+
+void ResetViewportAfterLoadGame()
+{
+	if (_saved_scrollpos_x == INT_MAX && _saved_scrollpos_y == INT_MAX) return;
+
+	Window *w = GetMainWindow();
+
+	w->viewport->scrollpos_x = _saved_scrollpos_x;
+	w->viewport->scrollpos_y = _saved_scrollpos_y;
+	w->viewport->dest_scrollpos_x = _saved_scrollpos_x;
+	w->viewport->dest_scrollpos_y = _saved_scrollpos_y;
+
+	Viewport &vp = *w->viewport;
+	vp.zoom = std::min(_saved_scrollpos_zoom, ZoomLevel::Max);
+	vp.virtual_width = ScaleByZoom(vp.width, vp.zoom);
+	vp.virtual_height = ScaleByZoom(vp.height, vp.zoom);
+
+	/* If zoom_max is ZoomLevel::Min then the setting has not been loaded yet, therefore all levels are allowed. */
+	if (_settings_client.gui.zoom_max != ZoomLevel::Min) {
+		/* Ensure zoom level is allowed */
+		while (vp.zoom < _settings_client.gui.zoom_min) DoZoomInOutWindow(ZOOM_OUT, w);
+		while (vp.zoom > _settings_client.gui.zoom_max) DoZoomInOutWindow(ZOOM_IN, w);
+	}
+
+	DoZoomInOutWindow(ZOOM_NONE, w); // update button status
+	MarkWholeScreenDirty();
+}
+
+u8 _age_cargo_skip_counter; ///< Skip aging of cargo? Used before savegame version 162.
+extern TimeoutTimer<TimerGameTick> _new_competitor_timeout;
+
+private const SaveLoad _date_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("date", /*kpp:if misc_sl.cpp:@3188*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameCalendar::date); }/*kpp:endif misc_sl.cpp:@3188*/, SaveLoadVersion::MinVersion, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::I32>("date", /*kpp:if misc_sl.cpp:@3336*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameCalendar::date); }/*kpp:endif misc_sl.cpp:@3336*/, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::U16>("date_fract", /*kpp:if misc_sl.cpp:@3461*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameCalendar::date_fract); }/*kpp:endif misc_sl.cpp:@3461*/),
+	SaveLoad::Variable<VarFileType::U16>("tick_counter", /*kpp:if misc_sl.cpp:@3567*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameTick::counter); }/*kpp:endif misc_sl.cpp:@3567*/, SaveLoadVersion::MinVersion, SaveLoadVersion::U64TickCounter),
+	SaveLoad::Variable<VarFileType::U64>("tick_counter", /*kpp:if misc_sl.cpp:@3728*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameTick::counter); }/*kpp:endif misc_sl.cpp:@3728*/, SaveLoadVersion::U64TickCounter),
+	SaveLoad::Variable<VarFileType::I32>("economy_date", /*kpp:if misc_sl.cpp:@3860*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameEconomy::date); }/*kpp:endif misc_sl.cpp:@3860*/, SaveLoadVersion::EconomyDate),
+	SaveLoad::Variable<VarFileType::U16>("economy_date_fract", /*kpp:if misc_sl.cpp:@3995*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameEconomy::date_fract); }/*kpp:endif misc_sl.cpp:@3995*/, SaveLoadVersion::EconomyDate),
+	SaveLoad::Variable<VarFileType::U32>("days_since_last_month", /*kpp:if misc_sl.cpp:@4139*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameEconomy::days_since_last_month); }/*kpp:endif misc_sl.cpp:@4139*/, SaveLoadVersion::IndustryAcceptedHistory),
+	SaveLoad::Variable<VarFileType::U16>("calendar_sub_date_fract", /*kpp:if misc_sl.cpp:@4308*/+[] (const void *, usize) -> const auto * { return std::addressOf(TimerGameCalendar::sub_date_fract); }/*kpp:endif misc_sl.cpp:@4308*/, SaveLoadVersion::CalendarSubDateFract),
+	SaveLoad::Variable<VarFileType::U8>("age_cargo_skip_counter", /*kpp:if misc_sl.cpp:@4466*/+[] (const void *, usize) -> const auto * { return std::addressOf(_age_cargo_skip_counter); }/*kpp:endif misc_sl.cpp:@4466*/, SaveLoadVersion::MinVersion, SaveLoadVersion::NewGRFCustomCargoAging),
+	SaveLoad::Variable<VarFileType::U16>("cur_tileloop_tile", /*kpp:if misc_sl.cpp:@4641*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cur_tileloop_tile); }/*kpp:endif misc_sl.cpp:@4641*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U32>("cur_tileloop_tile", /*kpp:if misc_sl.cpp:@4806*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cur_tileloop_tile); }/*kpp:endif misc_sl.cpp:@4806*/, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U16>("next_disaster_start", /*kpp:if misc_sl.cpp:@4944*/+[] (const void *, usize) -> const auto * { return std::addressOf(_disaster_delay); }/*kpp:endif misc_sl.cpp:@4944*/),
+	SaveLoad::Variable<VarFileType::U32>("random_state[0]", /*kpp:if misc_sl.cpp:@5039*/+[] (const void *, usize) -> const auto * { return std::addressOf(_random.state[0]); }/*kpp:endif misc_sl.cpp:@5039*/),
+	SaveLoad::Variable<VarFileType::U32>("random_state[1]", /*kpp:if misc_sl.cpp:@5135*/+[] (const void *, usize) -> const auto * { return std::addressOf(_random.state[1]); }/*kpp:endif misc_sl.cpp:@5135*/),
+	SaveLoad::Variable<VarFileType::U8>("company_tick_counter", /*kpp:if misc_sl.cpp:@5235*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cur_company_tick_index); }/*kpp:endif misc_sl.cpp:@5235*/),
+	SaveLoad::Variable<VarFileType::U8>("trees_tick_counter", /*kpp:if misc_sl.cpp:@5340*/+[] (const void *, usize) -> const auto * { return std::addressOf(_trees_tick_ctr); }/*kpp:endif misc_sl.cpp:@5340*/),
+	SaveLoad::Variable<VarFileType::U8>("pause_mode", /*kpp:if misc_sl.cpp:@5429*/+[] (const void *, usize) -> const auto * { return std::addressOf(_pause_mode); }/*kpp:endif misc_sl.cpp:@5429*/, SaveLoadVersion::TownTolerancePauseMode),
+	SaveLoad::String("id", /*kpp:if misc_sl.cpp:@5528*/+[] (const void *, usize) -> const auto * { return std::addressOf(_game_session_stats.savegame_id); }/*kpp:endif misc_sl.cpp:@5528*/, {}, SaveLoadVersion::SavegameId),
+	/* For older savegames, we load the current value as the "period"; afterload will set the "fired" and "elapsed". */
+	SaveLoad::Variable<VarFileType::U16>("next_competitor_start", /*kpp:if misc_sl.cpp:@5795*/+[] (const void *, usize) -> const auto * { return std::addressOf(_new_competitor_timeout.period.value); }/*kpp:endif misc_sl.cpp:@5795*/, SaveLoadVersion::MinVersion, SaveLoadVersion::NextCompetitorStartOverflow),
+	SaveLoad::Variable<VarFileType::U32>("next_competitor_start", /*kpp:if misc_sl.cpp:@5992*/+[] (const void *, usize) -> const auto * { return std::addressOf(_new_competitor_timeout.period.value); }/*kpp:endif misc_sl.cpp:@5992*/, SaveLoadVersion::NextCompetitorStartOverflow, SaveLoadVersion::AIStartDate),
+	SaveLoad::Variable<VarFileType::U32>("competitors_interval", /*kpp:if misc_sl.cpp:@6189*/+[] (const void *, usize) -> const auto * { return std::addressOf(_new_competitor_timeout.period.value); }/*kpp:endif misc_sl.cpp:@6189*/, SaveLoadVersion::AIStartDate),
+	SaveLoad::Variable<VarFileType::U32>("competitors_interval_elapsed", /*kpp:if misc_sl.cpp:@6348*/+[] (const void *, usize) -> const auto * { return std::addressOf(_new_competitor_timeout.storage.elapsed); }/*kpp:endif misc_sl.cpp:@6348*/, SaveLoadVersion::AIStartDate),
+	SaveLoad::Variable<VarFileType::Bool>("competitors_interval_fired", /*kpp:if misc_sl.cpp:@6509*/+[] (const void *, usize) -> const auto * { return std::addressOf(_new_competitor_timeout.fired); }/*kpp:endif misc_sl.cpp:@6509*/, SaveLoadVersion::AIStartDate),
+};
+
+private const SaveLoad _date_check_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("date", /*kpp:if misc_sl.cpp:@6686*/+[] (const void *, usize) -> const auto * { return std::addressOf(_load_check_data.current_date); }/*kpp:endif misc_sl.cpp:@6686*/, SaveLoadVersion::MinVersion, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::I32>("date", /*kpp:if misc_sl.cpp:@6840*/+[] (const void *, usize) -> const auto * { return std::addressOf(_load_check_data.current_date); }/*kpp:endif misc_sl.cpp:@6840*/, SaveLoadVersion::BigDates),
+};
+
+/**
+ * Save load date related variables as well as persistent tick counters.
+ * @note currently some unrelated stuff is just put here.
+ */
+class DATEChunkHandler : public ChunkHandler {
+public:
+	DATEChunkHandler() : ChunkHandler("DATE", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_date_desc);
+
+		SlSetArrayIndex(0);
+		SlGlobList(_date_desc);
+	}
+
+	void LoadCommon(const SaveLoadTable &slt, const SaveLoadCompatTable &slct) const
+	{
+		const std::Vector<SaveLoad> oslt = SlCompatTableHeader(slt, slct);
+
+		if (!IsSavegameVersionBefore(SaveLoadVersion::RiffToArray) && SlIterateArray() == -1) return;
+		SlGlobList(oslt);
+		if (!IsSavegameVersionBefore(SaveLoadVersion::RiffToArray) && SlIterateArray() != -1) SlErrorCorrupt("Too many DATE entries");
+	}
+
+	void Load() const override
+	{
+		this.LoadCommon(_date_desc, _date_sl_compat);
+	}
+
+	void LoadCheck(usize) const override
+	{
+		this.LoadCommon(_date_check_desc, _date_check_sl_compat);
+
+		if (IsSavegameVersionBefore(SaveLoadVersion::BigDates)) {
+			_load_check_data.current_date += CalendarTime::DAYS_TILL_ORIGINAL_BASE_YEAR;
+		}
+	}
+};
+
+private const SaveLoad _view_desc[] = {
+	SaveLoad::Variable<VarFileType::I16>("x", /*kpp:if misc_sl.cpp:@8107*/+[] (const void *, usize) -> const auto * { return std::addressOf(_saved_scrollpos_x); }/*kpp:endif misc_sl.cpp:@8107*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::I32>("x", /*kpp:if misc_sl.cpp:@8256*/+[] (const void *, usize) -> const auto * { return std::addressOf(_saved_scrollpos_x); }/*kpp:endif misc_sl.cpp:@8256*/, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::I16>("y", /*kpp:if misc_sl.cpp:@8376*/+[] (const void *, usize) -> const auto * { return std::addressOf(_saved_scrollpos_y); }/*kpp:endif misc_sl.cpp:@8376*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::I32>("y", /*kpp:if misc_sl.cpp:@8525*/+[] (const void *, usize) -> const auto * { return std::addressOf(_saved_scrollpos_y); }/*kpp:endif misc_sl.cpp:@8525*/, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U8>("zoom", /*kpp:if misc_sl.cpp:@8647*/+[] (const void *, usize) -> const auto * { return std::addressOf(_saved_scrollpos_zoom); }/*kpp:endif misc_sl.cpp:@8647*/),
+};
+
+class VIEWChunkHandler : public ChunkHandler {
+public:
+	VIEWChunkHandler() : ChunkHandler("VIEW", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_view_desc);
+
+		SlSetArrayIndex(0);
+		SlGlobList(_view_desc);
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_view_desc, _view_sl_compat);
+
+		if (!IsSavegameVersionBefore(SaveLoadVersion::RiffToArray) && SlIterateArray() == -1) return;
+		SlGlobList(slt);
+		if (!IsSavegameVersionBefore(SaveLoadVersion::RiffToArray) && SlIterateArray() != -1) SlErrorCorrupt("Too many DATE entries");
+	}
+};
+
+private const DATEChunkHandler DATE;
+private const VIEWChunkHandler VIEW;
+private const ChunkHandlerRef misc_chunk_handlers[] = {
+	DATE,
+	VIEW,
+};
+
+extern const ChunkHandlerTable _misc_chunk_handlers = ChunkHandlerTable(misc_chunk_handlers);

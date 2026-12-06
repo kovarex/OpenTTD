@@ -1,0 +1,159 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file ai_sl.cpp Handles the saveload part of the AIs. */
+
+private std::String _ai_saveload_name;
+private i32         _ai_saveload_version;
+private std::String _ai_saveload_settings;
+private bool        _ai_saveload_is_random;
+
+private const SaveLoad _ai_company_desc[] = {
+	SaveLoad::String("name", /*kpp:if ai_sl.cpp:@1212*/+[] (const void *, usize) -> const auto * { return std::addressOf(_ai_saveload_name); }/*kpp:endif ai_sl.cpp:@1212*/),
+	SaveLoad::String("settings", /*kpp:if ai_sl.cpp:@1282*/+[] (const void *, usize) -> const auto * { return std::addressOf(_ai_saveload_settings); }/*kpp:endif ai_sl.cpp:@1282*/),
+	SaveLoad::Variable<VarFileType::U32>("version", /*kpp:if ai_sl.cpp:@1375*/+[] (const void *, usize) -> const auto * { return std::addressOf(_ai_saveload_version); }/*kpp:endif ai_sl.cpp:@1375*/, SaveLoadVersion::StoreAIVersion),
+	SaveLoad::Variable<VarFileType::Bool>("is_random", /*kpp:if ai_sl.cpp:@1503*/+[] (const void *, usize) -> const auto * { return std::addressOf(_ai_saveload_is_random); }/*kpp:endif ai_sl.cpp:@1503*/, SaveLoadVersion::SplitLoadWaitCounters, SaveLoadVersion::AILocalConfig),
+};
+
+private const SaveLoad _ai_running_desc[] = {
+	SaveLoad::String("running_name", /*kpp:if ai_sl.cpp:@1703*/+[] (const void *, usize) -> const auto * { return std::addressOf(_ai_saveload_name); }/*kpp:endif ai_sl.cpp:@1703*/, {}, SaveLoadVersion::AILocalConfig),
+	SaveLoad::String("running_settings", /*kpp:if ai_sl.cpp:@1817*/+[] (const void *, usize) -> const auto * { return std::addressOf(_ai_saveload_settings); }/*kpp:endif ai_sl.cpp:@1817*/, {}, SaveLoadVersion::AILocalConfig),
+	SaveLoad::Variable<VarFileType::U32>("running_version", /*kpp:if ai_sl.cpp:@1954*/+[] (const void *, usize) -> const auto * { return std::addressOf(_ai_saveload_version); }/*kpp:endif ai_sl.cpp:@1954*/, SaveLoadVersion::AILocalConfig),
+};
+
+private void SaveReal_AIPL(i32 arg)
+{
+	CompanyID index = static_cast<CompanyID>(arg);
+	AIConfig *config = AIConfig::GetConfig(index, AIConfig::ScriptSettingSource::ForceCurrentGame);
+
+	if (config->HasScript()) {
+		_ai_saveload_name = config->GetName();
+		_ai_saveload_version = config->GetVersion();
+	} else {
+		/* No AI is configured for this so store an empty string as name. */
+		_ai_saveload_name.clear();
+		_ai_saveload_version = -1;
+	}
+
+	_ai_saveload_settings = config->SettingsToString();
+
+	SlObject(nullptr, _ai_company_desc);
+
+	if (!Company::IsValidAiID(index)) return;
+
+	/* If the AI was active, store its data too */
+	config = AIConfig::GetConfig(index);
+	_ai_saveload_name = config->GetName();
+	_ai_saveload_version = config->GetVersion();
+	_ai_saveload_settings = config->SettingsToString();
+
+	SlObject(nullptr, _ai_running_desc);
+	AI::Save(index);
+}
+
+class AIPLChunkHandler : public ChunkHandler {
+public:
+	AIPLChunkHandler() : ChunkHandler("AIPL", ChunkType::Table) {}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_ai_company_desc, _ai_company_sl_compat);
+
+		/* Free all current data */
+		for (CompanyID c = CompanyID::Begin(); c < MAX_COMPANIES; ++c) {
+			AIConfig::GetConfig(c, AIConfig::ScriptSettingSource::ForceCurrentGame)->Change(std::nullopt);
+		}
+
+		CompanyID index;
+		while ((index = (CompanyID)SlIterateArray()) != (CompanyID)-1) {
+			if (index >= MAX_COMPANIES) SlErrorCorrupt("Too many AI configs");
+
+			_ai_saveload_is_random = false;
+			_ai_saveload_version = -1;
+			SlObject(nullptr, slt);
+
+			if (_game_mode == GameMode::Menu || (_networking && !_network_server)) {
+				if (Company::IsValidAiID(index)) {
+					SlObject(nullptr, _ai_running_desc);
+					AIInstance::LoadEmpty();
+				}
+				continue;
+			}
+
+			AIConfig *config = AIConfig::GetConfig(index, AIConfig::ScriptSettingSource::ForceCurrentGame);
+			if (_ai_saveload_name.empty() || _ai_saveload_is_random) {
+				/* A random AI. */
+				config->Change(std::nullopt, -1, false);
+			} else {
+				config->Change(_ai_saveload_name, _ai_saveload_version, false);
+				if (!config->HasScript()) {
+					/* No version of the AI available. Try to configure the
+					 * latest version of the AI instead. */
+					config->Change(_ai_saveload_name, -1, false);
+					if (!config->HasScript()) {
+						if (_ai_saveload_name != "%_dummy") {
+							/*kpp:if ai_sl.cpp:@4379*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an AI by the name '", _ai_saveload_name, "', version ", _ai_saveload_version, " which is no longer available."));/*kpp:endif ai_sl.cpp:@4379*/
+							/*kpp:if ai_sl.cpp:@4557*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("Configuration switched to Random AI."));/*kpp:endif ai_sl.cpp:@4557*/
+						}
+					} else {
+						/*kpp:if ai_sl.cpp:@4670*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an AI by the name '", _ai_saveload_name, "', version ", _ai_saveload_version, " which is no longer available."));/*kpp:endif ai_sl.cpp:@4670*/
+						/*kpp:if ai_sl.cpp:@4847*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The latest version of that AI has been configured instead"));/*kpp:endif ai_sl.cpp:@4847*/
+					}
+				}
+			}
+			config->StringToSettings(_ai_saveload_settings);
+
+			if (!Company::IsValidAiID(index)) continue;
+
+			/* Load the AI saved data */
+			SlObject(nullptr, _ai_running_desc);
+
+			Company::Get(index)->ai_config = std::makeUnique<AIConfig>();
+			config = Company::Get(index)->ai_config.get();
+			config->Change(_ai_saveload_name, _ai_saveload_version, false);
+			if (!config->HasScript()) {
+				/* No version of the AI available that can load the data. Try to load the
+				 * latest version of the AI instead. */
+				config->Change(_ai_saveload_name, -1, false);
+				if (!config->HasScript()) {
+					if (_ai_saveload_name != "%_dummy") {
+						/*kpp:if ai_sl.cpp:@5612*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an AI by the name '", _ai_saveload_name, "', version ", _ai_saveload_version, " which is no longer available."));/*kpp:endif ai_sl.cpp:@5612*/
+						/*kpp:if ai_sl.cpp:@5789*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("A random other AI will be loaded in its place."));/*kpp:endif ai_sl.cpp:@5789*/
+					} else {
+						/*kpp:if ai_sl.cpp:@5904*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame had no AIs available at the time of saving."));/*kpp:endif ai_sl.cpp:@5904*/
+						/*kpp:if ai_sl.cpp:@6015*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("A random available AI will be loaded now."));/*kpp:endif ai_sl.cpp:@6015*/
+					}
+				} else {
+					/*kpp:if ai_sl.cpp:@6130*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The savegame has an AI by the name '", _ai_saveload_name, "', version ", _ai_saveload_version, " which is no longer available."));/*kpp:endif ai_sl.cpp:@6130*/
+					/*kpp:if ai_sl.cpp:@6306*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Script), (Severity::Critical))) DebugPrint(Facility::Script, Severity::Critical, std::toString("The latest version of that AI has been loaded instead, but it'll not get the savegame data as it's incompatible."));/*kpp:endif ai_sl.cpp:@6306*/
+				}
+				/* Make sure the AI doesn't get the saveload data, as it was not the
+				 *  writer of the saveload data in the first place */
+				_ai_saveload_version = -1;
+			}
+			config->StringToSettings(_ai_saveload_settings);
+			config->SetToLoadData(AIInstance::Load(_ai_saveload_version));
+		}
+	}
+
+	void Save() const override
+	{
+		SlTableHeader(_ai_company_desc);
+
+		for (CompanyID i = CompanyID::Begin(); i < MAX_COMPANIES; ++i) {
+			SlSetArrayIndex(i);
+			SlAutolength(SaveReal_AIPL, i.base());
+		}
+	}
+};
+
+private const AIPLChunkHandler AIPL;
+private const ChunkHandlerRef ai_chunk_handlers[] = {
+	AIPL,
+};
+
+extern const ChunkHandlerTable _ai_chunk_handlers = ChunkHandlerTable(ai_chunk_handlers);

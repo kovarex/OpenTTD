@@ -1,0 +1,29 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_act5.h Information about NewGRF Action 5. */
+
+/*kpp:if newgrf_act5.h:0*/
+// macro written out at its uses: NEWGRF_ACT5_H
+
+/** The type of action 5 type. */
+enum class Action5BlockType : u8 {
+	Fixed, ///< Only allow replacing a whole block of sprites. (TTDP compatible)
+	AllowOffset, ///< Allow replacing any subset by specifying an offset.
+	Invalid, ///< unknown/not-implemented type
+};
+
+/** Information about a single action 5 type. */
+struct Action5Type {
+	Action5BlockType block_type; ///< How is this Action5 type processed?
+	SpriteID sprite_base;        ///< Load the sprites starting from this sprite.
+	u16 min_sprites;        ///< If the Action5 contains less sprites, the whole block will be ignored.
+	u16 max_sprites;        ///< If the Action5 contains more sprites, only the first max_sprites sprites will be used.
+	const std::StringView name; ///< Name for error messages.
+};
+
+/*kpp:endif newgrf_act5.h:0*/

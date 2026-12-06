@@ -1,0 +1,164 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file test_script_admin.cpp Tests for the Squirrel -> JSON conversion in ScriptAdmin. */
+
+/**
+ * A controller to start enough so we can use Squirrel for testing.
+ *
+ * To run Squirrel, we need an Allocator, so malloc/free works.
+ * For functions that log, we need an ActiveInstance, so the logger knows where
+ * to send the logs to.
+ *
+ * By instantiating this class, both are set correctly. After that you can
+ * use Squirrel without issues.
+ */
+class TestScriptController {
+public:
+	GameInstance game{};
+	ScriptObject::ActiveInstance active{this.game};
+
+	Squirrel engine{"test"};
+	ScriptAllocatorScope scope{&this.engine};
+};
+
+/**
+ * Small wrapper around ScriptAdmin's MakeJSON that prepares the Squirrel
+ * engine if it was called from actual scripting..
+ */
+test private std::Optional<std::String> TestScriptAdminMakeJSON(std::StringView squirrel)
+{
+	auto vm = sq_open(1024);
+	/* sq_compile creates a closure with our snippet, which is a table.
+	 * Add "return " to get the table on the stack. */
+	std::String buffer = std::toString("return ", squirrel);
+
+	/* Insert an (empty) class for testing. */
+	sq_pushroottable(vm);
+	sq_pushstring(vm, "DummyClass");
+	sq_newclass(vm, SQFalse);
+	sq_newslot(vm, -3, SQFalse);
+	sq_pop(vm, 1);
+
+	/* Compile the snippet. */
+	/*kpp:if test_script_admin.cpp:@2383*/require(sq_compilebuffer(vm, buffer, "test", SQTrue) == SQ_OK)/*kpp:endif test_script_admin.cpp:@2383*/;
+	/* Execute the snippet, capturing the return value. */
+	sq_pushroottable(vm);
+	/*kpp:if test_script_admin.cpp:@2527*/require(sq_call(vm, 1, SQTrue, SQTrue) == SQ_OK)/*kpp:endif test_script_admin.cpp:@2527*/;
+	/* Ensure the snippet pushed a table on the stack. */
+	/*kpp:if test_script_admin.cpp:@2633*/require(sq_gettype(vm, -1) == OT_TABLE)/*kpp:endif test_script_admin.cpp:@2633*/;
+
+	/* Feed the snippet into the MakeJSON function. */
+	nlohmann::json json;
+	if (!ScriptAdminMakeJSON(json, vm, -1)) {
+		sq_close(vm);
+		return std::nullopt;
+	}
+
+	sq_close(vm);
+	return json.dump();
+}
+
+/**
+ * Validate ScriptEventAdminPort can convert JSON to Squirrel.
+ *
+ * This function is not actually part of ScriptAdmin, but we will use MakeJSON,
+ * and as such need to be inside this class.
+ *
+ * The easiest way to do validate, is to first use ScriptEventAdminPort (the function
+ * we are testing) to convert the JSON to a Squirrel table. Then to use MakeJSON
+ * to convert it back to JSON.
+ *
+ * Sadly, Squirrel has no way to easily compare if two tables are identical, so we
+ * use the JSON -> Squirrel -> JSON method to validate the conversion. But mind you,
+ * a failure in the final JSON might also mean a bug in MakeJSON.
+ *
+ * @param json The JSON-string to convert to Squirrel
+ * @return The Squirrel table converted to a JSON-string.
+ */
+test private std::Optional<std::String> TestScriptEventAdminPort(const std::String &json)
+{
+	auto vm = sq_open(1024);
+
+	/* Run the conversion JSON -> Squirrel (this will now be on top of the stack). */
+	ScriptEventAdminPort(json).GetObject(vm);
+	if (sq_gettype(vm, -1) == OT_NULL) {
+		sq_close(vm);
+		return std::nullopt;
+	}
+	/*kpp:if test_script_admin.cpp:@3946*/require(sq_gettype(vm, -1) == OT_TABLE)/*kpp:endif test_script_admin.cpp:@3946*/;
+
+	nlohmann::json squirrel_json;
+	/*kpp:if test_script_admin.cpp:@4020*/require(ScriptAdminMakeJSON(squirrel_json, vm, -1) == true)/*kpp:endif test_script_admin.cpp:@4020*/;
+
+	sq_close(vm);
+	return squirrel_json.dump();
+}
+
+/*kpp:if test_script_admin.cpp:@4130*/test SquirrelJSONConversion/*kpp:endif test_script_admin.cpp:@4130*/
+{
+	TestScriptController controller;
+
+	/*kpp:if test_script_admin.cpp:@4209*/check(TestScriptAdminMakeJSON(R"sq({ test = null })sq") == R"json({"test":null})json")/*kpp:endif test_script_admin.cpp:@4209*/;
+	/*kpp:if test_script_admin.cpp:@4298*/check(TestScriptAdminMakeJSON(R"sq({ test = 1 })sq") == R"json({"test":1})json")/*kpp:endif test_script_admin.cpp:@4298*/;
+	/*kpp:if test_script_admin.cpp:@4381*/check(TestScriptAdminMakeJSON(R"sq({ test = -1 })sq") == R"json({"test":-1})json")/*kpp:endif test_script_admin.cpp:@4381*/;
+	/*kpp:if test_script_admin.cpp:@4466*/check(TestScriptAdminMakeJSON(R"sq({ test = true })sq") == R"json({"test":true})json")/*kpp:endif test_script_admin.cpp:@4466*/;
+	/*kpp:if test_script_admin.cpp:@4555*/check(TestScriptAdminMakeJSON(R"sq({ test = "a" })sq") == R"json({"test":"a"})json")/*kpp:endif test_script_admin.cpp:@4555*/;
+	/*kpp:if test_script_admin.cpp:@4642*/check(TestScriptAdminMakeJSON(R"sq({ test = [ ] })sq") == R"json({"test":[]})json")/*kpp:endif test_script_admin.cpp:@4642*/;
+	/*kpp:if test_script_admin.cpp:@4728*/check(TestScriptAdminMakeJSON(R"sq({ test = [ 1 ] })sq") == R"json({"test":[1]})json")/*kpp:endif test_script_admin.cpp:@4728*/;
+	/*kpp:if test_script_admin.cpp:@4817*/check(TestScriptAdminMakeJSON(R"sq({ test = [ 1, "a", true, { test = 1 }, [], null ] })sq") == R"json({"test":[1,"a",true,{"test":1},[],null]})json")/*kpp:endif test_script_admin.cpp:@4817*/;
+	/*kpp:if test_script_admin.cpp:@4969*/check(TestScriptAdminMakeJSON(R"sq({ test = { } })sq") == R"json({"test":{}})json")/*kpp:endif test_script_admin.cpp:@4969*/;
+	/*kpp:if test_script_admin.cpp:@5055*/check(TestScriptAdminMakeJSON(R"sq({ test = { test = 1 } })sq") == R"json({"test":{"test":1}})json")/*kpp:endif test_script_admin.cpp:@5055*/;
+	/*kpp:if test_script_admin.cpp:@5158*/check(TestScriptAdminMakeJSON(R"sq({ test = { test = 1, test = 2 } })sq") == R"json({"test":{"test":2}})json")/*kpp:endif test_script_admin.cpp:@5158*/;
+	/*kpp:if test_script_admin.cpp:@5271*/check(TestScriptAdminMakeJSON(R"sq({ test = { test = 1, test2 = [ 2 ] } })sq") == R"json({"test":{"test":1,"test2":[2]}})json")/*kpp:endif test_script_admin.cpp:@5271*/;
+
+	/* Cases that should fail, as we cannot convert a class to JSON. */
+	/*kpp:if test_script_admin.cpp:@5471*/check(TestScriptAdminMakeJSON(R"sq({ test = DummyClass })sq") == std::nullopt)/*kpp:endif test_script_admin.cpp:@5471*/;
+	/*kpp:if test_script_admin.cpp:@5552*/check(TestScriptAdminMakeJSON(R"sq({ test = [ 1, DummyClass ] })sq") == std::nullopt)/*kpp:endif test_script_admin.cpp:@5552*/;
+	/*kpp:if test_script_admin.cpp:@5640*/check(TestScriptAdminMakeJSON(R"sq({ test = { test = 1, test2 = DummyClass } })sq") == std::nullopt)/*kpp:endif test_script_admin.cpp:@5640*/;
+}
+
+/*kpp:if test_script_admin.cpp:@5745*/test JSONSquirrelConversion/*kpp:endif test_script_admin.cpp:@5745*/
+{
+	TestScriptController controller;
+
+	/*kpp:if test_script_admin.cpp:@5824*/check(TestScriptEventAdminPort(R"json({ "test": null })json") == R"json({"test":null})json")/*kpp:endif test_script_admin.cpp:@5824*/;
+	/*kpp:if test_script_admin.cpp:@5919*/check(TestScriptEventAdminPort(R"json({ "test": 1 })json") == R"json({"test":1})json")/*kpp:endif test_script_admin.cpp:@5919*/;
+	/*kpp:if test_script_admin.cpp:@6008*/check(TestScriptEventAdminPort(R"json({ "test": -1 })json") == R"json({"test":-1})json")/*kpp:endif test_script_admin.cpp:@6008*/;
+	/*kpp:if test_script_admin.cpp:@6099*/check(TestScriptEventAdminPort(R"json({ "test": true })json") == R"json({"test":true})json")/*kpp:endif test_script_admin.cpp:@6099*/;
+	/*kpp:if test_script_admin.cpp:@6194*/check(TestScriptEventAdminPort(R"json({ "test": "a" })json") == R"json({"test":"a"})json")/*kpp:endif test_script_admin.cpp:@6194*/;
+	/*kpp:if test_script_admin.cpp:@6287*/check(TestScriptEventAdminPort(R"json({ "test": [] })json") == R"json({"test":[]})json")/*kpp:endif test_script_admin.cpp:@6287*/;
+	/*kpp:if test_script_admin.cpp:@6378*/check(TestScriptEventAdminPort(R"json({ "test": [ 1 ] })json") == R"json({"test":[1]})json")/*kpp:endif test_script_admin.cpp:@6378*/;
+	/*kpp:if test_script_admin.cpp:@6473*/check(TestScriptEventAdminPort(R"json({ "test": [ 1, "a", true, { "test": 1 }, [], null ] })json") == R"json({"test":[1,"a",true,{"test":1},[],null]})json")/*kpp:endif test_script_admin.cpp:@6473*/;
+	/*kpp:if test_script_admin.cpp:@6632*/check(TestScriptEventAdminPort(R"json({ "test": {} })json") == R"json({"test":{}})json")/*kpp:endif test_script_admin.cpp:@6632*/;
+	/*kpp:if test_script_admin.cpp:@6723*/check(TestScriptEventAdminPort(R"json({ "test": { "test": 1 } })json") == R"json({"test":{"test":1}})json")/*kpp:endif test_script_admin.cpp:@6723*/;
+	/*kpp:if test_script_admin.cpp:@6833*/check(TestScriptEventAdminPort(R"json({ "test": { "test": 2 } })json") == R"json({"test":{"test":2}})json")/*kpp:endif test_script_admin.cpp:@6833*/;
+	/*kpp:if test_script_admin.cpp:@6943*/check(TestScriptEventAdminPort(R"json({ "test": { "test": 1, "test2": [ 2 ] } })json") == R"json({"test":{"test":1,"test2":[2]}})json")/*kpp:endif test_script_admin.cpp:@6943*/;
+
+	/* Check if spaces are properly ignored. */
+	/*kpp:if test_script_admin.cpp:@7127*/check(TestScriptEventAdminPort(R"json({"test":1})json") == R"json({"test":1})json")/*kpp:endif test_script_admin.cpp:@7127*/;
+	/*kpp:if test_script_admin.cpp:@7213*/check(TestScriptEventAdminPort(R"json({"test":        1})json") == R"json({"test":1})json")/*kpp:endif test_script_admin.cpp:@7213*/;
+
+	/* Valid JSON but invalid Squirrel (read: floats). */
+	/*kpp:if test_script_admin.cpp:@7363*/check(TestScriptEventAdminPort(R"json({ "test": 1.1 })json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@7363*/;
+	/*kpp:if test_script_admin.cpp:@7443*/check(TestScriptEventAdminPort(R"json({ "test": [ 1, 3, 1.1 ] })json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@7443*/;
+
+	/* Root element has to be an object. */
+	/*kpp:if test_script_admin.cpp:@7575*/check(TestScriptEventAdminPort(R"json( 1 )json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@7575*/;
+	/*kpp:if test_script_admin.cpp:@7643*/check(TestScriptEventAdminPort(R"json( "a" )json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@7643*/;
+	/*kpp:if test_script_admin.cpp:@7713*/check(TestScriptEventAdminPort(R"json( [ 1 ] )json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@7713*/;
+	/*kpp:if test_script_admin.cpp:@7785*/check(TestScriptEventAdminPort(R"json( null )json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@7785*/;
+	/*kpp:if test_script_admin.cpp:@7856*/check(TestScriptEventAdminPort(R"json( true )json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@7856*/;
+
+	/* Cases that should fail, as it is invalid JSON. */
+	/*kpp:if test_script_admin.cpp:@7982*/check(TestScriptEventAdminPort(R"json({"test":test})json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@7982*/;
+	/*kpp:if test_script_admin.cpp:@8060*/check(TestScriptEventAdminPort(R"json({ "test": 1 )json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@8060*/; // Missing closing }
+	/*kpp:if test_script_admin.cpp:@8158*/check(TestScriptEventAdminPort(R"json(  "test": 1})json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@8158*/; // Missing opening {
+	/*kpp:if test_script_admin.cpp:@8256*/check(TestScriptEventAdminPort(R"json({ "test" = 1})json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@8256*/;
+	/*kpp:if test_script_admin.cpp:@8334*/check(TestScriptEventAdminPort(R"json({ "test": [ 1 })json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@8334*/; // Missing closing ]
+	/*kpp:if test_script_admin.cpp:@8435*/check(TestScriptEventAdminPort(R"json({ "test": 1 ] })json") == std::nullopt)/*kpp:endif test_script_admin.cpp:@8435*/; // Missing opening [
+}

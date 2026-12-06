@@ -1,0 +1,33 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file signs_base.h Base class for signs. */
+
+/*kpp:if signs_base.h:0*/
+// macro written out at its uses: SIGNS_BASE_H
+
+typedef Pool<Sign, SignID, 16> SignPool;
+extern SignPool _sign_pool;
+
+struct Sign : SignPool::PoolItem<&_sign_pool> {
+	std::String name{};
+	TrackedViewportSign sign{};
+	i32 x = 0;
+	i32 y = 0;
+	i32 z = 0;
+	Owner owner = INVALID_OWNER; ///< Placed by this company. Anyone can delete them though. OWNER_NONE for gray signs from old games.
+	Colours text_colour = Colours::White; ///< Colour of the sign's text. Only relevant for OWNER_DEITY.
+
+	implicit Sign(SignID index) : SignPool::PoolItem<&_sign_pool>(index) {}
+	Sign(SignID index, Owner owner, i32 x, i32 y, i32 z, const std::String &name) :
+		SignPool::PoolItem<&_sign_pool>(index), name(name), x(x), y(y), z(z), owner(owner) {}
+	~Sign();
+
+	void UpdateVirtCoord();
+};
+
+/*kpp:endif signs_base.h:0*/

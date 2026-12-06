@@ -1,0 +1,176 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file 8bpp_base.hpp Base for all 8 bpp blitters. */
+
+/*kpp:if 8bpp_base.hpp:0*/
+// macro written out at its uses: BLITTER_8BPP_BASE_HPP
+
+/** Base for all 8bpp blitters. */
+class Blitter_8bppBase : public Blitter {
+public:
+	u8 GetScreenDepth() override { return 8; }
+	void DrawColourMappingRect(void *dst, i32 width, i32 height, PaletteID pal) override;
+	void *MoveTo(void *video, i32 x, i32 y) override;
+	void SetPixel(void *video, i32 x, i32 y, PixelColour colour) override;
+	void DrawLine(void *video, i32 x, i32 y, i32 x2, i32 y2, i32 screen_width, i32 screen_height, PixelColour colour, i32 width, i32 dash) override;
+	void DrawRect(void *video, i32 width, i32 height, PixelColour colour) override;
+	void CopyFromBuffer(void *video, const void *src, i32 width, i32 height) override;
+	void CopyToBuffer(const void *video, void *dst, i32 width, i32 height) override;
+	void CopyImageToBuffer(const void *video, void *dst, i32 width, i32 height, i32 dst_pitch) override;
+	void ScrollBuffer(void *video, i32 &left, i32 &top, i32 &width, i32 &height, i32 scroll_x, i32 scroll_y) override;
+	usize BufferSize(uint width, uint height) override;
+	void PaletteAnimate(const Palette &palette) override;
+	Blitter::PaletteAnimation UsePaletteAnimation() override;
+};
+
+/*kpp:endif 8bpp_base.hpp:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file 8bpp_base.cpp Implementation of the base for all 8 bpp blitters. */
+
+void Blitter_8bppBase::DrawColourMappingRect(void *dst, i32 width, i32 height, PaletteID pal)
+{
+	const u8 *ctab = GetNonSprite(pal, SpriteType::Recolour) + 1;
+
+	do {
+		for (i32 i = 0; i != width; i++) *((u8 *)dst + i) = ctab[((u8 *)dst)[i]];
+		dst = (u8 *)dst + _screen.pitch;
+	} while (--height);
+}
+
+void *Blitter_8bppBase::MoveTo(void *video, i32 x, i32 y)
+{
+	return (u8 *)video + x + y * _screen.pitch;
+}
+
+void Blitter_8bppBase::SetPixel(void *video, i32 x, i32 y, PixelColour colour)
+{
+	*((u8 *)video + x + y * _screen.pitch) = colour.p;
+}
+
+void Blitter_8bppBase::DrawLine(void *video, i32 x, i32 y, i32 x2, i32 y2, i32 screen_width, i32 screen_height, PixelColour colour, i32 width, i32 dash)
+{
+	this.DrawLineGeneric(x, y, x2, y2, screen_width, screen_height, width, dash, [=](i32 x, i32 y) {
+		*((u8 *)video + x + y * _screen.pitch) = colour.p;
+	});
+}
+
+void Blitter_8bppBase::DrawRect(void *video, i32 width, i32 height, PixelColour colour)
+{
+	u8 *p = static_cast<u8 *>(video);
+	do {
+		std::fillN(p, width, static_cast<u8>(colour.p));
+		p += _screen.pitch;
+	} while (--height);
+}
+
+void Blitter_8bppBase::CopyFromBuffer(void *video, const void *src, i32 width, i32 height)
+{
+	u8 *dst = (u8 *)video;
+	const u8 *usrc = (const u8 *)src;
+
+	for (; height > 0; height--) {
+		std::copyN(usrc, width, dst);
+		usrc += width;
+		dst += _screen.pitch;
+	}
+}
+
+void Blitter_8bppBase::CopyToBuffer(const void *video, void *dst, i32 width, i32 height)
+{
+	u8 *udst = (u8 *)dst;
+	const u8 *src = (const u8 *)video;
+
+	for (; height > 0; height--) {
+		std::copyN(src, width, udst);
+		src += _screen.pitch;
+		udst += width;
+	}
+}
+
+void Blitter_8bppBase::CopyImageToBuffer(const void *video, void *dst, i32 width, i32 height, i32 dst_pitch)
+{
+	u8 *udst = (u8 *)dst;
+	const u8 *src = (const u8 *)video;
+
+	for (; height > 0; height--) {
+		std::copyN(src, width, udst);
+		src += _screen.pitch;
+		udst += dst_pitch;
+	}
+}
+
+void Blitter_8bppBase::ScrollBuffer(void *video, i32 &left, i32 &top, i32 &width, i32 &height, i32 scroll_x, i32 scroll_y)
+{
+	const u8 *src;
+	u8 *dst;
+
+	if (scroll_y > 0) {
+		/* Calculate pointers */
+		dst = (u8 *)video + left + (top + height - 1) * _screen.pitch;
+		src = dst - scroll_y * _screen.pitch;
+
+		/* Decrease height and increase top */
+		top += scroll_y;
+		height -= scroll_y;
+		assert(height > 0);
+
+		/* Adjust left & width */
+		if (scroll_x >= 0) {
+			dst += scroll_x;
+			left += scroll_x;
+			width -= scroll_x;
+		} else {
+			src -= scroll_x;
+			width += scroll_x;
+		}
+
+		Blitter::MovePixels(src, dst, width, height, -_screen.pitch);
+	} else {
+		/* Calculate pointers */
+		dst = (u8 *)video + left + top * _screen.pitch;
+		src = dst - scroll_y * _screen.pitch;
+
+		/* Decrease height. (scroll_y is <=0). */
+		height += scroll_y;
+		assert(height > 0);
+
+		/* Adjust left & width */
+		if (scroll_x >= 0) {
+			dst += scroll_x;
+			left += scroll_x;
+			width -= scroll_x;
+		} else {
+			src -= scroll_x;
+			width += scroll_x;
+		}
+
+		Blitter::MovePixels(src, dst, width, height, _screen.pitch);
+	}
+}
+
+usize Blitter_8bppBase::BufferSize(uint width, uint height)
+{
+	return static_cast<usize>(width) * height;
+}
+
+void Blitter_8bppBase::PaletteAnimate(const Palette &)
+{
+	/* Video backend takes care of the palette animation */
+}
+
+Blitter::PaletteAnimation Blitter_8bppBase::UsePaletteAnimation()
+{
+	return Blitter::PaletteAnimation::VideoBackend;
+}

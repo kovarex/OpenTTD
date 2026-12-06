@@ -1,0 +1,57 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file flatset_type.cpp Test functionality of FlatSet. */
+
+/*kpp:if flatset_type.cpp:@814*/test FlatSetBasic/*kpp:endif flatset_type.cpp:@814*/
+{
+	/* Sorted array of expected values. */
+	const auto values = std::toArray<u8>({5, 10, 15, 20, 25});
+
+	FlatSet<u8> set;
+
+	/* Set should be empty. */
+	/*kpp:if flatset_type.cpp:@1005*/check(set.empty())/*kpp:endif flatset_type.cpp:@1005*/;
+
+	/* Insert in a random order,. */
+	/*kpp:if flatset_type.cpp:@1061*/check(set.insert(values[1]).second)/*kpp:endif flatset_type.cpp:@1061*/;
+	/*kpp:if flatset_type.cpp:@1099*/check(set.insert(values[2]).second)/*kpp:endif flatset_type.cpp:@1099*/;
+	/*kpp:if flatset_type.cpp:@1137*/check(set.insert(values[4]).second)/*kpp:endif flatset_type.cpp:@1137*/;
+	/*kpp:if flatset_type.cpp:@1175*/check(set.insert(values[3]).second)/*kpp:endif flatset_type.cpp:@1175*/;
+	/*kpp:if flatset_type.cpp:@1213*/check(set.insert(values[0]).second)/*kpp:endif flatset_type.cpp:@1213*/;
+	/*kpp:if flatset_type.cpp:@1251*/check(set.size() == 5)/*kpp:endif flatset_type.cpp:@1251*/;
+	/*kpp:if flatset_type.cpp:@1276*/check(set.contains(values[0]))/*kpp:endif flatset_type.cpp:@1276*/;
+	/*kpp:if flatset_type.cpp:@1309*/check(set.contains(values[1]))/*kpp:endif flatset_type.cpp:@1309*/;
+	/*kpp:if flatset_type.cpp:@1342*/check(set.contains(values[2]))/*kpp:endif flatset_type.cpp:@1342*/;
+	/*kpp:if flatset_type.cpp:@1375*/check(set.contains(values[3]))/*kpp:endif flatset_type.cpp:@1375*/;
+	/*kpp:if flatset_type.cpp:@1408*/check(set.contains(values[4]))/*kpp:endif flatset_type.cpp:@1408*/;
+	/*kpp:if flatset_type.cpp:@1441*/check(std::ranges::equal(set, values))/*kpp:endif flatset_type.cpp:@1441*/;
+
+	/* Test inserting an existing value does not affect order. */
+	/*kpp:if flatset_type.cpp:@1546*/check(!set.insert(values[1]).second)/*kpp:endif flatset_type.cpp:@1546*/;
+	/*kpp:if flatset_type.cpp:@1590*/check(set.size() == 5)/*kpp:endif flatset_type.cpp:@1590*/;
+	/*kpp:if flatset_type.cpp:@1615*/check(set.contains(values[0]))/*kpp:endif flatset_type.cpp:@1615*/;
+	/*kpp:if flatset_type.cpp:@1648*/check(set.contains(values[1]))/*kpp:endif flatset_type.cpp:@1648*/;
+	/*kpp:if flatset_type.cpp:@1681*/check(set.contains(values[2]))/*kpp:endif flatset_type.cpp:@1681*/;
+	/*kpp:if flatset_type.cpp:@1714*/check(set.contains(values[3]))/*kpp:endif flatset_type.cpp:@1714*/;
+	/*kpp:if flatset_type.cpp:@1747*/check(set.contains(values[4]))/*kpp:endif flatset_type.cpp:@1747*/;
+	/*kpp:if flatset_type.cpp:@1780*/check(std::ranges::equal(set, values))/*kpp:endif flatset_type.cpp:@1780*/;
+
+	/* Insert a value multiple times. */
+	/*kpp:if flatset_type.cpp:@1860*/check(set.insert(0).second)/*kpp:endif flatset_type.cpp:@1860*/;
+	/*kpp:if flatset_type.cpp:@1890*/check(!set.insert(0).second)/*kpp:endif flatset_type.cpp:@1890*/;
+	/*kpp:if flatset_type.cpp:@1926*/check(!set.insert(0).second)/*kpp:endif flatset_type.cpp:@1926*/;
+	/*kpp:if flatset_type.cpp:@1962*/check(set.size() == 6)/*kpp:endif flatset_type.cpp:@1962*/;
+	/*kpp:if flatset_type.cpp:@1987*/check(set.contains(0))/*kpp:endif flatset_type.cpp:@1987*/;
+
+	/* Remove a value multiple times. */
+	/*kpp:if flatset_type.cpp:@2051*/check(set.erase(0) == 1)/*kpp:endif flatset_type.cpp:@2051*/;
+	/*kpp:if flatset_type.cpp:@2078*/check(set.erase(0) == 0)/*kpp:endif flatset_type.cpp:@2078*/;
+	/*kpp:if flatset_type.cpp:@2105*/check(set.erase(0) == 0)/*kpp:endif flatset_type.cpp:@2105*/;
+	/*kpp:if flatset_type.cpp:@2132*/check(set.size() == 5)/*kpp:endif flatset_type.cpp:@2132*/;
+	/*kpp:if flatset_type.cpp:@2157*/check(!set.contains(0))/*kpp:endif flatset_type.cpp:@2157*/;
+}

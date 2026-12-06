@@ -1,0 +1,99 @@
+/*
+ * see copyright notice in squirrel.h
+ */
+
+SQRESULT sq_getfunctioninfo(HSQUIRRELVM v,SQInteger level,SQFunctionInfo *fi)
+{
+	SQInteger cssize = v->_callsstacksize;
+	if (cssize > level) {
+		SQVM::CallInfo &ci = v->_callsstack[cssize-level-1];
+		if(/*kpp:if sqdebug.cpp:@539*/((ci._closure)._type==OT_CLOSURE)/*kpp:endif sqdebug.cpp:@539*/) {
+			SQClosure *c = /*kpp:if sqdebug.cpp:@586*/((ci._closure)._unVal.pClosure)/*kpp:endif sqdebug.cpp:@586*/;
+			SQFunctionProto *proto = /*kpp:if sqdebug.cpp:@637*/((c->_function)._unVal.pFunctionProto)/*kpp:endif sqdebug.cpp:@637*/;
+			fi->funcid = proto;
+			fi->name = /*kpp:if sqdebug.cpp:@700*/((proto->_name)._type)/*kpp:endif sqdebug.cpp:@700*/ == OT_STRING?/*kpp:if sqdebug.cpp:@732*/(proto->_name)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@732*/:"unknown";
+			fi->source = /*kpp:if sqdebug.cpp:@784*/((proto->_name)._type)/*kpp:endif sqdebug.cpp:@784*/ == OT_STRING?/*kpp:if sqdebug.cpp:@816*/(proto->_sourcename)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@816*/:"unknown";
+			return SQ_OK;
+		}
+	}
+	return sq_throwerror(v,"the object is not a closure");
+}
+
+SQRESULT sq_stackinfos(HSQUIRRELVM v, SQInteger level, SQStackInfos *si)
+{
+	SQInteger cssize = v->_callsstacksize;
+	if (cssize > level) {
+		*si = {};
+		SQVM::CallInfo &ci = v->_callsstack[cssize-level-1];
+		switch (/*kpp:if sqdebug.cpp:@1156*/((ci._closure)._type)/*kpp:endif sqdebug.cpp:@1156*/) {
+		case OT_CLOSURE:{
+			SQFunctionProto *func = /*kpp:if sqdebug.cpp:@1224*/((/*kpp:if sqdebug.cpp:@1235*/((ci._closure)._unVal.pClosure)/*kpp:endif sqdebug.cpp:@1235*/->_function)._unVal.pFunctionProto)/*kpp:endif sqdebug.cpp:@1224*/;
+			if (/*kpp:if sqdebug.cpp:@1277*/((func->_name)._type)/*kpp:endif sqdebug.cpp:@1277*/ == OT_STRING)
+				si->funcname = /*kpp:if sqdebug.cpp:@1328*/(func->_name)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@1328*/;
+			if (/*kpp:if sqdebug.cpp:@1360*/((func->_sourcename)._type)/*kpp:endif sqdebug.cpp:@1360*/ == OT_STRING)
+				si->source = /*kpp:if sqdebug.cpp:@1415*/(func->_sourcename)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@1415*/;
+			si->line = func->GetLine(ci._ip);
+						}
+		case OT_NATIVECLOSURE:
+			si->source = "NATIVE";
+			si->funcname = "unknown";
+			if(/*kpp:if sqdebug.cpp:@1587*/((/*kpp:if sqdebug.cpp:@1592*/((ci._closure)._unVal.pNativeClosure)/*kpp:endif sqdebug.cpp:@1592*/->_name)._type)/*kpp:endif sqdebug.cpp:@1587*/ == OT_STRING)
+				si->funcname = /*kpp:if sqdebug.cpp:@1661*/(/*kpp:if sqdebug.cpp:@1672*/((ci._closure)._unVal.pNativeClosure)/*kpp:endif sqdebug.cpp:@1672*/->_name)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@1661*/;
+			si->line = -1;
+		default: //shutup compiler
+		}
+		return SQ_OK;
+	}
+	return SQ_ERROR;
+}
+
+void SQVM::Raise_Error(const std::String &msg)
+{
+	this._lasterror = SQString::Create(/*kpp:if sqdebug.cpp:@1897*/(&this)->_sharedstate/*kpp:endif sqdebug.cpp:@1897*/,msg);
+}
+
+void SQVM::Raise_Error(SQObjectPtr &desc)
+{
+	this._lasterror = desc;
+}
+
+SQString *SQVM::PrintObjVal(const SQObject &o)
+{
+	switch(/*kpp:if sqdebug.cpp:@2040*/((o)._type)/*kpp:endif sqdebug.cpp:@2040*/) {
+	case OT_STRING: return /*kpp:if sqdebug.cpp:@2075*/((o)._unVal.pString)/*kpp:endif sqdebug.cpp:@2075*/;
+	case OT_INTEGER:
+		return SQString::Create(/*kpp:if sqdebug.cpp:@2131*/(&this)->_sharedstate/*kpp:endif sqdebug.cpp:@2131*/, std::toString(fmtText(/*kpp:if sqdebug.cpp:@2160*/((o)._unVal.nInteger)/*kpp:endif sqdebug.cpp:@2160*/)));
+	case OT_FLOAT:
+		return SQString::Create(/*kpp:if sqdebug.cpp:@2217*/(&this)->_sharedstate/*kpp:endif sqdebug.cpp:@2217*/, std::toString(std::significant(fmtText(/*kpp:if sqdebug.cpp:@2251*/((o)._unVal.fFloat)/*kpp:endif sqdebug.cpp:@2251*/), 14)));
+	default:
+		return SQString::Create(/*kpp:if sqdebug.cpp:@2300*/(&this)->_sharedstate/*kpp:endif sqdebug.cpp:@2300*/, GetTypeName(o));
+	}
+}
+
+void SQVM::Raise_IdxError(const SQObject &o)
+{
+	SQObjectPtr oval = this.PrintObjVal(o);
+	this.Raise_Error(std::toString("the index '", std::codePoints(fmtText(/*kpp:if sqdebug.cpp:@2480*/(oval)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@2480*/), 50), "' does not exist"));
+}
+
+void SQVM::Raise_CompareError(const SQObject &o1, const SQObject &o2)
+{
+	SQObjectPtr oval1 = this.PrintObjVal(o1), oval2 = this.PrintObjVal(o2);
+	this.Raise_Error(std::toString("comparison between '", std::codePoints(fmtText(/*kpp:if sqdebug.cpp:@2709*/(oval1)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@2709*/), 50), "' and '", std::codePoints(fmtText(/*kpp:if sqdebug.cpp:@2728*/(oval2)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@2728*/), 50), "'"));
+}
+
+void SQVM::Raise_ParamTypeError(SQInteger nparam,SQInteger typemask,SQInteger type)
+{
+	SQObjectPtr exptypes = SQString::Create(/*kpp:if sqdebug.cpp:@2880*/(&this)->_sharedstate/*kpp:endif sqdebug.cpp:@2880*/, "");
+	SQInteger found = 0;
+	for(SQInteger i=0; i<16; i++)
+	{
+		SQInteger mask = 0x00000001LL << i;
+		if(typemask & (mask)) {
+			if(found>0) this.StringCat(exptypes,SQString::Create(/*kpp:if sqdebug.cpp:@3067*/(&this)->_sharedstate/*kpp:endif sqdebug.cpp:@3067*/, "|"), exptypes);
+			found ++;
+			this.StringCat(exptypes,SQString::Create(/*kpp:if sqdebug.cpp:@3147*/(&this)->_sharedstate/*kpp:endif sqdebug.cpp:@3147*/, IdType2Name((SQObjectType)mask)), exptypes);
+		}
+	}
+	this.Raise_Error(std::toString("parameter ", nparam, " has an invalid type '", IdType2Name((SQObjectType)type), "' ; expected: '", fmtText(/*kpp:if sqdebug.cpp:@3334*/(exptypes)._unVal.pString->View()/*kpp:endif sqdebug.cpp:@3334*/), "'"));
+}

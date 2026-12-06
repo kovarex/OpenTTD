@@ -1,0 +1,864 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_town.hpp Everything to query towns. */
+
+/*kpp:if script_town.hpp:0*/
+// macro written out at its uses: SCRIPT_TOWN_HPP
+
+/**
+ * Class that handles all town related functions.
+ * @api ai game
+ */
+class ScriptTown : public ScriptObject {
+public:
+	/**
+	 * Actions that one can perform on a town.
+	 */
+	enum TownAction {
+		/* Note: these values represent part of the in-game order of the _town_action_proc array */
+
+		/**
+		 * The cargo ratings temporary gains 25% of rating (in
+		 * absolute percentage, so 10% becomes 35%, with a max of 99%)
+		 * for all stations within 10 tiles.
+		 */
+		TOWN_ACTION_ADVERTISE_SMALL  = to_underlying(::TownAction::AdvertiseSmall),
+
+		/**
+		 * The cargo ratings temporary gains 44% of rating (in
+		 * absolute percentage, so 10% becomes 54%, with a max of 99%)
+		 * for all stations within 15 tiles.
+		 */
+		TOWN_ACTION_ADVERTISE_MEDIUM = to_underlying(::TownAction::AdvertiseMedium),
+
+		/**
+		 * The cargo ratings temporary gains 63% of rating (in
+		 * absolute percentage, so 10% becomes 73%, with a max of 99%)
+		 * for all stations within 20 tiles.
+		 */
+		TOWN_ACTION_ADVERTISE_LARGE  = to_underlying(::TownAction::AdvertiseLarge),
+
+		/**
+		 * Rebuild the roads of this town for 6 economy-months.
+		 * @see \ref ScriptEconomyTime
+		 */
+		TOWN_ACTION_ROAD_REBUILD     = to_underlying(::TownAction::RoadRebuild),
+
+		/**
+		 * Build a statue in this town.
+		 */
+		TOWN_ACTION_BUILD_STATUE     = to_underlying(::TownAction::BuildStatue),
+
+		/**
+		 * Fund the creation of extra buildings for 3 economy-months.
+		 * @see \ref ScriptEconomyTime
+		 */
+		TOWN_ACTION_FUND_BUILDINGS   = to_underlying(::TownAction::FundBuildings),
+
+		/**
+		 * Buy exclusive rights for this town for 12 economy-months.
+		 * @see \ref ScriptEconomyTime
+		 */
+		TOWN_ACTION_BUY_RIGHTS       = to_underlying(::TownAction::BuyRights),
+
+		/**
+		 * Bribe the town in order to get a higher rating.
+		 */
+		TOWN_ACTION_BRIBE            = to_underlying(::TownAction::Bribe),
+	};
+
+	/**
+	 * Different ratings one could have in a town.
+	 */
+	enum TownRating {
+		TOWN_RATING_NONE,         ///< The company got no rating in the town.
+		TOWN_RATING_APPALLING,    ///< The company got an appalling rating in the town .
+		TOWN_RATING_VERY_POOR,    ///< The company got an very poor rating in the town.
+		TOWN_RATING_POOR,         ///< The company got an poor rating in the town.
+		TOWN_RATING_MEDIOCRE,     ///< The company got an mediocre rating in the town.
+		TOWN_RATING_GOOD,         ///< The company got an good rating in the town.
+		TOWN_RATING_VERY_GOOD,    ///< The company got an very good rating in the town.
+		TOWN_RATING_EXCELLENT,    ///< The company got an excellent rating in the town.
+		TOWN_RATING_OUTSTANDING,  ///< The company got an outstanding rating in the town.
+		TOWN_RATING_INVALID = -1, ///< The town rating for invalid towns/companies.
+	};
+
+	/**
+	 * Possible layouts for the roads in a town.
+	 */
+	enum RoadLayout {
+		/* Note: these values represent part of the in-game TownLayout enum */
+		ROAD_LAYOUT_ORIGINAL = to_underlying(::TownLayout::Original), ///< Original algorithm (min. 1 distance between roads).
+		ROAD_LAYOUT_BETTER_ROADS = to_underlying(::TownLayout::BetterRoads), ///< Extended original algorithm (min. 2 distance between roads).
+		ROAD_LAYOUT_2x2 = to_underlying(::TownLayout::Grid2x2), ///< Geometric 2x2 grid algorithm
+		ROAD_LAYOUT_3x3 = to_underlying(::TownLayout::Grid3x3), ///< Geometric 3x3 grid algorithm
+		ROAD_LAYOUT_RANDOM = to_underlying(::TownLayout::Random), ///< Random road layout
+
+		/* Custom added value, only valid for this API */
+		ROAD_LAYOUT_INVALID = -1, ///< The layout for invalid towns.
+	};
+
+	/**
+	 * Possible town construction sizes.
+	 */
+	enum TownSize {
+		TOWN_SIZE_SMALL = to_underlying(::TownSize::Small), ///< Small town.
+		TOWN_SIZE_MEDIUM = to_underlying(::TownSize::Medium), ///< Medium town.
+		TOWN_SIZE_LARGE = to_underlying(::TownSize::Large), ///< Large town.
+
+		TOWN_SIZE_INVALID = -1, ///< Invalid town size.
+	};
+
+	/**
+	 * Special values for SetGrowthRate.
+	 */
+	enum TownGrowth {
+		TOWN_GROWTH_NONE   = 0xFFFF,  ///< Town does not grow at all.
+		TOWN_GROWTH_NORMAL = 0x10000, ///< Use default town growth algorithm instead of custom growth rate.
+	};
+
+	/**
+	 * Gets the number of towns.
+	 * @return The number of towns.
+	 */
+	static SQInteger GetTownCount();
+
+	/**
+	 * Checks whether the given town index is valid.
+	 * @param town_id The index to check.
+	 * @return True if and only if the town is valid.
+	 */
+	static bool IsValidTown(TownID town_id);
+
+	/**
+	 * Get the name of the town.
+	 * @param town_id The town to get the name of.
+	 * @pre IsValidTown(town_id).
+	 * @return The name of the town.
+	 */
+	static std::Optional<std::String> GetName(TownID town_id);
+
+	/**
+	 * Rename a town.
+	 * @param town_id The town to rename
+	 * @param name The new name of the town. If null, or an empty string, is passed, the town name will be reset to the default name.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCompanyMode::IsDeity().
+	 * @return True if the action succeeded.
+	 * @api -ai
+	 */
+	static bool SetName(TownID town_id, Text *name);
+
+	/**
+	 * Set the custom text of a town, shown in the GUI.
+	 * @param town_id The town to set the custom text of.
+	 * @param text The text to set it to (can be either a raw string, or a ScriptText object). If null, or an empty string, is passed, the text will be removed.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCompanyMode::IsDeity().
+	 * @return True if the action succeeded.
+	 * @api -ai
+	 */
+	static bool SetText(TownID town_id, Text *text);
+
+	/**
+	 * Gets the number of inhabitants in the town.
+	 * @param town_id The town to get the population of.
+	 * @pre IsValidTown(town_id).
+	 * @return The number of inhabitants.
+	 */
+	static SQInteger GetPopulation(TownID town_id);
+
+	/**
+	 * Gets the number of houses in the town.
+	 * @param town_id The town to get the number of houses of.
+	 * @pre IsValidTown(town_id).
+	 * @return The number of houses.
+	 */
+	static SQInteger GetHouseCount(TownID town_id);
+
+	/**
+	 * Gets the location of the town.
+	 * @param town_id The town to get the location of.
+	 * @pre IsValidTown(town_id).
+	 * @return The location of the town.
+	 */
+	static TileIndex GetLocation(TownID town_id);
+
+	/**
+	 * Get the total last economy-month's production of the given cargo at a town.
+	 * @param town_id The index of the town.
+	 * @param cargo_type The index of the cargo.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCargo::IsValidCargo(cargo_type).
+	 * @return The last economy-month's production of the given cargo for this town.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetLastMonthProduction(TownID town_id, CargoType cargo_type);
+
+	/**
+	 * Get the total amount of cargo supplied from a town last economy-month.
+	 * @param town_id The index of the town.
+	 * @param cargo_type The index of the cargo.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCargo::IsValidCargo(cargo_type).
+	 * @return The amount of cargo supplied for transport from this town last economy-month.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetLastMonthSupplied(TownID town_id, CargoType cargo_type);
+
+	/**
+	 * Get the percentage of transported production of the given cargo at a town last economy-month.
+	 * @param town_id The index of the town.
+	 * @param cargo_type The index of the cargo.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCargo::IsValidCargo(cargo_type).
+	 * @return The percentage of given cargo transported from this town last economy-month.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetLastMonthTransportedPercentage(TownID town_id, CargoType cargo_type);
+
+	/**
+	 * Get the total amount of cargo effects received by a town last economy-month.
+	 * @param town_id The index of the town.
+	 * @param towneffect_id The index of the cargo.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCargo::IsValidTownEffect(cargo_type).
+	 * @return The amount of cargo received by this town last economy-month for this cargo effect.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetLastMonthReceived(TownID town_id, ScriptCargo::TownEffect towneffect_id);
+
+	/**
+	 * Set the goal of a cargo per economy-month for this town.
+	 * @param town_id The index of the town.
+	 * @param towneffect_id The index of the towneffect.
+	 * @param goal The new goal amount for cargo delivered per economy-month.
+	 *             The value will be clamped to 0 .. MAX(uint32_t).
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCargo::IsValidTownEffect(towneffect_id).
+	 * @pre ScriptCompanyMode::IsDeity().
+	 * @return True if the action succeeded.
+	 * @see \ref ScriptEconomyTime
+	 * @api -ai
+	 */
+	static bool SetCargoGoal(TownID town_id, ScriptCargo::TownEffect towneffect_id, SQInteger goal);
+
+	/**
+	 * Get the amount of cargo per economy-month that needs to be delivered (per TownEffect) for a
+	 *  town to grow. All goals need to be reached before a town will grow.
+	 * @param town_id The index of the town.
+	 * @param towneffect_id The index of the towneffect.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCargo::IsValidTownEffect(towneffect_id).
+	 * @return The goal of the cargo (amount per economy-month).
+	 * @note Goals can change over time. For example with a changing snowline, or
+	 *  with a growing town.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetCargoGoal(TownID town_id, ScriptCargo::TownEffect towneffect_id);
+
+	/**
+	 * Set the amount of economy-days between town growth.
+	 * @param town_id The index of the town.
+	 * @param days_between_town_growth The amount of economy-days between town growth, TOWN_GROWTH_NONE or TOWN_GROWTH_NORMAL.
+	 * @pre IsValidTown(town_id).
+	 * @pre days_between_town_growth <= 880 || days_between_town_growth == TOWN_GROWTH_NONE || days_between_town_growth == TOWN_GROWTH_NORMAL.
+	 * @return True if the action succeeded.
+	 * @note Even when setting a growth rate, towns only grow when the conditions for growth (SetCargoCoal) are met,
+	 *       and the game settings (economy.town_growth_rate) allow town growth at all.
+	 * @note When changing the growth rate, the relative progress is preserved and scaled to the new rate.
+	 * @see \ref ScriptEconomyTime
+	 * @api -ai
+	 */
+	static bool SetGrowthRate(TownID town_id, SQInteger days_between_town_growth);
+
+	/**
+	 * Get the amount of economy-days between town growth.
+	 * @param town_id The index of the town.
+	 * @pre IsValidTown(town_id).
+	 * @return Amount of economy-days between town growth, or TOWN_GROWTH_NONE.
+	 * @note This function does not indicate when it will grow next. It only tells you the time between growths.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetGrowthRate(TownID town_id);
+
+	/**
+	 * Get the manhattan distance from the tile to the ScriptTown::GetLocation()
+	 *  of the town.
+	 * @param town_id The town to get the distance to.
+	 * @param tile The tile to get the distance to.
+	 * @pre IsValidTown(town_id).
+	 * @return The distance between town and tile.
+	 */
+	static SQInteger GetDistanceManhattanToTile(TownID town_id, TileIndex tile);
+
+	/**
+	 * Get the square distance from the tile to the ScriptTown::GetLocation()
+	 *  of the town.
+	 * @param town_id The town to get the distance to.
+	 * @param tile The tile to get the distance to.
+	 * @pre IsValidTown(town_id).
+	 * @return The distance between town and tile.
+	 */
+	static SQInteger GetDistanceSquareToTile(TownID town_id, TileIndex tile);
+
+	/**
+	 * Find out if this tile is within the rating influence of a town.
+	 *  If a station sign would be on this tile, the servicing quality of the station would
+	 *  influence the rating of the town.
+	 * @param town_id The town to check.
+	 * @param tile The tile to check.
+	 * @pre IsValidTown(town_id).
+	 * @return True if the tile is within the rating influence of the town.
+	 */
+	static bool IsWithinTownInfluence(TownID town_id, TileIndex tile);
+
+	/**
+	 * Find out if this town has a statue for the current company.
+	 * @param town_id The town to check.
+	 * @pre IsValidTown(town_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if the town has a statue.
+	 */
+	static bool HasStatue(TownID town_id);
+
+	/**
+	 * Find out if the town is a city.
+	 * @param town_id The town to check.
+	 * @pre IsValidTown(town_id).
+	 * @return True if the town is a city.
+	 */
+	static bool IsCity(TownID town_id);
+
+	/**
+	 * Find out how long the town is undergoing road reconstructions.
+	 * @param town_id The town to check.
+	 * @pre IsValidTown(town_id).
+	 * @return The number of economy-months the road reworks are still going to take.
+	 *         The value 0 means that there are currently no road reworks.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetRoadReworkDuration(TownID town_id);
+
+	/**
+	 * Find out how long new buildings are still being funded in a town.
+	 * @param town_id The town to check.
+	 * @pre IsValidTown(town_id).
+	 * @return The number of economy-months building construction is still funded.
+	 *         The value 0 means that there is currently no funding.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetFundBuildingsDuration(TownID town_id);
+
+	/**
+	 * Find out which company currently has the exclusive rights of this town.
+	 * @param town_id The town to check.
+	 * @pre IsValidTown(town_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return The company that has the exclusive rights. The value
+	 *         ScriptCompany::COMPANY_INVALID means that there are currently no
+	 *         exclusive rights given out to anyone.
+	 */
+	static ScriptCompany::CompanyID GetExclusiveRightsCompany(TownID town_id);
+
+	/**
+	 * Find out how long the town is under influence of the exclusive rights.
+	 * @param town_id The town to check.
+	 * @pre IsValidTown(town_id).
+	 * @return The number of economy-months the exclusive rights hold.
+	 *         The value 0 means that there are currently no exclusive rights
+	 *         given out to anyone.
+	 * @see \ref ScriptEconomyTime
+	 */
+	static SQInteger GetExclusiveRightsDuration(TownID town_id);
+
+	/**
+	 * Find out if an action can currently be performed on the town.
+	 * @param town_id The town to perform the action on.
+	 * @param town_action The action to perform on the town.
+	 * @pre IsValidTown(town_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if and only if the action can performed.
+	 */
+	static bool IsActionAvailable(TownID town_id, TownAction town_action);
+
+	/**
+	 * Perform a town action on this town.
+	 * @param town_id The town to perform the action on.
+	 * @param town_action The action to perform on the town.
+	 * @pre IsValidTown(town_id).
+	 * @pre IsActionAvailable(town_id, town_action).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if the action succeeded.
+	 */
+	static bool PerformTownAction(TownID town_id, TownAction town_action);
+
+	/**
+	 * Expand the town.
+	 * @param town_id The town to expand.
+	 * @param houses The amount of houses to grow the town with.
+	 *               The value will be clamped to 0 .. MAX(uint32_t).
+	 * @pre IsValidTown(town_id).
+	 * @pre houses > 0.
+	 * @pre ScriptCompanyMode::IsDeity().
+	 * @return True if the action succeeded.
+	 * @api -ai
+	 */
+	static bool ExpandTown(TownID town_id, SQInteger houses);
+
+	/**
+	 * Found a new town.
+	 * @param tile The location of the new town.
+	 * @param size The town size of the new town.
+	 * @param city True if the new town should be a city.
+	 * @param layout The town layout of the new town.
+	 * @param name The name of the new town. Pass null, or an empty string, to use a random town name.
+	 * @game @pre ScriptCompanyMode::IsDeity() || ScriptSettings.GetValue("economy.found_town") != 0.
+	 * @ai @pre ScriptSettings.GetValue("economy.found_town") != 0.
+	 * @game @pre ScriptCompanyMode::IsDeity() || size != TOWN_SIZE_LARGE.
+	 * @ai @pre size != TOWN_SIZE_LARGE.
+	 * @pre size != TOWN_SIZE_INVALID.
+	 * @pre layout != ROAD_LAYOUT_INVALID.
+	 * @return True if the action succeeded.
+	 * @game @note Companies are restricted by the advanced setting that controls if funding towns is allowed or not. If custom road layout is forbidden and there is a company mode in scope (ScriptCompanyMode::IsValid()), the layout parameter will be ignored.
+	 * @ai @note AIs are restricted by the advanced setting that controls if funding towns is allowed or not. If custom road layout is forbidden, the layout parameter will be ignored.
+	 */
+	static bool FoundTown(TileIndex tile, TownSize size, bool city, RoadLayout layout, Text *name);
+
+	/**
+	 * Get the rating of a company within a town.
+	 * @param town_id The town to get the rating for.
+	 * @param company_id The company to get the rating for.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCompany.ResolveCompanyID(company) != ScriptCompany::COMPANY_INVALID.
+	 * @return The rating as shown to humans.
+	 */
+	static TownRating GetRating(TownID town_id, ScriptCompany::CompanyID company_id);
+
+	/**
+	 * Get the accurate rating of a company within a town.
+	 * @param town_id The town to get the rating for.
+	 * @param company_id The company to get the rating for.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCompany.ResolveCompanyID(company) != ScriptCompany::COMPANY_INVALID.
+	 * @return The rating as a number between -1000 (worst) and 1000 (best).
+	 * @api -ai
+	 */
+	static SQInteger GetDetailedRating(TownID town_id, ScriptCompany::CompanyID company_id);
+
+	/**
+	 * Change the rating of a company within a town.
+	 * @param town_id The town to change the rating in.
+	 * @param company_id The company to change the rating for.
+	 * @param delta How much to change rating by (range -1000 to +1000).
+	 * @return True if the rating was changed.
+	 * @pre IsValidTown(town_id).
+	 * @pre ScriptCompany.ResolveCompanyID(company) != ScriptCompany::COMPANY_INVALID.
+	 * @pre ScriptCompanyMode::IsDeity().
+	 * @api -ai
+	 */
+	static bool ChangeRating(TownID town_id, ScriptCompany::CompanyID company_id, SQInteger delta);
+
+	/**
+	 * Get the maximum level of noise that still can be added by airports
+	 *  before the town start to refuse building a new airport.
+	 * @param town_id The town to get the allowed noise from.
+	 * @return The noise that still can be added.
+	 */
+	static SQInteger GetAllowedNoise(TownID town_id);
+
+	/**
+	 * Get the road layout for a town.
+	 * @param town_id The town to get the road layout from.
+	 * @return The RoadLayout for the town.
+	 */
+	static RoadLayout GetRoadLayout(TownID town_id);
+};
+
+/*kpp:endif script_town.hpp:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_town.cpp Implementation of ScriptTown. */
+
+/* static */ SQInteger ScriptTown::GetTownCount()
+{
+	return ::Town::GetNumItems();
+}
+
+/* static */ bool ScriptTown::IsValidTown(TownID town_id)
+{
+	return ::Town::IsValidID(town_id);
+}
+
+/* static */ std::Optional<std::String> ScriptTown::GetName(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return std::nullopt;
+
+	return ::StrMakeValid(::/*kpp:if script_town.cpp:@1377*/OTTD_GetString/*kpp:endif script_town.cpp:@1377*/(STR_TOWN_NAME, town_id), {});
+}
+
+/* static */ bool ScriptTown::SetName(TownID town_id, Text *name)
+{
+	ScriptObjectRef counter(name);
+
+	/*kpp:if script_town.cpp:@1522*/if (!(ScriptCompanyMode::IsDeity())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@1522*/;
+	/*kpp:if script_town.cpp:@1548*/if (!(This::IsValidTown(town_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@1548*/;
+	std::String text;
+	if (name != nullptr) {
+		text = name->GetDecodedText();
+		/*kpp:if script_town.cpp:@1676*/if (!(::Utf8StringLength(text) < MAX_LENGTH_TOWN_NAME_CHARS)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_STRING_TOO_LONG); return false; }/*kpp:endif script_town.cpp:@1676*/;
+	}
+
+	return ScriptObject::Command<Commands::RenameTown>::Do(town_id, text);
+}
+
+/* static */ bool ScriptTown::SetText(TownID town_id, Text *text)
+{
+	ScriptObjectRef counter(text);
+
+	/*kpp:if script_town.cpp:@1998*/if (!(ScriptCompanyMode::IsDeity())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@1998*/;
+	/*kpp:if script_town.cpp:@2024*/if (!(This::IsValidTown(town_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@2024*/;
+
+	return ScriptObject::Command<Commands::TownSetText>::Do(town_id, text != nullptr ? text->GetEncodedText() : EncodedString{});
+}
+
+/* static */ SQInteger ScriptTown::GetPopulation(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+	const Town *t = ::Town::Get(town_id);
+	return t->cache.population;
+}
+
+/* static */ SQInteger ScriptTown::GetHouseCount(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+	const Town *t = ::Town::Get(town_id);
+	return t->cache.num_houses;
+}
+
+/* static */ TileIndex ScriptTown::GetLocation(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return INVALID_TILE;
+	const Town *t = ::Town::Get(town_id);
+	return t->xy;
+}
+
+/* static */ SQInteger ScriptTown::GetLastMonthProduction(TownID town_id, CargoType cargo_type)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+	if (!ScriptCargo::IsValidCargo(cargo_type)) return -1;
+
+	const Town *t = ::Town::Get(town_id);
+
+	auto it = t->GetCargoSupplied(cargo_type);
+	if (it == std::end(t->supplied)) return 0;
+
+	return it->history[LAST_MONTH].production;
+}
+
+/* static */ SQInteger ScriptTown::GetLastMonthSupplied(TownID town_id, CargoType cargo_type)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+	if (!ScriptCargo::IsValidCargo(cargo_type)) return -1;
+
+	const Town *t = ::Town::Get(town_id);
+
+	auto it = t->GetCargoSupplied(cargo_type);
+	if (it == std::end(t->supplied)) return 0;
+
+	return it->history[LAST_MONTH].transported;
+}
+
+/* static */ SQInteger ScriptTown::GetLastMonthTransportedPercentage(TownID town_id, CargoType cargo_type)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+	if (!ScriptCargo::IsValidCargo(cargo_type)) return -1;
+
+	const Town *t = ::Town::Get(town_id);
+	return ::ToPercent8(t->GetPercentTransported(cargo_type));
+}
+
+/* static */ SQInteger ScriptTown::GetLastMonthReceived(TownID town_id, ScriptCargo::TownEffect towneffect_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+	if (!ScriptCargo::IsValidTownEffect(towneffect_id)) return -1;
+
+	const Town *t = ::Town::Get(town_id);
+
+	return t->received[static_cast<TownAcceptanceEffect>(towneffect_id)].old_act;
+}
+
+/* static */ bool ScriptTown::SetCargoGoal(TownID town_id, ScriptCargo::TownEffect towneffect_id, SQInteger goal)
+{
+	/*kpp:if script_town.cpp:@4232*/if (!(ScriptCompanyMode::IsDeity())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@4232*/;
+	/*kpp:if script_town.cpp:@4258*/if (!(This::IsValidTown(town_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@4258*/;
+	/*kpp:if script_town.cpp:@4309*/if (!(ScriptCargo::IsValidTownEffect(towneffect_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@4309*/;
+
+	goal = Clamp<SQInteger>(goal, 0, UINT32_MAX);
+
+	return ScriptObject::Command<Commands::TownCargoGoal>::Do(town_id, (::TownAcceptanceEffect)towneffect_id, goal);
+}
+
+/* static */ SQInteger ScriptTown::GetCargoGoal(TownID town_id, ScriptCargo::TownEffect towneffect_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+	if (!ScriptCargo::IsValidTownEffect(towneffect_id)) return -1;
+
+	const Town *t = ::Town::Get(town_id);
+
+	switch (t->goal[static_cast<TownAcceptanceEffect>(towneffect_id)]) {
+		case TOWN_GROWTH_WINTER:
+			if (TileHeight(t->xy) >= GetSnowLine() && t->cache.population > 90) return 1;
+			return 0;
+
+		case TOWN_GROWTH_DESERT:
+			if (GetTropicZone(t->xy) == TropicZone::Desert && t->cache.population > 60) return 1;
+			return 0;
+
+		default: return t->goal[static_cast<TownAcceptanceEffect>(towneffect_id)];
+	}
+}
+
+/* static */ bool ScriptTown::SetGrowthRate(TownID town_id, SQInteger days_between_town_growth)
+{
+	/*kpp:if script_town.cpp:@5303*/if (!(ScriptCompanyMode::IsDeity())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@5303*/;
+	/*kpp:if script_town.cpp:@5329*/if (!(This::IsValidTown(town_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@5329*/;
+	u16 growth_rate;
+	switch (days_between_town_growth) {
+		case TOWN_GROWTH_NORMAL:
+			growth_rate = 0;
+
+		case TOWN_GROWTH_NONE:
+			growth_rate = TOWN_GROWTH_RATE_NONE;
+
+		default:
+			/*kpp:if script_town.cpp:@5587*/if (!((days_between_town_growth * ::Ticks::DAY_TICKS / ::Ticks::TOWN_GROWTH_TICKS) <= MAX_TOWN_GROWTH_TICKS)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@5587*/;
+			/* Don't use growth_rate 0 as it means GROWTH_NORMAL */
+			growth_rate = std::max<SQInteger>(days_between_town_growth * ::Ticks::DAY_TICKS, 2u) - 1;
+	}
+
+	return ScriptObject::Command<Commands::TownGrowthRate>::Do(town_id, growth_rate);
+}
+
+/* static */ SQInteger ScriptTown::GetGrowthRate(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+
+	const Town *t = ::Town::Get(town_id);
+
+	if (t->growth_rate == TOWN_GROWTH_RATE_NONE) return TOWN_GROWTH_NONE;
+
+	return RoundDivSU(t->growth_rate + 1, ::Ticks::DAY_TICKS);
+}
+
+/* static */ SQInteger ScriptTown::GetDistanceManhattanToTile(TownID town_id, TileIndex tile)
+{
+	return ScriptMap::DistanceManhattan(tile, This::GetLocation(town_id));
+}
+
+/* static */ SQInteger ScriptTown::GetDistanceSquareToTile(TownID town_id, TileIndex tile)
+{
+	return ScriptMap::DistanceSquare(tile, This::GetLocation(town_id));
+}
+
+/* static */ bool ScriptTown::IsWithinTownInfluence(TownID town_id, TileIndex tile)
+{
+	if (!This::IsValidTown(town_id)) return false;
+
+	const Town *t = ::Town::Get(town_id);
+	return ((u32)This::GetDistanceSquareToTile(town_id, tile) <= t->cache.squared_town_zone_radius[to_underlying(HouseZone::TownEdge)]);
+}
+
+/* static */ bool ScriptTown::HasStatue(TownID town_id)
+{
+	/*kpp:if script_town.cpp:@6939*/if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@6939*/;
+	if (!This::IsValidTown(town_id)) return false;
+
+	return ::Town::Get(town_id)->statues.Test(ScriptObject::GetCompany());
+}
+
+/* static */ bool ScriptTown::IsCity(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return false;
+
+	return ::Town::Get(town_id)->larger_town;
+}
+
+/* static */ SQInteger ScriptTown::GetRoadReworkDuration(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+
+	return ::Town::Get(town_id)->road_build_months;
+}
+
+/* static */ SQInteger ScriptTown::GetFundBuildingsDuration(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+
+	return ::Town::Get(town_id)->fund_buildings_months;
+}
+
+/* static */ ScriptCompany::CompanyID ScriptTown::GetExclusiveRightsCompany(TownID town_id)
+{
+	/*kpp:if script_town.cpp:@7669*/if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return ScriptCompany::COMPANY_INVALID; }/*kpp:endif script_town.cpp:@7669*/;
+	if (!This::IsValidTown(town_id)) return ScriptCompany::COMPANY_INVALID;
+
+	return ScriptCompany::ToScriptCompanyID(::Town::Get(town_id)->exclusivity);
+}
+
+/* static */ SQInteger ScriptTown::GetExclusiveRightsDuration(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+
+	return ::Town::Get(town_id)->exclusive_counter;
+}
+
+/* static */ bool ScriptTown::IsActionAvailable(TownID town_id, TownAction town_action)
+{
+	/*kpp:if script_town.cpp:@8137*/if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@8137*/;
+	if (!This::IsValidTown(town_id)) return false;
+
+	return ::GetMaskOfTownActions(ScriptObject::GetCompany(), ::Town::Get(town_id)).Test(::TownAction(town_action));
+}
+
+/* static */ bool ScriptTown::PerformTownAction(TownID town_id, TownAction town_action)
+{
+	/*kpp:if script_town.cpp:@8420*/if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@8420*/;
+	/*kpp:if script_town.cpp:@8453*/if (!(This::IsValidTown(town_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@8453*/;
+	/*kpp:if script_town.cpp:@8504*/if (!(This::IsActionAvailable(town_id, town_action))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@8504*/;
+
+	return ScriptObject::Command<Commands::TownAction>::Do(town_id, ::TownAction(town_action));
+}
+
+/* static */ bool ScriptTown::ExpandTown(TownID town_id, SQInteger houses)
+{
+	/*kpp:if script_town.cpp:@8748*/if (!(ScriptCompanyMode::IsDeity())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@8748*/;
+	/*kpp:if script_town.cpp:@8774*/if (!(This::IsValidTown(town_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@8774*/;
+	/*kpp:if script_town.cpp:@8825*/if (!(houses > 0)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@8825*/;
+
+	houses = std::min<SQInteger>(houses, UINT32_MAX);
+
+	TownExpandModes modes{TownExpandMode::Buildings};
+
+	if (_settings_game.economy.allow_town_roads) modes.Set(TownExpandMode::Roads);
+
+	return ScriptObject::Command<Commands::ExpandTown>::Do(town_id, houses, modes);
+}
+
+/* static */ bool ScriptTown::FoundTown(TileIndex tile, TownSize size, bool city, RoadLayout layout, Text *name)
+{
+	ScriptObjectRef counter(name);
+
+	/*kpp:if script_town.cpp:@9284*/if (!(ScriptCompanyMode::IsDeity() || ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@9284*/;
+	/*kpp:if script_town.cpp:@9324*/if (!(ScriptCompanyMode::IsDeity() || _settings_game.economy.found_town != TownFounding::Forbidden)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@9324*/;
+	/*kpp:if script_town.cpp:@9447*/if (!(::IsValidTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@9447*/;
+	/*kpp:if script_town.cpp:@9497*/if (!(size == TOWN_SIZE_SMALL || size == TOWN_SIZE_MEDIUM || size == TOWN_SIZE_LARGE)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@9497*/
+	/*kpp:if script_town.cpp:@9605*/if (!(ScriptCompanyMode::IsDeity() || size != TOWN_SIZE_LARGE)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@9605*/;
+	if (ScriptCompanyMode::IsDeity() || _settings_game.economy.found_town == TownFounding::CustomLayout) {
+		/*kpp:if script_town.cpp:@9796*/if (!(layout >= ROAD_LAYOUT_ORIGINAL && layout <= ROAD_LAYOUT_RANDOM)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@9796*/;
+	} else {
+		/* The layout parameter is ignored for AIs when custom layouts is disabled. */
+		layout = (RoadLayout) (u8)_settings_game.economy.town_layout;
+	}
+
+	std::String text;
+	if (name != nullptr) {
+		text = name->GetDecodedText();
+		/*kpp:if script_town.cpp:@10130*/if (!(::Utf8StringLength(text) < MAX_LENGTH_TOWN_NAME_CHARS)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_STRING_TOO_LONG); return false; }/*kpp:endif script_town.cpp:@10130*/;
+	}
+	u32 townnameparts;
+	if (!GenerateTownName(ScriptObject::GetRandomizer(), &townnameparts)) {
+		ScriptObject::SetLastError(ScriptError::ERR_NAME_IS_NOT_UNIQUE);
+		return false;
+	}
+
+	return ScriptObject::Command<Commands::FoundTown>::Do(tile, (::TownSize)size, city, (::TownLayout)layout, false, townnameparts, text);
+}
+
+/* static */ ScriptTown::TownRating ScriptTown::GetRating(TownID town_id, ScriptCompany::CompanyID company_id)
+{
+	if (!This::IsValidTown(town_id)) return TOWN_RATING_INVALID;
+	ScriptCompany::CompanyID company = ScriptCompany::ResolveCompanyID(company_id);
+	if (company == ScriptCompany::COMPANY_INVALID) return TOWN_RATING_INVALID;
+
+	::CompanyID c = ScriptCompany::FromScriptCompanyID(company);
+	const Town *t = ::Town::Get(town_id);
+	if (!t->have_ratings.Test(c)) {
+		return TOWN_RATING_NONE;
+	} else if (t->ratings[c] <= RATING_APPALLING) {
+		return TOWN_RATING_APPALLING;
+	} else if (t->ratings[c] <= RATING_VERYPOOR) {
+		return TOWN_RATING_VERY_POOR;
+	} else if (t->ratings[c] <= RATING_POOR) {
+		return TOWN_RATING_POOR;
+	} else if (t->ratings[c] <= RATING_MEDIOCRE) {
+		return TOWN_RATING_MEDIOCRE;
+	} else if (t->ratings[c] <= RATING_GOOD) {
+		return TOWN_RATING_GOOD;
+	} else if (t->ratings[c] <= RATING_VERYGOOD) {
+		return TOWN_RATING_VERY_GOOD;
+	} else if (t->ratings[c] <= RATING_EXCELLENT) {
+		return TOWN_RATING_EXCELLENT;
+	} else {
+		return TOWN_RATING_OUTSTANDING;
+	}
+}
+
+/* static */ SQInteger ScriptTown::GetDetailedRating(TownID town_id, ScriptCompany::CompanyID company_id)
+{
+	if (!This::IsValidTown(town_id)) return TOWN_RATING_INVALID;
+	ScriptCompany::CompanyID company = ScriptCompany::ResolveCompanyID(company_id);
+	if (company == ScriptCompany::COMPANY_INVALID) return TOWN_RATING_INVALID;
+
+	const Town *t = ::Town::Get(town_id);
+	return t->ratings[ScriptCompany::FromScriptCompanyID(company)];
+}
+
+/* static */ bool ScriptTown::ChangeRating(TownID town_id, ScriptCompany::CompanyID company, SQInteger delta)
+{
+	/*kpp:if script_town.cpp:@12221*/if (!(ScriptCompanyMode::IsDeity())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_town.cpp:@12221*/;
+	/*kpp:if script_town.cpp:@12247*/if (!(This::IsValidTown(town_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@12247*/;
+	company = ScriptCompany::ResolveCompanyID(company);
+	/*kpp:if script_town.cpp:@12351*/if (!(company != ScriptCompany::COMPANY_INVALID)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_town.cpp:@12351*/;
+
+	::CompanyID c = ScriptCompany::FromScriptCompanyID(company);
+	const Town *t = ::Town::Get(town_id);
+	i16 new_rating = Clamp(t->ratings[c] + delta, RATING_MINIMUM, RATING_MAXIMUM);
+	if (new_rating == t->ratings[c]) return false;
+
+	return ScriptObject::Command<Commands::TownRating>::Do(town_id, c, new_rating);
+}
+
+/* static */ SQInteger ScriptTown::GetAllowedNoise(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return -1;
+
+	const Town *t = ::Town::Get(town_id);
+	if (_settings_game.economy.station_noise_level) {
+		return t->MaxTownNoise() - t->noise_reached;
+	}
+
+	i32 num = 0;
+	for (const Station *st : Station::Iterate()) {
+		if (st->town == t && st->facilities.Test(StationFacility::Airport) && st->airport.type != AT_OILRIG) num++;
+	}
+	return std::max(0, 2 - num);
+}
+
+/* static */ ScriptTown::RoadLayout ScriptTown::GetRoadLayout(TownID town_id)
+{
+	if (!This::IsValidTown(town_id)) return ROAD_LAYOUT_INVALID;
+
+	return (ScriptTown::RoadLayout)((TownLayout)::Town::Get(town_id)->layout);
+}

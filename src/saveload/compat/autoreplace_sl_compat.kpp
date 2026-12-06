@@ -1,0 +1,22 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file autoreplace_sl_compat.h Loading for autoreplace chunks before table headers were added. */
+
+/*kpp:if autoreplace_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_AUTOREPLACE_H
+
+/** Original field order for _engine_renew_desc. */
+const SaveLoadCompat _engine_renew_sl_compat[] = {
+	/*kpp:if autoreplace_sl_compat.h:@912*/{"from", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif autoreplace_sl_compat.h:@912*/,
+	/*kpp:if autoreplace_sl_compat.h:@930*/{"to", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif autoreplace_sl_compat.h:@930*/,
+	/*kpp:if autoreplace_sl_compat.h:@946*/{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif autoreplace_sl_compat.h:@946*/,
+	/*kpp:if autoreplace_sl_compat.h:@964*/{"group_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif autoreplace_sl_compat.h:@964*/,
+	/*kpp:if autoreplace_sl_compat.h:@986*/{"replace_when_old", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif autoreplace_sl_compat.h:@986*/,
+};
+
+/*kpp:endif autoreplace_sl_compat.h:0*/

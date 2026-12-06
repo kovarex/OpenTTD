@@ -1,0 +1,66 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file misc_sl_compat.h Loading for misc chunks before table headers were added. */
+
+/*kpp:if misc_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_MISC_H
+
+/** Original field order for _date_desc. */
+const SaveLoadCompat _date_sl_compat[] = {
+	/*kpp:if misc_sl_compat.h:@868*/{"date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@868*/,
+	/*kpp:if misc_sl_compat.h:@886*/{"date_fract", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@886*/,
+	/*kpp:if misc_sl_compat.h:@910*/{"tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@910*/,
+	/*kpp:if misc_sl_compat.h:@936*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::UnifyGroundVehicles}/*kpp:endif misc_sl_compat.h:@936*/,
+	/*kpp:if misc_sl_compat.h:@1017*/{"age_cargo_skip_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1017*/,
+	/*kpp:if misc_sl_compat.h:@1053*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreAirportBlocks}/*kpp:endif misc_sl_compat.h:@1053*/,
+	/*kpp:if misc_sl_compat.h:@1132*/{"cur_tileloop_tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1132*/,
+	/*kpp:if misc_sl_compat.h:@1163*/{"next_disaster_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1163*/,
+	/*kpp:if misc_sl_compat.h:@1196*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::CompanyServiceIntervals}/*kpp:endif misc_sl_compat.h:@1196*/,
+	/*kpp:if misc_sl_compat.h:@1281*/{"random_state[0]", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1281*/,
+	/*kpp:if misc_sl_compat.h:@1310*/{"random_state[1]", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1310*/,
+	/*kpp:if misc_sl_compat.h:@1339*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCounter}/*kpp:endif misc_sl_compat.h:@1339*/,
+	/*kpp:if misc_sl_compat.h:@1418*/{{}, 4, SaveLoadVersion::LargerTownCounter, SaveLoadVersion::CompanyServiceIntervals}/*kpp:endif misc_sl_compat.h:@1418*/,
+	/*kpp:if misc_sl_compat.h:@1510*/{"company_tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1510*/,
+	/*kpp:if misc_sl_compat.h:@1544*/{"next_competitor_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1544*/,
+	/*kpp:if misc_sl_compat.h:@1579*/{"trees_tick_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1579*/,
+	/*kpp:if misc_sl_compat.h:@1611*/{"pause_mode", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1611*/,
+	/*kpp:if misc_sl_compat.h:@1635*/{{}, 4, SaveLoadVersion::LargerTownIterator, SaveLoadVersion::CompanyServiceIntervals}/*kpp:endif misc_sl_compat.h:@1635*/,
+};
+
+/** Original field order for _date_check_desc. */
+const SaveLoadCompat _date_check_sl_compat[] = {
+	/*kpp:if misc_sl_compat.h:@1831*/{"date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1831*/,
+	/*kpp:if misc_sl_compat.h:@1849*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1849*/, // date_fract
+	/*kpp:if misc_sl_compat.h:@1935*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@1935*/, // tick_counter
+	/*kpp:if misc_sl_compat.h:@2023*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::UnifyGroundVehicles}/*kpp:endif misc_sl_compat.h:@2023*/,
+	/*kpp:if misc_sl_compat.h:@2104*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::NewGRFCustomCargoAging}/*kpp:endif misc_sl_compat.h:@2104*/, // age_cargo_skip_counter
+	/*kpp:if misc_sl_compat.h:@2214*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreAirportBlocks}/*kpp:endif misc_sl_compat.h:@2214*/,
+	/*kpp:if misc_sl_compat.h:@2293*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif misc_sl_compat.h:@2293*/, // cur_tileloop_tile
+	/*kpp:if misc_sl_compat.h:@2393*/{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@2393*/, // cur_tileloop_tile
+	/*kpp:if misc_sl_compat.h:@2493*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@2493*/, // disaster_delay
+	/*kpp:if misc_sl_compat.h:@2583*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::CompanyServiceIntervals}/*kpp:endif misc_sl_compat.h:@2583*/,
+	/*kpp:if misc_sl_compat.h:@2668*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@2668*/, // random.state[0]
+	/*kpp:if misc_sl_compat.h:@2759*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@2759*/, // random.state[1]
+	/*kpp:if misc_sl_compat.h:@2850*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCounter}/*kpp:endif misc_sl_compat.h:@2850*/,
+	/*kpp:if misc_sl_compat.h:@2929*/{{}, 4, SaveLoadVersion::LargerTownCounter, SaveLoadVersion::CompanyServiceIntervals}/*kpp:endif misc_sl_compat.h:@2929*/,
+	/*kpp:if misc_sl_compat.h:@3021*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@3021*/, // cur_company_tick_index
+	/*kpp:if misc_sl_compat.h:@3119*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::NextCompetitorStartOverflow}/*kpp:endif misc_sl_compat.h:@3119*/, // next_competitor_start
+	/*kpp:if misc_sl_compat.h:@3233*/{{}, 4, SaveLoadVersion::NextCompetitorStartOverflow, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@3233*/, // next_competitor_start
+	/*kpp:if misc_sl_compat.h:@3347*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@3347*/, // trees_tick_ctr
+	/*kpp:if misc_sl_compat.h:@3437*/{{}, 1, SaveLoadVersion::TownTolerancePauseMode, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@3437*/, // pause_mode
+	/*kpp:if misc_sl_compat.h:@3535*/{{}, 4, SaveLoadVersion::LargerTownIterator, SaveLoadVersion::CompanyServiceIntervals}/*kpp:endif misc_sl_compat.h:@3535*/,
+};
+
+/** Original field order for _view_desc. */
+const SaveLoadCompat _view_sl_compat[] = {
+	/*kpp:if misc_sl_compat.h:@3719*/{"x", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@3719*/,
+	/*kpp:if misc_sl_compat.h:@3734*/{"y", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@3734*/,
+	/*kpp:if misc_sl_compat.h:@3749*/{"zoom", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif misc_sl_compat.h:@3749*/,
+};
+
+/*kpp:endif misc_sl_compat.h:0*/

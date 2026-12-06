@@ -1,0 +1,473 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if sqlexer.h:0*/
+// macro written out at its uses: _SQLEXER_H_
+
+class SQLexer
+{
+public:
+	~SQLexer();
+	SQLexer(SQSharedState *ss,SQLEXREADFUNC rg,SQUserPointer up);
+	SQInteger Lex();
+	std::Optional<std::StringView> Tok2Str(SQInteger tok);
+private:
+	SQInteger GetIDType(std::StringView s);
+	SQInteger ReadString(char32_t ndelim,bool verbatim);
+	SQInteger ReadNumber();
+	void LexBlockComment();
+	SQInteger ReadID();
+	void Next();
+	SQInteger _curtoken;
+	SQTable *_keywords;
+	void INIT_TEMP_STRING() { this._longstr.resize(0); }
+	void APPEND_CHAR(char32_t c);
+
+public:
+	SQInteger _prevtoken;
+	SQInteger _currentline;
+	SQInteger _lasttokenline;
+	SQInteger _currentcolumn;
+	SQInteger _nvalue;
+	SQFloat _fvalue;
+	SQLEXREADFUNC _readf;
+	SQUserPointer _up;
+	char32_t _currdata;
+	SQSharedState *_sharedstate;
+	sqvector<char> _longstr;
+
+	std::StringView View() const { return std::StringView(this._longstr._vals, this._longstr.size()); }
+};
+
+/*kpp:endif sqlexer.h:0*/
+
+/*
+ * see copyright notice in squirrel.h
+ */
+
+// macro written out at its uses: CUR_CHAR
+
+SQLexer::~SQLexer()
+{
+	this._keywords->Release();
+}
+
+void SQLexer::APPEND_CHAR(char32_t c)
+{
+	auto [buf, chars] = EncodeUtf8(c);
+	for (usize i = 0; i < chars; i++) {
+		this._longstr.push_back(buf[i]);
+	}
+}
+
+SQLexer::SQLexer(SQSharedState *ss, SQLEXREADFUNC rg, SQUserPointer up)
+{
+	this._sharedstate = ss;
+	this._keywords = SQTable::Create(ss, 26);
+	/*kpp:if sqlexer.cpp:@936*/this._keywords->NewSlot( SQString::Create(ss, "while") ,SQInteger(TK_WHILE))/*kpp:endif sqlexer.cpp:@936*/;
+	/*kpp:if sqlexer.cpp:@967*/this._keywords->NewSlot( SQString::Create(ss, "do") ,SQInteger(TK_DO))/*kpp:endif sqlexer.cpp:@967*/;
+	/*kpp:if sqlexer.cpp:@992*/this._keywords->NewSlot( SQString::Create(ss, "if") ,SQInteger(TK_IF))/*kpp:endif sqlexer.cpp:@992*/;
+	/*kpp:if sqlexer.cpp:@1017*/this._keywords->NewSlot( SQString::Create(ss, "else") ,SQInteger(TK_ELSE))/*kpp:endif sqlexer.cpp:@1017*/;
+	/*kpp:if sqlexer.cpp:@1046*/this._keywords->NewSlot( SQString::Create(ss, "break") ,SQInteger(TK_BREAK))/*kpp:endif sqlexer.cpp:@1046*/;
+	/*kpp:if sqlexer.cpp:@1077*/this._keywords->NewSlot( SQString::Create(ss, "continue") ,SQInteger(TK_CONTINUE))/*kpp:endif sqlexer.cpp:@1077*/;
+	/*kpp:if sqlexer.cpp:@1114*/this._keywords->NewSlot( SQString::Create(ss, "return") ,SQInteger(TK_RETURN))/*kpp:endif sqlexer.cpp:@1114*/;
+	/*kpp:if sqlexer.cpp:@1147*/this._keywords->NewSlot( SQString::Create(ss, "null") ,SQInteger(TK_NULL))/*kpp:endif sqlexer.cpp:@1147*/;
+	/*kpp:if sqlexer.cpp:@1176*/this._keywords->NewSlot( SQString::Create(ss, "function") ,SQInteger(TK_FUNCTION))/*kpp:endif sqlexer.cpp:@1176*/;
+	/*kpp:if sqlexer.cpp:@1213*/this._keywords->NewSlot( SQString::Create(ss, "local") ,SQInteger(TK_LOCAL))/*kpp:endif sqlexer.cpp:@1213*/;
+	/*kpp:if sqlexer.cpp:@1244*/this._keywords->NewSlot( SQString::Create(ss, "for") ,SQInteger(TK_FOR))/*kpp:endif sqlexer.cpp:@1244*/;
+	/*kpp:if sqlexer.cpp:@1271*/this._keywords->NewSlot( SQString::Create(ss, "foreach") ,SQInteger(TK_FOREACH))/*kpp:endif sqlexer.cpp:@1271*/;
+	/*kpp:if sqlexer.cpp:@1306*/this._keywords->NewSlot( SQString::Create(ss, "in") ,SQInteger(TK_IN))/*kpp:endif sqlexer.cpp:@1306*/;
+	/*kpp:if sqlexer.cpp:@1331*/this._keywords->NewSlot( SQString::Create(ss, "typeof") ,SQInteger(TK_TYPEOF))/*kpp:endif sqlexer.cpp:@1331*/;
+	/*kpp:if sqlexer.cpp:@1364*/this._keywords->NewSlot( SQString::Create(ss, "delegate") ,SQInteger(TK_DELEGATE))/*kpp:endif sqlexer.cpp:@1364*/;
+	/*kpp:if sqlexer.cpp:@1401*/this._keywords->NewSlot( SQString::Create(ss, "delete") ,SQInteger(TK_DELETE))/*kpp:endif sqlexer.cpp:@1401*/;
+	/*kpp:if sqlexer.cpp:@1434*/this._keywords->NewSlot( SQString::Create(ss, "try") ,SQInteger(TK_TRY))/*kpp:endif sqlexer.cpp:@1434*/;
+	/*kpp:if sqlexer.cpp:@1461*/this._keywords->NewSlot( SQString::Create(ss, "catch") ,SQInteger(TK_CATCH))/*kpp:endif sqlexer.cpp:@1461*/;
+	/*kpp:if sqlexer.cpp:@1492*/this._keywords->NewSlot( SQString::Create(ss, "throw") ,SQInteger(TK_THROW))/*kpp:endif sqlexer.cpp:@1492*/;
+	/*kpp:if sqlexer.cpp:@1523*/this._keywords->NewSlot( SQString::Create(ss, "clone") ,SQInteger(TK_CLONE))/*kpp:endif sqlexer.cpp:@1523*/;
+	/*kpp:if sqlexer.cpp:@1554*/this._keywords->NewSlot( SQString::Create(ss, "yield") ,SQInteger(TK_YIELD))/*kpp:endif sqlexer.cpp:@1554*/;
+	/*kpp:if sqlexer.cpp:@1585*/this._keywords->NewSlot( SQString::Create(ss, "resume") ,SQInteger(TK_RESUME))/*kpp:endif sqlexer.cpp:@1585*/;
+	/*kpp:if sqlexer.cpp:@1618*/this._keywords->NewSlot( SQString::Create(ss, "switch") ,SQInteger(TK_SWITCH))/*kpp:endif sqlexer.cpp:@1618*/;
+	/*kpp:if sqlexer.cpp:@1651*/this._keywords->NewSlot( SQString::Create(ss, "case") ,SQInteger(TK_CASE))/*kpp:endif sqlexer.cpp:@1651*/;
+	/*kpp:if sqlexer.cpp:@1680*/this._keywords->NewSlot( SQString::Create(ss, "default") ,SQInteger(TK_DEFAULT))/*kpp:endif sqlexer.cpp:@1680*/;
+	/*kpp:if sqlexer.cpp:@1715*/this._keywords->NewSlot( SQString::Create(ss, "this") ,SQInteger(TK_THIS))/*kpp:endif sqlexer.cpp:@1715*/;
+	/*kpp:if sqlexer.cpp:@1744*/this._keywords->NewSlot( SQString::Create(ss, "parent") ,SQInteger(TK_PARENT))/*kpp:endif sqlexer.cpp:@1744*/;
+	/*kpp:if sqlexer.cpp:@1776*/this._keywords->NewSlot( SQString::Create(ss, "class") ,SQInteger(TK_CLASS))/*kpp:endif sqlexer.cpp:@1776*/;
+	/*kpp:if sqlexer.cpp:@1806*/this._keywords->NewSlot( SQString::Create(ss, "extends") ,SQInteger(TK_EXTENDS))/*kpp:endif sqlexer.cpp:@1806*/;
+	/*kpp:if sqlexer.cpp:@1840*/this._keywords->NewSlot( SQString::Create(ss, "constructor") ,SQInteger(TK_CONSTRUCTOR))/*kpp:endif sqlexer.cpp:@1840*/;
+	/*kpp:if sqlexer.cpp:@1882*/this._keywords->NewSlot( SQString::Create(ss, "instanceof") ,SQInteger(TK_INSTANCEOF))/*kpp:endif sqlexer.cpp:@1882*/;
+	/*kpp:if sqlexer.cpp:@1922*/this._keywords->NewSlot( SQString::Create(ss, "vargc") ,SQInteger(TK_VARGC))/*kpp:endif sqlexer.cpp:@1922*/;
+	/*kpp:if sqlexer.cpp:@1952*/this._keywords->NewSlot( SQString::Create(ss, "vargv") ,SQInteger(TK_VARGV))/*kpp:endif sqlexer.cpp:@1952*/;
+	/*kpp:if sqlexer.cpp:@1982*/this._keywords->NewSlot( SQString::Create(ss, "true") ,SQInteger(TK_TRUE))/*kpp:endif sqlexer.cpp:@1982*/;
+	/*kpp:if sqlexer.cpp:@2010*/this._keywords->NewSlot( SQString::Create(ss, "false") ,SQInteger(TK_FALSE))/*kpp:endif sqlexer.cpp:@2010*/;
+	/*kpp:if sqlexer.cpp:@2040*/this._keywords->NewSlot( SQString::Create(ss, "static") ,SQInteger(TK_STATIC))/*kpp:endif sqlexer.cpp:@2040*/;
+	/*kpp:if sqlexer.cpp:@2072*/this._keywords->NewSlot( SQString::Create(ss, "enum") ,SQInteger(TK_ENUM))/*kpp:endif sqlexer.cpp:@2072*/;
+	/*kpp:if sqlexer.cpp:@2100*/this._keywords->NewSlot( SQString::Create(ss, "const") ,SQInteger(TK_CONST))/*kpp:endif sqlexer.cpp:@2100*/;
+
+	this._readf = rg;
+	this._up = up;
+	this._lasttokenline = this._currentline = 1;
+	this._currentcolumn = 0;
+	this._prevtoken = -1;
+	this._curtoken = -1;
+
+	this._nvalue = 0;
+	this._fvalue = 0;
+
+	this.Next();
+}
+
+void SQLexer::Next()
+{
+	char32_t t = this._readf(this._up);
+	if(t > MAX_CHAR) throw CompileException("Invalid character");
+	if(t != 0) {
+		this._currdata = t;
+		return;
+	}
+	this._currdata = SQUIRREL_EOB;
+}
+
+std::Optional<std::StringView> SQLexer::Tok2Str(SQInteger tok)
+{
+	SQObjectPtr itr, key, val;
+	SQInteger nitr;
+	while((nitr = this._keywords->Next(false,itr, key, val)) != -1) {
+		itr = (SQInteger)nitr;
+		if(((SQInteger)/*kpp:if sqlexer.cpp:@2691*/((val)._unVal.nInteger)/*kpp:endif sqlexer.cpp:@2691*/) == tok)
+			return /*kpp:if sqlexer.cpp:@2724*/(key)._unVal.pString->View()/*kpp:endif sqlexer.cpp:@2724*/;
+	}
+	return std::nullopt;
+}
+
+void SQLexer::LexBlockComment()
+{
+	bool done = false;
+	while(!done) {
+		switch((this._currdata)) {
+			case '*': { /*kpp:if sqlexer.cpp:@2875*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@2875*/; if((this._currdata) == '/') { done = true; /*kpp:if sqlexer.cpp:@2918*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@2918*/; }}; continue;
+			case '\n': this._currentline++; /*kpp:if sqlexer.cpp:@2970*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@2970*/; continue;
+			case SQUIRREL_EOB: throw CompileException("missing \"*/\" in comment");
+			default: /*kpp:if sqlexer.cpp:@3075*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3075*/;
+		}
+	}
+}
+
+SQInteger SQLexer::Lex()
+{
+	this._lasttokenline = this._currentline;
+	while((this._currdata) != SQUIRREL_EOB) {
+		switch((this._currdata)){
+		case '\t', '\r', ' ': /*kpp:if sqlexer.cpp:@3241*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3241*/; continue;
+		case '\n':
+			this._currentline++;
+			this._prevtoken=this._curtoken;
+			this._curtoken='\n';
+			/*kpp:if sqlexer.cpp:@3338*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3338*/;
+			this._currentcolumn=1;
+			continue;
+		case '/':
+			/*kpp:if sqlexer.cpp:@3395*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3395*/;
+			switch((this._currdata)){
+			case '*':
+				/*kpp:if sqlexer.cpp:@3441*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3441*/;
+				this.LexBlockComment();
+				continue;
+			case '/':
+				do { /*kpp:if sqlexer.cpp:@3508*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3508*/; } while ((this._currdata) != '\n' && (!/*kpp:if sqlexer.cpp:@3547*/((this._currdata) <= SQUIRREL_EOB)/*kpp:endif sqlexer.cpp:@3547*/));
+				continue;
+			case '=':
+				/*kpp:if sqlexer.cpp:@3590*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3590*/;
+				/*kpp:if sqlexer.cpp:@3602*/{ this._prevtoken = this._curtoken; this._curtoken = TK_DIVEQ; return TK_DIVEQ;}/*kpp:endif sqlexer.cpp:@3602*/;
+			case '>':
+				/*kpp:if sqlexer.cpp:@3643*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3643*/;
+				/*kpp:if sqlexer.cpp:@3655*/{ this._prevtoken = this._curtoken; this._curtoken = TK_ATTR_CLOSE; return TK_ATTR_CLOSE;}/*kpp:endif sqlexer.cpp:@3655*/;
+			default:
+				/*kpp:if sqlexer.cpp:@3700*/{ this._prevtoken = this._curtoken; this._curtoken = '/'; return '/';}/*kpp:endif sqlexer.cpp:@3700*/;
+			}
+			fallthrough;
+		case '=':
+			/*kpp:if sqlexer.cpp:@3739*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3739*/;
+			if ((this._currdata) != '='){ /*kpp:if sqlexer.cpp:@3772*/{ this._prevtoken = this._curtoken; this._curtoken = '='; return '=';}/*kpp:endif sqlexer.cpp:@3772*/ }
+			else { /*kpp:if sqlexer.cpp:@3802*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3802*/; /*kpp:if sqlexer.cpp:@3810*/{ this._prevtoken = this._curtoken; this._curtoken = TK_EQ; return TK_EQ;}/*kpp:endif sqlexer.cpp:@3810*/; }
+			fallthrough;
+		case '<':
+			/*kpp:if sqlexer.cpp:@3848*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3848*/;
+			if ( (this._currdata) == '=' ) { /*kpp:if sqlexer.cpp:@3884*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3884*/; /*kpp:if sqlexer.cpp:@3892*/{ this._prevtoken = this._curtoken; this._curtoken = TK_LE; return TK_LE;}/*kpp:endif sqlexer.cpp:@3892*/ }
+			else if ( (this._currdata) == '-' ) { /*kpp:if sqlexer.cpp:@3947*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@3947*/; /*kpp:if sqlexer.cpp:@3955*/{ this._prevtoken = this._curtoken; this._curtoken = TK_NEWSLOT; return TK_NEWSLOT;}/*kpp:endif sqlexer.cpp:@3955*/; }
+			else if ( (this._currdata) == '<' ) { /*kpp:if sqlexer.cpp:@4016*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4016*/; /*kpp:if sqlexer.cpp:@4024*/{ this._prevtoken = this._curtoken; this._curtoken = TK_SHIFTL; return TK_SHIFTL;}/*kpp:endif sqlexer.cpp:@4024*/; }
+			else if ( (this._currdata) == '/' ) { /*kpp:if sqlexer.cpp:@4084*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4084*/; /*kpp:if sqlexer.cpp:@4092*/{ this._prevtoken = this._curtoken; this._curtoken = TK_ATTR_OPEN; return TK_ATTR_OPEN;}/*kpp:endif sqlexer.cpp:@4092*/; }
+			else { /*kpp:if sqlexer.cpp:@4132*/{ this._prevtoken = this._curtoken; this._curtoken = '<'; return '<';}/*kpp:endif sqlexer.cpp:@4132*/ }
+			fallthrough;
+		case '>':
+			/*kpp:if sqlexer.cpp:@4167*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4167*/;
+			if ((this._currdata) == '='){ /*kpp:if sqlexer.cpp:@4200*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4200*/; /*kpp:if sqlexer.cpp:@4208*/{ this._prevtoken = this._curtoken; this._curtoken = TK_GE; return TK_GE;}/*kpp:endif sqlexer.cpp:@4208*/;}
+			else if((this._currdata) == '>'){
+				/*kpp:if sqlexer.cpp:@4263*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4263*/;
+				if((this._currdata) == '>'){
+					/*kpp:if sqlexer.cpp:@4301*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4301*/;
+					/*kpp:if sqlexer.cpp:@4314*/{ this._prevtoken = this._curtoken; this._curtoken = TK_USHIFTR; return TK_USHIFTR;}/*kpp:endif sqlexer.cpp:@4314*/;
+				}
+				/*kpp:if sqlexer.cpp:@4350*/{ this._prevtoken = this._curtoken; this._curtoken = TK_SHIFTR; return TK_SHIFTR;}/*kpp:endif sqlexer.cpp:@4350*/;
+			}
+			else { /*kpp:if sqlexer.cpp:@4390*/{ this._prevtoken = this._curtoken; this._curtoken = '>'; return '>';}/*kpp:endif sqlexer.cpp:@4390*/ }
+			fallthrough;
+		case '!':
+			/*kpp:if sqlexer.cpp:@4425*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4425*/;
+			if ((this._currdata) != '='){ /*kpp:if sqlexer.cpp:@4458*/{ this._prevtoken = this._curtoken; this._curtoken = '!'; return '!';}/*kpp:endif sqlexer.cpp:@4458*/}
+			else { /*kpp:if sqlexer.cpp:@4487*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4487*/; /*kpp:if sqlexer.cpp:@4495*/{ this._prevtoken = this._curtoken; this._curtoken = TK_NE; return TK_NE;}/*kpp:endif sqlexer.cpp:@4495*/; }
+			fallthrough;
+		case '@': {
+			SQInteger stype;
+			/*kpp:if sqlexer.cpp:@4555*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@4555*/;
+			if((this._currdata) != '"')
+				throw CompileException("string expected");
+			if((stype=this.ReadString('"',true))!=-1) {
+				/*kpp:if sqlexer.cpp:@4679*/{ this._prevtoken = this._curtoken; this._curtoken = stype; return stype;}/*kpp:endif sqlexer.cpp:@4679*/;
+			}
+			throw CompileException("error parsing the string");
+					   }
+		case '"', '\'': {
+			SQInteger stype;
+			if((stype=this.ReadString((this._currdata),false))!=-1){
+				/*kpp:if sqlexer.cpp:@4868*/{ this._prevtoken = this._curtoken; this._curtoken = stype; return stype;}/*kpp:endif sqlexer.cpp:@4868*/;
+			}
+			throw CompileException("error parsing the string");
+			}
+		case '{', '}', '(', ')', '[', ']', ';', ',', '?', '^', '~':
+			{SQInteger ret = (this._currdata);
+			/*kpp:if sqlexer.cpp:@5101*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5101*/; /*kpp:if sqlexer.cpp:@5109*/{ this._prevtoken = this._curtoken; this._curtoken = ret; return ret;}/*kpp:endif sqlexer.cpp:@5109*/; }
+			fallthrough;
+		case '.':
+			/*kpp:if sqlexer.cpp:@5145*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5145*/;
+			if ((this._currdata) != '.'){ /*kpp:if sqlexer.cpp:@5178*/{ this._prevtoken = this._curtoken; this._curtoken = '.'; return '.';}/*kpp:endif sqlexer.cpp:@5178*/ }
+			/*kpp:if sqlexer.cpp:@5201*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5201*/;
+			if ((this._currdata) != '.'){ throw CompileException("invalid token '..'"); }
+			/*kpp:if sqlexer.cpp:@5285*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5285*/;
+			/*kpp:if sqlexer.cpp:@5296*/{ this._prevtoken = this._curtoken; this._curtoken = TK_VARPARAMS; return TK_VARPARAMS;}/*kpp:endif sqlexer.cpp:@5296*/;
+		case '&':
+			/*kpp:if sqlexer.cpp:@5339*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5339*/;
+			if ((this._currdata) != '&'){ /*kpp:if sqlexer.cpp:@5372*/{ this._prevtoken = this._curtoken; this._curtoken = '&'; return '&';}/*kpp:endif sqlexer.cpp:@5372*/ }
+			else { /*kpp:if sqlexer.cpp:@5402*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5402*/; /*kpp:if sqlexer.cpp:@5410*/{ this._prevtoken = this._curtoken; this._curtoken = TK_AND; return TK_AND;}/*kpp:endif sqlexer.cpp:@5410*/; }
+			fallthrough;
+		case '|':
+			/*kpp:if sqlexer.cpp:@5449*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5449*/;
+			if ((this._currdata) != '|'){ /*kpp:if sqlexer.cpp:@5482*/{ this._prevtoken = this._curtoken; this._curtoken = '|'; return '|';}/*kpp:endif sqlexer.cpp:@5482*/ }
+			else { /*kpp:if sqlexer.cpp:@5512*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5512*/; /*kpp:if sqlexer.cpp:@5520*/{ this._prevtoken = this._curtoken; this._curtoken = TK_OR; return TK_OR;}/*kpp:endif sqlexer.cpp:@5520*/; }
+			fallthrough;
+		case ':':
+			/*kpp:if sqlexer.cpp:@5558*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5558*/;
+			if ((this._currdata) != ':'){ /*kpp:if sqlexer.cpp:@5591*/{ this._prevtoken = this._curtoken; this._curtoken = ':'; return ':';}/*kpp:endif sqlexer.cpp:@5591*/ }
+			else { /*kpp:if sqlexer.cpp:@5621*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5621*/; /*kpp:if sqlexer.cpp:@5629*/{ this._prevtoken = this._curtoken; this._curtoken = TK_DOUBLE_COLON; return TK_DOUBLE_COLON;}/*kpp:endif sqlexer.cpp:@5629*/; }
+			fallthrough;
+		case '*':
+			/*kpp:if sqlexer.cpp:@5677*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5677*/;
+			if ((this._currdata) == '='){ /*kpp:if sqlexer.cpp:@5710*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5710*/; /*kpp:if sqlexer.cpp:@5718*/{ this._prevtoken = this._curtoken; this._curtoken = TK_MULEQ; return TK_MULEQ;}/*kpp:endif sqlexer.cpp:@5718*/;}
+			else /*kpp:if sqlexer.cpp:@5751*/{ this._prevtoken = this._curtoken; this._curtoken = '*'; return '*';}/*kpp:endif sqlexer.cpp:@5751*/;
+			fallthrough;
+		case '%':
+			/*kpp:if sqlexer.cpp:@5785*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5785*/;
+			if ((this._currdata) == '='){ /*kpp:if sqlexer.cpp:@5818*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5818*/; /*kpp:if sqlexer.cpp:@5826*/{ this._prevtoken = this._curtoken; this._curtoken = TK_MODEQ; return TK_MODEQ;}/*kpp:endif sqlexer.cpp:@5826*/;}
+			else /*kpp:if sqlexer.cpp:@5859*/{ this._prevtoken = this._curtoken; this._curtoken = '%'; return '%';}/*kpp:endif sqlexer.cpp:@5859*/;
+			fallthrough;
+		case '-':
+			/*kpp:if sqlexer.cpp:@5893*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5893*/;
+			if ((this._currdata) == '='){ /*kpp:if sqlexer.cpp:@5926*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5926*/; /*kpp:if sqlexer.cpp:@5934*/{ this._prevtoken = this._curtoken; this._curtoken = TK_MINUSEQ; return TK_MINUSEQ;}/*kpp:endif sqlexer.cpp:@5934*/;}
+			else if  ((this._currdata) == '-'){ /*kpp:if sqlexer.cpp:@5992*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@5992*/; /*kpp:if sqlexer.cpp:@6000*/{ this._prevtoken = this._curtoken; this._curtoken = TK_MINUSMINUS; return TK_MINUSMINUS;}/*kpp:endif sqlexer.cpp:@6000*/;}
+			else /*kpp:if sqlexer.cpp:@6038*/{ this._prevtoken = this._curtoken; this._curtoken = '-'; return '-';}/*kpp:endif sqlexer.cpp:@6038*/;
+			fallthrough;
+		case '+':
+			/*kpp:if sqlexer.cpp:@6072*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@6072*/;
+			if ((this._currdata) == '='){ /*kpp:if sqlexer.cpp:@6105*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@6105*/; /*kpp:if sqlexer.cpp:@6113*/{ this._prevtoken = this._curtoken; this._curtoken = TK_PLUSEQ; return TK_PLUSEQ;}/*kpp:endif sqlexer.cpp:@6113*/;}
+			else if ((this._currdata) == '+'){ /*kpp:if sqlexer.cpp:@6169*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@6169*/; /*kpp:if sqlexer.cpp:@6177*/{ this._prevtoken = this._curtoken; this._curtoken = TK_PLUSPLUS; return TK_PLUSPLUS;}/*kpp:endif sqlexer.cpp:@6177*/;}
+			else /*kpp:if sqlexer.cpp:@6213*/{ this._prevtoken = this._curtoken; this._curtoken = '+'; return '+';}/*kpp:endif sqlexer.cpp:@6213*/;
+			fallthrough;
+		case SQUIRREL_EOB:
+			return 0;
+		default:{
+				if (isdigit((this._currdata))) {
+					SQInteger ret = this.ReadNumber();
+					/*kpp:if sqlexer.cpp:@6347*/{ this._prevtoken = this._curtoken; this._curtoken = ret; return ret;}/*kpp:endif sqlexer.cpp:@6347*/;
+				}
+				else if (isalpha((this._currdata)) || (this._currdata) == '_') {
+					SQInteger t = this.ReadID();
+					/*kpp:if sqlexer.cpp:@6459*/{ this._prevtoken = this._curtoken; this._curtoken = t; return t;}/*kpp:endif sqlexer.cpp:@6459*/;
+				}
+				else {
+					SQInteger c = (this._currdata);
+					if (iscntrl((i32)c)) throw CompileException("unexpected character(control)");
+					/*kpp:if sqlexer.cpp:@6610*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@6610*/;
+					/*kpp:if sqlexer.cpp:@6623*/{ this._prevtoken = this._curtoken; this._curtoken = c; return c;}/*kpp:endif sqlexer.cpp:@6623*/;
+				}
+				/*kpp:if sqlexer.cpp:@6650*/{ this._prevtoken = this._curtoken; this._curtoken = 0; return 0;}/*kpp:endif sqlexer.cpp:@6650*/;
+			}
+		}
+	}
+	return 0;
+}
+
+SQInteger SQLexer::GetIDType(std::StringView s)
+{
+	SQObjectPtr t;
+	if(this._keywords->Get(SQString::Create(this._sharedstate, s), t)) {
+		return SQInteger(/*kpp:if sqlexer.cpp:@6839*/((t)._unVal.nInteger)/*kpp:endif sqlexer.cpp:@6839*/);
+	}
+	return TK_IDENTIFIER;
+}
+
+SQInteger SQLexer::ReadString(char32_t ndelim,bool verbatim)
+{
+	this.INIT_TEMP_STRING();
+	/*kpp:if sqlexer.cpp:@6968*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@6968*/;
+	if(/*kpp:if sqlexer.cpp:@6980*/((this._currdata) <= SQUIRREL_EOB)/*kpp:endif sqlexer.cpp:@6980*/) return -1;
+	for(;;) {
+		while((this._currdata) != ndelim) {
+			switch((this._currdata)) {
+			case SQUIRREL_EOB:
+				throw CompileException("unfinished string");
+				return -1;
+			case '\n':
+				if(!verbatim) throw CompileException("newline in a constant");
+				this.APPEND_CHAR((this._currdata)); /*kpp:if sqlexer.cpp:@7258*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@7258*/;
+				this._currentline++;
+			case '\\':
+				if(verbatim) {
+					this.APPEND_CHAR('\\'); /*kpp:if sqlexer.cpp:@7354*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@7354*/;
+				}
+				else {
+					/*kpp:if sqlexer.cpp:@7384*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@7384*/;
+					switch((this._currdata)) {
+					case 'x': /*kpp:if sqlexer.cpp:@7431*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@7431*/; {
+						if(!isxdigit((this._currdata))) throw CompileException("hexadecimal number expected");
+						const SQInteger maxdigits = 4;
+						char temp[maxdigits];
+						usize n = 0;
+						while(isxdigit((this._currdata)) && n < maxdigits) {
+							temp[n] = (this._currdata);
+							n++;
+							/*kpp:if sqlexer.cpp:@7708*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@7708*/;
+						}
+						auto val = ParseInteger(std::StringView{temp, n}, 16);
+						if (!val.has_value()) throw CompileException("hexadecimal number expected");
+						this.APPEND_CHAR(static_cast<char>(*val));
+					}
+					case 't': this.APPEND_CHAR('\t'); /*kpp:if sqlexer.cpp:@7969*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@7969*/;
+					case 'a': this.APPEND_CHAR('\a'); /*kpp:if sqlexer.cpp:@8018*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8018*/;
+					case 'b': this.APPEND_CHAR('\b'); /*kpp:if sqlexer.cpp:@8067*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8067*/;
+					case 'n': this.APPEND_CHAR('\n'); /*kpp:if sqlexer.cpp:@8116*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8116*/;
+					case 'r': this.APPEND_CHAR('\r'); /*kpp:if sqlexer.cpp:@8165*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8165*/;
+					case 'v': this.APPEND_CHAR('\v'); /*kpp:if sqlexer.cpp:@8214*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8214*/;
+					case 'f': this.APPEND_CHAR('\f'); /*kpp:if sqlexer.cpp:@8263*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8263*/;
+					case '0': this.APPEND_CHAR('\0'); /*kpp:if sqlexer.cpp:@8312*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8312*/;
+					case '\\': this.APPEND_CHAR('\\'); /*kpp:if sqlexer.cpp:@8362*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8362*/;
+					case '"': this.APPEND_CHAR('"'); /*kpp:if sqlexer.cpp:@8410*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8410*/;
+					case '\'': this.APPEND_CHAR('\''); /*kpp:if sqlexer.cpp:@8460*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8460*/;
+					default:
+						throw CompileException("unrecognised escaper char");
+					}
+				}
+			default:
+				this.APPEND_CHAR((this._currdata));
+				/*kpp:if sqlexer.cpp:@8627*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8627*/;
+			}
+		}
+		/*kpp:if sqlexer.cpp:@8646*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8646*/;
+		if(verbatim && (this._currdata) == '"') { //double quotation
+			this.APPEND_CHAR((this._currdata));
+			/*kpp:if sqlexer.cpp:@8738*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@8738*/;
+		}
+		else {
+			break;
+		}
+	}
+	if(ndelim == '\'') {
+		if(this._longstr.empty()) throw CompileException("empty constant");
+		if(this._longstr.size() > 1) throw CompileException("constant too long");
+		this._nvalue = this._longstr[0];
+		return TK_INTEGER;
+	}
+	return TK_STRING_LITERAL;
+}
+
+SQInteger scisodigit(char c) { return c >= '0' && c <= '7'; }
+
+SQInteger isexponent(SQInteger c) { return c == 'e' || c=='E'; }
+
+private const auto MAX_HEX_DIGITS = (sizeof(SQInteger)*2);
+SQInteger SQLexer::ReadNumber()
+{
+const auto TINT = 1;
+const auto TFLOAT = 2;
+const auto THEX = 3;
+const auto TSCIENTIFIC = 4;
+const auto TOCTAL = 5;
+	SQInteger type = TINT, firstchar = (this._currdata);
+	this.INIT_TEMP_STRING();
+	/*kpp:if sqlexer.cpp:@9376*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@9376*/;
+	if(firstchar == '0' && (toupper((this._currdata)) == 'X' || scisodigit((this._currdata))) ) {
+		if(scisodigit((this._currdata))) {
+			type = TOCTAL;
+			while(scisodigit((this._currdata))) {
+				this.APPEND_CHAR((this._currdata));
+				/*kpp:if sqlexer.cpp:@9574*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@9574*/;
+			}
+			if(isdigit((this._currdata))) throw CompileException("invalid octal number");
+		}
+		else {
+			/*kpp:if sqlexer.cpp:@9676*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@9676*/;
+			type = THEX;
+			while(isxdigit((this._currdata))) {
+				this.APPEND_CHAR((this._currdata));
+				/*kpp:if sqlexer.cpp:@9762*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@9762*/;
+			}
+			if(this._longstr.size() > MAX_HEX_DIGITS) throw CompileException("too many digits for an Hex number");
+		}
+	}
+	else {
+		this.APPEND_CHAR((i32)firstchar);
+		while ((this._currdata) == '.' || isdigit((this._currdata)) || isexponent((this._currdata))) {
+            if((this._currdata) == '.' || isexponent((this._currdata))) type = TFLOAT;
+			if(isexponent((this._currdata))) {
+				if(type != TFLOAT) throw CompileException("invalid numeric format");
+				type = TSCIENTIFIC;
+				this.APPEND_CHAR((this._currdata));
+				/*kpp:if sqlexer.cpp:@10224*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@10224*/;
+				if((this._currdata) == '+' || (this._currdata) == '-'){
+					this.APPEND_CHAR((this._currdata));
+					/*kpp:if sqlexer.cpp:@10309*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@10309*/;
+				}
+				if(!isdigit((this._currdata))) throw CompileException("exponent expected");
+			}
+
+			this.APPEND_CHAR((this._currdata));
+			/*kpp:if sqlexer.cpp:@10430*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@10430*/;
+		}
+	}
+	switch(type) {
+	case TSCIENTIFIC, TFLOAT: {
+		std::String str{this.View()};
+		char *sTemp;
+		this._fvalue = (SQFloat)strtod(str.c_str(),&sTemp);
+		return TK_FLOAT;
+	}
+	case TINT:
+		this._nvalue = ParseInteger<SQUnsignedInteger>(this.View(), 10).value_or(0);
+		return TK_INTEGER;
+	case THEX:
+		this._nvalue = ParseInteger<SQUnsignedInteger>(this.View(), 16).value_or(0);
+		return TK_INTEGER;
+	case TOCTAL:
+		this._nvalue = ParseInteger<SQUnsignedInteger>(this.View(), 8).value_or(0);
+		return TK_INTEGER;
+	}
+	return 0;
+}
+
+SQInteger SQLexer::ReadID()
+{
+	SQInteger res;
+	this.INIT_TEMP_STRING();
+	do {
+		this.APPEND_CHAR((this._currdata));
+		/*kpp:if sqlexer.cpp:@11033*/{this.Next();this._currentcolumn++;}/*kpp:endif sqlexer.cpp:@11033*/;
+	} while(isalnum((this._currdata)) || (this._currdata) == '_');
+	res = this.GetIDType(this.View());
+	return res;
+}

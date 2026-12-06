@@ -1,0 +1,605 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cheat_gui.cpp GUI related to cheating. */
+
+/**
+ * The 'amount' to cheat with.
+ * This variable is semantically a constant value, but because the cheat
+ * code requires to be able to write to the variable it is not constified.
+ */
+private i32 _money_cheat_amount = 10000000;
+
+/**
+ * Handle cheating of money.
+ * Note that the amount of money of a company must be changed through a command
+ * rather than by setting a variable. Since the cheat data structure expects a
+ * variable, the amount of given/taken money is used for this purpose.
+ * @param change_direction is -1 or +1 (down/up)
+ * @return Amount of money cheat.
+ */
+private i32 ClickMoneyCheat(i32, i32 change_direction)
+{
+	Command<Commands::MoneyCheat>::Post(Money(_money_cheat_amount) * change_direction);
+	return _money_cheat_amount;
+}
+
+/**
+ * Handle changing of company.
+ * @param new_value company to set to
+ * @param change_direction is -1 or +1 (down/up)
+ * @return The new company.
+ */
+private i32 ClickChangeCompanyCheat(i32 new_value, i32 change_direction)
+{
+	while ((uint)new_value < Company::GetPoolSize()) {
+		if (Company::IsValidID((CompanyID)new_value)) {
+			SetLocalCompany((CompanyID)new_value);
+			return _local_company.base();
+		}
+		new_value += change_direction;
+	}
+
+	return _local_company.base();
+}
+
+/**
+ * Allow (or disallow) changing production of all industries.
+ * @param new_value new value
+ * @return New value allowing change of industry production.
+ */
+private i32 ClickSetProdCheat(i32 new_value, i32)
+{
+	_cheats.setup_prod.value = (new_value != 0);
+	InvalidateWindowClassesData(WindowClass::IndustryView);
+	return _cheats.setup_prod.value;
+}
+
+/**
+ * Handle changing of the current year.
+ * @param new_value The chosen year to change to.
+ * @return New year.
+ */
+private i32 ClickChangeDateCheat(i32 new_value, i32)
+{
+	/* Don't allow changing to an invalid year, or the current year. */
+	auto new_year = Clamp(TimerGameCalendar::Year(new_value), CalendarTime::MIN_YEAR, CalendarTime::MAX_YEAR);
+	if (new_year == TimerGameCalendar::year) return TimerGameCalendar::year.base();
+
+	TimerGameCalendar::YearMonthDay ymd = TimerGameCalendar::ConvertDateToYMD(TimerGameCalendar::date);
+	TimerGameCalendar::Date new_calendar_date = TimerGameCalendar::ConvertYMDToDate(new_year, ymd.month, ymd.day);
+
+	TimerGameCalendar::SetDate(new_calendar_date, TimerGameCalendar::date_fract);
+
+	/* If not using wallclock units, we keep economy date in sync with calendar date and must change it also. */
+	if (!TimerGameEconomy::UsingWallclockUnits()) {
+		/* Keep economy and calendar dates synced. */
+		TimerGameEconomy::Date new_economy_date{new_calendar_date.base()};
+
+		/* Shift cached dates before we change the date. */
+		for (auto v : Vehicle::Iterate()) v->ShiftDates(new_economy_date - TimerGameEconomy::date);
+		LinkGraphSchedule::instance.ShiftDates(new_economy_date - TimerGameEconomy::date);
+
+		/* Now it's safe to actually change the date. */
+		TimerGameEconomy::SetDate(new_economy_date, TimerGameEconomy::date_fract);
+	}
+
+	CalendarEnginesMonthlyLoop();
+	SetWindowDirty(WindowClass::Statusbar, 0);
+	InvalidateWindowClassesData(WindowClass::BuildStation, 0);
+	InvalidateWindowClassesData(WindowClass::BuildBusStation, 0);
+	InvalidateWindowClassesData(WindowClass::BuildTruckStation, 0);
+	InvalidateWindowClassesData(WindowClass::BuildObject, 0);
+	InvalidateWindowClassesData(WindowClass::Finances, 0);
+	ResetSignalVariant();
+	return TimerGameCalendar::year.base();
+}
+
+/**
+ * Allow (or disallow) a change of the maximum allowed heightlevel.
+ * @param new_value new value
+ * @return New value (or unchanged old value) of the maximum
+ *         allowed heightlevel value.
+ */
+private i32 ClickChangeMaxHlCheat(i32 new_value, i32)
+{
+	new_value = Clamp(new_value, MIN_MAP_HEIGHT_LIMIT, MAX_MAP_HEIGHT_LIMIT);
+
+	/* Check if at least one mountain on the map is higher than the new value.
+	 * If yes, disallow the change. */
+	for (const auto t : Map::Iterate()) {
+		if ((i32)TileHeight(t) > new_value) {
+			ShowErrorMessage(GetEncodedString(STR_CONFIG_SETTING_TOO_HIGH_MOUNTAIN), EncodedString{}, WarningLevel::Error);
+			/* Return old, unchanged value */
+			return _settings_game.construction.map_height_limit;
+		}
+	}
+
+	/* Execute the change and reload GRF Data */
+	_settings_game.construction.map_height_limit = new_value;
+	ReloadNewGRFData();
+
+	/* The smallmap uses an index from heightlevels to colours. Trigger rebuilding it. */
+	InvalidateWindowClassesData(WindowClass::SmallMap, 2);
+
+	return _settings_game.construction.map_height_limit;
+}
+
+/** Available cheats. */
+enum CheatNumbers : u8 {
+	CHT_MONEY,           ///< Change amount of money.
+	CHT_CHANGE_COMPANY,  ///< Switch company.
+	CHT_EXTRA_DYNAMITE,  ///< Dynamite anything.
+	CHT_CROSSINGTUNNELS, ///< Allow tunnels to cross each other.
+	CHT_NO_JETCRASH,     ///< Disable jet-airplane crashes.
+	CHT_SETUP_PROD,      ///< Allow manually editing of industry production.
+	CHT_STATION_RATING,  ///< Fix station ratings at 100%.
+	CHT_EDIT_MAX_HL,     ///< Edit maximum allowed heightlevel
+	CHT_CHANGE_DATE,     ///< Do time traveling.
+
+	CHT_NUM_CHEATS,      ///< Number of cheats.
+};
+
+/**
+ * Signature of handler function when user clicks at a cheat.
+ * @param new_value The new value.
+ * @param change_direction Change direction (+1, +1), \c 0 for boolean settings.
+ */
+typedef i32 CheckButtonClick(i32 new_value, i32 change_direction);
+
+/** Information of a cheat. */
+struct CheatEntry {
+	VarMemType type; ///< type of selector
+	StringID str;          ///< string with descriptive text
+	void *variable;        ///< pointer to the variable
+	bool *been_used;       ///< has this cheat been used before?
+	CheckButtonClick *proc;///< procedure
+};
+
+/**
+ * The available cheats.
+ * Order matches with the values of #CheatNumbers
+ */
+private const CheatEntry _cheats_ui[] = {
+	{ VarMemType::I32, STR_CHEAT_MONEY, &_money_cheat_amount, &_cheats.money.been_used, &ClickMoneyCheat },
+	{ VarMemType::U8, STR_CHEAT_CHANGE_COMPANY, &_local_company, &_cheats.switch_company.been_used, &ClickChangeCompanyCheat },
+	{ VarMemType::Bool, STR_CHEAT_EXTRA_DYNAMITE, &_cheats.magic_bulldozer.value, &_cheats.magic_bulldozer.been_used, nullptr },
+	{ VarMemType::Bool, STR_CHEAT_CROSSINGTUNNELS, &_cheats.crossing_tunnels.value, &_cheats.crossing_tunnels.been_used, nullptr },
+	{ VarMemType::Bool, STR_CHEAT_NO_JETCRASH, &_cheats.no_jetcrash.value, &_cheats.no_jetcrash.been_used, nullptr },
+	{ VarMemType::Bool, STR_CHEAT_SETUP_PROD, &_cheats.setup_prod.value, &_cheats.setup_prod.been_used, &ClickSetProdCheat },
+	{ VarMemType::Bool, STR_CHEAT_STATION_RATING, &_cheats.station_rating.value, &_cheats.station_rating.been_used, nullptr },
+	{ VarMemType::U8, STR_CHEAT_EDIT_MAX_HL, &_settings_game.construction.map_height_limit, &_cheats.edit_max_hl.been_used, &ClickChangeMaxHlCheat },
+	{ VarMemType::I32, STR_CHEAT_CHANGE_DATE, &TimerGameCalendar::year, &_cheats.change_date.been_used, &ClickChangeDateCheat },
+};
+
+static_assert(CHT_NUM_CHEATS == /*kpp:if cheat_gui.cpp:@8484*/(sizeof(ArraySizeHelper(_cheats_ui)))/*kpp:endif cheat_gui.cpp:@8484*/);
+
+/** Widget definitions of the cheat GUI. */
+private constexpr std::InitializerList<NWidgetPart> _nested_cheat_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Grey),
+		NWidget(WWT_CAPTION, Colours::Grey), SetStringTip(STR_CHEATS, STR_TOOLTIP_WINDOW_TITLE_DRAG_THIS),
+		NWidget(WWT_SHADEBOX, Colours::Grey),
+		NWidget(WWT_STICKYBOX, Colours::Grey),
+	EndContainer(),
+	NWidget(WWT_PANEL, Colours::Grey),
+		NWidget(NWID_VERTICAL), SetPadding(WidgetDimensions::unscaled.framerect),
+			NWidget(WWT_EMPTY, Colours::Invalid, WID_C_PANEL),
+			NWidget(WWT_EMPTY, Colours::Invalid, WID_C_SETTINGS),
+		EndContainer(),
+	EndContainer(),
+};
+
+/** GUI for the cheats. */
+class CheatWindow : public Window {
+public:
+	i32 clicked = 0;
+	i32 clicked_cheat = 0;
+	uint line_height = 0;
+	Dimension icon{}; ///< Dimension of company icon sprite
+
+	std::Vector<const SettingDesc *> sandbox_settings{};
+	const SettingDesc *clicked_setting = nullptr;
+	const SettingDesc *last_clicked_setting = nullptr;
+	const SettingDesc *valuewindow_entry = nullptr;
+
+	implicit CheatWindow(WindowDesc &desc) : Window(desc)
+	{
+		this.sandbox_settings = GetFilteredSettingCollection([](const SettingDesc &sd) { return sd.flags.Test(SettingFlag::Sandbox); });
+		this.InitNested();
+	}
+
+	void OnInit() override
+	{
+		this.icon = GetSpriteSize(SPR_COMPANY_ICON);
+	}
+
+	void DrawWidget(const /*kpp:if cheat_gui.cpp:@9850*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@9850*/ &r, WidgetID widget) const override
+	{
+		switch (widget) {
+			case WID_C_PANEL: this.DrawCheatWidget(r);
+			case WID_C_SETTINGS: this.DrawSettingsWidget(r);
+		}
+	}
+
+	void DrawCheatWidget(const /*kpp:if cheat_gui.cpp:@10052*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@10052*/ &r) const
+	{
+		const /*kpp:if cheat_gui.cpp:@10078*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@10078*/ ir = r;
+		i32 y = ir.top;
+
+		bool rtl = _current_text_dir == TD_RTL;
+		uint button_left = rtl ? ir.right - ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) : ir.left;
+		uint text_left   = ir.left + (rtl ? 0 : WidgetDimensions::scaled.hsep_wide + ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2));
+		uint text_right  = ir.right - (rtl ? WidgetDimensions::scaled.hsep_wide + ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) : 0);
+
+		i32 text_y_offset = (this.line_height - GetCharacterHeight(FontSize::Normal)) / 2;
+		i32 button_y_offset = (this.line_height - ((i32)NWidgetScrollbar::GetHorizontalDimension().height)) / 2;
+		i32 icon_y_offset = (this.line_height - this.icon.height) / 2;
+
+		for (i32 i = 0; i != /*kpp:if cheat_gui.cpp:@10678*/(sizeof(ArraySizeHelper(_cheats_ui)))/*kpp:endif cheat_gui.cpp:@10678*/; i++) {
+			const CheatEntry *ce = &_cheats_ui[i];
+
+			std::String str;
+			switch (ce->type) {
+				case VarMemType::Bool: {
+					bool on = (*(bool*)ce->variable);
+
+					DrawBoolButton(button_left, y + button_y_offset, Colours::Yellow, Colours::Grey, on, true);
+					str = /*kpp:if cheat_gui.cpp:@10970*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@10970*/(ce->str, on ? STR_CONFIG_SETTING_ON : STR_CONFIG_SETTING_OFF);
+				}
+
+				default: {
+					i32 val = static_cast<i32>(ReadValue(ce->variable, ce->type));
+
+					/* Draw [<][>] boxes for settings of an integer-type */
+					DrawArrowButtons(button_left, y + button_y_offset, Colours::Yellow, this.clicked - (i * 2), true, true);
+
+					switch (ce->str.base()) {
+						/* Display date for change date cheat */
+						case STR_CHEAT_CHANGE_DATE.base():
+							str = /*kpp:if cheat_gui.cpp:@11459*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@11459*/(ce->str, TimerGameCalendar::date);
+
+						/* Draw coloured flag for change company cheat */
+						case STR_CHEAT_CHANGE_COMPANY.base(): {
+							str = /*kpp:if cheat_gui.cpp:@11634*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@11634*/(ce->str, val + 1);
+							uint offset = WidgetDimensions::scaled.hsep_indent + GetStringBoundingBox(str).width;
+							DrawCompanyIcon(_local_company, rtl ? text_right - offset - WidgetDimensions::scaled.hsep_indent : text_left + offset, y + icon_y_offset);
+						}
+
+						default:
+							str = /*kpp:if cheat_gui.cpp:@11953*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@11953*/(ce->str, val);
+					}
+				}
+			}
+
+			/*kpp:if cheat_gui.cpp:@12026*/OTTD_DrawString/*kpp:endif cheat_gui.cpp:@12026*/(text_left, text_right, y + text_y_offset, str);
+
+			y += this.line_height;
+		}
+	}
+
+	void DrawSettingsWidget(const /*kpp:if cheat_gui.cpp:@12152*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@12152*/ &r) const
+	{
+		/*kpp:if cheat_gui.cpp:@12172*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@12172*/ ir = r.WithHeight(this.line_height);
+
+		for (const auto &desc : this.sandbox_settings) {
+			this.DrawSetting(ir, desc);
+			ir = ir.Translate(0, this.line_height);
+		}
+	}
+
+	void DrawSetting(const /*kpp:if cheat_gui.cpp:@12370*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@12370*/ r, const SettingDesc *desc) const
+	{
+		const IntSettingDesc *sd = desc->AsIntSetting();
+		i32 state = this.clicked_setting == sd ? this.clicked : 0;
+
+		bool rtl = _current_text_dir == TD_RTL;
+
+		/*kpp:if cheat_gui.cpp:@12572*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@12572*/ buttons = r.WithWidth(((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2), rtl);
+		/*kpp:if cheat_gui.cpp:@12629*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@12629*/ text = r.Indent(((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) + WidgetDimensions::scaled.hsep_wide, rtl);
+		buttons.top += (r.Height() - ((i32)NWidgetScrollbar::GetHorizontalDimension().height)) / 2;
+		text.top += (r.Height() - GetCharacterHeight(FontSize::Normal)) / 2;
+
+		/* We do not allow changes of some items when we are a client in a network game */
+		bool editable = sd->IsEditable();
+
+		auto [min_val, max_val] = sd->GetRange();
+		i32 value = sd->Read(&GetGameSettings());
+		if (sd->IsBoolSetting()) {
+			/* Draw checkbox for boolean-value either on/off */
+			DrawBoolButton(buttons.left, buttons.top, Colours::Yellow, Colours::Grey, value != 0, editable);
+		} else if (sd->flags.Test(SettingFlag::GuiDropdown)) {
+			/* Draw [v] button for settings of an enum-type */
+			DrawDropDownButton(buttons.left, buttons.top, Colours::Yellow, state != 0, editable);
+		} else {
+			/* Draw [<][>] boxes for settings of an integer-type */
+			DrawArrowButtons(buttons.left, buttons.top, Colours::Yellow, state,
+					editable && value != (sd->flags.Test(SettingFlag::GuiZeroIsSpecial) ? 0 : min_val), editable && static_cast<u32>(value) != max_val);
+		}
+		auto [param1, param2] = sd->GetValueParams(value);
+		/*kpp:if cheat_gui.cpp:@13787*/OTTD_DrawString/*kpp:endif cheat_gui.cpp:@13787*/(text.left, text.right, text.top, /*kpp:if cheat_gui.cpp:@13831*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@13831*/(sd->GetTitle(), STR_CONFIG_SETTING_VALUE, param1, param2), TextColour::LightBlue);
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
+	{
+		switch (widget) {
+			case WID_C_PANEL: this.UpdateCheatPanelSize(size);
+			case WID_C_SETTINGS: this.UpdateSettingsPanelSize(size);
+		}
+	}
+
+	void UpdateCheatPanelSize(Dimension &size)
+	{
+		uint width = 0;
+		for (const auto &ce : _cheats_ui) {
+			switch (ce.type) {
+				case VarMemType::Bool:
+					width = std::max(width, GetStringBoundingBox(/*kpp:if cheat_gui.cpp:@14458*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@14458*/(ce.str, STR_CONFIG_SETTING_ON)).width);
+					width = std::max(width, GetStringBoundingBox(/*kpp:if cheat_gui.cpp:@14558*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@14558*/(ce.str, STR_CONFIG_SETTING_OFF)).width);
+
+				default:
+					switch (ce.str.base()) {
+						/* Display date for change date cheat */
+						case STR_CHEAT_CHANGE_DATE.base():
+							width = std::max(width, GetStringBoundingBox(/*kpp:if cheat_gui.cpp:@14805*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@14805*/(ce.str, TimerGameCalendar::ConvertYMDToDate(CalendarTime::MAX_YEAR, 11, 31))).width);
+
+						/* Draw coloured flag for change company cheat */
+						case STR_CHEAT_CHANGE_COMPANY.base():
+							width = std::max(width, GetStringBoundingBox(/*kpp:if cheat_gui.cpp:@15068*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@15068*/(ce.str, MAX_COMPANIES)).width + WidgetDimensions::scaled.hsep_wide);
+
+						default:
+							width = std::max(width, GetStringBoundingBox(/*kpp:if cheat_gui.cpp:@15229*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@15229*/(ce.str, INT64_MAX)).width);
+					}
+			}
+		}
+
+		this.line_height = std::max<uint>(this.icon.height, ((i32)NWidgetScrollbar::GetHorizontalDimension().height));
+		this.line_height = std::max<uint>(this.line_height, GetCharacterHeight(FontSize::Normal)) + WidgetDimensions::scaled.framerect.Vertical();
+
+		size.width = width + WidgetDimensions::scaled.hsep_wide * 2 + ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2);
+		size.height = this.line_height * /*kpp:if cheat_gui.cpp:@15656*/(sizeof(ArraySizeHelper(_cheats_ui)))/*kpp:endif cheat_gui.cpp:@15656*/;
+	}
+
+	void UpdateSettingsPanelSize(Dimension &size)
+	{
+		uint width = 0;
+		for (const auto &desc : this.sandbox_settings) {
+			const IntSettingDesc *sd = desc->AsIntSetting();
+
+			auto [param1, param2] = sd->GetValueParams(sd->GetDefaultValue());
+			width = std::max(width, GetStringBoundingBox(/*kpp:if cheat_gui.cpp:@15973*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@15973*/(sd->GetTitle(), STR_CONFIG_SETTING_VALUE, param1, param2)).width);
+		}
+
+		size.width = width + WidgetDimensions::scaled.hsep_wide * 2 + ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2);
+		size.height = this.line_height * static_cast<uint>(std::size(this.sandbox_settings));
+	}
+
+	void OnClick([[maybe_unused]] /*kpp:if cheat_gui.cpp:@16266*/OTTD_Point/*kpp:endif cheat_gui.cpp:@16266*/ pt, WidgetID widget, [[maybe_unused]] i32 click_count) override
+	{
+		switch (widget) {
+			case WID_C_PANEL: this.CheatPanelClick(pt);
+			case WID_C_SETTINGS: this.SettingsPanelClick(pt);
+		}
+	}
+
+	void CheatPanelClick(/*kpp:if cheat_gui.cpp:@16493*/OTTD_Point/*kpp:endif cheat_gui.cpp:@16493*/ pt)
+	{
+		/*kpp:if cheat_gui.cpp:@16508*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@16508*/ r = this.GetWidget<NWidgetBase>(WID_C_PANEL)->GetCurrentRect().Shrink(WidgetDimensions::scaled.framerect);
+		uint btn = (pt.y - r.top) / this.line_height;
+		i32 x = pt.x - r.left;
+		bool rtl = _current_text_dir == TD_RTL;
+		if (rtl) x = r.Width() - 1 - x;
+
+		if (btn >= /*kpp:if cheat_gui.cpp:@16785*/(sizeof(ArraySizeHelper(_cheats_ui)))/*kpp:endif cheat_gui.cpp:@16785*/) return;
+
+		const CheatEntry *ce = &_cheats_ui[btn];
+		i32 value = static_cast<i32>(ReadValue(ce->variable, ce->type));
+		i32 oldvalue = value;
+
+		if (btn == CHT_CHANGE_DATE && x >= ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2)) {
+			/* Click at the date text directly. */
+			this.clicked_cheat = CHT_CHANGE_DATE;
+			ShowQueryString(/*kpp:if cheat_gui.cpp:@17119*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@17119*/(STR_JUST_INT, value), STR_CHEAT_CHANGE_DATE_QUERY_CAPT, 8, &this, CS_NUMERAL, QueryStringFlag::AcceptUnchanged);
+			return;
+		} else if (btn == CHT_EDIT_MAX_HL && x >= ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2)) {
+			this.clicked_cheat = CHT_EDIT_MAX_HL;
+			ShowQueryString(/*kpp:if cheat_gui.cpp:@17381*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@17381*/(STR_JUST_INT, value), STR_CHEAT_EDIT_MAX_HL_QUERY_CAPT, 8, &this, CS_NUMERAL, QueryStringFlag::AcceptUnchanged);
+			return;
+		}
+
+		/* Not clicking a button? */
+		if (!IsInsideMM(x, 0, ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2))) return;
+
+		this.clicked_setting = nullptr;
+		*ce->been_used = true;
+
+		switch (ce->type) {
+			case VarMemType::Bool:
+				value ^= 1;
+				if (ce->proc != nullptr) ce->proc(value, 0);
+
+			default:
+				/* Take whatever the function returns */
+				value = ce->proc(value + ((x >= ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) / 2) ? 1 : -1), (x >= ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) / 2) ? 1 : -1);
+
+				/* The first cheat (money), doesn't return a different value. */
+				if (value != oldvalue || btn == CHT_MONEY) this.clicked = btn * 2 + 1 + ((x >= ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) / 2) != rtl ? 1 : 0);
+		}
+
+		if (value != oldvalue) WriteValue(ce->variable, ce->type, static_cast<i64>(value));
+
+		this.SetTimeout();
+
+		this.SetDirty();
+	}
+
+	void SettingsPanelClick(/*kpp:if cheat_gui.cpp:@18341*/OTTD_Point/*kpp:endif cheat_gui.cpp:@18341*/ pt)
+	{
+		i32 row = this.GetRowFromWidget(pt.y, WID_C_SETTINGS, WidgetDimensions::scaled.framerect.top, this.line_height);
+		if (row == INT_MAX) return;
+
+		const SettingDesc *desc = this.sandbox_settings[row];
+		const IntSettingDesc *sd = desc->AsIntSetting();
+
+		if (!sd->IsEditable()) return;
+
+		/*kpp:if cheat_gui.cpp:@18647*/OTTD_Rect/*kpp:endif cheat_gui.cpp:@18647*/ r = this.GetWidget<NWidgetBase>(WID_C_SETTINGS)->GetCurrentRect().Shrink(WidgetDimensions::scaled.framerect);
+		i32 x = pt.x - r.left;
+		bool rtl = _current_text_dir == TD_RTL;
+		if (rtl) x = r.Width() - 1 - x;
+
+		if (x < ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2)) {
+			this.ChangeSettingValue(sd, x);
+		} else {
+			/* Only open editbox if clicked for the second time, and only for types where it is sensible for. */
+			if (this.last_clicked_setting == sd && !sd->IsBoolSetting() && !sd->flags.Test(SettingFlag::GuiDropdown)) {
+				i64 value64 = sd->Read(&GetGameSettings());
+
+				/* Show the correct currency-translated value */
+				if (sd->flags.Test(SettingFlag::GuiCurrency)) value64 *= GetCurrency().rate;
+
+				CharSetFilter charset_filter = CS_NUMERAL; //default, only numeric input allowed
+				if (sd->min < 0) charset_filter = CS_NUMERAL_SIGNED; // special case, also allow '-' sign for negative input
+
+				this.valuewindow_entry = sd;
+
+				/* Limit string length to 14 so that MAX_INT32 * max currency rate doesn't exceed MAX_INT64. */
+				ShowQueryString(/*kpp:if cheat_gui.cpp:@19698*/OTTD_GetString/*kpp:endif cheat_gui.cpp:@19698*/(STR_JUST_INT, value64), STR_CONFIG_SETTING_QUERY_CAPTION, 15, &this, charset_filter, QueryStringFlag::EnableDefault);
+			}
+
+			this.clicked_setting = sd;
+		}
+	}
+
+	void ChangeSettingValue(const IntSettingDesc *sd, i32 x)
+	{
+		i32 value = sd->Read(&GetGameSettings());
+		i32 oldvalue = value;
+		if (sd->IsBoolSetting()) {
+			value ^= 1;
+		} else {
+			/* don't allow too fast scrolling */
+			if (this.flags.Test(WindowFlag::Timeout) && this.timeout_timer > 1) {
+				_input_clicked.Reset(ControlInput::Left);
+				return;
+			}
+
+			/* Add a dynamic step-size to the scroller. In a maximum of
+			 * 50-steps you should be able to get from min to max,
+			 * unless specified otherwise in the 'interval' variable
+			 * of the current setting. */
+			u32 step = (sd->interval == 0) ? ((sd->max - sd->min) / 50) : sd->interval;
+			if (step == 0) step = 1;
+
+			/* Increase or decrease the value and clamp it to extremes */
+			if (x >= ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) / 2) {
+				value += step;
+				if (sd->min < 0) {
+					assert(static_cast<i32>(sd->max) >= 0);
+					if (value > static_cast<i32>(sd->max)) value = static_cast<i32>(sd->max);
+				} else {
+					if (static_cast<u32>(value) > sd->max) value = static_cast<i32>(sd->max);
+				}
+				if (value < sd->min) value = sd->min; // skip between "disabled" and minimum
+			} else {
+				value -= step;
+				if (value < sd->min) value = sd->flags.Test(SettingFlag::GuiZeroIsSpecial) ? 0 : sd->min;
+			}
+
+			/* Set up scroller timeout for numeric values */
+			if (value != oldvalue) {
+				this.last_clicked_setting = nullptr;
+				this.clicked_setting = sd;
+				this.clicked =  (x >= ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) / 2) != (_current_text_dir == TD_RTL) ? 2 : 1;
+				this.SetTimeout();
+				_input_clicked.Reset(ControlInput::Left);
+			}
+		}
+
+		if (value != oldvalue) {
+			SetSettingValue(sd, value);
+			this.SetDirty();
+		}
+	}
+
+	bool OnTooltip([[maybe_unused]] /*kpp:if cheat_gui.cpp:@21619*/OTTD_Point/*kpp:endif cheat_gui.cpp:@21619*/ pt, WidgetID widget, TooltipCloseCondition close_cond) override
+	{
+		if (widget != WID_C_SETTINGS) return false;
+
+		i32 row = this.GetRowFromWidget(pt.y, widget, WidgetDimensions::scaled.framerect.top, this.line_height);
+		if (row == INT_MAX) return false;
+
+		const SettingDesc *desc = this.sandbox_settings[row];
+		const IntSettingDesc *sd = desc->AsIntSetting();
+		GuiShowTooltips(&this, GetEncodedString(sd->GetHelp()), close_cond);
+
+		return true;
+	}
+
+	void OnTimeout() override
+	{
+		this.clicked_setting = nullptr;
+		this.clicked = 0;
+		this.SetDirty();
+	}
+
+	void OnQueryTextFinished(std::Optional<std::String> str) override
+	{
+		/* Was 'cancel' pressed or nothing entered? */
+		if (!str.has_value() || str->empty()) return;
+
+		if (this.valuewindow_entry != nullptr) {
+			const IntSettingDesc *sd = this.valuewindow_entry->AsIntSetting();
+
+			i32 value;
+			if (!str->empty()) {
+				auto llvalue = ParseInteger<i64>(*str, 10, true);
+				if (!llvalue.has_value()) return;
+
+				/* Save the correct currency-translated value */
+				if (sd->flags.Test(SettingFlag::GuiCurrency)) llvalue = *llvalue / GetCurrency().rate;
+
+				value = ClampTo<i32>(*llvalue);
+			} else {
+				value = sd->GetDefaultValue();
+			}
+
+			SetSettingValue(sd, value);
+		} else {
+			const CheatEntry *ce = &_cheats_ui[this.clicked_cheat];
+			i32 oldvalue = static_cast<i32>(ReadValue(ce->variable, ce->type));
+			auto value = ParseInteger<i32>(*str, 10, true);
+			if (!value.has_value()) return;
+			*ce->been_used = true;
+			value = ce->proc(*value, *value - oldvalue);
+
+			if (*value != oldvalue) WriteValue(ce->variable, ce->type, static_cast<i64>(*value));
+		}
+
+		this.valuewindow_entry = nullptr;
+		this.SetDirty();
+	}
+
+	const IntervalTimer<TimerGameCalendar> daily_interval = {{TimerGameCalendar::Trigger::Month, TimerGameCalendar::Priority::None}, [&this](auto) {
+		this.SetDirty();
+	}};
+};
+
+/** Window description of the cheats GUI. */
+private WindowDesc _cheats_desc{
+	WindowPosition::Automatic, "cheats", 0, 0,
+	WindowClass::Cheat, WindowClass::None,
+	{},
+	_nested_cheat_widgets
+};
+
+/** Open cheat window. */
+void ShowCheatWindow()
+{
+	CloseWindowById(WindowClass::Cheat, 0);
+	new CheatWindow(_cheats_desc);
+}

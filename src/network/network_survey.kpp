@@ -1,0 +1,174 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_survey.h Part of the network protocol handling opt-in survey. */
+
+/*kpp:if network_survey.h:0*/
+// macro written out at its uses: NETWORK_SURVEY_H
+
+/**
+ * Socket handler for the survey connection
+ */
+class NetworkSurveyHandler : public HTTPCallback {
+protected:
+	void OnFailure() override;
+	void OnReceiveData(std::UniqueArray<char> data, usize length) override;
+	bool IsCancelled() const override { return false; }
+
+public:
+	/** Reason why the survey data is being sent. */
+	enum class Reason : u8 {
+		Preview, ///< User is previewing the survey result.
+		Leave, ///< User is leaving the game (but not exiting the application).
+		Exit, ///< User is exiting the application.
+		Crash, ///< Game crashed.
+	};
+
+	void Transmit(Reason reason, bool blocking = false);
+	std::String CreatePayload(Reason reason, bool for_preview = false);
+
+	/**
+	 * Check whether a survey is possible.
+	 * @return \c true.
+	 */
+	static constexpr bool IsSurveyPossible()
+	{
+		return true;
+	}
+
+private:
+	std::Mutex mutex; ///< Mutex for the condition variable.
+	std::Atomic<bool> transmitted; ///< Whether the survey has been transmitted.
+	std::ConditionVariable transmitted_cv; ///< Condition variable to inform changes to transmitted.
+};
+
+/** The handler for sending surveys for statistics. */
+extern NetworkSurveyHandler _survey;
+
+/*kpp:endif network_survey.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_survey.cpp Opt-in survey part of the network protocol. */
+
+/*kpp:if network_survey.cpp:0*/
+/* Mapping to a string representation of the Reason enumeration. */
+/*kpp:if network_survey.cpp:@1010*/template<typename BasicJsonType> inline void to_json(BasicJsonType& j, const NetworkSurveyHandler::Reason& e) { static_assert(std::isEnum<NetworkSurveyHandler::Reason>, "NetworkSurveyHandler::Reason" " must be an enum!"); static const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType> m[] = {
+	{NetworkSurveyHandler::Reason::Preview, "preview"},
+	{NetworkSurveyHandler::Reason::Leave, "leave"},
+	{NetworkSurveyHandler::Reason::Exit, "exit"},
+	{NetworkSurveyHandler::Reason::Crash, "crash"},
+}; auto it = std::findIf(std::begin(m), std::end(m), [e](const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType>& ej_pair) -> bool { return ej_pair.first == e; }); j = ((it != std::end(m)) ? it : std::begin(m))->second; } template<typename BasicJsonType> inline void from_json(const BasicJsonType& j, NetworkSurveyHandler::Reason& e) { static_assert(std::isEnum<NetworkSurveyHandler::Reason>, "NetworkSurveyHandler::Reason" " must be an enum!"); static const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType> m[] = {
+	{NetworkSurveyHandler::Reason::Preview, "preview"},
+	{NetworkSurveyHandler::Reason::Leave, "leave"},
+	{NetworkSurveyHandler::Reason::Exit, "exit"},
+	{NetworkSurveyHandler::Reason::Crash, "crash"},
+}; auto it = std::findIf(std::begin(m), std::end(m), [&j](const std::Pair<NetworkSurveyHandler::Reason, BasicJsonType>& ej_pair) -> bool { return ej_pair.second == j; }); e = ((it != std::end(m)) ? it : std::begin(m))->first; }/*kpp:endif network_survey.cpp:@1010*/
+/*kpp:endif network_survey.cpp:0*/
+
+NetworkSurveyHandler _survey = {};
+
+/**
+ * Create the payload for the survey.
+ *
+ * @param reason The reason for sending the survey.
+ * @param for_preview Whether the payload is meant for preview. This indents the result, and filters out the id/key.
+ * @return std::String The JSON payload as string for the survey.
+ */
+std::String NetworkSurveyHandler::CreatePayload(Reason reason, bool for_preview)
+{
+	nlohmann::json survey;
+
+	survey["schema"] = NETWORK_SURVEY_VERSION;
+	survey["reason"] = reason;
+	survey["date"] = std::toString(std::utcTime(time(nullptr), "%Y-%m-%d %H:%M:%S"), " (UTC)");
+
+/*kpp:if network_survey.cpp:1*/
+	survey["key"] = "";
+/*kpp:endif network_survey.cpp:1*/
+
+	SurveyGameSession(survey["session"]);
+
+	{
+		auto &info = survey["info"];
+		SurveyOS(info["os"]);
+		SurveyOpenTTD(info["openttd"]);
+		SurveyConfiguration(info["configuration"]);
+		SurveyFont(info["font"]);
+		SurveyCompiler(info["compiler"]);
+		SurveyLibraries(info["libraries"]);
+		SurveyPlugins(info["plugins"]);
+	}
+
+	{
+		auto &game = survey["game"];
+		SurveyTimers(game["timers"]);
+		SurveyCompanies(game["companies"]);
+		SurveySettings(game["settings"], false);
+		SurveyGrfs(game["grfs"]);
+		SurveyGameScript(game["game_script"]);
+	}
+
+	/* For preview, we indent with 4 whitespaces to make things more readable. */
+	i32 indent = for_preview ? 4 : -1;
+	return survey.dump(indent);
+}
+
+/**
+ * Transmit the survey.
+ *
+ * @param reason The reason for sending the survey.
+ * @param blocking Whether to block until the survey is sent.
+ */
+void NetworkSurveyHandler::Transmit(Reason reason, bool blocking)
+{
+	if constexpr (!NetworkSurveyHandler::IsSurveyPossible()) {
+		/*kpp:if network_survey.cpp:@3064*/if ((Severity::Info) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Info))) DebugPrint(Facility::Net, Severity::Info, std::toString("Survey: not possible to send survey; most likely due to missing JSON library at compile-time"));/*kpp:endif network_survey.cpp:@3064*/
+		return;
+	}
+
+	if (_settings_client.network.participate_survey != ParticipateSurvey::Yes) {
+		/*kpp:if network_survey.cpp:@3292*/if ((Severity::Debug1) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Debug1))) DebugPrint(Facility::Net, Severity::Debug1, std::toString("Survey: user is not participating in survey; skipping survey"));/*kpp:endif network_survey.cpp:@3292*/
+		return;
+	}
+
+	/*kpp:if network_survey.cpp:@3411*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Survey: sending survey results"));/*kpp:endif network_survey.cpp:@3411*/
+	NetworkHTTPSocketHandler::Connect(NetworkSurveyUriString(), &this, this.CreatePayload(reason));
+
+	if (blocking) {
+		std::UniqueLock<std::Mutex> lock(this.mutex);
+
+		/* Block no longer than 2 seconds. If we failed to send the survey in that time, so be it. */
+		std::SteadyClock::time_point end = std::SteadyClock::now() + std::Seconds(2);
+
+		while (!this.transmitted && std::SteadyClock::now() < end) {
+			NetworkBackgroundLoop();
+			this.transmitted_cv.wait_for(lock, std::Milliseconds(30));
+		}
+	}
+}
+
+void NetworkSurveyHandler::OnFailure()
+{
+	/*kpp:if network_survey.cpp:@4077*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Survey: failed to send survey results"));/*kpp:endif network_survey.cpp:@4077*/
+	this.transmitted = true;
+	this.transmitted_cv.notify_all();
+}
+
+void NetworkSurveyHandler::OnReceiveData(std::UniqueArray<char> data, usize)
+{
+	if (data == nullptr) {
+		/*kpp:if network_survey.cpp:@4330*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Net), (Severity::Error))) DebugPrint(Facility::Net, Severity::Error, std::toString("Survey: survey results sent"));/*kpp:endif network_survey.cpp:@4330*/
+		this.transmitted = true;
+		this.transmitted_cv.notify_all();
+	}
+}

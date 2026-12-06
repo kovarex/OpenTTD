@@ -1,0 +1,103 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file gamelog_sl_compat.h Loading for gamelog chunks before table headers were added. */
+
+/*kpp:if gamelog_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_GAMELOG_H
+
+/** Original field order for SlGamelogMode. */
+const SaveLoadCompat _gamelog_mode_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@891*/{"mode.mode", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@891*/,
+	/*kpp:if gamelog_sl_compat.h:@914*/{"mode.landscape", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@914*/,
+};
+
+/** Original field order for SlGamelogRevision. */
+const SaveLoadCompat _gamelog_revision_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@1052*/{"revision.text", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1052*/,
+	/*kpp:if gamelog_sl_compat.h:@1079*/{"revision.newgrf", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1079*/,
+	/*kpp:if gamelog_sl_compat.h:@1108*/{"revision.slver", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1108*/,
+	/*kpp:if gamelog_sl_compat.h:@1136*/{"revision.modified", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1136*/,
+};
+
+/** Original field order for SlGamelogOldver. */
+const SaveLoadCompat _gamelog_oldver_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@1273*/{"oldver.type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1273*/,
+	/*kpp:if gamelog_sl_compat.h:@1298*/{"oldver.version", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1298*/,
+};
+
+/** Original field order for SlGamelogSetting. */
+const SaveLoadCompat _gamelog_setting_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@1434*/{"setting.name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1434*/,
+	/*kpp:if gamelog_sl_compat.h:@1460*/{"setting.oldval", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1460*/,
+	/*kpp:if gamelog_sl_compat.h:@1488*/{"setting.newval", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1488*/,
+};
+
+/** Original field order for SlGamelogGrfadd. */
+const SaveLoadCompat _gamelog_grfadd_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@1622*/{"grfadd.grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1622*/,
+	/*kpp:if gamelog_sl_compat.h:@1648*/{"grfadd.md5sum", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1648*/,
+};
+
+/** Original field order for SlGamelogGrfrem. */
+const SaveLoadCompat _gamelog_grfrem_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@1781*/{"grfrem.grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1781*/,
+};
+
+/** Original field order for SlGamelogGrfcompat. */
+const SaveLoadCompat _gamelog_grfcompat_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@1919*/{"grfcompat.grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1919*/,
+	/*kpp:if gamelog_sl_compat.h:@1948*/{"grfcompat.md5sum", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@1948*/,
+};
+
+/** Original field order for SlGamelogGrfparam. */
+const SaveLoadCompat _gamelog_grfparam_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@2088*/{"grfparam.grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2088*/,
+};
+
+/** Original field order for SlGamelogGrfmove. */
+const SaveLoadCompat _gamelog_grfmove_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@2224*/{"grfmove.grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2224*/,
+	/*kpp:if gamelog_sl_compat.h:@2251*/{"grfmove.offset", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2251*/,
+};
+
+/** Original field order for SlGamelogGrfbug. */
+const SaveLoadCompat _gamelog_grfbug_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@2385*/{"grfbug.data", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2385*/,
+	/*kpp:if gamelog_sl_compat.h:@2410*/{"grfbug.grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2410*/,
+	/*kpp:if gamelog_sl_compat.h:@2436*/{"grfbug.bug", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2436*/,
+};
+
+/** Original field order for SlGamelogEmergency. */
+const SaveLoadCompat _gamelog_emergency_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@2572*/{"is_emergency_save", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2572*/,
+};
+
+/** Original field order for SlGamelogAction. */
+const SaveLoadCompat _gamelog_action_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@2709*/{"ct", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2709*/,
+	/*kpp:if gamelog_sl_compat.h:@2725*/{"mode", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2725*/,
+	/*kpp:if gamelog_sl_compat.h:@2743*/{"revision", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2743*/,
+	/*kpp:if gamelog_sl_compat.h:@2765*/{"oldver", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2765*/,
+	/*kpp:if gamelog_sl_compat.h:@2785*/{"setting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2785*/,
+	/*kpp:if gamelog_sl_compat.h:@2806*/{"grfadd", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2806*/,
+	/*kpp:if gamelog_sl_compat.h:@2826*/{"grfrem", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2826*/,
+	/*kpp:if gamelog_sl_compat.h:@2846*/{"grfcompat", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2846*/,
+	/*kpp:if gamelog_sl_compat.h:@2869*/{"grfparam", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2869*/,
+	/*kpp:if gamelog_sl_compat.h:@2891*/{"grfmove", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2891*/,
+	/*kpp:if gamelog_sl_compat.h:@2912*/{"grfbug", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2912*/,
+	/*kpp:if gamelog_sl_compat.h:@2932*/{"emergency", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@2932*/,
+};
+
+/** Original field order for _gamelog_desc. */
+const SaveLoadCompat _gamelog_sl_compat[] = {
+	/*kpp:if gamelog_sl_compat.h:@3052*/{"at", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@3052*/,
+	/*kpp:if gamelog_sl_compat.h:@3068*/{"tick", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@3068*/,
+	/*kpp:if gamelog_sl_compat.h:@3086*/{"action", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif gamelog_sl_compat.h:@3086*/,
+};
+
+/*kpp:endif gamelog_sl_compat.h:0*/

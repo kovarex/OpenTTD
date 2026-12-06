@@ -1,0 +1,192 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file extmidi.h Base support for playing music via an external application. */
+
+/*kpp:if extmidi.h:0*/
+// macro written out at its uses: MUSIC_EXTERNAL_H
+
+class MusicDriver_ExtMidi : public MusicDriver {
+private:
+	std::Vector<std::String> command_tokens{};
+	std::String song{};
+	pid_t pid = 0;
+
+	void DoPlay();
+	void DoStop();
+
+public:
+	std::Optional<std::StringView> Start(const StringList &param) override;
+
+	void Stop() override;
+
+	void PlaySong(const MusicSongInfo &song) override;
+
+	void StopSong() override;
+
+	bool IsSongPlaying() override;
+
+	void SetVolume(u8 vol) override;
+	std::StringView GetName() const override { return "extmidi"; }
+};
+
+class FMusicDriver_ExtMidi : public DriverFactoryBase {
+public:
+	FMusicDriver_ExtMidi() : DriverFactoryBase(Driver::Type::Music, 3, "extmidi", "External MIDI Driver") {}
+	std::UniquePtr<Driver> CreateInstance() const override { return std::makeUnique<MusicDriver_ExtMidi>(); }
+};
+
+/*kpp:endif extmidi.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file extmidi.cpp Playing music via an external player. */
+
+/*kpp:if extmidi.cpp:0*/
+/** The default external midi player. */
+private const auto EXTERNAL_PLAYER = "timidity";
+/*kpp:endif extmidi.cpp:0*/
+
+/** Factory for the midi player that uses external players. */
+private FMusicDriver_ExtMidi iFMusicDriver_ExtMidi;
+
+std::Optional<std::StringView> MusicDriver_ExtMidi::Start(const StringList &parm)
+{
+	if (VideoDriver::GetInstance()->GetName() == "allegro" ||
+			SoundDriver::GetInstance()->GetName() == "allegro") {
+		return "the extmidi driver does not work when Allegro is loaded.";
+	}
+
+	auto command = GetDriverParam(parm, "cmd");
+/*kpp:if extmidi.cpp:1*/
+	if (!command.has_value() || command->empty()) command = /*kpp:if extmidi.cpp:@1738*/"timidity"/*kpp:endif extmidi.cpp:@1738*/;
+/*kpp:endif extmidi.cpp:1*/
+
+	this.command_tokens.clear();
+
+	for (;;) {
+		auto pos = command->find(' ');
+		this.command_tokens.emplace_back(command->substr(0, pos));
+
+		if (pos == std::StringView::npos) break;
+		command->remove_prefix(pos + 1);
+	}
+
+	this.song.clear();
+	this.pid = -1;
+	return std::nullopt;
+}
+
+void MusicDriver_ExtMidi::Stop()
+{
+	this.song.clear();
+	this.DoStop();
+}
+
+void MusicDriver_ExtMidi::PlaySong(const MusicSongInfo &song)
+{
+	std::String filename = MidiFile::GetSMFFile(song);
+	if (!filename.empty()) {
+		this.song = std::move(filename);
+		this.DoStop();
+	}
+}
+
+void MusicDriver_ExtMidi::StopSong()
+{
+	this.song.clear();
+	this.DoStop();
+}
+
+bool MusicDriver_ExtMidi::IsSongPlaying()
+{
+	if (this.pid != -1 && waitpid(this.pid, nullptr, WNOHANG) == this.pid) {
+		this.pid = -1;
+	}
+	if (this.pid == -1 && !this.song.empty()) this.DoPlay();
+	return this.pid != -1;
+}
+
+void MusicDriver_ExtMidi::SetVolume(u8)
+{
+	/*kpp:if extmidi.cpp:@2779*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Error))) DebugPrint(Facility::Driver, Severity::Error, std::toString("extmidi: set volume not implemented"));/*kpp:endif extmidi.cpp:@2779*/
+}
+
+void MusicDriver_ExtMidi::DoPlay()
+{
+	this.pid = fork();
+	switch (this.pid) {
+		case 0: {
+			close(0);
+			i32 d = open("/dev/null", O_RDONLY);
+			if (d != -1 && dup2(d, 1) != -1 && dup2(d, 2) != -1) {
+				/* execvp is nasty as it *allows* the passed parameters to be written
+				 * for backward compatibility, however we are a fork so do not care. */
+				std::Vector<char *> parameters;
+				for (auto &token : this.command_tokens) parameters.emplace_back(token.data());
+				parameters.emplace_back(this.song.data());
+				parameters.emplace_back(nullptr);
+
+				execvp(parameters[0], parameters.data());
+			}
+			::_Exit(1);
+		}
+
+		fallthrough;
+		case -1:
+			/*kpp:if extmidi.cpp:@3511*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Critical))) DebugPrint(Facility::Driver, Severity::Critical, std::toString("extmidi: couldn't fork: ", fmtText(strerror((*std::platform::errnoLocation())))));/*kpp:endif extmidi.cpp:@3511*/
+			fallthrough;
+
+		default:
+			this.song.clear();
+	}
+}
+
+/**
+ * Try to end child process with kill/waitpid for up to 1 second.
+ * @param pid The process ID to end.
+ * @param signal The signal type to send.
+ * @return True if the process has been ended.
+ */
+private bool KillWait(pid_t &pid, i32 signal)
+{
+	/* First try to stop for about a second;
+	 * 1 seconds = 1000 milliseconds, 50 ms per cycle => 20 cycles. */
+	for (i32 i = 0; i < 20; i++) {
+		kill(pid, signal);
+		if (waitpid(pid, nullptr, WNOHANG) == pid) {
+			/* It has shut down, so we are done */
+			pid = -1;
+			return true;
+		}
+		/* Wait 50 milliseconds. */
+		CSleep(50);
+	}
+
+	return false;
+}
+
+void MusicDriver_ExtMidi::DoStop()
+{
+	if (this.pid <= 0) return;
+
+	if (KillWait(this.pid, SIGINT)) return;
+
+	if (KillWait(this.pid, SIGTERM)) return;
+
+	/*kpp:if extmidi.cpp:@4427*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Driver), (Severity::Critical))) DebugPrint(Facility::Driver, Severity::Critical, std::toString("extmidi: gracefully stopping failed, trying the hard way"));/*kpp:endif extmidi.cpp:@4427*/
+	/* Gracefully stopping failed. Do it the hard way
+	 * and wait till the process finally died. */
+	kill(this.pid, SIGKILL);
+	waitpid(this.pid, nullptr, 0);
+	this.pid = -1;
+}

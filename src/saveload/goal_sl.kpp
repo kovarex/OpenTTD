@@ -1,0 +1,50 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file goal_sl.cpp Code handling saving and loading of goals. */
+
+private const SaveLoad _goals_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("company", /*kpp:if goal_sl.cpp:@898*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Goal *>(b)->company); }/*kpp:endif goal_sl.cpp:@898*/),
+	SaveLoad::Variable<VarFileType::U16>("type", /*kpp:if goal_sl.cpp:@980*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Goal *>(b)->type); }/*kpp:endif goal_sl.cpp:@980*/),
+	SaveLoad::Variable<VarFileType::U32>("dst", /*kpp:if goal_sl.cpp:@1058*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Goal *>(b)->dst); }/*kpp:endif goal_sl.cpp:@1058*/),
+	SaveLoad::String("text", /*kpp:if goal_sl.cpp:@1116*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Goal *>(b)->text); }/*kpp:endif goal_sl.cpp:@1116*/, StringValidationSetting::AllowControlCode),
+	SaveLoad::String("progress", /*kpp:if goal_sl.cpp:@1222*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Goal *>(b)->progress); }/*kpp:endif goal_sl.cpp:@1222*/, StringValidationSetting::AllowControlCode, SaveLoadVersion::GoalProgressPlaneAcceleration),
+	SaveLoad::Variable<VarFileType::Bool>("completed", /*kpp:if goal_sl.cpp:@1402*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Goal *>(b)->completed); }/*kpp:endif goal_sl.cpp:@1402*/, SaveLoadVersion::GoalProgressPlaneAcceleration),
+};
+
+class GOALChunkHandler : public ChunkHandler {
+public:
+	GOALChunkHandler() : ChunkHandler("GOAL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_goals_desc);
+
+		for (Goal *s : Goal::Iterate()) {
+			SlSetArrayIndex(s->index);
+			SlObject(s, _goals_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_goals_desc, _goals_sl_compat);
+
+		i32 index;
+		while ((index = SlIterateArray()) != -1) {
+			Goal *s = Goal::CreateAtIndex(GoalID(index));
+			SlObject(s, slt);
+		}
+	}
+};
+
+private const GOALChunkHandler GOAL;
+private const ChunkHandlerRef goal_chunk_handlers[] = {
+	GOAL,
+};
+
+extern const ChunkHandlerTable _goal_chunk_handlers = ChunkHandlerTable(goal_chunk_handlers);

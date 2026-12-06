@@ -1,0 +1,31 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_sl_compat.h Loading of newgrf chunks before table headers were added. */
+
+/*kpp:if newgrf_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_NEWGRF_H
+
+/** Original field order for _newgrf_mapping_desc. */
+const SaveLoadCompat _newgrf_mapping_sl_compat[] = {
+	/*kpp:if newgrf_sl_compat.h:@895*/{"grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@895*/,
+	/*kpp:if newgrf_sl_compat.h:@914*/{"entity_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@914*/,
+	/*kpp:if newgrf_sl_compat.h:@937*/{"substitute_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@937*/,
+};
+
+/** Original field order for _newgrf_desc. */
+const SaveLoadCompat _grfconfig_sl_compat[] = {
+	/*kpp:if newgrf_sl_compat.h:@1062*/{"filename", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@1062*/,
+	/*kpp:if newgrf_sl_compat.h:@1084*/{"ident.grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@1084*/,
+	/*kpp:if newgrf_sl_compat.h:@1109*/{"ident.md5sum", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@1109*/,
+	/*kpp:if newgrf_sl_compat.h:@1135*/{"version", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@1135*/,
+	/*kpp:if newgrf_sl_compat.h:@1156*/{"param", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@1156*/,
+	/*kpp:if newgrf_sl_compat.h:@1175*/{"num_params", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@1175*/,
+	/*kpp:if newgrf_sl_compat.h:@1199*/{"palette", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif newgrf_sl_compat.h:@1199*/,
+};
+
+/*kpp:endif newgrf_sl_compat.h:0*/

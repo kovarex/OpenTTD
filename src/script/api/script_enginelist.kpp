@@ -1,0 +1,45 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_enginelist.hpp List all the engines. */
+
+/*kpp:if script_enginelist.hpp:0*/
+// macro written out at its uses: SCRIPT_ENGINELIST_HPP
+
+/**
+ * Create a list of engines based on a vehicle type.
+ * @api ai game
+ * @ingroup ScriptList
+ */
+class ScriptEngineList : public ScriptList {
+public:
+	/**
+	 * @param vehicle_type The type of vehicle to make a list of engines for.
+	 */
+	implicit ScriptEngineList(ScriptVehicle::VehicleType vehicle_type);
+};
+
+/*kpp:endif script_enginelist.hpp:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_enginelist.cpp Implementation of ScriptEngineList and friends. */
+
+implicit ScriptEngineList::ScriptEngineList(ScriptVehicle::VehicleType vehicle_type)
+{
+	/*kpp:if script_enginelist.cpp:@888*/if (!(ScriptCompanyMode::IsDeity() || ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return; }/*kpp:endif script_enginelist.cpp:@888*/;
+	bool is_deity = ScriptCompanyMode::IsDeity();
+	::CompanyID owner = ScriptObject::GetCompany();
+	for (const Engine *e : Engine::IterateType((::VehicleType)vehicle_type)) {
+		if (is_deity || e->company_avail.Test(owner)) this.AddItem(e->index.base());
+	}
+}

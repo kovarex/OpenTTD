@@ -1,0 +1,229 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file pool_func.hpp Some methods of Pool are placed here in order to reduce compilation time and binary size. */
+
+/*kpp:if pool_func.hpp:0*/
+// macro written out at its uses: POOL_FUNC_HPP
+
+/**
+ * Helper for defining the method's signature.
+ * @param type The return type of the method.
+ */
+
+/**
+ * Resizes the pool so 'index' can be addressed
+ * @param index index we will allocate later
+ * @pre index >= this->size
+ * @pre index < MAX_SIZE
+ */
+/*kpp:if pool_func.hpp:@1435*/template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type, bool Tcache> requires std::isBaseOf<PoolIDBase, Tindex> inline void Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>/*kpp:endif pool_func.hpp:@1435*/::ResizeFor(usize index)
+{
+	assert(index >= this.data.size());
+	assert(index < This::MAX_SIZE);
+
+	usize old_size = this.data.size();
+	usize new_size = std::min(This::MAX_SIZE, Align(index + 1, Tgrowth_step));
+
+	this.data.resize(new_size);
+	this.used_bitmap.resize(Align(new_size, This::BITMAP_SIZE) / This::BITMAP_SIZE);
+	if (old_size % This::BITMAP_SIZE != 0) {
+		/* Already-allocated bits above old size are now unused. */
+		this.used_bitmap[old_size / This::BITMAP_SIZE] &= ~((~static_cast<BitmapStorage>(0)) << (old_size % This::BITMAP_SIZE));
+	}
+	if (new_size % This::BITMAP_SIZE != 0) {
+		/* Bits above new size are considered used. */
+		this.used_bitmap[new_size / This::BITMAP_SIZE] |= (~static_cast<BitmapStorage>(0)) << (new_size % This::BITMAP_SIZE);
+	}
+}
+
+/**
+ * Searches for first free index
+ * @return first free index, NO_FREE_ITEM on failure
+ */
+/*kpp:if pool_func.hpp:@2277*/template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type, bool Tcache> requires std::isBaseOf<PoolIDBase, Tindex> inline usize Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>/*kpp:endif pool_func.hpp:@2277*/::FindFirstFree()
+{
+	for (auto it = std::next(std::begin(this.used_bitmap), this.first_free / This::BITMAP_SIZE); it != std::end(this.used_bitmap); ++it) {
+		BitmapStorage available = ~(*it);
+		if (available == 0) continue;
+		return std::distance(std::begin(this.used_bitmap), it) * This::BITMAP_SIZE + FindFirstBit(available);
+	}
+
+	assert(this.first_unused == this.data.size());
+
+	if (this.first_unused < This::MAX_SIZE) {
+		this.ResizeFor(this.first_unused);
+		return this.first_unused;
+	}
+
+	assert(this.first_unused == This::MAX_SIZE);
+
+	return This::NO_FREE_ITEM;
+}
+
+/**
+ * Makes given index valid
+ * @param size size of item
+ * @param index index of item
+ * @pre index < this->size
+ * @pre this->Get(index) == nullptr
+ * @return The resulting allocation and pool-type index.
+ */
+/*kpp:if pool_func.hpp:@3075*/template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type, bool Tcache> requires std::isBaseOf<PoolIDBase, Tindex> inline AllocationResult<Tindex> Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>/*kpp:endif pool_func.hpp:@3075*/::AllocateItem(usize size, usize index)
+{
+	assert(this.data[index] == nullptr);
+
+	this.first_unused = std::max(this.first_unused, index + 1);
+	this.items++;
+
+	Titem *item;
+	if (Tcache && this.alloc_cache != nullptr) {
+		assert(sizeof(Titem) == size);
+		item = reinterpret_cast<Titem *>(this.alloc_cache);
+		this.alloc_cache = this.alloc_cache->next;
+	} else {
+		item = reinterpret_cast<Titem *>(this.allocator.allocate(size));
+	}
+	this.data[index] = item;
+	SetBit(this.used_bitmap[index / This::BITMAP_SIZE], index % This::BITMAP_SIZE);
+	/* MSVC complains about casting to narrower type, so first cast to the base type... then to the strong type. */
+	return {item, static_cast<Tindex>(static_cast<Tindex::BaseType>(index))};
+}
+
+/**
+ * Allocates new item
+ * @param size size of item
+ * @return The resulting allocation and pool-type index.
+ * @note FatalError() on failure! (no free item)
+ */
+/*kpp:if pool_func.hpp:@4019*/template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type, bool Tcache> requires std::isBaseOf<PoolIDBase, Tindex> AllocationResult<Tindex> Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>/*kpp:endif pool_func.hpp:@4019*/::GetNew(usize size)
+{
+	usize index = this.FindFirstFree();
+
+/*kpp:if pool_func.hpp:1*/
+	assert(this.checked != 0);
+	this.checked--;
+/*kpp:endif pool_func.hpp:1*/
+	if (index == This::NO_FREE_ITEM) {
+		/*kpp:if pool_func.hpp:@4250*/FatalErrorI(std::toString(fmtText(this.name), ": no more free items"))/*kpp:endif pool_func.hpp:@4250*/;
+	}
+
+	this.first_free = index + 1;
+	return this.AllocateItem(size, index);
+}
+
+/**
+ * Allocates new item with given index
+ * @param size size of item
+ * @param index index of item
+ * @return The resulting allocation and pool-type index.
+ * @note SlErrorCorruptFmt() on failure! (index out of range or already used)
+ */
+/*kpp:if pool_func.hpp:@4619*/template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type, bool Tcache> requires std::isBaseOf<PoolIDBase, Tindex> AllocationResult<Tindex> Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>/*kpp:endif pool_func.hpp:@4619*/::GetNew(usize size, usize index)
+{
+	if (index >= This::MAX_SIZE) {
+		SlErrorCorruptFmt(fmtText(this.name), " index ", fmtText(index), " out of range (", fmtText(This::MAX_SIZE), ")");
+	}
+
+	if (index >= this.data.size()) this.ResizeFor(index);
+
+	if (this.data[index] != nullptr) {
+		SlErrorCorruptFmt(fmtText(this.name), " index ", fmtText(index), " already in use");
+	}
+
+	return this.AllocateItem(size, index);
+}
+
+/**
+ * Deallocates memory used by this index and marks item as free
+ * @param size the size of the freed object
+ * @param index item to deallocate
+ * @pre unit is allocated (non-nullptr)
+ * @note 'delete nullptr' doesn't cause call of this function, so it is safe
+ */
+/*kpp:if pool_func.hpp:@5295*/template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type, bool Tcache> requires std::isBaseOf<PoolIDBase, Tindex> void Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>/*kpp:endif pool_func.hpp:@5295*/::FreeItem(usize size, usize index)
+{
+	assert(index < this.data.size());
+	assert(this.data[index] != nullptr);
+	if (Tcache) {
+		AllocCache *ac = reinterpret_cast<AllocCache *>(this.data[index]);
+		ac->next = this.alloc_cache;
+		this.alloc_cache = ac;
+	} else {
+		this.allocator.deallocate(reinterpret_cast<u8*>(this.data[index]), size);
+	}
+	this.data[index] = nullptr;
+	this.first_free = std::min(this.first_free, index);
+	this.items--;
+	if (!this.cleaning) {
+		ClrBit(this.used_bitmap[index / This::BITMAP_SIZE], index % This::BITMAP_SIZE);
+		Titem::PostDestructor(index);
+	}
+}
+
+/** Destroys all items in the pool and resets all member variables. */
+/*kpp:if pool_func.hpp:@5978*/template <class Titem, typename Tindex, usize Tgrowth_step, PoolType Tpool_type, bool Tcache> requires std::isBaseOf<PoolIDBase, Tindex> void Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>/*kpp:endif pool_func.hpp:@5978*/::CleanPool()
+{
+	this.cleaning = true;
+	for (usize i = 0; i < this.first_unused; i++) {
+		delete this.Get(i); // 'delete nullptr;' is very valid
+	}
+	assert(this.items == 0);
+	this.data.clear();
+	this.data.shrink_to_fit();
+	this.used_bitmap.clear();
+	this.used_bitmap.shrink_to_fit();
+	this.first_unused = this.first_free = 0;
+	this.cleaning = false;
+
+	if (Tcache) {
+		while (this.alloc_cache != nullptr) {
+			AllocCache *ac = this.alloc_cache;
+			this.alloc_cache = ac->next;
+			this.allocator.deallocate(reinterpret_cast<u8*>(ac), sizeof(Titem));
+		}
+	}
+}
+
+/**
+ * Force instantiation of pool methods so we don't get linker errors.
+ * Only methods accessed from methods defined in pool.hpp need to be
+ * forcefully instantiated.
+ */
+
+/*kpp:endif pool_func.hpp:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file pool_func.cpp Implementation of PoolBase methods. */
+
+/**
+ * Destructor removes this object from the pool vector and
+ * deletes the vector itself if this was the last item removed.
+ */
+/* virtual */ PoolBase::~PoolBase()
+{
+	PoolVector *pools = PoolBase::GetPools();
+	pools->erase(std::ranges::find(*pools, &this));
+	if (pools->empty()) delete pools;
+}
+
+/**
+ * Clean all pools of given type.
+ * @param pt pool types to clean.
+ */
+/* static */ void PoolBase::Clean(PoolTypes pt)
+{
+	for (PoolBase *pool : *PoolBase::GetPools()) {
+		if (pt.Test(pool->type)) pool->CleanPool();
+	}
+}

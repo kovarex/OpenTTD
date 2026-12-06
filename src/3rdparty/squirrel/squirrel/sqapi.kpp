@@ -1,0 +1,1254 @@
+/*
+ * see copyright notice in squirrel.h
+ */
+
+bool sq_aux_gettypedarg(HSQUIRRELVM v,SQInteger idx,SQObjectType type,SQObjectPtr **o)
+{
+	*o = &stack_get(v,idx);
+	if(/*kpp:if sqapi.cpp:@635*/((**o)._type)/*kpp:endif sqapi.cpp:@635*/ != type){
+		SQObjectPtr oval = v->PrintObjVal(**o);
+		v->Raise_Error(std::toString("wrong argument type, expected '", IdType2Name(type), "' got '", std::codePoints(fmtText(/*kpp:if sqapi.cpp:@795*/(oval)._unVal.pString->View()/*kpp:endif sqapi.cpp:@795*/), 50), "'"));
+		return false;
+	}
+	return true;
+}
+
+SQInteger sq_aux_throwobject(HSQUIRRELVM v,SQObjectPtr &e)
+{
+	v->_lasterror = e;
+	return SQ_ERROR;
+}
+
+SQInteger sq_aux_invalidtype(HSQUIRRELVM v,SQObjectType type)
+{
+	return sq_throwerror(v, std::toString("unexpected type ", IdType2Name(type)));
+}
+
+HSQUIRRELVM sq_open(SQInteger initialstacksize)
+{
+	SQSharedState *ss;
+	SQVM *v;
+	/*kpp:if sqapi.cpp:@1419*/{ss=(SQSharedState *)sq_vm_malloc(sizeof(SQSharedState));new (ss) SQSharedState;}/*kpp:endif sqapi.cpp:@1419*/;
+	v = (SQVM *)/*kpp:if sqapi.cpp:@1459*/sq_vm_malloc((sizeof(SQVM)));/*kpp:endif sqapi.cpp:@1459*/;
+	new (v, sizeof(SQVM)) SQVM(ss);
+	ss->_root_vm = v;
+	if(v->Init(nullptr, initialstacksize)) {
+		return v;
+	} else {
+		/*kpp:if sqapi.cpp:@1602*/{v->~SQVM();sq_vm_free(v,sizeof(SQVM));}/*kpp:endif sqapi.cpp:@1602*/;
+		return nullptr;
+	}
+	return v;
+}
+
+HSQUIRRELVM sq_newthread(HSQUIRRELVM friendvm, SQInteger initialstacksize)
+{
+	SQSharedState *ss;
+	SQVM *v;
+	ss=/*kpp:if sqapi.cpp:@1768*/(friendvm)->_sharedstate/*kpp:endif sqapi.cpp:@1768*/;
+
+	v= (SQVM *)/*kpp:if sqapi.cpp:@1796*/sq_vm_malloc((sizeof(SQVM)));/*kpp:endif sqapi.cpp:@1796*/;
+	new (v, sizeof(SQVM)) SQVM(ss);
+
+	if(v->Init(friendvm, initialstacksize)) {
+		friendvm->Push(v);
+		return v;
+	} else {
+		/*kpp:if sqapi.cpp:@1943*/{v->~SQVM();sq_vm_free(v,sizeof(SQVM));}/*kpp:endif sqapi.cpp:@1943*/;
+		return nullptr;
+	}
+}
+
+SQInteger sq_getvmstate(HSQUIRRELVM v)
+{
+	if(v->_suspended)
+		return SQ_VMSTATE_SUSPENDED;
+	else {
+		if(v->_callsstacksize != 0) return SQ_VMSTATE_RUNNING;
+		else return SQ_VMSTATE_IDLE;
+	}
+}
+
+void sq_decreaseops(HSQUIRRELVM v, i32 amount)
+{
+	v->DecreaseOps(amount);
+}
+
+bool sq_can_suspend(HSQUIRRELVM v)
+{
+	return v->_nnativecalls <= 2;
+}
+
+void sq_seterrorhandler(HSQUIRRELVM v)
+{
+	SQObject o = stack_get(v, -1);
+	if(/*kpp:if sqapi.cpp:@2405*/((o)._type==OT_CLOSURE)/*kpp:endif sqapi.cpp:@2405*/ || /*kpp:if sqapi.cpp:@2424*/((o)._type==OT_NATIVECLOSURE)/*kpp:endif sqapi.cpp:@2424*/ || /*kpp:if sqapi.cpp:@2449*/((o)._type==OT_NULL)/*kpp:endif sqapi.cpp:@2449*/) {
+		v->_errorhandler = o;
+		v->Pop();
+	}
+}
+
+void sq_setdebughook(HSQUIRRELVM v)
+{
+	SQObject o = stack_get(v,-1);
+	if(/*kpp:if sqapi.cpp:@2580*/((o)._type==OT_CLOSURE)/*kpp:endif sqapi.cpp:@2580*/ || /*kpp:if sqapi.cpp:@2599*/((o)._type==OT_NATIVECLOSURE)/*kpp:endif sqapi.cpp:@2599*/ || /*kpp:if sqapi.cpp:@2624*/((o)._type==OT_NULL)/*kpp:endif sqapi.cpp:@2624*/) {
+		v->_debughook = o;
+		v->Pop();
+	}
+}
+
+void sq_close(HSQUIRRELVM v)
+{
+	SQSharedState *ss = /*kpp:if sqapi.cpp:@2731*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@2731*/;
+	/*kpp:if sqapi.cpp:@2740*/((ss->_root_vm)._unVal.pThread)/*kpp:endif sqapi.cpp:@2740*/->Finalize();
+	/*kpp:if sqapi.cpp:@2776*/{ss->~SQSharedState();sq_vm_free(ss,sizeof(SQSharedState));}/*kpp:endif sqapi.cpp:@2776*/;
+}
+
+SQRESULT sq_compile(HSQUIRRELVM v,SQLEXREADFUNC read,SQUserPointer p,std::StringView sourcename,SQBool raiseerror)
+{
+	SQObjectPtr o;
+	if(Compile(v, read, p, sourcename, o, raiseerror != 0, /*kpp:if sqapi.cpp:@2999*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@2999*/->_debuginfo)) {
+		v->Push(SQClosure::Create(/*kpp:if sqapi.cpp:@3050*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@3050*/, /*kpp:if sqapi.cpp:@3058*/((o)._unVal.pFunctionProto)/*kpp:endif sqapi.cpp:@3058*/));
+		return SQ_OK;
+	}
+	return SQ_ERROR;
+}
+
+void sq_enabledebuginfo(HSQUIRRELVM v, SQBool enable)
+{
+	/*kpp:if sqapi.cpp:@3172*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@3172*/->_debuginfo = enable != 0;
+}
+
+void sq_notifyallexceptions(HSQUIRRELVM v, SQBool enable)
+{
+	/*kpp:if sqapi.cpp:@3270*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@3270*/->_notifyallexceptions = enable != 0;
+}
+
+void sq_addref(HSQUIRRELVM v,HSQOBJECT *po)
+{
+	if(!/*kpp:if sqapi.cpp:@3368*/(/*kpp:if sqapi.cpp:@3381*/((*po)._type)/*kpp:endif sqapi.cpp:@3381*/&SQOBJECT_REF_COUNTED)/*kpp:endif sqapi.cpp:@3368*/) return;
+/*kpp:if sqapi.cpp:0*/
+	/*kpp:if sqapi.cpp:@3469*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@3469*/->_refs_table.AddRef(*po);
+/*kpp:endif sqapi.cpp:0*/
+}
+
+SQBool sq_release(HSQUIRRELVM v,HSQOBJECT *po)
+{
+	if(!/*kpp:if sqapi.cpp:@3566*/(/*kpp:if sqapi.cpp:@3579*/((*po)._type)/*kpp:endif sqapi.cpp:@3579*/&SQOBJECT_REF_COUNTED)/*kpp:endif sqapi.cpp:@3566*/) return SQTrue;
+/*kpp:if sqapi.cpp:1*/
+	return /*kpp:if sqapi.cpp:@3747*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@3747*/->_refs_table.Release(*po);
+/*kpp:endif sqapi.cpp:1*/
+}
+
+std::Optional<std::StringView> sq_objtostring(HSQOBJECT *o)
+{
+	if(/*kpp:if sqapi.cpp:@3858*/((*o)._type)/*kpp:endif sqapi.cpp:@3858*/ == OT_STRING) {
+		return /*kpp:if sqapi.cpp:@3895*/(*o)._unVal.pString->View()/*kpp:endif sqapi.cpp:@3895*/;
+	}
+	return std::nullopt;
+}
+
+SQInteger sq_objtointeger(HSQOBJECT *o)
+{
+	if(/*kpp:if sqapi.cpp:@3985*/((*o)._type&SQOBJECT_NUMERIC)/*kpp:endif sqapi.cpp:@3985*/) {
+		return /*kpp:if sqapi.cpp:@4014*/( (((*o)._type)==OT_FLOAT)?(SQInteger)((*o)._unVal.fFloat):((*o)._unVal.nInteger))/*kpp:endif sqapi.cpp:@4014*/;
+	}
+	return 0;
+}
+
+SQFloat sq_objtofloat(HSQOBJECT *o)
+{
+	if(/*kpp:if sqapi.cpp:@4088*/((*o)._type&SQOBJECT_NUMERIC)/*kpp:endif sqapi.cpp:@4088*/) {
+		return /*kpp:if sqapi.cpp:@4117*/((((*o)._type)==OT_INTEGER)?(SQFloat)((*o)._unVal.nInteger):((*o)._unVal.fFloat))/*kpp:endif sqapi.cpp:@4117*/;
+	}
+	return 0;
+}
+
+SQBool sq_objtobool(HSQOBJECT *o)
+{
+	if(/*kpp:if sqapi.cpp:@4187*/((*o)._type==OT_BOOL)/*kpp:endif sqapi.cpp:@4187*/) {
+		return /*kpp:if sqapi.cpp:@4213*/((*o)._unVal.nInteger)/*kpp:endif sqapi.cpp:@4213*/;
+	}
+	return SQFalse;
+}
+
+void sq_pushnull(HSQUIRRELVM v)
+{
+	v->Push(_null_);
+}
+
+void sq_pushstring(HSQUIRRELVM v,std::StringView s)
+{
+	v->Push(SQObjectPtr(SQString::Create(/*kpp:if sqapi.cpp:@4398*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@4398*/, s)));
+}
+
+void sq_pushinteger(HSQUIRRELVM v,SQInteger n)
+{
+	v->Push(n);
+}
+
+void sq_pushbool(HSQUIRRELVM v,SQBool b)
+{
+	v->Push(b != 0);
+}
+
+void sq_pushfloat(HSQUIRRELVM v,SQFloat n)
+{
+	v->Push(n);
+}
+
+void sq_pushuserpointer(HSQUIRRELVM v,SQUserPointer p)
+{
+	v->Push(p);
+}
+
+SQUserPointer sq_newuserdata(HSQUIRRELVM v,SQUnsignedInteger size)
+{
+	SQUserData *ud = SQUserData::Create(/*kpp:if sqapi.cpp:@4784*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@4784*/, size);
+	v->Push(ud);
+	return ud->_val;
+}
+
+void sq_newtable(HSQUIRRELVM v)
+{
+	v->Push(SQTable::Create(/*kpp:if sqapi.cpp:@4893*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@4893*/, 0));
+}
+
+void sq_newarray(HSQUIRRELVM v,SQInteger size)
+{
+	v->Push(SQArray::Create(/*kpp:if sqapi.cpp:@4983*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@4983*/, size));
+}
+
+SQRESULT sq_newclass(HSQUIRRELVM v,SQBool hasbase)
+{
+	SQClass *baseclass = nullptr;
+	if(hasbase) {
+		SQObjectPtr &base = stack_get(v,-1);
+		if(/*kpp:if sqapi.cpp:@5145*/((base)._type)/*kpp:endif sqapi.cpp:@5145*/ != OT_CLASS)
+			return sq_throwerror(v,"invalid base type");
+		baseclass = /*kpp:if sqapi.cpp:@5231*/((base)._unVal.pClass)/*kpp:endif sqapi.cpp:@5231*/;
+	}
+	SQClass *newclass = SQClass::Create(/*kpp:if sqapi.cpp:@5285*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@5285*/, baseclass);
+	if(baseclass) v->Pop();
+	v->Push(newclass);
+	return SQ_OK;
+}
+
+SQBool sq_instanceof(HSQUIRRELVM v)
+{
+	SQObjectPtr &inst = stack_get(v,-1);
+	SQObjectPtr &cl = stack_get(v,-2);
+	if(/*kpp:if sqapi.cpp:@5484*/((inst)._type)/*kpp:endif sqapi.cpp:@5484*/ != OT_INSTANCE || /*kpp:if sqapi.cpp:@5513*/((cl)._type)/*kpp:endif sqapi.cpp:@5513*/ != OT_CLASS)
+		return sq_throwerror(v,"invalid param type");
+	return /*kpp:if sqapi.cpp:@5591*/((inst)._unVal.pInstance)/*kpp:endif sqapi.cpp:@5591*/->InstanceOf(/*kpp:if sqapi.cpp:@5619*/((cl)._unVal.pClass)/*kpp:endif sqapi.cpp:@5619*/)?SQTrue:SQFalse;
+}
+
+SQRESULT sq_arrayappend(HSQUIRRELVM v,SQInteger idx)
+{
+	/*kpp:if sqapi.cpp:@5706*/{ if(sq_gettop(v) < 2){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@5706*/;
+	SQObjectPtr *arr;
+	/*kpp:if sqapi.cpp:@5751*/{ if(!sq_aux_gettypedarg(v,idx,OT_ARRAY,&arr)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@5751*/;
+	/*kpp:if sqapi.cpp:@5788*/((*arr)._unVal.pArray)/*kpp:endif sqapi.cpp:@5788*/->Append(v->GetUp(-1));
+	v->Pop(1);
+	return SQ_OK;
+}
+
+SQRESULT sq_arraypop(HSQUIRRELVM v,SQInteger idx,SQBool pushval)
+{
+	/*kpp:if sqapi.cpp:@5922*/{ if(sq_gettop(v) < 1){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@5922*/;
+	SQObjectPtr *arr;
+	/*kpp:if sqapi.cpp:@5968*/{ if(!sq_aux_gettypedarg(v,idx,OT_ARRAY,&arr)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@5968*/;
+	if(/*kpp:if sqapi.cpp:@6008*/((*arr)._unVal.pArray)/*kpp:endif sqapi.cpp:@6008*/->Size() > 0) {
+        if(pushval != 0){ v->Push(/*kpp:if sqapi.cpp:@6070*/((*arr)._unVal.pArray)/*kpp:endif sqapi.cpp:@6070*/->Top()); }
+		/*kpp:if sqapi.cpp:@6096*/((*arr)._unVal.pArray)/*kpp:endif sqapi.cpp:@6096*/->Pop();
+		return SQ_OK;
+	}
+	return sq_throwerror(v, "empty array");
+}
+
+SQRESULT sq_arrayresize(HSQUIRRELVM v,SQInteger idx,SQInteger newsize)
+{
+	/*kpp:if sqapi.cpp:@6254*/{ if(sq_gettop(v) < 1){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@6254*/;
+	SQObjectPtr *arr;
+	/*kpp:if sqapi.cpp:@6299*/{ if(!sq_aux_gettypedarg(v,idx,OT_ARRAY,&arr)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@6299*/;
+	if(newsize >= 0) {
+		/*kpp:if sqapi.cpp:@6357*/((*arr)._unVal.pArray)/*kpp:endif sqapi.cpp:@6357*/->Resize(newsize);
+		return SQ_OK;
+	}
+	return sq_throwerror(v,"negative size");
+}
+
+SQRESULT sq_arrayreverse(HSQUIRRELVM v,SQInteger idx)
+{
+	/*kpp:if sqapi.cpp:@6510*/{ if(sq_gettop(v) < 1){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@6510*/;
+	SQObjectPtr *o;
+	/*kpp:if sqapi.cpp:@6554*/{ if(!sq_aux_gettypedarg(v,idx,OT_ARRAY,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@6554*/;
+	SQArray *arr = /*kpp:if sqapi.cpp:@6604*/((*o)._unVal.pArray)/*kpp:endif sqapi.cpp:@6604*/;
+	if(arr->Size() > 0) {
+		SQObjectPtr t;
+		SQInteger size = arr->Size();
+		SQInteger n = size >> 1; size -= 1;
+		for(SQInteger i = 0; i < n; i++) {
+			t = arr->_values[i];
+			arr->_values[i] = arr->_values[size-i];
+			arr->_values[size-i] = t;
+		}
+		return SQ_OK;
+	}
+	return SQ_OK;
+}
+
+SQRESULT sq_arrayremove(HSQUIRRELVM v,SQInteger idx,SQInteger itemidx)
+{
+	/*kpp:if sqapi.cpp:@6974*/{ if(sq_gettop(v) < 1){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@6974*/;
+	SQObjectPtr *arr;
+	/*kpp:if sqapi.cpp:@7020*/{ if(!sq_aux_gettypedarg(v,idx,OT_ARRAY,&arr)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@7020*/;
+	return /*kpp:if sqapi.cpp:@7064*/((*arr)._unVal.pArray)/*kpp:endif sqapi.cpp:@7064*/->Remove(itemidx) ? SQ_OK : sq_throwerror(v,"index out of range");
+}
+
+SQRESULT sq_arrayinsert(HSQUIRRELVM v,SQInteger idx,SQInteger destpos)
+{
+	/*kpp:if sqapi.cpp:@7220*/{ if(sq_gettop(v) < 1){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@7220*/;
+	SQObjectPtr *arr;
+	/*kpp:if sqapi.cpp:@7266*/{ if(!sq_aux_gettypedarg(v,idx,OT_ARRAY,&arr)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@7266*/;
+	SQRESULT ret = /*kpp:if sqapi.cpp:@7318*/((*arr)._unVal.pArray)/*kpp:endif sqapi.cpp:@7318*/->Insert(destpos, v->GetUp(-1)) ? SQ_OK : sq_throwerror(v,"index out of range");
+	v->Pop();
+	return ret;
+}
+
+void sq_newclosure(HSQUIRRELVM v,SQFUNCTION func,SQUnsignedInteger nfreevars)
+{
+	SQNativeClosure *nc = SQNativeClosure::Create(/*kpp:if sqapi.cpp:@7566*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@7566*/, func);
+	for(SQUnsignedInteger i = 0; i < nfreevars; i++) {
+		nc->_outervalues.push_back(v->Top());
+		v->Pop();
+	}
+	v->Push(SQObjectPtr(nc));
+}
+
+SQRESULT sq_getclosureinfo(HSQUIRRELVM v,SQInteger idx,SQUnsignedInteger *nparams,SQUnsignedInteger *nfreevars)
+{
+	SQObject o = stack_get(v, idx);
+	if(/*kpp:if sqapi.cpp:@7869*/((o)._type==OT_CLOSURE)/*kpp:endif sqapi.cpp:@7869*/) {
+		SQClosure *c = /*kpp:if sqapi.cpp:@7905*/((o)._unVal.pClosure)/*kpp:endif sqapi.cpp:@7905*/;
+		SQFunctionProto *proto = /*kpp:if sqapi.cpp:@7945*/((c->_function)._unVal.pFunctionProto)/*kpp:endif sqapi.cpp:@7945*/;
+		*nparams = (SQUnsignedInteger)proto->_nparameters;
+        *nfreevars = (SQUnsignedInteger)c->_outervalues.size();
+		return SQ_OK;
+	}
+	return sq_throwerror(v,"the object is not a closure");
+}
+
+SQRESULT sq_setnativeclosurename(HSQUIRRELVM v,SQInteger idx,std::StringView name)
+{
+	SQObject o = stack_get(v, idx);
+	if(/*kpp:if sqapi.cpp:@8289*/((o)._type==OT_NATIVECLOSURE)/*kpp:endif sqapi.cpp:@8289*/) {
+		SQNativeClosure *nc = /*kpp:if sqapi.cpp:@8338*/((o)._unVal.pNativeClosure)/*kpp:endif sqapi.cpp:@8338*/;
+		nc->_name = SQString::Create(/*kpp:if sqapi.cpp:@8388*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@8388*/,name);
+		return SQ_OK;
+	}
+	return sq_throwerror(v,"the object is not a nativeclosure");
+}
+
+SQRESULT sq_setparamscheck(HSQUIRRELVM v,SQInteger nparamscheck,std::Optional<std::StringView> typemask)
+{
+	SQObject o = stack_get(v, -1);
+	if(!/*kpp:if sqapi.cpp:@8631*/((o)._type==OT_NATIVECLOSURE)/*kpp:endif sqapi.cpp:@8631*/)
+		return sq_throwerror(v, "native closure expected");
+	SQNativeClosure *nc = /*kpp:if sqapi.cpp:@8731*/((o)._unVal.pNativeClosure)/*kpp:endif sqapi.cpp:@8731*/;
+	nc->_nparamscheck = nparamscheck;
+	if(typemask.has_value()) {
+		SQIntVec res;
+		if(!CompileTypemask(res, *typemask))
+			return sq_throwerror(v, "invalid typemask");
+		nc->_typecheck.copy(res);
+	}
+	else {
+		nc->_typecheck.resize(0);
+	}
+	if(nparamscheck == SQ_MATCHTYPEMASKSTRING) {
+		nc->_nparamscheck = nc->_typecheck.size();
+	}
+	return SQ_OK;
+}
+
+SQRESULT sq_bindenv(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &o = stack_get(v,idx);
+	if(!/*kpp:if sqapi.cpp:@9190*/((o)._type==OT_NATIVECLOSURE)/*kpp:endif sqapi.cpp:@9190*/ &&
+		!/*kpp:if sqapi.cpp:@9218*/((o)._type==OT_CLOSURE)/*kpp:endif sqapi.cpp:@9218*/)
+		return sq_throwerror(v,"the target is not a closure");
+    SQObjectPtr &env = stack_get(v,-1);
+	if(!/*kpp:if sqapi.cpp:@9337*/((env)._type==OT_TABLE)/*kpp:endif sqapi.cpp:@9337*/ &&
+		!/*kpp:if sqapi.cpp:@9359*/((env)._type==OT_CLASS)/*kpp:endif sqapi.cpp:@9359*/ &&
+		!/*kpp:if sqapi.cpp:@9381*/((env)._type==OT_INSTANCE)/*kpp:endif sqapi.cpp:@9381*/)
+		return sq_throwerror(v,"invalid environment");
+	SQObjectPtr w = /*kpp:if sqapi.cpp:@9467*/((env)._unVal.pRefCounted)/*kpp:endif sqapi.cpp:@9467*/->GetWeakRef(/*kpp:if sqapi.cpp:@9496*/((env)._type)/*kpp:endif sqapi.cpp:@9496*/);
+	SQObjectPtr ret;
+	if(/*kpp:if sqapi.cpp:@9530*/((o)._type==OT_CLOSURE)/*kpp:endif sqapi.cpp:@9530*/) {
+		SQClosure *c = /*kpp:if sqapi.cpp:@9566*/((o)._unVal.pClosure)/*kpp:endif sqapi.cpp:@9566*/->Clone();
+		c->_env = w;
+		ret = c;
+	}
+	else { //then must be a native closure
+		SQNativeClosure *c = /*kpp:if sqapi.cpp:@9680*/((o)._unVal.pNativeClosure)/*kpp:endif sqapi.cpp:@9680*/->Clone();
+		c->_env = w;
+		ret = c;
+	}
+	v->Pop();
+	v->Push(ret);
+	return SQ_OK;
+}
+
+SQRESULT sq_clear(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObject &o=stack_get(v,idx);
+	switch(/*kpp:if sqapi.cpp:@9869*/((o)._type)/*kpp:endif sqapi.cpp:@9869*/) {
+		case OT_TABLE: /*kpp:if sqapi.cpp:@9897*/((o)._unVal.pTable)/*kpp:endif sqapi.cpp:@9897*/->Clear();
+		case OT_ARRAY: /*kpp:if sqapi.cpp:@9941*/((o)._unVal.pArray)/*kpp:endif sqapi.cpp:@9941*/->Resize(0);
+		default:
+			return sq_throwerror(v, "clear only works on table and array");
+	}
+	return SQ_OK;
+}
+
+void sq_pushroottable(HSQUIRRELVM v)
+{
+	v->Push(v->_roottable);
+}
+
+void sq_pushregistrytable(HSQUIRRELVM v)
+{
+	v->Push(/*kpp:if sqapi.cpp:@10198*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@10198*/->_registry);
+}
+
+void sq_pushconsttable(HSQUIRRELVM v)
+{
+	v->Push(/*kpp:if sqapi.cpp:@10270*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@10270*/->_consts);
+}
+
+SQRESULT sq_setroottable(HSQUIRRELVM v)
+{
+	SQObject o = stack_get(v, -1);
+	if(/*kpp:if sqapi.cpp:@10369*/((o)._type==OT_TABLE)/*kpp:endif sqapi.cpp:@10369*/ || /*kpp:if sqapi.cpp:@10386*/((o)._type==OT_NULL)/*kpp:endif sqapi.cpp:@10386*/) {
+		v->_roottable = o;
+		v->Pop();
+		return SQ_OK;
+	}
+	return sq_throwerror(v, "invalid type");
+}
+
+SQRESULT sq_setconsttable(HSQUIRRELVM v)
+{
+	SQObject o = stack_get(v, -1);
+	if(/*kpp:if sqapi.cpp:@10578*/((o)._type==OT_TABLE)/*kpp:endif sqapi.cpp:@10578*/) {
+		/*kpp:if sqapi.cpp:@10597*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@10597*/->_consts = o;
+		v->Pop();
+		return SQ_OK;
+	}
+	return sq_throwerror(v, "invalid type, expected table");
+}
+
+void sq_setforeignptr(HSQUIRRELVM v,SQUserPointer p)
+{
+	v->_foreignptr = p;
+}
+
+SQUserPointer sq_getforeignptr(HSQUIRRELVM v)
+{
+	return v->_foreignptr;
+}
+
+void sq_push(HSQUIRRELVM v,SQInteger idx)
+{
+	v->Push(stack_get(v, idx));
+}
+
+SQObjectType sq_gettype(HSQUIRRELVM v,SQInteger idx)
+{
+	return /*kpp:if sqapi.cpp:@11003*/((stack_get(v, idx))._type)/*kpp:endif sqapi.cpp:@11003*/;
+}
+
+void sq_tostring(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &o = stack_get(v, idx);
+	SQObjectPtr res;
+	v->ToString(o,res);
+	v->Push(res);
+}
+
+void sq_tobool(HSQUIRRELVM v, SQInteger idx, SQBool *b)
+{
+	SQObjectPtr &o = stack_get(v, idx);
+	*b = v->IsFalse(o)?SQFalse:SQTrue;
+}
+
+SQRESULT sq_getinteger(HSQUIRRELVM v,SQInteger idx,SQInteger *i)
+{
+	SQObjectPtr &o = stack_get(v, idx);
+	if(/*kpp:if sqapi.cpp:@11416*/((o)._type&SQOBJECT_NUMERIC)/*kpp:endif sqapi.cpp:@11416*/) {
+		*i = /*kpp:if sqapi.cpp:@11442*/( (((o)._type)==OT_FLOAT)?(SQInteger)((o)._unVal.fFloat):((o)._unVal.nInteger))/*kpp:endif sqapi.cpp:@11442*/;
+		return SQ_OK;
+	}
+	return SQ_ERROR;
+}
+
+SQRESULT sq_getfloat(HSQUIRRELVM v,SQInteger idx,SQFloat *f)
+{
+	SQObjectPtr &o = stack_get(v, idx);
+	if(/*kpp:if sqapi.cpp:@11600*/((o)._type&SQOBJECT_NUMERIC)/*kpp:endif sqapi.cpp:@11600*/) {
+		*f = /*kpp:if sqapi.cpp:@11626*/((((o)._type)==OT_INTEGER)?(SQFloat)((o)._unVal.nInteger):((o)._unVal.fFloat))/*kpp:endif sqapi.cpp:@11626*/;
+		return SQ_OK;
+	}
+	return SQ_ERROR;
+}
+
+SQRESULT sq_getbool(HSQUIRRELVM v,SQInteger idx,SQBool *b)
+{
+	SQObjectPtr &o = stack_get(v, idx);
+	if(/*kpp:if sqapi.cpp:@11780*/((o)._type==OT_BOOL)/*kpp:endif sqapi.cpp:@11780*/) {
+		*b = /*kpp:if sqapi.cpp:@11803*/((o)._unVal.nInteger)/*kpp:endif sqapi.cpp:@11803*/;
+		return SQ_OK;
+	}
+	return SQ_ERROR;
+}
+
+SQRESULT sq_getstring(HSQUIRRELVM v,SQInteger idx,std::StringView &str)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@11959*/{ if(!sq_aux_gettypedarg(v,idx,OT_STRING,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@11959*/;
+	str = /*kpp:if sqapi.cpp:@12001*/(*o)._unVal.pString->View()/*kpp:endif sqapi.cpp:@12001*/;
+	return SQ_OK;
+}
+
+SQRESULT sq_getthread(HSQUIRRELVM v,SQInteger idx,HSQUIRRELVM *thread)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@12136*/{ if(!sq_aux_gettypedarg(v,idx,OT_THREAD,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@12136*/;
+	*thread = /*kpp:if sqapi.cpp:@12182*/((*o)._unVal.pThread)/*kpp:endif sqapi.cpp:@12182*/;
+	return SQ_OK;
+}
+
+SQRESULT sq_clone(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &o = stack_get(v,idx);
+	v->Push(_null_);
+	if(!v->Clone(o, stack_get(v, -1))){
+		v->Pop();
+		return sq_aux_invalidtype(v, /*kpp:if sqapi.cpp:@12396*/((o)._type)/*kpp:endif sqapi.cpp:@12396*/);
+	}
+	return SQ_OK;
+}
+
+SQInteger sq_getsize(HSQUIRRELVM v, SQInteger idx)
+{
+	SQObjectPtr &o = stack_get(v, idx);
+	SQObjectType type = /*kpp:if sqapi.cpp:@12538*/((o)._type)/*kpp:endif sqapi.cpp:@12538*/;
+	switch(type) {
+	case OT_STRING:		return /*kpp:if sqapi.cpp:@12588*/((o)._unVal.pString)/*kpp:endif sqapi.cpp:@12588*/->View().size();
+	case OT_TABLE:		return /*kpp:if sqapi.cpp:@12639*/((o)._unVal.pTable)/*kpp:endif sqapi.cpp:@12639*/->CountUsed();
+	case OT_ARRAY:		return /*kpp:if sqapi.cpp:@12687*/((o)._unVal.pArray)/*kpp:endif sqapi.cpp:@12687*/->Size();
+	case OT_USERDATA:	return /*kpp:if sqapi.cpp:@12732*/((o)._unVal.pUserData)/*kpp:endif sqapi.cpp:@12732*/->_size;
+	case OT_INSTANCE:	return /*kpp:if sqapi.cpp:@12779*/((o)._unVal.pInstance)/*kpp:endif sqapi.cpp:@12779*/->_class->_udsize;
+	case OT_CLASS:		return /*kpp:if sqapi.cpp:@12834*/((o)._unVal.pClass)/*kpp:endif sqapi.cpp:@12834*/->_udsize;
+	default:
+		return sq_aux_invalidtype(v, type);
+	}
+}
+
+SQRESULT sq_getuserdata(HSQUIRRELVM v,SQInteger idx,SQUserPointer *p,SQUserPointer *typetag)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@13031*/{ if(!sq_aux_gettypedarg(v,idx,OT_USERDATA,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@13031*/;
+	(*p) = /*kpp:if sqapi.cpp:@13076*/(*o)._unVal.pUserData->_val/*kpp:endif sqapi.cpp:@13076*/;
+	if(typetag) *typetag = /*kpp:if sqapi.cpp:@13118*/((*o)._unVal.pUserData)/*kpp:endif sqapi.cpp:@13118*/->_typetag;
+	return SQ_OK;
+}
+
+SQRESULT sq_settypetag(HSQUIRRELVM v,SQInteger idx,SQUserPointer typetag)
+{
+	SQObjectPtr &o = stack_get(v,idx);
+	switch(/*kpp:if sqapi.cpp:@13281*/((o)._type)/*kpp:endif sqapi.cpp:@13281*/) {
+		case OT_USERDATA:	/*kpp:if sqapi.cpp:@13312*/((o)._unVal.pUserData)/*kpp:endif sqapi.cpp:@13312*/->_typetag = typetag;
+		case OT_CLASS:		/*kpp:if sqapi.cpp:@13371*/((o)._unVal.pClass)/*kpp:endif sqapi.cpp:@13371*/->_typetag = typetag;
+		default:			return sq_throwerror(v,"invalid object type");
+	}
+	return SQ_OK;
+}
+
+SQRESULT sq_getobjtypetag(HSQOBJECT *o,SQUserPointer * typetag)
+{
+  switch(/*kpp:if sqapi.cpp:@13566*/((*o)._type)/*kpp:endif sqapi.cpp:@13566*/) {
+    case OT_INSTANCE: *typetag = /*kpp:if sqapi.cpp:@13611*/((*o)._unVal.pInstance)/*kpp:endif sqapi.cpp:@13611*/->_class->_typetag;
+    case OT_USERDATA: *typetag = /*kpp:if sqapi.cpp:@13684*/((*o)._unVal.pUserData)/*kpp:endif sqapi.cpp:@13684*/->_typetag;
+    case OT_CLASS:    *typetag = /*kpp:if sqapi.cpp:@13749*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@13749*/->_typetag;
+    default: return SQ_ERROR;
+  }
+  return SQ_OK;
+}
+
+SQRESULT sq_gettypetag(HSQUIRRELVM v,SQInteger idx,SQUserPointer *typetag)
+{
+	SQObjectPtr &o = stack_get(v,idx);
+	if(/*kpp:if sqapi.cpp:@13948*/(sq_getobjtypetag(&o,typetag)<0)/*kpp:endif sqapi.cpp:@13948*/)
+		return sq_throwerror(v,"invalid object type");
+	return SQ_OK;
+}
+
+SQRESULT sq_getuserpointer(HSQUIRRELVM v, SQInteger idx, SQUserPointer *p)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@14161*/{ if(!sq_aux_gettypedarg(v,idx,OT_USERPOINTER,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@14161*/;
+	(*p) = /*kpp:if sqapi.cpp:@14209*/((*o)._unVal.pUserPointer)/*kpp:endif sqapi.cpp:@14209*/;
+	return SQ_OK;
+}
+
+SQRESULT sq_setinstanceup(HSQUIRRELVM v, SQInteger idx, SQUserPointer p)
+{
+	SQObjectPtr &o = stack_get(v,idx);
+	if(/*kpp:if sqapi.cpp:@14360*/((o)._type)/*kpp:endif sqapi.cpp:@14360*/ != OT_INSTANCE) return sq_throwerror(v,"the object is not a class instance");
+	/*kpp:if sqapi.cpp:@14447*/((o)._unVal.pInstance)/*kpp:endif sqapi.cpp:@14447*/->_userpointer = p;
+	return SQ_OK;
+}
+
+SQRESULT sq_setclassudsize(HSQUIRRELVM v, SQInteger idx, SQInteger udsize)
+{
+	SQObjectPtr &o = stack_get(v,idx);
+	if(/*kpp:if sqapi.cpp:@14614*/((o)._type)/*kpp:endif sqapi.cpp:@14614*/ != OT_CLASS) return sq_throwerror(v,"the object is not a class");
+	if(/*kpp:if sqapi.cpp:@14692*/((o)._unVal.pClass)/*kpp:endif sqapi.cpp:@14692*/->_locked) return sq_throwerror(v,"the class is locked");
+	/*kpp:if sqapi.cpp:@14760*/((o)._unVal.pClass)/*kpp:endif sqapi.cpp:@14760*/->_udsize = udsize;
+	return SQ_OK;
+}
+
+SQRESULT sq_getinstanceup(HSQUIRRELVM v, SQInteger idx, SQUserPointer *p,SQUserPointer typetag)
+{
+	SQObjectPtr &o = stack_get(v,idx);
+	if(/*kpp:if sqapi.cpp:@14946*/((o)._type)/*kpp:endif sqapi.cpp:@14946*/ != OT_INSTANCE) return sq_throwerror(v,"the object is not a class instance");
+	(*p) = /*kpp:if sqapi.cpp:@15040*/((o)._unVal.pInstance)/*kpp:endif sqapi.cpp:@15040*/->_userpointer;
+	if(typetag != nullptr) {
+		SQClass *cl = /*kpp:if sqapi.cpp:@15110*/((o)._unVal.pInstance)/*kpp:endif sqapi.cpp:@15110*/->_class;
+		do{
+			if(cl->_typetag == typetag)
+				return SQ_OK;
+			cl = cl->_base;
+		}while(cl != nullptr);
+		return sq_throwerror(v,"invalid type tag");
+	}
+	return SQ_OK;
+}
+
+SQInteger sq_gettop(HSQUIRRELVM v)
+{
+	return (v->_top) - v->_stackbase;
+}
+
+void sq_settop(HSQUIRRELVM v, SQInteger newtop)
+{
+	SQInteger top = sq_gettop(v);
+	if(top > newtop)
+		sq_pop(v, top - newtop);
+	else
+		while(top++ < newtop) sq_pushnull(v);
+}
+
+void sq_pop(HSQUIRRELVM v, SQInteger nelemstopop)
+{
+	assert(v->_top >= nelemstopop);
+	v->Pop(nelemstopop);
+}
+
+void sq_poptop(HSQUIRRELVM v)
+{
+	assert(v->_top >= 1);
+    v->Pop();
+}
+
+void sq_remove(HSQUIRRELVM v, SQInteger idx)
+{
+	v->Remove(idx);
+}
+
+SQInteger sq_cmp(HSQUIRRELVM v)
+{
+	SQInteger res;
+	v->ObjCmp(stack_get(v, -1), stack_get(v, -2),res);
+	return res;
+}
+
+SQRESULT sq_newslot(HSQUIRRELVM v, SQInteger idx, SQBool bstatic)
+{
+	/*kpp:if sqapi.cpp:@15985*/{ if(sq_gettop(v) < 3){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@15985*/;
+	SQObjectPtr &self = stack_get(v, idx);
+	if(/*kpp:if sqapi.cpp:@16055*/((self)._type)/*kpp:endif sqapi.cpp:@16055*/ == OT_TABLE || /*kpp:if sqapi.cpp:@16081*/((self)._type)/*kpp:endif sqapi.cpp:@16081*/ == OT_CLASS) {
+		SQObjectPtr &key = v->GetUp(-2);
+		if(/*kpp:if sqapi.cpp:@16147*/((key)._type)/*kpp:endif sqapi.cpp:@16147*/ == OT_NULL) return sq_throwerror(v, "null is not a valid key");
+		v->NewSlot(self, key, v->GetUp(-1),bstatic != 0);
+		v->Pop(2);
+	}
+	return SQ_OK;
+}
+
+SQRESULT sq_deleteslot(HSQUIRRELVM v,SQInteger idx,SQBool pushval)
+{
+	/*kpp:if sqapi.cpp:@16377*/{ if(sq_gettop(v) < 2){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@16377*/;
+	SQObjectPtr *self;
+	/*kpp:if sqapi.cpp:@16424*/{ if(!sq_aux_gettypedarg(v,idx,OT_TABLE,&self)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@16424*/;
+	SQObjectPtr &key = v->GetUp(-1);
+	if(/*kpp:if sqapi.cpp:@16499*/((key)._type)/*kpp:endif sqapi.cpp:@16499*/ == OT_NULL) return sq_throwerror(v, "null is not a valid key");
+	SQObjectPtr res;
+	if(!v->DeleteSlot(*self, key, res)){
+		return SQ_ERROR;
+	}
+	if(pushval)	v->GetUp(-1) = res;
+	else v->Pop(1);
+	return SQ_OK;
+}
+
+SQRESULT sq_set(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &self = stack_get(v, idx);
+	if(v->Set(self, v->GetUp(-2), v->GetUp(-1),false)) {
+		v->Pop(2);
+		return SQ_OK;
+	}
+	v->Raise_IdxError(v->GetUp(-2));return SQ_ERROR;
+}
+
+SQRESULT sq_rawset(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &self = stack_get(v, idx);
+	if(/*kpp:if sqapi.cpp:@17039*/((v->GetUp(-2))._type)/*kpp:endif sqapi.cpp:@17039*/ == OT_NULL) return sq_throwerror(v, "null key");
+	switch(/*kpp:if sqapi.cpp:@17115*/((self)._type)/*kpp:endif sqapi.cpp:@17115*/) {
+	case OT_TABLE:
+		/*kpp:if sqapi.cpp:@17147*/((self)._unVal.pTable)/*kpp:endif sqapi.cpp:@17147*/->NewSlot(v->GetUp(-2), v->GetUp(-1));
+		v->Pop(2);
+		return SQ_OK;
+	case OT_CLASS:
+		/*kpp:if sqapi.cpp:@17253*/((self)._unVal.pClass)/*kpp:endif sqapi.cpp:@17253*/->NewSlot(/*kpp:if sqapi.cpp:@17275*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@17275*/, v->GetUp(-2), v->GetUp(-1),false);
+		v->Pop(2);
+		return SQ_OK;
+	case OT_INSTANCE:
+		if(/*kpp:if sqapi.cpp:@17379*/((self)._unVal.pInstance)/*kpp:endif sqapi.cpp:@17379*/->Set(v->GetUp(-2), v->GetUp(-1))) {
+			v->Pop(2);
+			return SQ_OK;
+		}
+	case OT_ARRAY:
+		if(v->Set(self, v->GetUp(-2), v->GetUp(-1),false)) {
+			v->Pop(2);
+			return SQ_OK;
+		}
+	default:
+		v->Pop(2);
+		return sq_throwerror(v, "rawset works only on array/table/class and instance");
+	}
+	v->Raise_IdxError(v->GetUp(-2));return SQ_ERROR;
+}
+
+SQRESULT sq_setdelegate(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &self = stack_get(v, idx);
+	SQObjectPtr &mt = v->GetUp(-1);
+	SQObjectType type = /*kpp:if sqapi.cpp:@17898*/((self)._type)/*kpp:endif sqapi.cpp:@17898*/;
+	switch(type) {
+	case OT_TABLE:
+		if(/*kpp:if sqapi.cpp:@17947*/((mt)._type)/*kpp:endif sqapi.cpp:@17947*/ == OT_TABLE) {
+			if(!/*kpp:if sqapi.cpp:@17978*/((self)._unVal.pTable)/*kpp:endif sqapi.cpp:@17978*/->SetDelegate(/*kpp:if sqapi.cpp:@18004*/((mt)._unVal.pTable)/*kpp:endif sqapi.cpp:@18004*/)) return sq_throwerror(v, "delegate cycle");
+			v->Pop();}
+		else if(/*kpp:if sqapi.cpp:@18084*/((mt)._type)/*kpp:endif sqapi.cpp:@18084*/==OT_NULL) {
+			/*kpp:if sqapi.cpp:@18108*/((self)._unVal.pTable)/*kpp:endif sqapi.cpp:@18108*/->SetDelegate(nullptr); v->Pop(); }
+		else return sq_aux_invalidtype(v,type);
+	case OT_USERDATA:
+		if(/*kpp:if sqapi.cpp:@18231*/((mt)._type)/*kpp:endif sqapi.cpp:@18231*/==OT_TABLE) {
+			/*kpp:if sqapi.cpp:@18256*/((self)._unVal.pUserData)/*kpp:endif sqapi.cpp:@18256*/->SetDelegate(/*kpp:if sqapi.cpp:@18285*/((mt)._unVal.pTable)/*kpp:endif sqapi.cpp:@18285*/); v->Pop(); }
+		else if(/*kpp:if sqapi.cpp:@18320*/((mt)._type)/*kpp:endif sqapi.cpp:@18320*/==OT_NULL) {
+			/*kpp:if sqapi.cpp:@18344*/((self)._unVal.pUserData)/*kpp:endif sqapi.cpp:@18344*/->SetDelegate(nullptr); v->Pop(); }
+		else return sq_aux_invalidtype(v, type);
+	default:
+			return sq_aux_invalidtype(v, type);
+	}
+	return SQ_OK;
+}
+
+SQRESULT sq_rawdeleteslot(HSQUIRRELVM v,SQInteger idx,SQBool pushval)
+{
+	/*kpp:if sqapi.cpp:@18599*/{ if(sq_gettop(v) < 2){ v->Raise_Error("not enough params in the stack"); return SQ_ERROR; } }/*kpp:endif sqapi.cpp:@18599*/;
+	SQObjectPtr *self;
+	/*kpp:if sqapi.cpp:@18646*/{ if(!sq_aux_gettypedarg(v,idx,OT_TABLE,&self)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@18646*/;
+	SQObjectPtr &key = v->GetUp(-1);
+	SQObjectPtr t;
+	if(/*kpp:if sqapi.cpp:@18737*/((*self)._unVal.pTable)/*kpp:endif sqapi.cpp:@18737*/->Get(key,t)) {
+		/*kpp:if sqapi.cpp:@18768*/((*self)._unVal.pTable)/*kpp:endif sqapi.cpp:@18768*/->Remove(key);
+	}
+	if(pushval != 0) {
+		if(pushval)	v->GetUp(-1) = t;
+	} else {
+		v->Pop(1);
+	}
+	return SQ_OK;
+}
+
+SQRESULT sq_getdelegate(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &self=stack_get(v,idx);
+	switch(/*kpp:if sqapi.cpp:@18995*/((self)._type)/*kpp:endif sqapi.cpp:@18995*/){
+	case OT_TABLE, OT_USERDATA:
+		if(!/*kpp:if sqapi.cpp:@19049*/((SQDelegable *)(self)._unVal.pDelegable)/*kpp:endif sqapi.cpp:@19049*/->_delegate){
+			v->Push(_null_);
+			break;
+		}
+		v->Push(SQObjectPtr(/*kpp:if sqapi.cpp:@19135*/((SQDelegable *)(self)._unVal.pDelegable)/*kpp:endif sqapi.cpp:@19135*/->_delegate));
+	default: return sq_throwerror(v,"wrong type");
+	}
+	return SQ_OK;
+}
+
+SQRESULT sq_get(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &self=stack_get(v,idx);
+	if(v->Get(self,v->GetUp(-1),v->GetUp(-1),false,false))
+		return SQ_OK;
+	v->Pop(1);
+	return sq_throwerror(v,"the index doesn't exist");
+}
+
+SQRESULT sq_rawget(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &self=stack_get(v,idx);
+	switch(/*kpp:if sqapi.cpp:@19570*/((self)._type)/*kpp:endif sqapi.cpp:@19570*/) {
+	case OT_TABLE:
+		if(/*kpp:if sqapi.cpp:@19605*/((self)._unVal.pTable)/*kpp:endif sqapi.cpp:@19605*/->Get(v->GetUp(-1),v->GetUp(-1)))
+			return SQ_OK;
+	case OT_CLASS:
+		if(/*kpp:if sqapi.cpp:@19698*/((self)._unVal.pClass)/*kpp:endif sqapi.cpp:@19698*/->Get(v->GetUp(-1),v->GetUp(-1)))
+			return SQ_OK;
+	case OT_INSTANCE:
+		if(/*kpp:if sqapi.cpp:@19794*/((self)._unVal.pInstance)/*kpp:endif sqapi.cpp:@19794*/->Get(v->GetUp(-1),v->GetUp(-1)))
+			return SQ_OK;
+	case OT_ARRAY:
+		if(v->Get(self,v->GetUp(-1),v->GetUp(-1),false,false))
+			return SQ_OK;
+	default:
+		v->Pop(1);
+		return sq_throwerror(v,"rawget works only on array/table/instance and class");
+	}
+	v->Pop(1);
+	return sq_throwerror(v,"the index doesn't exist");
+}
+
+SQRESULT sq_getstackobj(HSQUIRRELVM v,SQInteger idx,HSQOBJECT *po)
+{
+	*po=stack_get(v,idx);
+	return SQ_OK;
+}
+
+std::Optional<std::StringView> sq_getlocal(HSQUIRRELVM v,SQUnsignedInteger level,SQUnsignedInteger idx)
+{
+	SQUnsignedInteger cstksize=v->_callsstacksize;
+	SQUnsignedInteger lvl=(cstksize-level)-1;
+	SQInteger stackbase=v->_stackbase;
+	if(lvl<cstksize){
+		for(SQUnsignedInteger i=0;i<level;i++){
+			SQVM::CallInfo &ci=v->_callsstack[(cstksize-i)-1];
+			stackbase-=ci._prevstkbase;
+		}
+		SQVM::CallInfo &ci=v->_callsstack[lvl];
+		if(/*kpp:if sqapi.cpp:@20683*/((ci._closure)._type)/*kpp:endif sqapi.cpp:@20683*/!=OT_CLOSURE)
+			return std::nullopt;
+		SQClosure *c=/*kpp:if sqapi.cpp:@20753*/((ci._closure)._unVal.pClosure)/*kpp:endif sqapi.cpp:@20753*/;
+		SQFunctionProto *func=/*kpp:if sqapi.cpp:@20800*/((c->_function)._unVal.pFunctionProto)/*kpp:endif sqapi.cpp:@20800*/;
+		if(func->_noutervalues > (SQInteger)idx) {
+			v->Push(c->_outervalues[idx]);
+			return /*kpp:if sqapi.cpp:@20915*/(func->_outervalues[idx]._name)._unVal.pString->View()/*kpp:endif sqapi.cpp:@20915*/;
+		}
+		idx -= func->_noutervalues;
+		return func->GetLocal(v,stackbase,idx,(SQInteger)(ci._ip-func->_instructions)-1);
+	}
+	return std::nullopt;
+}
+
+void sq_pushobject(HSQUIRRELVM v,HSQOBJECT obj)
+{
+	v->Push(SQObjectPtr(obj));
+}
+
+void sq_resetobject(HSQOBJECT *po)
+{
+	po->_unVal.pUserPointer=nullptr;po->_type=OT_NULL;
+}
+
+SQRESULT sq_throwerror(HSQUIRRELVM v,std::StringView error)
+{
+	v->_lasterror=SQString::Create(/*kpp:if sqapi.cpp:@21372*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@21372*/,error);
+	return -1;
+}
+
+void sq_reseterror(HSQUIRRELVM v)
+{
+	v->_lasterror = _null_;
+}
+
+void sq_getlasterror(HSQUIRRELVM v)
+{
+	v->Push(v->_lasterror);
+}
+
+void sq_reservestack(HSQUIRRELVM v,SQInteger nsize)
+{
+	if (((SQUnsignedInteger)v->_top + nsize) > v->_stack.size()) {
+		v->_stack.resize(v->_stack.size() + ((v->_top + nsize) - v->_stack.size()));
+	}
+}
+
+SQRESULT sq_resume(HSQUIRRELVM v,SQBool retval,SQBool raiseerror)
+{
+	if(/*kpp:if sqapi.cpp:@21807*/((v->GetUp(-1))._type)/*kpp:endif sqapi.cpp:@21807*/==OT_GENERATOR){
+		v->Push(_null_); //retval
+		v->_can_suspend = false;
+		if(!v->Execute(v->GetUp(-2),v->_top,0,v->_top,v->GetUp(-1),raiseerror,SQVM::ET_RESUME_GENERATOR))
+		{v->Raise_Error(v->_lasterror); return SQ_ERROR;}
+		if(!retval)
+			v->Pop();
+		return SQ_OK;
+	}
+	return sq_throwerror(v,"only generators can be resumed");
+}
+
+SQRESULT sq_call(HSQUIRRELVM v,SQInteger params,SQBool retval,SQBool raiseerror, i32 suspend = -1)
+{
+	SQObjectPtr res;
+	v->_can_suspend = suspend >= 0;
+	if (v->_can_suspend) v->_ops_till_suspend = suspend;
+
+	if(v->Call(v->GetUp(-(params+1)),params,v->_top-params,res,raiseerror != 0,v->_can_suspend)){
+		if(!v->_suspended) {
+			v->Pop(params);//pop closure and args
+		}
+		if (!v->_can_suspend && v->IsOpsTillSuspendError()) {
+			v->Raise_Error(std::toString("excessive CPU usage in ", v->_ops_till_suspend_error_label));
+			return SQ_ERROR;
+		}
+		if(retval){
+			v->Push(res); return SQ_OK;
+		}
+		return SQ_OK;
+	}
+	else {
+		v->Pop(params);
+		return SQ_ERROR;
+	}
+}
+
+SQRESULT sq_suspendvm(HSQUIRRELVM v)
+{
+	return v->Suspend();
+}
+
+SQRESULT sq_wakeupvm(HSQUIRRELVM v,SQBool wakeupret,SQBool retval,SQBool raiseerror,SQBool throwerror)
+{
+	SQObjectPtr ret;
+	if(!v->_suspended)
+		return sq_throwerror(v,"cannot resume a vm that is not running any code");
+	if(wakeupret) {
+		v->GetAt(v->_stackbase+v->_suspended_target)=v->GetUp(-1); //retval
+		v->Pop();
+	} else v->GetAt(v->_stackbase+v->_suspended_target)=_null_;
+	v->_can_suspend = false;
+	if(!v->Execute(_null_,v->_top,-1,-1,ret,raiseerror,throwerror?SQVM::ET_RESUME_THROW_VM : SQVM::ET_RESUME_VM))
+		return SQ_ERROR;
+	if(sq_getvmstate(v) == SQ_VMSTATE_IDLE) {
+		while (v->_top > 1) v->_stack[--v->_top] = _null_;
+	}
+	if(retval)
+		v->Push(ret);
+	return SQ_OK;
+}
+
+bool sq_resumecatch(HSQUIRRELVM v, i32 suspend = -1)
+{
+	SQObjectPtr ret;
+	v->_can_suspend = suspend >= 0;
+	if (v->_can_suspend) v->_ops_till_suspend = suspend;
+	return v->Execute(_null_, v->_top, -1, -1, ret, SQTrue, SQVM::ET_RESUME_OPENTTD);
+}
+
+bool sq_resumeerror(HSQUIRRELVM v)
+{
+	SQObjectPtr ret;
+	v->_can_suspend = true;
+	v->_ops_till_suspend = 1;
+	return v->Execute(_null_, v->_top, -1, -1, ret, SQTrue, SQVM::ET_RESUME_THROW_VM);
+}
+
+void sq_setreleasehook(HSQUIRRELVM v,SQInteger idx,SQRELEASEHOOK hook)
+{
+	if(sq_gettop(v) >= 1){
+		SQObjectPtr &ud=stack_get(v,idx);
+		switch( /*kpp:if sqapi.cpp:@24139*/((ud)._type)/*kpp:endif sqapi.cpp:@24139*/ ) {
+		case OT_USERDATA:	/*kpp:if sqapi.cpp:@24172*/((ud)._unVal.pUserData)/*kpp:endif sqapi.cpp:@24172*/->_hook = hook;
+		case OT_INSTANCE:	/*kpp:if sqapi.cpp:@24228*/((ud)._unVal.pInstance)/*kpp:endif sqapi.cpp:@24228*/->_hook = hook;
+		case OT_CLASS:		/*kpp:if sqapi.cpp:@24282*/((ud)._unVal.pClass)/*kpp:endif sqapi.cpp:@24282*/->_hook = hook;
+		default: //shutup compiler
+		}
+	}
+}
+
+void sq_setcompilererrorhandler(HSQUIRRELVM v,SQCOMPILERERROR f)
+{
+	/*kpp:if sqapi.cpp:@24430*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@24430*/->_compilererrorhandler = f;
+}
+
+SQRESULT sq_writeclosure(HSQUIRRELVM v,SQWRITEFUNC w,SQUserPointer up)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@24569*/{ if(!sq_aux_gettypedarg(v,-1,OT_CLOSURE,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@24569*/;
+	u16 tag = SQ_BYTECODE_STREAM_TAG;
+	if(w(up,&tag,2) != 2)
+		return sq_throwerror(v,"io error");
+	if(!/*kpp:if sqapi.cpp:@24716*/((*o)._unVal.pClosure)/*kpp:endif sqapi.cpp:@24716*/->Save(v,up,w))
+		return SQ_ERROR;
+	return SQ_OK;
+}
+
+SQRESULT sq_readclosure(HSQUIRRELVM v,SQREADFUNC r,SQUserPointer up)
+{
+	SQObjectPtr closure;
+
+	u16 tag;
+	if(r(up,&tag,2) != 2)
+		return sq_throwerror(v,"io error");
+	if(tag != SQ_BYTECODE_STREAM_TAG)
+		return sq_throwerror(v,"invalid stream");
+	if(!SQClosure::Load(v,up,r,closure))
+		return SQ_ERROR;
+	v->Push(closure);
+	return SQ_OK;
+}
+
+std::Span<char> sq_getscratchpad(HSQUIRRELVM v,SQInteger minsize)
+{
+	return /*kpp:if sqapi.cpp:@25206*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@25206*/->GetScratchPad(minsize);
+}
+
+SQInteger sq_collectgarbage(HSQUIRRELVM v)
+{
+/*kpp:if sqapi.cpp:2*/
+	return /*kpp:if sqapi.cpp:@25323*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@25323*/->CollectGarbage(v);
+/*kpp:endif sqapi.cpp:2*/
+}
+
+std::Optional<std::StringView> sq_getfreevariable(HSQUIRRELVM v,SQInteger idx,SQUnsignedInteger nval)
+{
+	SQObjectPtr &self = stack_get(v,idx);
+	if(/*kpp:if sqapi.cpp:@25526*/((self)._type)/*kpp:endif sqapi.cpp:@25526*/ == OT_CLOSURE) {
+		if(/*kpp:if sqapi.cpp:@25559*/((self)._unVal.pClosure)/*kpp:endif sqapi.cpp:@25559*/->_outervalues.size()>nval) {
+			v->Push(/*kpp:if sqapi.cpp:@25614*/((self)._unVal.pClosure)/*kpp:endif sqapi.cpp:@25614*/->_outervalues[nval]);
+			SQFunctionProto *fp = /*kpp:if sqapi.cpp:@25676*/((/*kpp:if sqapi.cpp:@25687*/((self)._unVal.pClosure)/*kpp:endif sqapi.cpp:@25687*/->_function)._unVal.pFunctionProto)/*kpp:endif sqapi.cpp:@25676*/;
+			SQOuterVar &ov = fp->_outervalues[nval];
+			return /*kpp:if sqapi.cpp:@25769*/(ov._name)._unVal.pString->View()/*kpp:endif sqapi.cpp:@25769*/;
+		}
+	}
+	return std::nullopt;
+}
+
+SQRESULT sq_setfreevariable(HSQUIRRELVM v,SQInteger idx,SQUnsignedInteger nval)
+{
+	SQObjectPtr &self=stack_get(v,idx);
+	switch(/*kpp:if sqapi.cpp:@25950*/((self)._type)/*kpp:endif sqapi.cpp:@25950*/)
+	{
+	case OT_CLOSURE:
+		if(/*kpp:if sqapi.cpp:@25988*/((self)._unVal.pClosure)/*kpp:endif sqapi.cpp:@25988*/->_outervalues.size()>nval){
+			/*kpp:if sqapi.cpp:@26034*/((self)._unVal.pClosure)/*kpp:endif sqapi.cpp:@26034*/->_outervalues[nval]=stack_get(v,-1);
+		}
+		else return sq_throwerror(v,"invalid free var index");
+	case OT_NATIVECLOSURE:
+		if(/*kpp:if sqapi.cpp:@26185*/((self)._unVal.pNativeClosure)/*kpp:endif sqapi.cpp:@26185*/->_outervalues.size()>nval){
+			/*kpp:if sqapi.cpp:@26237*/((self)._unVal.pNativeClosure)/*kpp:endif sqapi.cpp:@26237*/->_outervalues[nval]=stack_get(v,-1);
+		}
+		else return sq_throwerror(v,"invalid free var index");
+	default:
+		return sq_aux_invalidtype(v,/*kpp:if sqapi.cpp:@26405*/((self)._type)/*kpp:endif sqapi.cpp:@26405*/);
+	}
+	v->Pop(1);
+	return SQ_OK;
+}
+
+SQRESULT sq_setattributes(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@26536*/{ if(!sq_aux_gettypedarg(v,idx,OT_CLASS,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@26536*/;
+	SQObjectPtr &key = stack_get(v,-2);
+	SQObjectPtr &val = stack_get(v,-1);
+	SQObjectPtr attrs;
+	if(/*kpp:if sqapi.cpp:@26668*/((key)._type)/*kpp:endif sqapi.cpp:@26668*/ == OT_NULL) {
+		attrs = /*kpp:if sqapi.cpp:@26702*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@26702*/->_attributes;
+		/*kpp:if sqapi.cpp:@26729*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@26729*/->_attributes = val;
+		v->Pop(2);
+		v->Push(attrs);
+		return SQ_OK;
+	}else if(/*kpp:if sqapi.cpp:@26817*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@26817*/->GetAttributes(key,attrs)) {
+		/*kpp:if sqapi.cpp:@26859*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@26859*/->SetAttributes(key,val);
+		v->Pop(2);
+		v->Push(attrs);
+		return SQ_OK;
+	}
+	return sq_throwerror(v,"wrong index");
+}
+
+SQRESULT sq_getattributes(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@27073*/{ if(!sq_aux_gettypedarg(v,idx,OT_CLASS,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@27073*/;
+	SQObjectPtr &key = stack_get(v,-1);
+	SQObjectPtr attrs;
+	if(/*kpp:if sqapi.cpp:@27168*/((key)._type)/*kpp:endif sqapi.cpp:@27168*/ == OT_NULL) {
+		attrs = /*kpp:if sqapi.cpp:@27202*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@27202*/->_attributes;
+		v->Pop();
+		v->Push(attrs);
+		return SQ_OK;
+	}
+	else if(/*kpp:if sqapi.cpp:@27285*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@27285*/->GetAttributes(key,attrs)) {
+		v->Pop();
+		v->Push(attrs);
+		return SQ_OK;
+	}
+	return sq_throwerror(v,"wrong index");
+}
+
+SQRESULT sq_getbase(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@27496*/{ if(!sq_aux_gettypedarg(v,idx,OT_CLASS,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@27496*/;
+	if(/*kpp:if sqapi.cpp:@27534*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@27534*/->_base)
+		v->Push(SQObjectPtr(/*kpp:if sqapi.cpp:@27575*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@27575*/->_base));
+	else
+		v->Push(_null_);
+	return SQ_OK;
+}
+
+SQRESULT sq_getclass(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@27719*/{ if(!sq_aux_gettypedarg(v,idx,OT_INSTANCE,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@27719*/;
+	v->Push(SQObjectPtr(/*kpp:if sqapi.cpp:@27777*/((*o)._unVal.pInstance)/*kpp:endif sqapi.cpp:@27777*/->_class));
+	return SQ_OK;
+}
+
+SQRESULT sq_createinstance(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr *o = nullptr;
+	/*kpp:if sqapi.cpp:@27906*/{ if(!sq_aux_gettypedarg(v,idx,OT_CLASS,&o)) return SQ_ERROR; }/*kpp:endif sqapi.cpp:@27906*/;
+	v->Push(/*kpp:if sqapi.cpp:@27949*/((*o)._unVal.pClass)/*kpp:endif sqapi.cpp:@27949*/->CreateInstance());
+	return SQ_OK;
+}
+
+void sq_weakref(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObject &o=stack_get(v,idx);
+	if(/*kpp:if sqapi.cpp:@28080*/(/*kpp:if sqapi.cpp:@28093*/((o)._type)/*kpp:endif sqapi.cpp:@28093*/&SQOBJECT_REF_COUNTED)/*kpp:endif sqapi.cpp:@28080*/) {
+		v->Push(/*kpp:if sqapi.cpp:@28115*/((o)._unVal.pRefCounted)/*kpp:endif sqapi.cpp:@28115*/->GetWeakRef(/*kpp:if sqapi.cpp:@28142*/((o)._type)/*kpp:endif sqapi.cpp:@28142*/));
+		return;
+	}
+	v->Push(o);
+}
+
+SQRESULT sq_getweakrefval(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr &o = stack_get(v,idx);
+	if(/*kpp:if sqapi.cpp:@28279*/((o)._type)/*kpp:endif sqapi.cpp:@28279*/ != OT_WEAKREF) {
+		return sq_throwerror(v,"the object must be a weakref");
+	}
+	v->Push(/*kpp:if sqapi.cpp:@28374*/((o)._unVal.pWeakRef)/*kpp:endif sqapi.cpp:@28374*/->_obj);
+	return SQ_OK;
+}
+
+SQRESULT sq_getdefaultdelegate(HSQUIRRELVM v,SQObjectType t)
+{
+	SQSharedState *ss = /*kpp:if sqapi.cpp:@28496*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@28496*/;
+	switch(t) {
+	case OT_TABLE: v->Push(ss->_table_default_delegate);
+	case OT_ARRAY: v->Push(ss->_array_default_delegate);
+	case OT_STRING: v->Push(ss->_string_default_delegate);
+	case OT_INTEGER, OT_FLOAT: v->Push(ss->_number_default_delegate);
+	case OT_GENERATOR: v->Push(ss->_generator_default_delegate);
+	case OT_CLOSURE, OT_NATIVECLOSURE: v->Push(ss->_closure_default_delegate);
+	case OT_THREAD: v->Push(ss->_thread_default_delegate);
+	case OT_CLASS: v->Push(ss->_class_default_delegate);
+	case OT_INSTANCE: v->Push(ss->_instance_default_delegate);
+	case OT_WEAKREF: v->Push(ss->_weakref_default_delegate);
+	default: return sq_throwerror(v,"the type doesn't have a default delegate");
+	}
+	return SQ_OK;
+}
+
+SQRESULT sq_next(HSQUIRRELVM v,SQInteger idx)
+{
+	SQObjectPtr o=stack_get(v,idx),&refpos = stack_get(v,-1),realkey,val;
+	if(/*kpp:if sqapi.cpp:@29416*/((o)._type)/*kpp:endif sqapi.cpp:@29416*/ == OT_GENERATOR) {
+		return sq_throwerror(v,"cannot iterate a generator");
+	}
+	i32 faketojump;
+	if(!v->FOREACH_OP(o,realkey,val,refpos,0,666,faketojump))
+		return SQ_ERROR;
+	if(faketojump != 666) {
+		v->Push(realkey);
+		v->Push(val);
+		return SQ_OK;
+	}
+	return SQ_ERROR;
+}
+
+char32_t buf_lexfeed(SQUserPointer file)
+{
+	/* Convert an UTF-8 character into a char32_t */
+	StringConsumer &consumer = *reinterpret_cast<StringConsumer *>(file);
+	return consumer.AnyBytesLeft() ? consumer.ReadUtf8(-1) : 0;
+}
+
+SQRESULT sq_compilebuffer(HSQUIRRELVM v,std::StringView buffer,std::StringView sourcename,SQBool raiseerror) {
+	StringConsumer consumer{buffer};
+	return sq_compile(v, buf_lexfeed, &consumer, sourcename, raiseerror);
+}
+
+void sq_move(HSQUIRRELVM dest,HSQUIRRELVM src,SQInteger idx)
+{
+	dest->Push(stack_get(src,idx));
+}
+
+void sq_setprintfunc(HSQUIRRELVM v, SQPRINTFUNCTION printfunc)
+{
+	/*kpp:if sqapi.cpp:@30312*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@30312*/->_printfunc = printfunc;
+}
+
+SQPRINTFUNCTION sq_getprintfunc(HSQUIRRELVM v)
+{
+	return /*kpp:if sqapi.cpp:@30404*/(v)->_sharedstate/*kpp:endif sqapi.cpp:@30404*/->_printfunc;
+}
+
+void *sq_malloc(SQUnsignedInteger size)
+{
+	return /*kpp:if sqapi.cpp:@30477*/sq_vm_malloc((size));/*kpp:endif sqapi.cpp:@30477*/;
+}
+
+void *sq_realloc(void* p,SQUnsignedInteger oldsize,SQUnsignedInteger newsize)
+{
+	return /*kpp:if sqapi.cpp:@30585*/sq_vm_realloc((p),(oldsize),(newsize));/*kpp:endif sqapi.cpp:@30585*/;
+}
+
+void sq_free(void *p,SQUnsignedInteger size)
+{
+	/*kpp:if sqapi.cpp:@30667*/sq_vm_free((p),(size));/*kpp:endif sqapi.cpp:@30667*/;
+}
+
+SQOpsLimiter::SQOpsLimiter(HSQUIRRELVM v, SQInteger ops, std::StringView label) : _v(v)
+{
+	this._ops = v->_ops_till_suspend_error_threshold;
+	if (this._ops == INT64_MIN) {
+		v->_ops_till_suspend_error_threshold = v->_ops_till_suspend - ops;
+		v->_ops_till_suspend_error_label = label;
+	}
+}
+
+SQOpsLimiter::~SQOpsLimiter()
+{
+	this._v->_ops_till_suspend_error_threshold = this._ops;
+}

@@ -1,0 +1,121 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if sqclosure.h:0*/
+// macro written out at its uses: _SQCLOSURE_H_
+
+class SQClosure : public CHAINABLE_OBJ
+{
+public:
+private:
+	SQClosure(SQSharedState *ss,SQFunctionProto *func){this._function=func; /*kpp:if sqclosure.h:@230*/{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;}/*kpp:endif sqclosure.h:@230*/;/*kpp:if sqclosure.h:@243*/This::AddToChain(&/*kpp:if sqclosure.h:@257*/(&this)->_sharedstate/*kpp:endif sqclosure.h:@257*/->_gc_chain,&this)/*kpp:endif sqclosure.h:@243*/;}
+public:
+	static SQClosure *Create(SQSharedState *ss,SQFunctionProto *func){
+		SQClosure *nc=(SQClosure*)/*kpp:if sqclosure.h:@390*/sq_vm_malloc((sizeof(SQClosure)));/*kpp:endif sqclosure.h:@390*/;
+		new (nc, sizeof(SQClosure)) SQClosure(ss,func);
+		return nc;
+	}
+	void Release() override {
+		/*kpp:if sqclosure.h:@515*/{this.~SQClosure();sq_vm_free(&this,sizeof(SQClosure));}/*kpp:endif sqclosure.h:@515*/;
+	}
+	SQClosure *Clone()
+	{
+		SQClosure * ret = SQClosure::Create(/*kpp:if sqclosure.h:@606*/(&this)->_sharedstate/*kpp:endif sqclosure.h:@606*/,/*kpp:if sqclosure.h:@620*/((this._function)._unVal.pFunctionProto)/*kpp:endif sqclosure.h:@620*/);
+		ret->_env = this._env;
+		ret->_outervalues.copy(this._outervalues);
+		ret->_defaultparams.copy(this._defaultparams);
+		return ret;
+	}
+	~SQClosure()
+	{
+		/*kpp:if sqclosure.h:@784*/{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&/*kpp:if sqclosure.h:@803*/(&this)->_sharedstate/*kpp:endif sqclosure.h:@803*/->_gc_chain,&this);}/*kpp:endif sqclosure.h:@784*/;
+	}
+	bool Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write);
+	static bool Load(SQVM *v,SQUserPointer up,SQREADFUNC read,SQObjectPtr &ret);
+/*kpp:if sqclosure.h:1*/
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {this._outervalues.resize(0); }
+/*kpp:endif sqclosure.h:1*/
+	SQObjectPtr _env;
+	SQObjectPtr _function;
+	SQObjectPtrVec _outervalues;
+	SQObjectPtrVec _defaultparams;
+};
+//////////////////////////////////////////////
+class SQGenerator : public CHAINABLE_OBJ
+{
+public:
+	enum SQGeneratorState{eRunning,eSuspended,eDead};
+private:
+	SQGenerator(SQSharedState *ss,SQClosure *closure){this._closure=closure;this._state=eRunning;this._ci._generator=nullptr;/*kpp:if sqclosure.h:@1492*/{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;}/*kpp:endif sqclosure.h:@1492*/;/*kpp:if sqclosure.h:@1505*/This::AddToChain(&/*kpp:if sqclosure.h:@1519*/(&this)->_sharedstate/*kpp:endif sqclosure.h:@1519*/->_gc_chain,&this)/*kpp:endif sqclosure.h:@1505*/;}
+public:
+	static SQGenerator *Create(SQSharedState *ss,SQClosure *closure){
+		SQGenerator *nc=(SQGenerator*)/*kpp:if sqclosure.h:@1655*/sq_vm_malloc((sizeof(SQGenerator)));/*kpp:endif sqclosure.h:@1655*/;
+		new (nc, sizeof(SQGenerator)) SQGenerator(ss,closure);
+		return nc;
+	}
+	~SQGenerator()
+	{
+		/*kpp:if sqclosure.h:@1781*/{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&/*kpp:if sqclosure.h:@1800*/(&this)->_sharedstate/*kpp:endif sqclosure.h:@1800*/->_gc_chain,&this);}/*kpp:endif sqclosure.h:@1781*/;
+	}
+    void Kill(){
+		this._state=eDead;
+		this._stack.resize(0);
+		this._closure=_null_;}
+	void Release() override {
+		/*kpp:if sqclosure.h:@1933*/{this.~SQGenerator();sq_vm_free(&this,sizeof(SQGenerator));}/*kpp:endif sqclosure.h:@1933*/;
+	}
+	bool Yield(SQVM *v);
+	bool Resume(SQVM *v,SQInteger target);
+/*kpp:if sqclosure.h:2*/
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {this._stack.resize(0);this._closure=_null_;}
+/*kpp:endif sqclosure.h:2*/
+	SQObjectPtr _closure;
+	SQObjectPtrVec _stack;
+	SQObjectPtrVec _vargsstack;
+	SQVM::CallInfo _ci;
+	ExceptionsTraps _etraps;
+	SQGeneratorState _state;
+};
+
+class SQNativeClosure : public CHAINABLE_OBJ
+{
+public:
+private:
+	SQNativeClosure(SQSharedState *ss,SQFUNCTION func) : _nparamscheck(0) {this._function=func;/*kpp:if sqclosure.h:@2491*/{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;}/*kpp:endif sqclosure.h:@2491*/;/*kpp:if sqclosure.h:@2504*/This::AddToChain(&/*kpp:if sqclosure.h:@2518*/(&this)->_sharedstate/*kpp:endif sqclosure.h:@2518*/->_gc_chain,&this)/*kpp:endif sqclosure.h:@2504*/;	}
+public:
+	static SQNativeClosure *Create(SQSharedState *ss,SQFUNCTION func)
+	{
+		SQNativeClosure *nc=(SQNativeClosure*)/*kpp:if sqclosure.h:@2666*/sq_vm_malloc((sizeof(SQNativeClosure)));/*kpp:endif sqclosure.h:@2666*/;
+		new (nc, sizeof(SQNativeClosure)) SQNativeClosure(ss,func);
+		return nc;
+	}
+	SQNativeClosure *Clone()
+	{
+		SQNativeClosure * ret = SQNativeClosure::Create(/*kpp:if sqclosure.h:@2859*/(&this)->_sharedstate/*kpp:endif sqclosure.h:@2859*/,this._function);
+		ret->_env = this._env;
+		ret->_name = this._name;
+		ret->_outervalues.copy(this._outervalues);
+		ret->_typecheck.copy(this._typecheck);
+		ret->_nparamscheck = this._nparamscheck;
+		return ret;
+	}
+	~SQNativeClosure()
+	{
+		/*kpp:if sqclosure.h:@3083*/{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&/*kpp:if sqclosure.h:@3102*/(&this)->_sharedstate/*kpp:endif sqclosure.h:@3102*/->_gc_chain,&this);}/*kpp:endif sqclosure.h:@3083*/;
+	}
+	void Release() override {
+		/*kpp:if sqclosure.h:@3162*/{this.~SQNativeClosure();sq_vm_free(&this,sizeof(SQNativeClosure));}/*kpp:endif sqclosure.h:@3162*/;
+	}
+/*kpp:if sqclosure.h:3*/
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {this._outervalues.resize(0);}
+/*kpp:endif sqclosure.h:3*/
+	SQInteger _nparamscheck;
+	SQIntVec _typecheck;
+	SQObjectPtrVec _outervalues;
+	SQObjectPtr _env;
+	SQFUNCTION _function;
+	SQObjectPtr _name;
+};
+
+/*kpp:endif sqclosure.h:0*/

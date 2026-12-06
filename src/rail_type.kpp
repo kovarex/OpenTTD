@@ -1,0 +1,38 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file rail_type.h The different types of rail. */
+
+/*kpp:if rail_type.h:0*/
+// macro written out at its uses: RAIL_TYPE_H
+
+using RailTypeLabel = Label<struct RailTypeLabelTag>;
+
+const RailTypeLabel RAILTYPE_LABEL_RAIL{"RAIL"};
+const RailTypeLabel RAILTYPE_LABEL_ELECTRIC{"ELRL"};
+const RailTypeLabel RAILTYPE_LABEL_MONO{"MONO"};
+const RailTypeLabel RAILTYPE_LABEL_MAGLEV{"MGLV"};
+
+/**
+ * Enumeration for all possible railtypes.
+ */
+enum RailType : u8 {
+	RAILTYPE_BEGIN    = 0,          ///< Used for iterations
+	RAILTYPE_RAIL     = 0,          ///< Standard non-electric rails
+	RAILTYPE_ELECTRIC = 1,          ///< Electric rails
+	RAILTYPE_MONO     = 2,          ///< Monorail
+	RAILTYPE_MAGLEV   = 3,          ///< Maglev
+	RAILTYPE_END      = 64,         ///< Used for iterations
+	INVALID_RAILTYPE  = 0xFF,       ///< Flag for invalid railtype
+};
+
+/** Bitset of \c RailType elements. */
+using RailTypes = EnumBitSet<RailType, u64>;
+
+constexpr RailTypes INVALID_RAILTYPES{UINT64_MAX};
+
+/*kpp:endif rail_type.h:0*/

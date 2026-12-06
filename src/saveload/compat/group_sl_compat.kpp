@@ -1,0 +1,26 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file group_sl_compat.h Loading of group chunks before table headers were added. */
+
+/*kpp:if group_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_GROUP_H
+
+/** Original field order for _group_desc. */
+const SaveLoadCompat _group_sl_compat[] = {
+	/*kpp:if group_sl_compat.h:@873*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif group_sl_compat.h:@873*/,
+	/*kpp:if group_sl_compat.h:@891*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::VehicleCentreAndZPos}/*kpp:endif group_sl_compat.h:@891*/,
+	/*kpp:if group_sl_compat.h:@973*/{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif group_sl_compat.h:@973*/,
+	/*kpp:if group_sl_compat.h:@992*/{"vehicle_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif group_sl_compat.h:@992*/,
+	/*kpp:if group_sl_compat.h:@1018*/{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif group_sl_compat.h:@1018*/,
+	/*kpp:if group_sl_compat.h:@1037*/{"livery.in_use", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif group_sl_compat.h:@1037*/,
+	/*kpp:if group_sl_compat.h:@1064*/{"livery.colour1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif group_sl_compat.h:@1064*/,
+	/*kpp:if group_sl_compat.h:@1092*/{"livery.colour2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif group_sl_compat.h:@1092*/,
+	/*kpp:if group_sl_compat.h:@1120*/{"parent", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif group_sl_compat.h:@1120*/,
+};
+
+/*kpp:endif group_sl_compat.h:0*/

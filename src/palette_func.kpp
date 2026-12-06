@@ -1,0 +1,110 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file palette_func.h Functions related to palettes. */
+
+/*kpp:if palette_func.h:0*/
+// macro written out at its uses: PALETTE_FUNC_H
+
+extern Palette _cur_palette; ///< Current palette
+
+inline u8 GetNearestColourIndex(const Colour colour)
+{
+	return GetNearestColourIndex(colour.r, colour.g, colour.b);
+}
+
+constexpr i32 DEFAULT_BRIGHTNESS = 128;
+
+inline Colour AdjustBrightness(Colour colour, u8 brightness)
+{
+	/* Shortcut for normal brightness */
+	if (brightness == DEFAULT_BRIGHTNESS) return colour;
+
+	return ReallyAdjustBrightness(colour, brightness);
+}
+
+/**
+ * Get the brightness of a colour.
+ * This uses the maximum value of R, G or B channel, instead of perceptual brightness.
+ * @param colour Colour to get the brightness of.
+ * @returns Brightness of colour.
+ */
+inline u8 GetColourBrightness(Colour colour)
+{
+	u8 rgb_max = std::max(colour.r, std::max(colour.g, colour.b));
+
+	/* Black pixel (8bpp or old 32bpp image), so use default value */
+	if (rgb_max == 0) rgb_max = DEFAULT_BRIGHTNESS;
+
+	return rgb_max;
+}
+
+/**
+ * Checks if a Colours value is valid.
+ *
+ * @param colours The value to check
+ * @return true if the given value is a valid Colours.
+ */
+inline bool IsValidColours(Colours colours)
+{
+	return colours < Colours::End;
+}
+
+/** The eight shades of each company colour. Not all shaded are used. */
+enum class Shade : u8 {
+	Darkest, ///< Darkest colour shade.
+	Darker, ///< Darker colour shade.
+	Dark, ///< Dark colour shade.
+	Normal, ///< Normal colour shade.
+	Light, ///< Light colour shade.
+	Lighter, ///< Lighter colour shade.
+	Lightest, ///< Lightest colour shade.
+	Lighterest, ///< Lighterest colour shade.
+
+	End, ///< End marker for iteration.
+	Begin = Shade::Darkest, ///< Begin marker for iteration.
+};
+
+/**
+ * Return the colour for a particular greyscale level.
+ * @param level Intensity, 0 = black, 15 = white
+ * @return colour
+ */
+constexpr PixelColour GREY_SCALE(u8 level) { return PixelColour{level}; }
+
+constexpr PixelColour PC_BLACK              {GREY_SCALE(1)};  ///< Black palette colour.
+constexpr PixelColour PC_DARK_GREY          {GREY_SCALE(6)};  ///< Dark grey palette colour.
+constexpr PixelColour PC_GREY               {GREY_SCALE(10)}; ///< Grey palette colour.
+constexpr PixelColour PC_WHITE              {GREY_SCALE(15)}; ///< White palette colour.
+
+constexpr PixelColour PC_VERY_DARK_RED      {0xB2};           ///< Almost-black red palette colour.
+constexpr PixelColour PC_DARK_RED           {0xB4};           ///< Dark red palette colour.
+constexpr PixelColour PC_RED                {0xB8};           ///< Red palette colour.
+
+constexpr PixelColour PC_VERY_DARK_BROWN    {0x56};           ///< Almost-black brown palette colour.
+
+constexpr PixelColour PC_ORANGE             {0xC2};           ///< Orange palette colour.
+
+constexpr PixelColour PC_YELLOW             {0xBF};           ///< Yellow palette colour.
+constexpr PixelColour PC_LIGHT_YELLOW       {0x44};           ///< Light yellow palette colour.
+constexpr PixelColour PC_VERY_LIGHT_YELLOW  {0x45};           ///< Almost-white yellow palette colour.
+
+constexpr PixelColour PC_GREEN              {0xD0};           ///< Green palette colour.
+
+constexpr PixelColour PC_VERY_DARK_BLUE     {0x9A};           ///< Almost-black blue palette colour.
+constexpr PixelColour PC_DARK_BLUE          {0x9D};           ///< Dark blue palette colour.
+constexpr PixelColour PC_LIGHT_BLUE         {0x98};           ///< Light blue palette colour.
+
+constexpr PixelColour PC_ROUGH_LAND         {0x52};           ///< Dark green palette colour for rough land.
+constexpr PixelColour PC_GRASS_LAND         {0x54};           ///< Dark green palette colour for grass land.
+constexpr PixelColour PC_BARE_LAND          {0x37};           ///< Brown palette colour for bare land.
+constexpr PixelColour PC_RAINFOREST         {0x5C};           ///< Pale green palette colour for rainforest.
+constexpr PixelColour PC_FIELDS             {0x25};           ///< Light brown palette colour for fields.
+constexpr PixelColour PC_TREES              {0x57};           ///< Green palette colour for trees.
+constexpr PixelColour PC_WATER              {0xC9};           ///< Dark blue palette colour for water.
+
+/*kpp:endif palette_func.h:0*/

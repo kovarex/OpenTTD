@@ -1,0 +1,126 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file misc.cpp Misc functions that shouldn't be here. */
+
+extern TileIndex _cur_tileloop_tile;
+
+/**
+ * Generate an unique ID.
+ *
+ * It isn't as much of an unique ID but more a hashed digest of a random
+ * string and a time. It is very likely to be unique, but it does not follow
+ * any UUID standard.
+ * @param subject What to create the ID for.
+ * @return The generated ID.
+ */
+std::String GenerateUid(std::StringView subject)
+{
+	std::Array<u8, 32> random_bytes;
+	RandomBytesWithFallback(random_bytes);
+
+	auto current_time = std::durationCast<std::Nanoseconds>(std::SteadyClock::now().time_since_epoch()).count();
+	std::String coding_string = std::toString(fmtText(current_time), subject);
+
+	std::Array<u8, 16> digest;
+	crypto_blake2b_ctx ctx;
+	crypto_blake2b_init(&ctx, digest.size());
+	crypto_blake2b_update(&ctx, random_bytes.data(), random_bytes.size());
+	crypto_blake2b_update(&ctx, reinterpret_cast<const u8 *>(coding_string.data()), coding_string.size());
+	crypto_blake2b_final(&ctx, digest.data());
+
+	return FormatArrayAsHex(digest);
+}
+
+/**
+ * Generate an unique savegame ID.
+ */
+void GenerateSavegameId()
+{
+	_game_session_stats.savegame_id = GenerateUid("OpenTTD Savegame ID");
+}
+
+void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settings)
+{
+	/* Make sure there isn't any window that can influence anything
+	 * related to the new game we're about to start/load. */
+	UnInitWindowSystem();
+
+	Map::Allocate(size_x, size_y);
+
+	_pause_mode = {};
+	_game_speed = 100;
+	TimerGameTick::counter = 0;
+	TimerGameEconomy::days_since_last_month = 0;
+	_cur_tileloop_tile = TileIndex{1};
+	_thd.redsq = INVALID_TILE;
+	if (reset_settings) MakeNewgameSettingsLive();
+
+	_newgrf_profilers.clear();
+
+	if (reset_date) {
+		TimerGameCalendar::Date new_date = TimerGameCalendar::ConvertYMDToDate(_settings_game.game_creation.starting_year, 0, 1);
+		TimerGameCalendar::SetDate(new_date, 0);
+
+		if (TimerGameEconomy::UsingWallclockUnits()) {
+			/* If using wallclock units, start at year 1. */
+			TimerGameEconomy::SetDate(TimerGameEconomy::ConvertYMDToDate(TimerGameEconomy::Year{1}, 0, 1), 0);
+		} else {
+			/* Otherwise, we always keep the economy date synced with the calendar date. */
+			TimerGameEconomy::SetDate(TimerGameEconomy::Date{new_date.base()}, 0);
+		}
+		InitializeOldNames();
+	}
+
+	LinkGraphSchedule::Clear();
+	PoolBase::Clean(PoolType::Normal);
+
+	RebuildStationKdtree();
+	RebuildTownKdtree();
+	RebuildViewportKdtree();
+
+	ResetPersistentNewGRFData();
+
+	InitializeSound();
+	InitializeMusic();
+
+	InitializeVehicles();
+
+	InitNewsItemStructs();
+	InitializeLandscape();
+	InitializeRailGui();
+	InitializeRoadGui();
+	InitializeAirportGui();
+	InitializeDockGui();
+	InitializeGraphGui();
+	InitializeObjectGui();
+	InitializeTownGui();
+	InitializeScriptGui();
+	InitializeTrees();
+	InitializeIndustries();
+	InitializeObjects();
+
+	InitializeCompanies();
+	AI::Initialize();
+	Game::Initialize();
+	InitializeCheats();
+
+	InitTextEffects();
+	NetworkInitChatMessage();
+	InitializeAnimatedTiles();
+
+	InitializeEconomy();
+
+	ResetObjectToPlace();
+
+	_gamelog.Reset();
+	_gamelog.StartAction(GamelogActionType::Start);
+	_gamelog.Revision();
+	_gamelog.Mode();
+	_gamelog.GRFAddList(_grfconfig);
+	_gamelog.StopAction();
+}

@@ -1,0 +1,142 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file utf8.cpp Test functionality from core/utf8. */
+
+/*kpp:if utf8.cpp:@783*/test Utf8ViewEmpty/*kpp:endif utf8.cpp:@783*/
+{
+	Utf8View view;
+	auto begin = view.begin();
+	auto end = view.end();
+	/*kpp:if utf8.cpp:@884*/check(begin == end)/*kpp:endif utf8.cpp:@884*/;
+	/*kpp:if utf8.cpp:@906*/check(begin.GetByteOffset() == 0)/*kpp:endif utf8.cpp:@906*/;
+}
+
+/*kpp:if utf8.cpp:@944*/test Utf8ViewInvalid/*kpp:endif utf8.cpp:@944*/
+{
+	Utf8View view("\u1234\x80\x80""a\xFF\x80\x80\x80\x80\x80""b\xF0");
+	auto begin = view.begin();
+	auto end = view.end();
+	/*kpp:if utf8.cpp:@1099*/check(begin < end)/*kpp:endif utf8.cpp:@1099*/;
+	auto it = begin;
+	/*kpp:if utf8.cpp:@1138*/check(it == begin)/*kpp:endif utf8.cpp:@1138*/;
+	/*kpp:if utf8.cpp:@1159*/check(it.GetByteOffset() == 0)/*kpp:endif utf8.cpp:@1159*/;
+	/*kpp:if utf8.cpp:@1192*/check(*it == 0x1234)/*kpp:endif utf8.cpp:@1192*/;
+	++it;
+	/*kpp:if utf8.cpp:@1222*/check(begin < it)/*kpp:endif utf8.cpp:@1222*/;
+	/*kpp:if utf8.cpp:@1242*/check(it < end)/*kpp:endif utf8.cpp:@1242*/;
+	/*kpp:if utf8.cpp:@1260*/check(it.GetByteOffset() == 5)/*kpp:endif utf8.cpp:@1260*/;
+	/*kpp:if utf8.cpp:@1293*/check(*it == 'a')/*kpp:endif utf8.cpp:@1293*/;
+	++it;
+	/*kpp:if utf8.cpp:@1320*/check(begin < it)/*kpp:endif utf8.cpp:@1320*/;
+	/*kpp:if utf8.cpp:@1340*/check(it < end)/*kpp:endif utf8.cpp:@1340*/;
+	/*kpp:if utf8.cpp:@1358*/check(it.GetByteOffset() == 6)/*kpp:endif utf8.cpp:@1358*/;
+	/*kpp:if utf8.cpp:@1391*/check(*it == '?')/*kpp:endif utf8.cpp:@1391*/;
+	++it;
+	/*kpp:if utf8.cpp:@1418*/check(begin < it)/*kpp:endif utf8.cpp:@1418*/;
+	/*kpp:if utf8.cpp:@1438*/check(it < end)/*kpp:endif utf8.cpp:@1438*/;
+	/*kpp:if utf8.cpp:@1456*/check(it.GetByteOffset() == 12)/*kpp:endif utf8.cpp:@1456*/;
+	/*kpp:if utf8.cpp:@1490*/check(*it == 'b')/*kpp:endif utf8.cpp:@1490*/;
+	++it;
+	/*kpp:if utf8.cpp:@1517*/check(begin < it)/*kpp:endif utf8.cpp:@1517*/;
+	/*kpp:if utf8.cpp:@1537*/check(it < end)/*kpp:endif utf8.cpp:@1537*/;
+	/*kpp:if utf8.cpp:@1555*/check(it.GetByteOffset() == 13)/*kpp:endif utf8.cpp:@1555*/;
+	/*kpp:if utf8.cpp:@1589*/check(*it == '?')/*kpp:endif utf8.cpp:@1589*/;
+	++it;
+	/*kpp:if utf8.cpp:@1616*/check(it.GetByteOffset() == 14)/*kpp:endif utf8.cpp:@1616*/;
+	/*kpp:if utf8.cpp:@1650*/check(begin < it)/*kpp:endif utf8.cpp:@1650*/;
+	/*kpp:if utf8.cpp:@1670*/check(it == end)/*kpp:endif utf8.cpp:@1670*/;
+	--it;
+	/*kpp:if utf8.cpp:@1696*/check(begin < it)/*kpp:endif utf8.cpp:@1696*/;
+	/*kpp:if utf8.cpp:@1716*/check(it < end)/*kpp:endif utf8.cpp:@1716*/;
+	/*kpp:if utf8.cpp:@1734*/check(it.GetByteOffset() == 13)/*kpp:endif utf8.cpp:@1734*/;
+	/*kpp:if utf8.cpp:@1768*/check(*it == '?')/*kpp:endif utf8.cpp:@1768*/;
+	--it;
+	/*kpp:if utf8.cpp:@1795*/check(begin < it)/*kpp:endif utf8.cpp:@1795*/;
+	/*kpp:if utf8.cpp:@1815*/check(it < end)/*kpp:endif utf8.cpp:@1815*/;
+	/*kpp:if utf8.cpp:@1833*/check(it.GetByteOffset() == 12)/*kpp:endif utf8.cpp:@1833*/;
+	/*kpp:if utf8.cpp:@1867*/check(*it == 'b')/*kpp:endif utf8.cpp:@1867*/;
+	--it;
+	/*kpp:if utf8.cpp:@1894*/check(begin < it)/*kpp:endif utf8.cpp:@1894*/;
+	/*kpp:if utf8.cpp:@1914*/check(it < end)/*kpp:endif utf8.cpp:@1914*/;
+	/*kpp:if utf8.cpp:@1932*/check(it.GetByteOffset() == 6)/*kpp:endif utf8.cpp:@1932*/;
+	/*kpp:if utf8.cpp:@1965*/check(*it == '?')/*kpp:endif utf8.cpp:@1965*/;
+	--it;
+	/*kpp:if utf8.cpp:@1992*/check(begin < it)/*kpp:endif utf8.cpp:@1992*/;
+	/*kpp:if utf8.cpp:@2012*/check(it < end)/*kpp:endif utf8.cpp:@2012*/;
+	/*kpp:if utf8.cpp:@2030*/check(it.GetByteOffset() == 5)/*kpp:endif utf8.cpp:@2030*/;
+	/*kpp:if utf8.cpp:@2063*/check(*it == 'a')/*kpp:endif utf8.cpp:@2063*/;
+	--it;
+	/*kpp:if utf8.cpp:@2090*/check(it == begin)/*kpp:endif utf8.cpp:@2090*/;
+	/*kpp:if utf8.cpp:@2111*/check(it.GetByteOffset() == 0)/*kpp:endif utf8.cpp:@2111*/;
+	/*kpp:if utf8.cpp:@2144*/check(*it == 0x1234)/*kpp:endif utf8.cpp:@2144*/;
+}
+
+/*kpp:if utf8.cpp:@2169*/test Utf8ViewIterate/*kpp:endif utf8.cpp:@2169*/
+{
+	Utf8View view("\u1234a\0b\U00012345"sv);
+	auto begin = view.begin();
+	auto end = view.end();
+	/*kpp:if utf8.cpp:@2298*/check(begin < end)/*kpp:endif utf8.cpp:@2298*/;
+	auto it = begin;
+	/*kpp:if utf8.cpp:@2337*/check(it == begin)/*kpp:endif utf8.cpp:@2337*/;
+	/*kpp:if utf8.cpp:@2358*/check(it.GetByteOffset() == 0)/*kpp:endif utf8.cpp:@2358*/;
+	/*kpp:if utf8.cpp:@2391*/check(std::distance(begin, it) == 0)/*kpp:endif utf8.cpp:@2391*/;
+	/*kpp:if utf8.cpp:@2430*/check(std::distance(it, end) == 5)/*kpp:endif utf8.cpp:@2430*/;
+	/*kpp:if utf8.cpp:@2467*/check(*it == 0x1234)/*kpp:endif utf8.cpp:@2467*/;
+	/*kpp:if utf8.cpp:@2490*/check(it == view.GetIterAtByte(0))/*kpp:endif utf8.cpp:@2490*/;
+	/*kpp:if utf8.cpp:@2527*/check(it == view.GetIterAtByte(1))/*kpp:endif utf8.cpp:@2527*/;
+	/*kpp:if utf8.cpp:@2564*/check(it == view.GetIterAtByte(2))/*kpp:endif utf8.cpp:@2564*/;
+	++it;
+	/*kpp:if utf8.cpp:@2608*/check(begin < it)/*kpp:endif utf8.cpp:@2608*/;
+	/*kpp:if utf8.cpp:@2628*/check(it < end)/*kpp:endif utf8.cpp:@2628*/;
+	/*kpp:if utf8.cpp:@2646*/check(it.GetByteOffset() == 3)/*kpp:endif utf8.cpp:@2646*/;
+	/*kpp:if utf8.cpp:@2679*/check(std::distance(begin, it) == 1)/*kpp:endif utf8.cpp:@2679*/;
+	/*kpp:if utf8.cpp:@2718*/check(std::distance(it, end) == 4)/*kpp:endif utf8.cpp:@2718*/;
+	/*kpp:if utf8.cpp:@2755*/check(*it == 'a')/*kpp:endif utf8.cpp:@2755*/;
+	/*kpp:if utf8.cpp:@2775*/check(it == view.GetIterAtByte(3))/*kpp:endif utf8.cpp:@2775*/;
+	++it;
+	/*kpp:if utf8.cpp:@2819*/check(it.GetByteOffset() == 4)/*kpp:endif utf8.cpp:@2819*/;
+	/*kpp:if utf8.cpp:@2852*/check(std::distance(begin, it) == 2)/*kpp:endif utf8.cpp:@2852*/;
+	/*kpp:if utf8.cpp:@2891*/check(std::distance(it, end) == 3)/*kpp:endif utf8.cpp:@2891*/;
+	/*kpp:if utf8.cpp:@2928*/check(*it == 0)/*kpp:endif utf8.cpp:@2928*/;
+	/*kpp:if utf8.cpp:@2946*/check(it == view.GetIterAtByte(4))/*kpp:endif utf8.cpp:@2946*/;
+	++it;
+	/*kpp:if utf8.cpp:@2990*/check(it.GetByteOffset() == 5)/*kpp:endif utf8.cpp:@2990*/;
+	/*kpp:if utf8.cpp:@3023*/check(std::distance(begin, it) == 3)/*kpp:endif utf8.cpp:@3023*/;
+	/*kpp:if utf8.cpp:@3062*/check(std::distance(it, end) == 2)/*kpp:endif utf8.cpp:@3062*/;
+	/*kpp:if utf8.cpp:@3099*/check(*it == 'b')/*kpp:endif utf8.cpp:@3099*/;
+	/*kpp:if utf8.cpp:@3119*/check(it == view.GetIterAtByte(5))/*kpp:endif utf8.cpp:@3119*/;
+	++it;
+	/*kpp:if utf8.cpp:@3163*/check(begin < it)/*kpp:endif utf8.cpp:@3163*/;
+	/*kpp:if utf8.cpp:@3183*/check(it < end)/*kpp:endif utf8.cpp:@3183*/;
+	/*kpp:if utf8.cpp:@3201*/check(it.GetByteOffset() == 6)/*kpp:endif utf8.cpp:@3201*/;
+	/*kpp:if utf8.cpp:@3234*/check(std::distance(begin, it) == 4)/*kpp:endif utf8.cpp:@3234*/;
+	/*kpp:if utf8.cpp:@3273*/check(std::distance(it, end) == 1)/*kpp:endif utf8.cpp:@3273*/;
+	/*kpp:if utf8.cpp:@3310*/check(*it == 0x00012345)/*kpp:endif utf8.cpp:@3310*/;
+	/*kpp:if utf8.cpp:@3337*/check(it == view.GetIterAtByte(6))/*kpp:endif utf8.cpp:@3337*/;
+	/*kpp:if utf8.cpp:@3374*/check(it == view.GetIterAtByte(7))/*kpp:endif utf8.cpp:@3374*/;
+	/*kpp:if utf8.cpp:@3411*/check(it == view.GetIterAtByte(8))/*kpp:endif utf8.cpp:@3411*/;
+	/*kpp:if utf8.cpp:@3448*/check(it == view.GetIterAtByte(9))/*kpp:endif utf8.cpp:@3448*/;
+	++it;
+	/*kpp:if utf8.cpp:@3492*/check(begin < it)/*kpp:endif utf8.cpp:@3492*/;
+	/*kpp:if utf8.cpp:@3512*/check(it.GetByteOffset() == 10)/*kpp:endif utf8.cpp:@3512*/;
+	/*kpp:if utf8.cpp:@3546*/check(std::distance(begin, it) == 5)/*kpp:endif utf8.cpp:@3546*/;
+	/*kpp:if utf8.cpp:@3585*/check(std::distance(it, end) == 0)/*kpp:endif utf8.cpp:@3585*/;
+	/*kpp:if utf8.cpp:@3622*/check(it == end)/*kpp:endif utf8.cpp:@3622*/;
+	/*kpp:if utf8.cpp:@3641*/check(it == view.GetIterAtByte(10))/*kpp:endif utf8.cpp:@3641*/;
+	--it;
+	/*kpp:if utf8.cpp:@3686*/check(begin < it)/*kpp:endif utf8.cpp:@3686*/;
+	/*kpp:if utf8.cpp:@3706*/check(it < end)/*kpp:endif utf8.cpp:@3706*/;
+	/*kpp:if utf8.cpp:@3724*/check(it.GetByteOffset() == 6)/*kpp:endif utf8.cpp:@3724*/;
+	/*kpp:if utf8.cpp:@3757*/check(*it == 0x00012345)/*kpp:endif utf8.cpp:@3757*/;
+	--it;
+	/*kpp:if utf8.cpp:@3791*/check(begin < it)/*kpp:endif utf8.cpp:@3791*/;
+	/*kpp:if utf8.cpp:@3811*/check(it < end)/*kpp:endif utf8.cpp:@3811*/;
+	/*kpp:if utf8.cpp:@3829*/check(it.GetByteOffset() == 5)/*kpp:endif utf8.cpp:@3829*/;
+	/*kpp:if utf8.cpp:@3862*/check(*it == 'b')/*kpp:endif utf8.cpp:@3862*/;
+}

@@ -1,0 +1,144 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file water_land.h Sprites to use and how to display them for water tiles (depots/locks). */
+
+/**
+ * Constructor macro for an image without a palette in a DrawTileSeqStruct array.
+ * @param dx  Offset in x direction
+ * @param dy  Offset in y direction
+ * @param dz  Offset in z direction
+ * @param sx  Size in x direction
+ * @param sy  Size in y direction
+ * @param sz  Size in z direction
+ * @param img Sprite to draw
+ */
+
+/**
+ * Constructor macro of a DrawTileSpriteSpan structure
+ * @param img   Ground sprite without palette of the tile
+ * @param dtss  Sequence child sprites of the tile
+ */
+
+const DrawTileSeqStruct _shipdepot_display_ne_seq[] = {
+	/*kpp:if water_land.h:@1427*/{ 0, 15, 0, 16, 1, 0x14, {0xFE8 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif water_land.h:@1427*/
+};
+
+const DrawTileSeqStruct _shipdepot_display_sw_seq[] = {
+	/*kpp:if water_land.h:@1573*/{ 0, 0, 0, 16, 1, 0x14, {0xFEA, PAL_NONE} },/*kpp:endif water_land.h:@1573*/
+	/*kpp:if water_land.h:@1619*/{ 0, 15, 0, 16, 1, 0x14, {0xFE6 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif water_land.h:@1619*/
+};
+
+const DrawTileSeqStruct _shipdepot_display_nw_seq[] = {
+	/*kpp:if water_land.h:@1765*/{ 15, 0, 0, 1, 0x10, 0x14, {0xFE9 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif water_land.h:@1765*/
+};
+
+const DrawTileSeqStruct _shipdepot_display_se_seq[] = {
+	/*kpp:if water_land.h:@1913*/{ 0, 0, 0, 1, 16, 0x14, {0xFEB, PAL_NONE} },/*kpp:endif water_land.h:@1913*/
+	/*kpp:if water_land.h:@1959*/{ 15, 0, 0, 1, 16, 0x14, {0xFE7 | (1 << PALETTE_MODIFIER_COLOUR), PAL_NONE} },/*kpp:endif water_land.h:@1959*/
+};
+
+/** Data for drawing ship depots by Axis and DepotPart. */
+const AxisIndexArray<EnumIndexArray<DrawTileSpriteSpan, DepotPart, DepotPart::End>> _shipdepot_display_data{{{
+	{{{ // Axis::X
+		/*kpp:if water_land.h:@2236*/{ {0xFDD, PAL_NONE}, _shipdepot_display_ne_seq },/*kpp:endif water_land.h:@2236*/ // DepotPart::North
+		/*kpp:if water_land.h:@2309*/{ {0xFDD, PAL_NONE}, _shipdepot_display_sw_seq },/*kpp:endif water_land.h:@2309*/ // DepotPart::South
+	}}},
+	{{{ // Axis::Y
+		/*kpp:if water_land.h:@2404*/{ {0xFDD, PAL_NONE}, _shipdepot_display_nw_seq },/*kpp:endif water_land.h:@2404*/ // DepotPart::North
+		/*kpp:if water_land.h:@2477*/{ {0xFDD, PAL_NONE}, _shipdepot_display_se_seq },/*kpp:endif water_land.h:@2477*/ // DepotPart::South
+	}}},
+}}};
+
+constexpr u8 LOCK_HEIGHT_LOWER_REAR = 6; ///< Sub-tile height of rear wall of lower part.
+constexpr u8 LOCK_HEIGHT_LOWER_FRONT = 10; ///< Sub-tile height of front wall of lower part.
+constexpr u8 LOCK_HEIGHT_MIDDLE_REAR = 6; ///< Sub-tile height of rear wall of middle part.
+constexpr u8 LOCK_HEIGHT_MIDDLE_FRONT = 10; ///< Sub-tile height of front wall of middle part.
+constexpr u8 LOCK_HEIGHT_UPPER_REAR = 6; ///< Sub-tile height of rear wall of upper part.
+constexpr u8 LOCK_HEIGHT_UPPER_FRONT = 6; ///< Sub-tile height of front wall of upper part.
+
+const DrawTileSeqStruct _lock_display_middle_ne_seq[] = {
+	/*kpp:if water_land.h:@3251*/{ 0, 0, 0, TILE_SIZE, 1, LOCK_HEIGHT_MIDDLE_REAR, {0 + 1, PAL_NONE} },/*kpp:endif water_land.h:@3251*/
+	/*kpp:if water_land.h:@3323*/{ 0, 15, 0, TILE_SIZE, 1, LOCK_HEIGHT_MIDDLE_FRONT, {4 + 1, PAL_NONE} },/*kpp:endif water_land.h:@3323*/
+};
+
+const DrawTileSeqStruct _lock_display_middle_se_seq[] = {
+	/*kpp:if water_land.h:@3464*/{ 0, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_MIDDLE_REAR, {0, PAL_NONE} },/*kpp:endif water_land.h:@3464*/
+	/*kpp:if water_land.h:@3532*/{ 15, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_MIDDLE_FRONT, {4, PAL_NONE} },/*kpp:endif water_land.h:@3532*/
+};
+
+const DrawTileSeqStruct _lock_display_middle_sw_seq[] = {
+	/*kpp:if water_land.h:@3669*/{ 0, 0, 0, TILE_SIZE, 1, LOCK_HEIGHT_MIDDLE_REAR, {0 + 2, PAL_NONE} },/*kpp:endif water_land.h:@3669*/
+	/*kpp:if water_land.h:@3741*/{ 0, 15, 0, TILE_SIZE, 1, LOCK_HEIGHT_MIDDLE_FRONT, {4 + 2, PAL_NONE} },/*kpp:endif water_land.h:@3741*/
+};
+
+const DrawTileSeqStruct _lock_display_middle_nw_seq[] = {
+	/*kpp:if water_land.h:@3882*/{ 0, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_MIDDLE_REAR, {0 + 3, PAL_NONE} },/*kpp:endif water_land.h:@3882*/
+	/*kpp:if water_land.h:@3954*/{ 15, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_MIDDLE_FRONT, {4 + 3, PAL_NONE} },/*kpp:endif water_land.h:@3954*/
+};
+
+const DrawTileSeqStruct _lock_display_lower_ne_seq[] = {
+	/*kpp:if water_land.h:@4094*/{ 0, 0, 0, TILE_SIZE, 1, LOCK_HEIGHT_LOWER_REAR, {8 + 1, PAL_NONE} },/*kpp:endif water_land.h:@4094*/
+	/*kpp:if water_land.h:@4166*/{ 0, 15, 0, TILE_SIZE, 1, LOCK_HEIGHT_LOWER_FRONT, {12 + 1, PAL_NONE} },/*kpp:endif water_land.h:@4166*/
+};
+
+const DrawTileSeqStruct _lock_display_lower_se_seq[] = {
+	/*kpp:if water_land.h:@4306*/{ 0, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_LOWER_REAR, {8, PAL_NONE} },/*kpp:endif water_land.h:@4306*/
+	/*kpp:if water_land.h:@4374*/{ 15, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_LOWER_FRONT, {12, PAL_NONE} },/*kpp:endif water_land.h:@4374*/
+};
+
+const DrawTileSeqStruct _lock_display_lower_sw_seq[] = {
+	/*kpp:if water_land.h:@4510*/{ 0, 0, 0, TILE_SIZE, 1, LOCK_HEIGHT_LOWER_REAR, {8 + 2, PAL_NONE} },/*kpp:endif water_land.h:@4510*/
+	/*kpp:if water_land.h:@4582*/{ 0, 15, 0, TILE_SIZE, 1, LOCK_HEIGHT_LOWER_FRONT, {12 + 2, PAL_NONE} },/*kpp:endif water_land.h:@4582*/
+};
+
+const DrawTileSeqStruct _lock_display_lower_nw_seq[] = {
+	/*kpp:if water_land.h:@4722*/{ 0, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_LOWER_REAR, {8 + 3, PAL_NONE} },/*kpp:endif water_land.h:@4722*/
+	/*kpp:if water_land.h:@4794*/{ 15, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_LOWER_FRONT, {12 + 3, PAL_NONE} },/*kpp:endif water_land.h:@4794*/
+};
+
+const DrawTileSeqStruct _lock_display_upper_ne_seq[] = {
+	/*kpp:if water_land.h:@4934*/{ 0, 0, 0, TILE_SIZE, 1, LOCK_HEIGHT_UPPER_REAR, {16 + 1, PAL_NONE} },/*kpp:endif water_land.h:@4934*/
+	/*kpp:if water_land.h:@5006*/{ 0, 15, 0, TILE_SIZE, 1, LOCK_HEIGHT_UPPER_FRONT, {20 + 1, PAL_NONE} },/*kpp:endif water_land.h:@5006*/
+};
+
+const DrawTileSeqStruct _lock_display_upper_se_seq[] = {
+	/*kpp:if water_land.h:@5146*/{ 0, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_UPPER_REAR, {16, PAL_NONE} },/*kpp:endif water_land.h:@5146*/
+	/*kpp:if water_land.h:@5214*/{ 15, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_UPPER_FRONT, {20, PAL_NONE} },/*kpp:endif water_land.h:@5214*/
+};
+
+const DrawTileSeqStruct _lock_display_upper_sw_seq[] = {
+	/*kpp:if water_land.h:@5350*/{ 0, 0, 0, TILE_SIZE, 1, LOCK_HEIGHT_UPPER_REAR, {16 + 2, PAL_NONE} },/*kpp:endif water_land.h:@5350*/
+	/*kpp:if water_land.h:@5422*/{ 0, 15, 0, TILE_SIZE, 1, LOCK_HEIGHT_UPPER_FRONT, {20 + 2, PAL_NONE} },/*kpp:endif water_land.h:@5422*/
+};
+
+const DrawTileSeqStruct _lock_display_upper_nw_seq[] = {
+	/*kpp:if water_land.h:@5562*/{ 0, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_UPPER_REAR, {16 + 3, PAL_NONE} },/*kpp:endif water_land.h:@5562*/
+	/*kpp:if water_land.h:@5634*/{ 15, 0, 0, 1, TILE_SIZE, LOCK_HEIGHT_UPPER_FRONT, {20 + 3, PAL_NONE} },/*kpp:endif water_land.h:@5634*/
+};
+
+/** Sprite layout of a lock for each lock part and direction. */
+const EnumIndexArray<DiagDirectionIndexArray<DrawTileSpriteSpan>, LockPart, LockPart::End> _lock_display_data{{{
+	{{{ // LockPart::Middle
+		/*kpp:if water_land.h:@5921*/{ {1, PAL_NONE}, _lock_display_middle_ne_seq },/*kpp:endif water_land.h:@5921*/ // NE
+		/*kpp:if water_land.h:@5978*/{ {0, PAL_NONE}, _lock_display_middle_se_seq },/*kpp:endif water_land.h:@5978*/ // SE
+		/*kpp:if water_land.h:@6035*/{ {2, PAL_NONE}, _lock_display_middle_sw_seq },/*kpp:endif water_land.h:@6035*/ // SW
+		/*kpp:if water_land.h:@6092*/{ {3, PAL_NONE}, _lock_display_middle_nw_seq },/*kpp:endif water_land.h:@6092*/ // NW
+	}}},
+	{{{ // LockPart::Lower
+		/*kpp:if water_land.h:@6179*/{ {0xFDD, PAL_NONE}, _lock_display_lower_ne_seq },/*kpp:endif water_land.h:@6179*/ // NE
+		/*kpp:if water_land.h:@6239*/{ {0xFDD, PAL_NONE}, _lock_display_lower_se_seq },/*kpp:endif water_land.h:@6239*/ // SE
+		/*kpp:if water_land.h:@6299*/{ {0xFDD, PAL_NONE}, _lock_display_lower_sw_seq },/*kpp:endif water_land.h:@6299*/ // SW
+		/*kpp:if water_land.h:@6359*/{ {0xFDD, PAL_NONE}, _lock_display_lower_nw_seq },/*kpp:endif water_land.h:@6359*/ // NW
+	}}},
+	{{{ // LockPart::Upper
+		/*kpp:if water_land.h:@6449*/{ {0xFDD, PAL_NONE}, _lock_display_upper_ne_seq },/*kpp:endif water_land.h:@6449*/ // NE
+		/*kpp:if water_land.h:@6509*/{ {0xFDD, PAL_NONE}, _lock_display_upper_se_seq },/*kpp:endif water_land.h:@6509*/ // SE
+		/*kpp:if water_land.h:@6569*/{ {0xFDD, PAL_NONE}, _lock_display_upper_sw_seq },/*kpp:endif water_land.h:@6569*/ // SW
+		/*kpp:if water_land.h:@6629*/{ {0xFDD, PAL_NONE}, _lock_display_upper_nw_seq },/*kpp:endif water_land.h:@6629*/ // NW
+	}}},
+}}};

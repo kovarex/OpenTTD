@@ -1,0 +1,26 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cargopacket_sl_compat.h Loading for cargopacket chunks before table headers were added. */
+
+/*kpp:if cargopacket_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_CARGOPACKET_H
+
+/** Original field order for _cargopacket_desc. */
+const SaveLoadCompat _cargopacket_sl_compat[] = {
+	/*kpp:if cargopacket_sl_compat.h:@910*/{"source", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cargopacket_sl_compat.h:@910*/,
+	/*kpp:if cargopacket_sl_compat.h:@930*/{"source_xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cargopacket_sl_compat.h:@930*/,
+	/*kpp:if cargopacket_sl_compat.h:@953*/{"loaded_at_xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cargopacket_sl_compat.h:@953*/,
+	/*kpp:if cargopacket_sl_compat.h:@979*/{"count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cargopacket_sl_compat.h:@979*/,
+	/*kpp:if cargopacket_sl_compat.h:@998*/{"days_in_transit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cargopacket_sl_compat.h:@998*/,
+	/*kpp:if cargopacket_sl_compat.h:@1027*/{"feeder_share", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cargopacket_sl_compat.h:@1027*/,
+	/*kpp:if cargopacket_sl_compat.h:@1053*/{"source_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cargopacket_sl_compat.h:@1053*/,
+	/*kpp:if cargopacket_sl_compat.h:@1078*/{"source_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif cargopacket_sl_compat.h:@1078*/,
+	/*kpp:if cargopacket_sl_compat.h:@1101*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::CargoPayments}/*kpp:endif cargopacket_sl_compat.h:@1101*/,
+};
+
+/*kpp:endif cargopacket_sl_compat.h:0*/

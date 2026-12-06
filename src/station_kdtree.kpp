@@ -1,0 +1,43 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file station_kdtree.h Declarations for accessing the k-d tree of stations. */
+
+/*kpp:if station_kdtree.h:0*/
+// macro written out at its uses: STATION_KDTREE_H
+
+struct Kdtree_StationXYFunc {
+	inline u16 operator()(StationID stid, i32 dim)
+	{
+		return (dim == 0) ? TileX(BaseStation::Get(stid)->xy) : TileY(BaseStation::Get(stid)->xy);
+	}
+};
+
+using StationKdtree = Kdtree<StationID, Kdtree_StationXYFunc, u16, i32>;
+extern StationKdtree _station_kdtree;
+
+/**
+ * Call a function on all stations whose sign is within a radius of a center tile.
+ * @param center  Central tile to search around.
+ * @param radius  Distance in both X and Y to search within.
+ * @param func    The function to call, must take a single parameter which is Station*.
+ */
+template <typename Func>
+void ForAllStationsRadius(TileIndex center, uint radius, Func func)
+{
+	u16 x1, y1, x2, y2;
+	x1 = (u16)std::max<i32>(0, TileX(center) - radius);
+	x2 = (u16)std::min<i32>(TileX(center) + radius + 1, Map::SizeX());
+	y1 = (u16)std::max<i32>(0, TileY(center) - radius);
+	y2 = (u16)std::min<i32>(TileY(center) + radius + 1, Map::SizeY());
+
+	_station_kdtree.FindContained(x1, y1, x2, y2, [&](StationID id) {
+		func(Station::Get(id));
+	});
+}
+
+/*kpp:endif station_kdtree.h:0*/

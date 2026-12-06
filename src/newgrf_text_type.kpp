@@ -1,0 +1,69 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_text_type.h Header of Action 04 "universal holder" structure. */
+
+/*kpp:if newgrf_text_type.h:0*/
+// macro written out at its uses: NEWGRF_TEXT_TYPE_H
+
+/** Type for GRF-internal string IDs. */
+using GRFStringID = StrongType::Typedef<u32, struct GRFStringIDTag, StrongType::Compare, StrongType::Integer>;
+
+constexpr GRFStringID GRFSTR_MISC_GRF_TEXT{0xD000}; ///< Miscellaneous GRF text range.
+
+/** This character (thorn) indicates a unicode string to NFO. */
+const char32_t NFO_UTF8_IDENTIFIER = 0x00DE;
+
+/** Incomplete enumeration of the (New)GRF languages. */
+enum class GRFLanguage : u8 {
+	American = 0, ///< American (English US)
+	English = 1, ///< English (English UK)
+	German = 2, ///< German
+	French = 3, ///< French
+	Spanish = 4, ///< Spanish
+
+	Unspecified = 0x7F, ///< No specific language.
+	End = 0x7F, ///< End marker of the valid languages.
+
+	Fallback = American, ///< Default fallback language.
+};
+
+/** A GRF text with associated language ID. */
+struct GRFText {
+	GRFLanguage langid; ///< The language associated with this GRFText.
+	std::String text; ///< The actual (translated) text.
+};
+
+/** A GRF text with a list of translations. */
+using GRFTextList = std::Vector<GRFText>;
+/** Reference counted wrapper around a GRFText pointer. */
+using GRFTextWrapper = std::SharedPtr<GRFTextList>;
+
+/** Mapping of language data between a NewGRF and OpenTTD. */
+struct LanguageMap {
+	/** Mapping between NewGRF and OpenTTD IDs. */
+	struct Mapping {
+		u8 newgrf_id;  ///< NewGRF's internal ID for a case/gender.
+		u8 openttd_id; ///< OpenTTD's internal ID for a case/gender.
+	};
+
+	/* We need a vector and can't use SmallMap due to the fact that for "setting" a
+	 * gender of a string or requesting a case for a substring we want to map from
+	 * the NewGRF's internal ID to OpenTTD's ID whereas for the choice lists we map
+	 * the genders/cases/plural OpenTTD IDs to the NewGRF's internal IDs. In this
+	 * case a NewGRF developer/translator might want a different translation for
+	 * both cases. Thus we are basically implementing a multi-map. */
+	std::Vector<Mapping> gender_map; ///< Mapping of NewGRF and OpenTTD IDs for genders.
+	std::Vector<Mapping> case_map;   ///< Mapping of NewGRF and OpenTTD IDs for cases.
+	i32 plural_form;                 ///< The plural form used for this language.
+
+	i32 GetMapping(i32 newgrf_id, bool gender) const;
+	i32 GetReverseMapping(i32 openttd_id, bool gender) const;
+	static const LanguageMap *GetLanguageMap(GrfID grfid, GRFLanguage language_id);
+};
+
+/*kpp:endif newgrf_text_type.h:0*/

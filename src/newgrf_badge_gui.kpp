@@ -1,0 +1,661 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_badge_gui.h GUI functions related to NewGRF badges. */
+
+/*kpp:if newgrf_badge_gui.h:0*/
+// macro written out at its uses: NEWGRF_BADGE_GUI_H
+
+class GUIBadgeClasses : public UsedBadgeClasses {
+public:
+	struct Element {
+		BadgeClassID class_index; ///< Badge class index.
+		u8 column_group; ///< Column group in UI. 0 = left, 1 = centre, 2 = right.
+		bool visible; ///< Whether the icon is visible.
+		uint sort_order; ///< Order of element.
+		Dimension size; ///< Maximal size of this element.
+		std::StringView label; ///< Class label (string owned by the class badge)
+	};
+
+	GUIBadgeClasses() = default;
+	GUIBadgeClasses(GrfSpecFeature feature);
+
+	inline std::Span<const Element> GetClasses() const
+	{
+		return this.gui_classes;
+	}
+
+	inline std::Span<const uint> GetColumnWidths() const
+	{
+		return this.column_widths;
+	}
+
+	uint GetTotalColumnsWidth() const;
+
+private:
+	std::Vector<Element> gui_classes{};
+	std::Vector<uint> column_widths{};
+};
+
+class NWidgetBadgeFilter : public NWidgetLeaf {
+public:
+	NWidgetBadgeFilter(Colours colour, WidgetID index, GrfSpecFeature feature, BadgeClassID badge_class);
+
+	BadgeClassID GetBadgeClassID() const { return this.badge_class; }
+	std::String GetStringParameter(const BadgeFilterChoices &choices) const;
+	DropDownList GetDropDownList(PaletteID palette = PAL_NONE) const;
+
+private:
+	GrfSpecFeature feature; ///< Feature of this dropdown.
+	BadgeClassID badge_class; ///< Badge class of this dropdown.
+};
+
+/*kpp:endif newgrf_badge_gui.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_badge_gui.cpp GUI functionalities for NewGRF badges. */
+
+private constexpr uint MAX_BADGE_HEIGHT = 12; ///< Maximal height of a badge sprite.
+private constexpr uint MAX_BADGE_WIDTH = MAX_BADGE_HEIGHT * 2; ///< Maximal width.
+
+/**
+ * Get the largest badge size (within limits) for a badge class.
+ * @param class_index Badge class.
+ * @param feature Feature being used.
+ * @returns Largest base size of the badge class for the feature.
+ */
+private Dimension GetBadgeMaximalDimension(BadgeClassID class_index, GrfSpecFeature feature)
+{
+	Dimension d = {0, MAX_BADGE_HEIGHT};
+
+	for (const auto &badge : GetBadges()) {
+		if (badge.class_index != class_index) continue;
+
+		PalSpriteID ps = GetBadgeSprite(badge, feature, std::nullopt, PAL_NONE);
+		if (ps.sprite == 0) continue;
+
+		/* Get unscaled sprite size ignoring offsets. Don't use GetSpriteSize as it applies offsets,
+		 * and GetScaledSpriteSize uses interface scale. */
+		const Sprite *sprite = GetSprite(ps.sprite, SpriteType::Normal);
+		if (sprite == nullptr) continue;
+
+		uint width = UnScaleByZoom(sprite->width, ZoomLevel::Normal);
+		d.width = std::max(d.width, width);
+		if (d.width > MAX_BADGE_WIDTH) break;
+	}
+
+	d.width = std::min(d.width, MAX_BADGE_WIDTH);
+	return d;
+}
+
+/**
+ * Compare two GUIBadgeClasses::Elements.
+ * @param a The left hand side of the comparison.
+ * @param b The right hand side of the comparison.
+ * @return The std::strong_ordering of the comparison.
+ */
+private auto operator<=>(const GUIBadgeClasses::Element &a, const GUIBadgeClasses::Element &b) noexcept
+{
+	if (a.column_group != b.column_group) return a.column_group <=> b.column_group;
+	if (a.sort_order != b.sort_order) return a.sort_order <=> b.sort_order;
+	return a.label <=> b.label;
+}
+
+/**
+ * Construct of list of badge classes and column groups to display.
+ * @param feature feature being used.
+ */
+implicit GUIBadgeClasses::GUIBadgeClasses(GrfSpecFeature feature) : UsedBadgeClasses(feature)
+{
+	/* Get list of classes used by feature. */
+	uint max_column = 0;
+	for (BadgeClassID class_index : this.Classes()) {
+		const Badge *class_badge = GetClassBadge(class_index);
+		if (class_badge->name == STR_NULL) continue;
+
+		Dimension size = GetBadgeMaximalDimension(class_index, feature);
+		if (size.width == 0) continue;
+
+		const auto [config, sort_order] = GetBadgeClassConfigItem(feature, class_badge->label);
+
+		this.gui_classes.emplace_back(class_index, config.column, config.show_icon, sort_order, size, class_badge->label);
+		if (size.width != 0 && config.show_icon) max_column = std::max(max_column, config.column);
+	}
+
+	/* kpp: the file's operator<=> said in a comparison of the file's own: std::sort's instance is one for the program,
+	 * which does not see a file's private operator for a global class, as C++ finds a static one from where it is
+	 * instantiated. */
+	std::sort(std::begin(this.gui_classes), std::end(this.gui_classes), [](const GUIBadgeClasses::Element &a, const GUIBadgeClasses::Element &b) { return a < b; });
+
+	/* Determine total width of visible badge columns. */
+	this.column_widths.resize(max_column + 1);
+	for (const auto &el : this.gui_classes) {
+		if (!el.visible || el.size.width == 0) continue;
+		this.column_widths[el.column_group] += ScaleGUITrad(el.size.width) + WidgetDimensions::scaled.hsep_normal;
+	}
+
+	/* Replace trailing `hsep_normal` spacer with wider `hsep_wide` spacer. */
+	for (uint &badge_width : this.column_widths) {
+		if (badge_width == 0) continue;
+		badge_width = badge_width - WidgetDimensions::scaled.hsep_normal + WidgetDimensions::scaled.hsep_wide;
+	}
+}
+
+/**
+ * Get total width of all columns.
+ * @returns sum of all column widths.
+ */
+uint GUIBadgeClasses::GetTotalColumnsWidth() const
+{
+	return std::accumulate(std::begin(this.column_widths), std::end(this.column_widths), 0U);
+}
+
+/**
+ * Draw names for a list of badge labels.
+ * @param r Rect to draw in.
+ * @param badges List of badges.
+ * @param feature GRF feature being used.
+ * @returns Vertical position after drawing is complete.
+ */
+i32 DrawBadgeNameList(/*kpp:if newgrf_badge_gui.cpp:@5158*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@5158*/ r, std::Span<const BadgeID> badges, GrfSpecFeature)
+{
+	if (badges.empty()) return r.top;
+
+	FlatSet<BadgeClassID> class_indexes;
+	for (const BadgeID &index : badges) class_indexes.insert(GetBadge(index)->class_index);
+
+	std::StringView list_separator = GetListSeparator();
+	for (const BadgeClassID &class_index : class_indexes) {
+		const Badge *class_badge = GetClassBadge(class_index);
+		if (class_badge == nullptr || class_badge->name == STR_NULL) continue;
+
+		std::String s;
+		for (const BadgeID &index : badges) {
+			const Badge *badge = GetBadge(index);
+			if (badge == nullptr || badge->name == STR_NULL) continue;
+			if (badge->class_index != class_index) continue;
+			if (badge->flags.Test(BadgeFlag::NameListSkip)) continue;
+
+			if (!s.empty()) {
+				if (badge->flags.Test(BadgeFlag::NameListFirstOnly)) continue;
+				s << list_separator;
+			}
+			AppendStringInPlace(s, badge->name);
+			if (badge->flags.Test(BadgeFlag::NameListStop)) break;
+		}
+
+		if (s.empty()) continue;
+
+		r.top = DrawStringMultiLine(r, /*kpp:if newgrf_badge_gui.cpp:@6180*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@6180*/(STR_BADGE_NAME_LIST, class_badge->name, std::move(s)), TextColour::Black);
+	}
+
+	return r.top;
+}
+
+/**
+ * Draw a badge column group.
+ * @param r rect to draw within.
+ * @param column_group column to draw.
+ * @param gui_classes gui badge classes.
+ * @param badges badges to draw.
+ * @param feature feature being used.
+ * @param introduction_date introduction date of item.
+ * @param remap palette remap to for company-coloured badges.
+ */
+void DrawBadgeColumn(/*kpp:if newgrf_badge_gui.cpp:@6647*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@6647*/ r, i32 column_group, const GUIBadgeClasses &gui_classes, std::Span<const BadgeID> badges, GrfSpecFeature feature, std::Optional<TimerGameCalendar::Date> introduction_date, PaletteID remap)
+{
+	bool rtl = _current_text_dir == TD_RTL;
+	for (const auto &gc : gui_classes.GetClasses()) {
+		if (gc.column_group != column_group) continue;
+		if (!gc.visible) continue;
+
+		i32 width = ScaleGUITrad(gc.size.width);
+		for (const BadgeID &index : badges) {
+			const Badge &badge = *GetBadge(index);
+			if (badge.class_index != gc.class_index) continue;
+
+			PalSpriteID ps = GetBadgeSprite(badge, feature, introduction_date, remap);
+			if (ps.sprite == 0) continue;
+
+			DrawSpriteIgnorePadding(ps.sprite, ps.pal, r.WithWidth(width, rtl), Alignment{AlignmentH::Centre, AlignmentV::Middle});
+			break;
+		}
+
+		r = r.Indent(width + WidgetDimensions::scaled.hsep_normal, rtl);
+	}
+}
+
+/** Drop down element that draws a list of badges. */
+template <class TBase, bool TEnd = true, FontSize TFs = FontSize::Normal>
+class DropDownBadges : public TBase {
+public:
+	template <typename... Args>
+	DropDownBadges(const std::SharedPtr<GUIBadgeClasses> &gui_classes, std::Span<const BadgeID> badges, GrfSpecFeature feature, std::Optional<TimerGameCalendar::Date> introduction_date, Args &&...args) :
+		TBase(std::forward<Args>(args)...), gui_classes(gui_classes), badges(badges), feature(feature), introduction_date(introduction_date)
+	{
+		for (const auto &gc : gui_classes->GetClasses()) {
+			if (gc.column_group != 0) continue;
+			this.dim.width += ScaleGUITrad(gc.size.width) + WidgetDimensions::scaled.hsep_normal;
+			this.dim.height = std::max<uint>(this.dim.height, ScaleGUITrad(gc.size.height));
+		}
+
+		/* Remove trailing `hsep_normal` spacer. */
+		if (this.dim.width > 0) this.dim.width -= WidgetDimensions::scaled.hsep_normal;
+	}
+
+	/** @copydoc DropDownListItem::FilterText */
+	void FilterText(StringFilter &string_filter) const override
+	{
+		for (const BadgeID &badge_index : this.badges) {
+			const Badge *badge = GetBadge(badge_index);
+			if (badge->name == STR_NULL) continue;
+			string_filter.AddLine(/*kpp:if newgrf_badge_gui.cpp:@8713*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@8713*/(badge->name));
+		}
+		this.TBase::FilterText(string_filter);
+	}
+
+	uint Height() const override
+	{
+		return std::max<uint>(this.dim.height, this.TBase::Height());
+	}
+
+	uint Width() const override
+	{
+		if (this.dim.width == 0) return this.TBase::Width();
+		return this.dim.width + WidgetDimensions::scaled.hsep_normal + this.TBase::Width();
+	}
+
+	i32 OnClick(const /*kpp:if newgrf_badge_gui.cpp:@9091*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@9091*/ &r, const /*kpp:if newgrf_badge_gui.cpp:@9106*/OTTD_Point/*kpp:endif newgrf_badge_gui.cpp:@9106*/ &pt) const override
+	{
+		if (this.dim.width == 0) {
+			return this.TBase::OnClick(r, pt);
+		} else {
+			bool rtl = TEnd ^ (_current_text_dir == TD_RTL);
+			return this.TBase::OnClick(r.Indent(this.dim.width + WidgetDimensions::scaled.hsep_normal, rtl), pt);
+		}
+	}
+
+	void Draw(const /*kpp:if newgrf_badge_gui.cpp:@9399*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@9399*/ &full, const /*kpp:if newgrf_badge_gui.cpp:@9417*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@9417*/ &r, bool sel, i32 click_result, Colours bg_colour) const override
+	{
+		if (this.dim.width == 0) {
+			this.TBase::Draw(full, r, sel, click_result, bg_colour);
+		} else {
+			bool rtl = TEnd ^ (_current_text_dir == TD_RTL);
+			DrawBadgeColumn(r.WithWidth(this.dim.width, rtl), 0, *this.gui_classes, this.badges, this.feature, this.introduction_date, PAL_NONE);
+			this.TBase::Draw(full, r.Indent(this.dim.width + WidgetDimensions::scaled.hsep_normal, rtl), sel, click_result, bg_colour);
+		}
+	}
+
+private:
+	std::SharedPtr<GUIBadgeClasses> gui_classes;
+
+	const std::Span<const BadgeID> badges;
+	const GrfSpecFeature feature;
+	const std::Optional<TimerGameCalendar::Date> introduction_date;
+
+	Dimension dim{};
+};
+
+using DropDownListBadgeItem = DropDownBadges<DropDownString<DropDownSpacer<DropDownListStringItem, true>, FontSize::Small, true>>;
+using DropDownListBadgeIconItem = DropDownBadges<DropDownString<DropDownSpacer<DropDownListIconItem, true>, FontSize::Small, true>>;
+
+std::UniquePtr<DropDownListItem> MakeDropDownListBadgeItem(const std::SharedPtr<GUIBadgeClasses> &gui_classes, std::Span<const BadgeID> badges, GrfSpecFeature feature, std::Optional<TimerGameCalendar::Date> introduction_date, std::String &&str, i32 value, bool masked = false, bool shaded = false)
+{
+	return std::makeUnique<DropDownListBadgeItem>(gui_classes, badges, feature, introduction_date, "", std::move(str), value, masked, shaded);
+}
+
+std::UniquePtr<DropDownListItem> MakeDropDownListBadgeItem(const std::SharedPtr<GUIBadgeClasses> &gui_classes, std::Span<const BadgeID> badges, GrfSpecFeature feature, std::Optional<TimerGameCalendar::Date> introduction_date, Money cost, std::String &&str, i32 value, bool masked = false, bool shaded = false)
+{
+	return std::makeUnique<DropDownListBadgeItem>(gui_classes, badges, feature, introduction_date, /*kpp:if newgrf_badge_gui.cpp:@11230*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@11230*/(STR_JUST_CURRENCY_SHORT, cost), std::move(str), value, masked, shaded);
+}
+
+std::UniquePtr<DropDownListItem> MakeDropDownListBadgeIconItem(const std::SharedPtr<GUIBadgeClasses> &gui_classes, std::Span<const BadgeID> badges, GrfSpecFeature feature, std::Optional<TimerGameCalendar::Date> introduction_date, Money cost, const Dimension &dim, SpriteID sprite, PaletteID palette, std::String &&str, i32 value, bool masked = false, bool shaded = false)
+{
+	return std::makeUnique<DropDownListBadgeIconItem>(gui_classes, badges, feature, introduction_date, /*kpp:if newgrf_badge_gui.cpp:@11776*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@11776*/(STR_JUST_CURRENCY_SHORT, cost), dim, sprite, palette, std::move(str), value, masked, shaded);
+}
+
+/**
+ * Drop down component that shows extra buttons to indicate that the item can be moved up or down.
+ */
+template <class TBase, bool TEnd = true, FontSize TFs = FontSize::Normal>
+class DropDownMover : public TBase {
+public:
+	template <typename... Args>
+	DropDownMover(i32 click_up, i32 click_down, Colours button_colour, Args &&...args)
+		: TBase(std::forward<Args>(args)...), click_up(click_up), click_down(click_down), button_colour(button_colour)
+	{
+	}
+
+	uint Height() const override
+	{
+		return std::max<uint>(((i32)NWidgetScrollbar::GetHorizontalDimension().height), this.TBase::Height());
+	}
+
+	uint Width() const override
+	{
+		return ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2) + WidgetDimensions::scaled.hsep_wide + this.TBase::Width();
+	}
+
+	i32 OnClick(const /*kpp:if newgrf_badge_gui.cpp:@12605*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@12605*/ &r, const /*kpp:if newgrf_badge_gui.cpp:@12620*/OTTD_Point/*kpp:endif newgrf_badge_gui.cpp:@12620*/ &pt) const override
+	{
+		bool rtl = (_current_text_dir == TD_RTL);
+		i32 w = ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2);
+
+		/*kpp:if newgrf_badge_gui.cpp:@12728*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@12728*/ br = r.WithWidth(w, TEnd ^ rtl).CentreToHeight(((i32)NWidgetScrollbar::GetHorizontalDimension().height));
+		if (br.WithWidth(w / 2, rtl).Contains(pt)) return this.click_up;
+		if (br.WithWidth(w / 2, !rtl).Contains(pt)) return this.click_down;
+
+		return this.TBase::OnClick(r.Indent(w + WidgetDimensions::scaled.hsep_wide, TEnd ^ rtl), pt);
+	}
+
+	void Draw(const /*kpp:if newgrf_badge_gui.cpp:@13062*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@13062*/ &full, const /*kpp:if newgrf_badge_gui.cpp:@13080*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@13080*/ &r, bool sel, i32 click_result, Colours bg_colour) const override
+	{
+		bool rtl = (_current_text_dir == TD_RTL);
+		i32 w = ((i32)NWidgetScrollbar::GetHorizontalDimension().width * 2);
+
+		i32 state = 0;
+		if (sel && click_result != 0) {
+			if (click_result == this.click_up) state = 1;
+			if (click_result == this.click_down) state = 2;
+		}
+
+		/*kpp:if newgrf_badge_gui.cpp:@13391*/OTTD_Rect/*kpp:endif newgrf_badge_gui.cpp:@13391*/ br = r.WithWidth(w, TEnd ^ rtl).CentreToHeight(((i32)NWidgetScrollbar::GetHorizontalDimension().height));
+		DrawUpDownButtons(br.left, br.top, this.button_colour, state, this.click_up != 0, this.click_down != 0);
+
+		this.TBase::Draw(full, r.Indent(w + WidgetDimensions::scaled.hsep_wide, TEnd ^ rtl), sel, click_result, bg_colour);
+	}
+
+private:
+	i32 click_up; ///< Click result for up button. Button is inactive if 0.
+	i32 click_down; ///< Click result for down button. Button is inactive if 0.
+	Colours button_colour; ///< Colour of buttons.
+};
+
+using DropDownListToggleMoverItem = DropDownMover<DropDownToggle<DropDownString<DropDownListItem>>>;
+using DropDownListToggleItem = DropDownToggle<DropDownString<DropDownListItem>>;
+
+enum BadgeClick : i32 {
+	BADGE_CLICK_NONE,
+	BADGE_CLICK_MOVE_UP,
+	BADGE_CLICK_MOVE_DOWN,
+	BADGE_CLICK_TOGGLE_ICON,
+	BADGE_CLICK_TOGGLE_FILTER,
+};
+
+DropDownList BuildBadgeClassConfigurationList(const GUIBadgeClasses &gui_classes, uint columns, std::Span<const StringID> column_separators, Colours bg_colour)
+{
+	DropDownList list;
+
+	list.push_back(MakeDropDownListStringItem(STR_BADGE_CONFIG_RESET, INT_MAX));
+	if (gui_classes.GetClasses().empty()) return list;
+	list.push_back(MakeDropDownListDividerItem());
+	list.push_back(std::makeUnique<DropDownUnselectable<DropDownListStringItem>>(/*kpp:if newgrf_badge_gui.cpp:@14682*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@14682*/(STR_BADGE_CONFIG_ICONS), -1));
+
+	const BadgeClassID front = gui_classes.GetClasses().front().class_index;
+	const BadgeClassID back = gui_classes.GetClasses().back().class_index;
+
+	for (uint i = 0; i < columns; ++i) {
+		for (const auto &gc : gui_classes.GetClasses()) {
+			if (gc.column_group != i) continue;
+			if (gc.size.width == 0) continue;
+
+			bool first = (i == 0 && gc.class_index == front);
+			bool last = (i == columns - 1 && gc.class_index == back);
+			list.push_back(std::makeUnique<DropDownListToggleMoverItem>(first ? 0 : BADGE_CLICK_MOVE_UP, last ? 0 : BADGE_CLICK_MOVE_DOWN, Colours::Yellow, gc.visible, BADGE_CLICK_TOGGLE_ICON, Colours::Yellow, bg_colour, /*kpp:if newgrf_badge_gui.cpp:@15365*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@15365*/(GetClassBadge(gc.class_index)->name), gc.class_index.base()));
+		}
+
+		if (i >= column_separators.size()) continue;
+
+		if (column_separators[i] == STR_NULL) {
+			list.push_back(MakeDropDownListDividerItem());
+		} else {
+			list.push_back(MakeDropDownListStringItem(column_separators[i], INT_MIN + i, false, true));
+		}
+	}
+
+	list.push_back(MakeDropDownListDividerItem());
+	list.push_back(std::makeUnique<DropDownUnselectable<DropDownListStringItem>>(/*kpp:if newgrf_badge_gui.cpp:@15824*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@15824*/(STR_BADGE_CONFIG_FILTERS), -1));
+
+	for (const BadgeClassID &badge_class_index : gui_classes.Classes()) {
+		const Badge *badge = GetClassBadge(badge_class_index);
+		if (!badge->flags.Test(BadgeFlag::HasText)) continue;
+
+		const auto [config, _] = GetBadgeClassConfigItem(gui_classes.GetFeature(), badge->label);
+		list.push_back(std::makeUnique<DropDownListToggleItem>(config.show_filter, BADGE_CLICK_TOGGLE_FILTER, Colours::Yellow, bg_colour, /*kpp:if newgrf_badge_gui.cpp:@16278*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@16278*/(badge->name), badge_class_index.base()));
+	}
+
+	return list;
+}
+
+/**
+ * Toggle badge class visibility.
+ * @param feature Feature being used.
+ * @param class_badge Class badge.
+ * @param click_result Dropdown click result.
+ * @param choices Configuration of the badge filters.
+ */
+private void BadgeClassToggleVisibility(GrfSpecFeature feature, Badge &class_badge, i32 click_result, BadgeFilterChoices &choices)
+{
+	auto config = GetBadgeClassConfiguration(feature);
+	auto it = std::ranges::find(config, class_badge.label, &BadgeClassConfigItem::label);
+	if (it == std::end(config)) return;
+
+	if (click_result == BADGE_CLICK_TOGGLE_ICON) it->show_icon = !it->show_icon;
+	if (click_result == BADGE_CLICK_TOGGLE_FILTER) {
+		it->show_filter = !it->show_filter;
+		if (!it->show_filter) ResetBadgeFilter(choices, class_badge.class_index);
+	}
+}
+
+/**
+ * Move the badge class to the previous position.
+ * @param feature Feature being used.
+ * @param class_badge Class badge.
+ */
+private void BadgeClassMovePrevious(GrfSpecFeature feature, Badge &class_badge)
+{
+	GUIBadgeClasses gui_classes(feature);
+	if (gui_classes.GetClasses().empty()) return;
+
+	auto config = GetBadgeClassConfiguration(feature);
+	auto it = std::ranges::find(config, class_badge.label, &BadgeClassConfigItem::label);
+	if (it == std::end(config)) return;
+
+	auto pos_cur = std::ranges::find(gui_classes.GetClasses(), class_badge.class_index, &GUIBadgeClasses::Element::class_index);
+	if (pos_cur == std::begin(gui_classes.GetClasses())) {
+		if (it->column > 0) --it->column;
+		return;
+	}
+
+	auto pos_prev = std::ranges::find(config, std::prev(pos_cur)->label, &BadgeClassConfigItem::label);
+	if (it->column > pos_prev->column) {
+		--it->column;
+	} else {
+		/* Rotate elements right so that it is placed before pos_prev, maintaining order of non-visible elements. */
+		std::rotate(pos_prev, it, std::next(it));
+	}
+}
+
+/**
+ * Move the badge class to the next position.
+ * @param feature Feature being used.
+ * @param class_badge Class badge.
+ * @param columns Maximum column number permitted.
+ */
+private void BadgeClassMoveNext(GrfSpecFeature feature, Badge &class_badge, uint columns)
+{
+	GUIBadgeClasses gui_classes(feature);
+	if (gui_classes.GetClasses().empty()) return;
+
+	auto config = GetBadgeClassConfiguration(feature);
+	auto it = std::ranges::find(config, class_badge.label, &BadgeClassConfigItem::label);
+	if (it == std::end(config)) return;
+
+	auto pos_cur = std::ranges::find(gui_classes.GetClasses(), class_badge.class_index, &GUIBadgeClasses::Element::class_index);
+	if (std::next(pos_cur) == std::end(gui_classes.GetClasses())) {
+		if (it->column < columns - 1) ++it->column;
+		return;
+	}
+
+	auto pos_next = std::ranges::find(config, std::next(pos_cur)->label, &BadgeClassConfigItem::label);
+	if (it->column < pos_next->column) {
+		++it->column;
+	} else {
+		/* Rotate elements left so that it is placed after pos_next, maintaining order of non-visible elements. */
+		std::rotate(it, std::next(it), std::next(pos_next));
+	}
+}
+
+/**
+ * Handle the badge configuration drop down selection.
+ * @param feature Feature being used.
+ * @param columns Maximum column number permitted.
+ * @param result Selected dropdown item value.
+ * @param click_result Dropdown click result.
+ * @param choices Configuration of the badge filters.
+ * @return true iff the caller should reinitialise their widgets.
+ */
+bool HandleBadgeConfigurationDropDownClick(GrfSpecFeature feature, uint columns, i32 result, i32 click_result, BadgeFilterChoices &choices)
+{
+	if (result == INT_MAX) {
+		ResetBadgeClassConfiguration(feature);
+		return true;
+	}
+
+	Badge *class_badge = GetClassBadge(static_cast<BadgeClassID>(result));
+	if (class_badge == nullptr) return false;
+
+	switch (click_result) {
+		case BADGE_CLICK_MOVE_DOWN: // Move down button.
+			BadgeClassMoveNext(feature, *class_badge, columns);
+		case BADGE_CLICK_MOVE_UP: // Move up button.
+			BadgeClassMovePrevious(feature, *class_badge);
+		case BADGE_CLICK_TOGGLE_ICON, BADGE_CLICK_TOGGLE_FILTER:
+			BadgeClassToggleVisibility(feature, *class_badge, click_result, choices);
+		default:
+	}
+
+	return true;
+}
+
+NWidgetBadgeFilter::NWidgetBadgeFilter(Colours colour, WidgetID index, GrfSpecFeature feature, BadgeClassID badge_class)
+	: NWidgetLeaf(WWT_DROPDOWN, colour, index, WidgetData{ .string = STR_JUST_STRING }, STR_NULL)
+	, feature(feature), badge_class(badge_class)
+{
+	this.SetFill(1, 0);
+	this.SetResize(1, 0);
+}
+
+std::String NWidgetBadgeFilter::GetStringParameter(const BadgeFilterChoices &choices) const
+{
+	auto it = choices.find(this.badge_class);
+	if (it == std::end(choices)) {
+		return ::/*kpp:if newgrf_badge_gui.cpp:@20922*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@20922*/(STR_BADGE_FILTER_ANY_LABEL, GetClassBadge(this.badge_class)->name);
+	}
+
+	return ::/*kpp:if newgrf_badge_gui.cpp:@21015*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@21015*/(GetBadge(it->second)->name);
+}
+
+/**
+ * Get the drop down list of badges for this filter.
+ * @param palette Palette used to remap badge sprites.
+ * @return Drop down list for filter.
+ */
+DropDownList NWidgetBadgeFilter::GetDropDownList(PaletteID palette) const
+{
+	DropDownList list;
+
+	/* Add item for disabling filtering. */
+	list.push_back(MakeDropDownListStringItem(::/*kpp:if newgrf_badge_gui.cpp:@21394*/OTTD_GetString/*kpp:endif newgrf_badge_gui.cpp:@21394*/(STR_BADGE_FILTER_ANY_LABEL, GetClassBadge(this.badge_class)->name), -1));
+	list.push_back(MakeDropDownListDividerItem());
+
+	/* Add badges */
+	Dimension d = GetBadgeMaximalDimension(this.badge_class, this.feature);
+	d.width = ScaleGUITrad(d.width);
+	d.height = ScaleGUITrad(d.height);
+
+	auto start = list.size();
+
+	const auto *bc = GetClassBadge(this.badge_class);
+
+	for (const Badge &badge : GetBadges()) {
+		if (badge.class_index != this.badge_class) continue;
+		if (badge.index == bc->index) continue;
+		if (badge.name == STR_NULL) continue;
+		if (!badge.features.Test(this.feature)) continue;
+
+		PalSpriteID ps = GetBadgeSprite(badge, this.feature, std::nullopt, palette);
+		if (ps.sprite == 0) {
+			list.push_back(MakeDropDownListStringItem(badge.name, badge.index.base()));
+		} else {
+			list.push_back(MakeDropDownListIconItem(d, ps.sprite, ps.pal, badge.name, badge.index.base()));
+		}
+	}
+
+	std::sort(std::begin(list) + start, std::end(list), DropDownListStringItem::NatSortFunc);
+
+	return list;
+}
+
+/**
+ * Add badge drop down filter widgets.
+ * @param window Window that holds the container.
+ * @param container_id Container widget index to hold filter widgets.
+ * @param widget Widget index to apply to first filter.
+ * @param colour Background colour of widgets.
+ * @param feature GRF feature for filters.
+ * @return First and last widget indexes of filter widgets.
+ */
+std::Pair<WidgetID, WidgetID> AddBadgeDropdownFilters(Window *window, WidgetID container_id, WidgetID widget, Colours colour, GrfSpecFeature feature)
+{
+	auto container = window->GetWidget<NWidgetContainer>(container_id);
+	container->Clear(window);
+	WidgetID first = ++widget;
+
+	/* Get list of classes used by feature. */
+	UsedBadgeClasses used(feature);
+
+	for (BadgeClassID class_index : used.Classes()) {
+		const auto [config, _] = GetBadgeClassConfigItem(feature, GetClassBadge(class_index)->label);
+		if (!config.show_filter) continue;
+
+		container->Add(std::makeUnique<NWidgetBadgeFilter>(colour, widget, feature, class_index));
+		++widget;
+	}
+
+	return {first, widget};
+}
+
+/**
+ * Reset badge filter choice for a class.
+ * @param choices Badge filter choices.
+ * @param badge_class_index Badge class to reset.
+ */
+void ResetBadgeFilter(BadgeFilterChoices &choices, BadgeClassID badge_class_index)
+{
+	choices.erase(badge_class_index);
+}
+
+/**
+ * Set badge filter choice for a class.
+ * @param choices Badge filter choices.
+ * @param badge_index Badge to set. The badge class is inferred from the badge.
+ * @note if the badge_index is invalid, the filter will be reset instead.
+ */
+void SetBadgeFilter(BadgeFilterChoices &choices, BadgeID badge_index)
+{
+	const Badge *badge = GetBadge(badge_index);
+	assert(badge != nullptr);
+
+	choices[badge->class_index] = badge_index;
+}

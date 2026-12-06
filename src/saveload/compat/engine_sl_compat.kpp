@@ -1,0 +1,46 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file engine_sl_compat.h Loading for engine chunks before table headers were added. */
+
+/*kpp:if engine_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_ENGINE_H
+
+/** Original field order for _engine_desc. */
+const SaveLoadCompat _engine_sl_compat[] = {
+	/*kpp:if engine_sl_compat.h:@880*/{"intro_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@880*/,
+	/*kpp:if engine_sl_compat.h:@904*/{"age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@904*/,
+	/*kpp:if engine_sl_compat.h:@921*/{"reliability", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@921*/,
+	/*kpp:if engine_sl_compat.h:@946*/{"reliability_spd_dec", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@946*/,
+	/*kpp:if engine_sl_compat.h:@979*/{"reliability_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@979*/,
+	/*kpp:if engine_sl_compat.h:@1010*/{"reliability_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1010*/,
+	/*kpp:if engine_sl_compat.h:@1039*/{"reliability_final", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1039*/,
+	/*kpp:if engine_sl_compat.h:@1070*/{"duration_phase_1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1070*/,
+	/*kpp:if engine_sl_compat.h:@1100*/{"duration_phase_2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1100*/,
+	/*kpp:if engine_sl_compat.h:@1130*/{"duration_phase_3", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1130*/,
+	/*kpp:if engine_sl_compat.h:@1160*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::CargoPayments}/*kpp:endif engine_sl_compat.h:@1160*/,
+	/*kpp:if engine_sl_compat.h:@1235*/{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1235*/,
+	/*kpp:if engine_sl_compat.h:@1254*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::RobustEnginePreview}/*kpp:endif engine_sl_compat.h:@1254*/,
+	/*kpp:if engine_sl_compat.h:@1335*/{"preview_asked", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1335*/,
+	/*kpp:if engine_sl_compat.h:@1362*/{"preview_company", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1362*/,
+	/*kpp:if engine_sl_compat.h:@1391*/{"preview_wait", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1391*/,
+	/*kpp:if engine_sl_compat.h:@1417*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::CountPaidForCargo}/*kpp:endif engine_sl_compat.h:@1417*/,
+	/*kpp:if engine_sl_compat.h:@1496*/{"company_avail", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1496*/,
+	/*kpp:if engine_sl_compat.h:@1523*/{"company_hidden", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1523*/,
+	/*kpp:if engine_sl_compat.h:@1551*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1551*/,
+	/*kpp:if engine_sl_compat.h:@1569*/{{}, 16, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif engine_sl_compat.h:@1569*/,
+};
+
+/** Original field order for _engine_id_mapping_desc. */
+const SaveLoadCompat _engine_id_mapping_sl_compat[] = {
+	/*kpp:if engine_sl_compat.h:@1798*/{"grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1798*/,
+	/*kpp:if engine_sl_compat.h:@1817*/{"internal_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1817*/,
+	/*kpp:if engine_sl_compat.h:@1842*/{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1842*/,
+	/*kpp:if engine_sl_compat.h:@1860*/{"substitute_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif engine_sl_compat.h:@1860*/,
+};
+
+/*kpp:endif engine_sl_compat.h:0*/

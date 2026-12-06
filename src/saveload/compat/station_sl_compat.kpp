@@ -1,0 +1,178 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file station_sl_compat.h Loading of station chunks before table headers were added. */
+
+/*kpp:if station_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_STATION_H
+
+/** Original field order for _roadstop_desc. */
+const SaveLoadCompat _roadstop_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@887*/{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@887*/,
+	/*kpp:if station_sl_compat.h:@903*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::CountPaidForCargo}/*kpp:endif station_sl_compat.h:@903*/,
+	/*kpp:if station_sl_compat.h:@982*/{"status", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@982*/,
+	/*kpp:if station_sl_compat.h:@1002*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics}/*kpp:endif station_sl_compat.h:@1002*/,
+	/*kpp:if station_sl_compat.h:@1089*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::CountPaidForCargo}/*kpp:endif station_sl_compat.h:@1089*/,
+	/*kpp:if station_sl_compat.h:@1168*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::LastVehicleType}/*kpp:endif station_sl_compat.h:@1168*/,
+	/*kpp:if station_sl_compat.h:@1245*/{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1245*/,
+	/*kpp:if station_sl_compat.h:@1263*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::CountPaidForCargo}/*kpp:endif station_sl_compat.h:@1263*/,
+	/*kpp:if station_sl_compat.h:@1342*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::ImproveMultistop}/*kpp:endif station_sl_compat.h:@1342*/,
+	/*kpp:if station_sl_compat.h:@1420*/{{}, 1, SaveLoadVersion::ImproveMultistop, SaveLoadVersion::LastVehicleType}/*kpp:endif station_sl_compat.h:@1420*/,
+};
+
+/** Original field order for SlStationSpecList. */
+const SaveLoadCompat _station_spec_list_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@1614*/{"grfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1614*/,
+	/*kpp:if station_sl_compat.h:@1633*/{"localidx", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1633*/,
+};
+
+/** Original field order for SlStationCargo. */
+const SaveLoadCompat _station_cargo_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@1759*/{"first", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1759*/,
+	/*kpp:if station_sl_compat.h:@1778*/{"second", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1778*/,
+};
+
+/** Original field order for SlStationFlow. */
+const SaveLoadCompat _station_flow_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@1900*/{"source", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1900*/,
+	/*kpp:if station_sl_compat.h:@1920*/{"via", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1920*/,
+	/*kpp:if station_sl_compat.h:@1937*/{"share", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1937*/,
+	/*kpp:if station_sl_compat.h:@1956*/{"restricted", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@1956*/,
+};
+
+/** Original field order for SlStationGoods. */
+const SaveLoadCompat _station_goods_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@2084*/{"waiting_acceptance", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2084*/,
+	/*kpp:if station_sl_compat.h:@2116*/{"status", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2116*/,
+	/*kpp:if station_sl_compat.h:@2136*/{{}, 2, SaveLoadVersion::FeederShare, SaveLoadVersion::CargoPackets}/*kpp:endif station_sl_compat.h:@2136*/,
+	/*kpp:if station_sl_compat.h:@2211*/{"time_since_pickup", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2211*/,
+	/*kpp:if station_sl_compat.h:@2242*/{"rating", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2242*/,
+	/*kpp:if station_sl_compat.h:@2262*/{"cargo_source", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2262*/,
+	/*kpp:if station_sl_compat.h:@2288*/{"cargo_source_xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2288*/,
+	/*kpp:if station_sl_compat.h:@2317*/{"cargo_days", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2317*/,
+	/*kpp:if station_sl_compat.h:@2341*/{"last_speed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2341*/,
+	/*kpp:if station_sl_compat.h:@2365*/{"last_age", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2365*/,
+	/*kpp:if station_sl_compat.h:@2387*/{"cargo_feeder_share", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2387*/,
+	/*kpp:if station_sl_compat.h:@2419*/{"amount_fract", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2419*/,
+	/*kpp:if station_sl_compat.h:@2445*/{"packets", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2445*/,
+	/*kpp:if station_sl_compat.h:@2466*/{"old_num_dests", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2466*/,
+	/*kpp:if station_sl_compat.h:@2493*/{"cargo.reserved_count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2493*/,
+	/*kpp:if station_sl_compat.h:@2527*/{"link_graph", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2527*/,
+	/*kpp:if station_sl_compat.h:@2551*/{"node", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2551*/,
+	/*kpp:if station_sl_compat.h:@2569*/{"old_num_flows", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2569*/,
+	/*kpp:if station_sl_compat.h:@2596*/{"max_waiting_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2596*/,
+	/*kpp:if station_sl_compat.h:@2627*/{"flow", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2627*/,
+	/*kpp:if station_sl_compat.h:@2645*/{"cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2645*/,
+};
+
+/** Original field order for SlStationBase. */
+const SaveLoadCompat _station_base_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@2766*/{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2766*/,
+	/*kpp:if station_sl_compat.h:@2782*/{"town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2782*/,
+	/*kpp:if station_sl_compat.h:@2800*/{"string_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2800*/,
+	/*kpp:if station_sl_compat.h:@2823*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2823*/,
+	/*kpp:if station_sl_compat.h:@2841*/{"delete_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2841*/,
+	/*kpp:if station_sl_compat.h:@2865*/{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2865*/,
+	/*kpp:if station_sl_compat.h:@2884*/{"facilities", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2884*/,
+	/*kpp:if station_sl_compat.h:@2908*/{"build_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2908*/,
+	/*kpp:if station_sl_compat.h:@2932*/{"random_bits", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2932*/,
+	/*kpp:if station_sl_compat.h:@2957*/{"waiting_triggers", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2957*/,
+	/*kpp:if station_sl_compat.h:@2987*/{"num_specs", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@2987*/,
+};
+
+/** Original field order for SlStationNormal. */
+const SaveLoadCompat _station_normal_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@3116*/{"base", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3116*/,
+	/*kpp:if station_sl_compat.h:@3134*/{"train_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3134*/,
+	/*kpp:if station_sl_compat.h:@3166*/{"train_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3166*/,
+	/*kpp:if station_sl_compat.h:@3195*/{"train_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3195*/,
+	/*kpp:if station_sl_compat.h:@3224*/{"bus_stops", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3224*/,
+	/*kpp:if station_sl_compat.h:@3247*/{"truck_stops", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3247*/,
+	/*kpp:if station_sl_compat.h:@3272*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::MultitileDocks}/*kpp:endif station_sl_compat.h:@3272*/,
+	/*kpp:if station_sl_compat.h:@3348*/{"ship_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3348*/,
+	/*kpp:if station_sl_compat.h:@3379*/{"ship_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3379*/,
+	/*kpp:if station_sl_compat.h:@3407*/{"ship_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3407*/,
+	/*kpp:if station_sl_compat.h:@3435*/{"docking_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3435*/,
+	/*kpp:if station_sl_compat.h:@3469*/{"docking_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3469*/,
+	/*kpp:if station_sl_compat.h:@3500*/{"docking_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3500*/,
+	/*kpp:if station_sl_compat.h:@3531*/{"airport.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3531*/,
+	/*kpp:if station_sl_compat.h:@3557*/{"airport.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3557*/,
+	/*kpp:if station_sl_compat.h:@3580*/{"airport.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3580*/,
+	/*kpp:if station_sl_compat.h:@3603*/{"airport.type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3603*/,
+	/*kpp:if station_sl_compat.h:@3629*/{"airport.layout", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3629*/,
+	/*kpp:if station_sl_compat.h:@3657*/{"airport.flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3657*/,
+	/*kpp:if station_sl_compat.h:@3684*/{"airport.rotation", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3684*/,
+	/*kpp:if station_sl_compat.h:@3714*/{"storage", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3714*/,
+	/*kpp:if station_sl_compat.h:@3735*/{"airport.psa", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3735*/,
+	/*kpp:if station_sl_compat.h:@3760*/{"indtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3760*/,
+	/*kpp:if station_sl_compat.h:@3781*/{"time_since_load", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3781*/,
+	/*kpp:if station_sl_compat.h:@3810*/{"time_since_unload", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3810*/,
+	/*kpp:if station_sl_compat.h:@3841*/{"last_vehicle_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3841*/,
+	/*kpp:if station_sl_compat.h:@3872*/{"had_vehicle_of_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3872*/,
+	/*kpp:if station_sl_compat.h:@3905*/{"loading_vehicles", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3905*/,
+	/*kpp:if station_sl_compat.h:@3935*/{"always_accepted", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3935*/,
+	/*kpp:if station_sl_compat.h:@3964*/{"goods", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@3964*/,
+};
+
+/** Original field order for SlStationWaypoint. */
+const SaveLoadCompat _station_waypoint_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@4093*/{"base", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4093*/,
+	/*kpp:if station_sl_compat.h:@4111*/{"town_cn", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4111*/,
+	/*kpp:if station_sl_compat.h:@4132*/{"train_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4132*/,
+	/*kpp:if station_sl_compat.h:@4164*/{"train_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4164*/,
+	/*kpp:if station_sl_compat.h:@4193*/{"train_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4193*/,
+};
+
+/** Original field order for _station_desc. */
+const SaveLoadCompat _station_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@4319*/{"facilities", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4319*/,
+	/*kpp:if station_sl_compat.h:@4343*/{"normal", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4343*/,
+	/*kpp:if station_sl_compat.h:@4363*/{"waypoint", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4363*/,
+	/*kpp:if station_sl_compat.h:@4385*/{"speclist", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4385*/,
+};
+
+/** Original field order for _old_station_desc. */
+const SaveLoadCompat _old_station_sl_compat[] = {
+	/*kpp:if station_sl_compat.h:@4512*/{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4512*/,
+	/*kpp:if station_sl_compat.h:@4528*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif station_sl_compat.h:@4528*/,
+	/*kpp:if station_sl_compat.h:@4607*/{"train_station.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4607*/,
+	/*kpp:if station_sl_compat.h:@4639*/{"airport.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4639*/,
+	/*kpp:if station_sl_compat.h:@4665*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif station_sl_compat.h:@4665*/,
+	/*kpp:if station_sl_compat.h:@4744*/{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::MultitileDocks}/*kpp:endif station_sl_compat.h:@4744*/,
+	/*kpp:if station_sl_compat.h:@4827*/{"town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4827*/,
+	/*kpp:if station_sl_compat.h:@4845*/{"train_station.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4845*/,
+	/*kpp:if station_sl_compat.h:@4874*/{"train_station.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4874*/,
+	/*kpp:if station_sl_compat.h:@4903*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::TownTolerancePauseMode}/*kpp:endif station_sl_compat.h:@4903*/,
+	/*kpp:if station_sl_compat.h:@4987*/{"string_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@4987*/,
+	/*kpp:if station_sl_compat.h:@5010*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5010*/,
+	/*kpp:if station_sl_compat.h:@5028*/{"indtype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5028*/,
+	/*kpp:if station_sl_compat.h:@5049*/{"had_vehicle_of_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5049*/,
+	/*kpp:if station_sl_compat.h:@5082*/{"time_since_load", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5082*/,
+	/*kpp:if station_sl_compat.h:@5111*/{"time_since_unload", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5111*/,
+	/*kpp:if station_sl_compat.h:@5142*/{"delete_ctr", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5142*/,
+	/*kpp:if station_sl_compat.h:@5166*/{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5166*/,
+	/*kpp:if station_sl_compat.h:@5185*/{"facilities", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5185*/,
+	/*kpp:if station_sl_compat.h:@5209*/{"airport.type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5209*/,
+	/*kpp:if station_sl_compat.h:@5235*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif station_sl_compat.h:@5235*/,
+	/*kpp:if station_sl_compat.h:@5314*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::BigMap}/*kpp:endif station_sl_compat.h:@5314*/,
+	/*kpp:if station_sl_compat.h:@5382*/{"airport.flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5382*/,
+	/*kpp:if station_sl_compat.h:@5409*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::LastVehicleType}/*kpp:endif station_sl_compat.h:@5409*/,
+	/*kpp:if station_sl_compat.h:@5486*/{"last_vehicle_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5486*/,
+	/*kpp:if station_sl_compat.h:@5517*/{{}, 2, SaveLoadVersion::BiggerStationVariables, SaveLoadVersion::LastVehicleType}/*kpp:endif station_sl_compat.h:@5517*/,
+	/*kpp:if station_sl_compat.h:@5606*/{"build_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5606*/,
+	/*kpp:if station_sl_compat.h:@5630*/{"bus_stops", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5630*/,
+	/*kpp:if station_sl_compat.h:@5653*/{"truck_stops", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5653*/,
+	/*kpp:if station_sl_compat.h:@5678*/{"random_bits", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5678*/,
+	/*kpp:if station_sl_compat.h:@5703*/{"waiting_triggers", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5703*/,
+	/*kpp:if station_sl_compat.h:@5733*/{"num_specs", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5733*/,
+	/*kpp:if station_sl_compat.h:@5756*/{"loading_vehicles", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5756*/,
+	/*kpp:if station_sl_compat.h:@5786*/{{}, 32, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5786*/,
+	/*kpp:if station_sl_compat.h:@5878*/{"goods", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5878*/,
+	/*kpp:if station_sl_compat.h:@5897*/{"speclist", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif station_sl_compat.h:@5897*/,
+};
+
+/*kpp:endif station_sl_compat.h:0*/

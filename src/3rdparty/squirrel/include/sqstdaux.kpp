@@ -1,0 +1,5 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if sqstdaux.h:0*/
+// macro written out at its uses: _SQSTD_AUXLIB_H_
+
+/*kpp:endif sqstdaux.h:0*/

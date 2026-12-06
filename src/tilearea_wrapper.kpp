@@ -1,0 +1,271 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tilearea_wrapper.h Tile area and iterator wrappers to allow mixing different tile area types. */
+
+/*kpp:if tilearea_wrapper.h:0*/
+// macro written out at its uses: TILEAREA_WRAPPER_H
+
+/**
+ * A type is considered a TileIterator when it has a dereference operator that returns as TileIndex.
+ * @tparam T The type under consideration.
+ */
+template <typename T>
+concept TileIterator = requires(const T iter) {
+	{ *iter } -> std::SameAs<TileIndex>;
+};
+
+/**
+ * Tile iterator wrapper.
+ * @tparam Titer1 The first tile iterator type this wrapper supports.
+ * @tparam Titer2 The second tile iterator type this wrapper supports.
+ * kpp: two types, where OpenTTD takes any number: kpp's typed unions (its std::Variant) list their alternatives, so none
+ * is made of a pack (kpp's docs/differences-from-cpp.md, "Typed unions"); OpenTTD's wrappers all have two.
+ */
+template <TileIterator Titer1, TileIterator Titer2>
+class TileIteratorWrapper {
+public:
+	using value_type = TileIndex; ///< value_type iterator trait
+	using difference_type = i64; ///< difference_type iterator trait
+	using iterator_category = std::ForwardIteratorTag; ///< iterator_category iterator trait
+	using pointer = void; ///< pointer iterator trait
+	using reference = void; ///< reference iterator trait
+
+	/**
+	 * Construct the iterator wrapper.
+	 * @param iter The underlying iterator.
+	 */
+	implicit TileIteratorWrapper(const TileIterator auto &iter) : iter(iter) {}
+
+	/**
+	 * Construct the iterator wrapper.
+	 * @param iter The underlying iterator.
+	 */
+	implicit TileIteratorWrapper(TileIterator auto &&iter) : iter(std::move(iter)) {}
+
+	/**
+	 * Compare with other iterator.
+	 * @param other The other iterator to compare with.
+	 * @return \c true iff the other iterator matches this value.
+	 */
+	bool operator==(const TileIteratorWrapper &other) const
+	{
+		return this.iter == other.iter;
+	}
+
+	/**
+	 * Compare with end sentinel.
+	 * @return \c true iff this iterator is at the end.
+	 */
+	bool operator==(const std::DefaultSentinel &) const
+	{
+		return *this == INVALID_TILE;
+	}
+
+	/**
+	 * Get the current tile.
+	 * @return The current tile, or INVALID_TILE when complete.
+	 */
+	inline TileIndex operator*() const
+	{
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::TileIteratorWrapper::IterVariant::Titer1Alternative: return visitor(value[::TileIteratorWrapper::IterVariant::Titer1Alternative]); case ::TileIteratorWrapper::IterVariant::Titer2Alternative: return visitor(value[::TileIteratorWrapper::IterVariant::Titer2Alternative]); } }(dereference_visitor{}, this.iter);
+	}
+
+	/**
+	 * Increment the iterator and set it to the next position.
+	 * @return This iterator after incrementing.
+	 */
+	inline TileIteratorWrapper &operator++()
+	{
+		[](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::TileIteratorWrapper::IterVariant::Titer1Alternative: return visitor(value[::TileIteratorWrapper::IterVariant::Titer1Alternative]); case ::TileIteratorWrapper::IterVariant::Titer2Alternative: return visitor(value[::TileIteratorWrapper::IterVariant::Titer2Alternative]); } }(increment_visitor{}, this.iter);
+		return this;
+	}
+
+private:
+	union enum IterVariant
+	{
+	  { {Titer1Alternative, Titer1}, {Titer2Alternative, Titer2} }
+	  template<typename Other> requires (std::isSame<Other, IterVariant>)
+	  bool operator==(const Other& other) const
+	  {
+	    for constexpr (auto a : alternatives(IterVariant))
+	      if (this == a.tag)
+	        return other == a.tag && (this)[a] == other[a];
+	    return false;
+	  }
+	  template<typename T>
+	  T& get() { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  const T& get() const { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  bool holds() const { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+	  template<typename T>
+	  T* getIf() { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T>
+	  const T* getIf() const { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T, typename... Args>
+	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(IterVariant)) if constexpr (std::isSame<a.type, T>) { this.~IterVariant(); new (&this) IterVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 2;
+	  template<i32 I>
+	  std::VariantAlternative<I, IterVariant>& get() & { for constexpr (auto a : alternatives(IterVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, IterVariant>& get() const& { for constexpr (auto a : alternatives(IterVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, IterVariant>&& get() && { for constexpr (auto a : alternatives(IterVariant)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
+	};
+	IterVariant iter; ///< The underlying iterator.
+
+	/** Visitor to call the underlying tile iterator's dereference operator. */
+	struct dereference_visitor {
+		/**
+		 * Call the underlying iterator's dereference operator.
+		 * @param iter The underlying iterator.
+		 * @return The tile of the underlying iterator.
+		 */
+		TileIndex operator()(const auto &iter)
+		{
+			return *iter;
+		}
+	};
+
+	/** Visitor to call the underlying tile iterator's increment operator. */
+	struct increment_visitor {
+		/**
+		 * Call the underlying iterator's increment operator.
+		 * @param iter The underlying iterator.
+		 */
+		void operator()(auto &iter)
+		{
+			++iter;
+		}
+	};
+};
+
+/**
+ * Tile area wrapper.
+ * @tparam Titer Tile iterator types this wrapper supports.
+ * @tparam Tarea1 The first tile area type this wrapper supports.
+ * @tparam Tarea2 The second tile area type this wrapper supports.
+ * kpp: two tile area types, as TileIteratorWrapper has two iterator types.
+ */
+template <TileIterator Titer, typename Tarea1, typename Tarea2>
+class TileAreaWrapper {
+public:
+	using iterator = Titer; ///< The iterator type.
+
+	/**
+	 * Construct a new tile area wrapper.
+	 * @param area The underlying tile area.
+	 */
+	template <typename T>
+	implicit TileAreaWrapper(const T &area) : area(area)
+	{
+	}
+
+	/**
+	 * Construct a new tile area wrapper.
+	 * @param area The underlying tile area.
+	 */
+	template <typename T>
+	implicit TileAreaWrapper(T &&area) : area(std::move(area))
+	{
+	}
+
+	/**
+	 * Returns an iterator to the start of the tile area.
+	 * @return The TileAreaWrapper::iterator.
+	 */
+	inline iterator begin() const
+	{
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::TileAreaWrapper::AreaVariant::Tarea1Alternative: return visitor(value[::TileAreaWrapper::AreaVariant::Tarea1Alternative]); case ::TileAreaWrapper::AreaVariant::Tarea2Alternative: return visitor(value[::TileAreaWrapper::AreaVariant::Tarea2Alternative]); } }(begin_visitor{}, this.area);
+	}
+
+	/**
+	 * Returns an iterator to the end of the tile area.
+	 * @return The iterator.
+	 */
+	inline std::DefaultSentinel end() const
+	{
+		return std::DefaultSentinel();
+	}
+
+	/**
+	 * Test if a tile is part of the tile area.
+	 * @param tile Tile to check.
+	 * @return \c true iff the tile is in this area.
+	 */
+	inline bool Contains(TileIndex tile) const
+	{
+		return [](auto&& visitor, auto&& value) -> decltype(auto) { switch (value) { case ::TileAreaWrapper::AreaVariant::Tarea1Alternative: return visitor(value[::TileAreaWrapper::AreaVariant::Tarea1Alternative]); case ::TileAreaWrapper::AreaVariant::Tarea2Alternative: return visitor(value[::TileAreaWrapper::AreaVariant::Tarea2Alternative]); } }(contains_visitor{tile}, this.area);
+	}
+
+private:
+	union enum AreaVariant
+	{
+	  { {Tarea1Alternative, Tarea1}, {Tarea2Alternative, Tarea2} }
+	  template<typename Other> requires (std::isSame<Other, AreaVariant>)
+	  bool operator==(const Other& other) const
+	  {
+	    for constexpr (auto a : alternatives(AreaVariant))
+	      if (this == a.tag)
+	        return other == a.tag && (this)[a] == other[a];
+	    return false;
+	  }
+	  template<typename T>
+	  T& get() { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  const T& get() const { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return (this)[a]; }
+	  template<typename T>
+	  bool holds() const { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag; return false; }
+	  template<typename T>
+	  T* getIf() { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T>
+	  const T* getIf() const { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) return this == a.tag ? &(this)[a] : nullptr; return nullptr; }
+	  template<typename T, typename... Args>
+	  T& emplace(Args&&... args) { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (std::isSame<a.type, T>) { this.~AreaVariant(); new (&this) AreaVariant(a.tag, T(std::forward<Args>(args)...)); return (this)[a]; } }
+	  usize index() const { return usize(this.tag()); }
+	  static constexpr i32 size = 2;
+	  template<i32 I>
+	  std::VariantAlternative<I, AreaVariant>& get() & { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  const std::VariantAlternative<I, AreaVariant>& get() const& { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (i32(a.tag) == I) return (this)[a]; }
+	  template<i32 I>
+	  std::VariantAlternative<I, AreaVariant>&& get() && { for constexpr (auto a : alternatives(AreaVariant)) if constexpr (i32(a.tag) == I) return std::move((this)[a]); }
+	};
+	AreaVariant area; ///< The underlying tile area.
+
+	/** Visitor to call the underlying tile area's begin method. */
+	struct begin_visitor {
+		/**
+		 * Get the iterator for the underlying tile area.
+		 * @param area The underlying tile area.
+		 * @return Iterator for the underlying tile area.
+		 */
+		iterator operator()(const auto &area)
+		{
+			return iterator{area.begin()};
+		};
+	};
+
+	/** Visitor to call the underlying tile area's contains method. */
+	struct contains_visitor {
+		TileIndex tile; ///< The tile to test.
+
+		/**
+		 * Test if the underlying tile area contains a tile.
+		 * @param area The underlying tile area.
+		 * @return \c true iff the tile area contains the tile.
+		 */
+		bool operator()(const auto &area)
+		{
+			return area.Contains(this.tile);
+		}
+	};
+};
+
+/*kpp:endif tilearea_wrapper.h:0*/

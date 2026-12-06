@@ -1,0 +1,23 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file slider_func.h Functions related to the horizontal slider widget. */
+
+/*kpp:if slider_func.h:0*/
+// macro written out at its uses: SLIDER_TYPE_H
+
+using SliderMarkFunc = std::Optional<std::String>(i32 nmarks, i32 mark, i32 value);
+
+inline bool ClickSliderWidget(/*kpp:if slider_func.h:@1223*/OTTD_Rect/*kpp:endif slider_func.h:@1223*/ r, /*kpp:if slider_func.h:@1231*/OTTD_Point/*kpp:endif slider_func.h:@1231*/ pt, i32 min_value, i32 max_value, i32 nmarks, u8 &value)
+{
+	i32 tmp_value = value;
+	if (!ClickSliderWidget(r, pt, min_value, max_value, nmarks, tmp_value)) return false;
+	value = tmp_value;
+	return true;
+}
+
+/*kpp:endif slider_func.h:0*/

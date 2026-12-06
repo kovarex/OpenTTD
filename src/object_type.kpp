@@ -1,0 +1,40 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file object_type.h Types related to object tiles. */
+
+/*kpp:if object_type.h:0*/
+// macro written out at its uses: OBJECT_TYPE_H
+
+/** Types of objects. */
+typedef u16 ObjectType;
+
+const ObjectType OBJECT_TRANSMITTER  =   0;    ///< The large antenna
+const ObjectType OBJECT_LIGHTHOUSE   =   1;    ///< The nice lighthouse
+const ObjectType OBJECT_STATUE       =   2;    ///< Statue in towns
+const ObjectType OBJECT_OWNED_LAND   =   3;    ///< Owned land 'flag'
+const ObjectType OBJECT_HQ           =   4;    ///< HeadQuarter of a player
+
+const ObjectType NEW_OBJECT_OFFSET   =   5;    ///< Offset for new objects
+const ObjectType NUM_OBJECTS         = 64000;  ///< Number of supported objects overall
+const ObjectType NUM_OBJECTS_PER_GRF = NUM_OBJECTS; ///< Number of supported objects per NewGRF
+const ObjectType INVALID_OBJECT_TYPE = 0xFFFF; ///< An invalid object
+
+/** Unique identifier for an object. */
+using ObjectID = PoolID<u32, struct ObjectIDTag, 0xFF0000, 0xFFFFFFFF>;
+
+/** Animation triggers for objects. */
+enum class ObjectAnimationTrigger : u8 {
+	Built, ///< Triggered when the object is built (for all tiles at the same time).
+	TileLoop, ///< Triggered in the periodic tile loop.
+	TileLoopNorth, ///< Triggered every 256 ticks (for all tiles at the same time).
+};
+
+/** Bitset of \c ObjectAnimationTrigger elements. */
+using ObjectAnimationTriggers = EnumBitSet<ObjectAnimationTrigger, u16>;
+
+/*kpp:endif object_type.h:0*/

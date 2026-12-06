@@ -1,0 +1,757 @@
+/*
+ * see copyright notice in squirrel.h
+ */
+
+bool str2num(std::StringView s,SQObjectPtr &res)
+{
+	if(s.find('.') != std::StringView::npos){
+		char *end;
+		std::String str{s};
+		SQFloat r = SQFloat(strtod(str.c_str(),&end));
+		if(str.c_str() == end) return false;
+		res = r;
+		return true;
+	}
+	else{
+		auto val = ParseInteger<i64>(s);
+		if (!val.has_value()) return false;
+		res = *val;
+		return true;
+	}
+}
+
+/*kpp:if sqbaselib.cpp:0*/
+/*kpp:endif sqbaselib.cpp:0*/
+
+private SQInteger base_assert(HSQUIRRELVM v)
+{
+	if(v->IsFalse(stack_get(v,2))){
+		return sq_throwerror(v,"assertion failed");
+	}
+	return 0;
+}
+
+private SQInteger get_slice_params(HSQUIRRELVM v,SQInteger &sidx,SQInteger &eidx,SQObjectPtr &o)
+{
+	SQInteger top = sq_gettop(v);
+	sidx=0;
+	eidx=0;
+	o=stack_get(v,1);
+	SQObjectPtr &start=stack_get(v,2);
+	if(/*kpp:if sqbaselib.cpp:@3128*/((start)._type)/*kpp:endif sqbaselib.cpp:@3128*/!=OT_NULL && /*kpp:if sqbaselib.cpp:@3152*/((start)._type&SQOBJECT_NUMERIC)/*kpp:endif sqbaselib.cpp:@3152*/){
+		sidx=/*kpp:if sqbaselib.cpp:@3181*/( (((start)._type)==OT_FLOAT)?(SQInteger)((start)._unVal.fFloat):((start)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@3181*/;
+	}
+	if(top>2){
+		SQObjectPtr &end=stack_get(v,3);
+		if(/*kpp:if sqbaselib.cpp:@3254*/((end)._type&SQOBJECT_NUMERIC)/*kpp:endif sqbaselib.cpp:@3254*/){
+			eidx=/*kpp:if sqbaselib.cpp:@3282*/( (((end)._type)==OT_FLOAT)?(SQInteger)((end)._unVal.fFloat):((end)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@3282*/;
+		}
+	}
+	else {
+		eidx = sq_getsize(v,1);
+	}
+	return 1;
+}
+
+private SQInteger base_print(HSQUIRRELVM v)
+{
+	std::StringView str;
+	sq_tostring(v,2);
+	sq_getstring(v,-1,str);
+	if(/*kpp:if sqbaselib.cpp:@3472*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@3472*/->_printfunc) /*kpp:if sqbaselib.cpp:@3492*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@3492*/->_printfunc(v,str);
+	return 0;
+}
+
+/*kpp:if sqbaselib.cpp:2*/
+/*kpp:endif sqbaselib.cpp:2*/
+
+private SQInteger base_array(HSQUIRRELVM v)
+{
+	SQArray *a;
+	SQInteger nInitialSize = /*kpp:if sqbaselib.cpp:@4438*/( (((stack_get(v,2))._type)==OT_FLOAT)?(SQInteger)((stack_get(v,2))._unVal.fFloat):((stack_get(v,2))._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@4438*/;
+	SQInteger ret = 1;
+	if (nInitialSize < 0) {
+		v->Raise_Error(std::toString("can't create/resize array with/to size ", nInitialSize));
+		nInitialSize = 0;
+		ret = -1;
+	}
+	if(sq_gettop(v) > 2) {
+		a = SQArray::Create(/*kpp:if sqbaselib.cpp:@4681*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@4681*/,0);
+		a->Resize(nInitialSize,stack_get(v,3));
+	}
+	else {
+		a = SQArray::Create(/*kpp:if sqbaselib.cpp:@4767*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@4767*/,nInitialSize);
+	}
+	v->Push(a);
+	return ret;
+}
+
+private SQInteger base_type(HSQUIRRELVM v)
+{
+	SQObjectPtr &o = stack_get(v,2);
+	v->Push(SQString::Create(/*kpp:if sqbaselib.cpp:@4925*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@4925*/,GetTypeName(o)));
+	return 1;
+}
+
+private const std::InitializerList<SQRegFunction> base_funcs={
+	//generic
+/*kpp:if sqbaselib.cpp:3*/
+/*kpp:endif sqbaselib.cpp:3*/
+	{"assert",base_assert,2, std::nullopt},
+	{"print",base_print,2, std::nullopt},
+/*kpp:if sqbaselib.cpp:4*/
+/*kpp:endif sqbaselib.cpp:4*/
+	{"array",base_array,-2, ".n"},
+	{"type",base_type,2, std::nullopt},
+/*kpp:if sqbaselib.cpp:5*/
+/*kpp:endif sqbaselib.cpp:5*/
+};
+
+void sq_base_register(HSQUIRRELVM v)
+{
+	sq_pushroottable(v);
+	for(auto &func : base_funcs) {
+		sq_pushstring(v,func.name);
+		sq_newclosure(v,func.f,0);
+		sq_setnativeclosurename(v,-1,func.name);
+		sq_setparamscheck(v,func.nparamscheck,func.typemask);
+		/*kpp:if sqbaselib.cpp:@6276*/sq_newslot(v,-3,SQFalse)/*kpp:endif sqbaselib.cpp:@6276*/;
+	}
+	sq_pushstring(v,"_version_");
+	sq_pushstring(v,/*kpp:if sqbaselib.cpp:@6348*/"Squirrel 2.2.5 stable - With custom OpenTTD modifications"/*kpp:endif sqbaselib.cpp:@6348*/);
+	/*kpp:if sqbaselib.cpp:@6368*/sq_newslot(v,-3,SQFalse)/*kpp:endif sqbaselib.cpp:@6368*/;
+	sq_pushstring(v,"_charsize_");
+	sq_pushinteger(v,sizeof(char));
+	/*kpp:if sqbaselib.cpp:@6455*/sq_newslot(v,-3,SQFalse)/*kpp:endif sqbaselib.cpp:@6455*/;
+	sq_pushstring(v,"_intsize_");
+	sq_pushinteger(v,sizeof(SQInteger));
+	/*kpp:if sqbaselib.cpp:@6546*/sq_newslot(v,-3,SQFalse)/*kpp:endif sqbaselib.cpp:@6546*/;
+	sq_pushstring(v,"_floatsize_");
+	sq_pushinteger(v,sizeof(SQFloat));
+	/*kpp:if sqbaselib.cpp:@6637*/sq_newslot(v,-3,SQFalse)/*kpp:endif sqbaselib.cpp:@6637*/;
+	sq_pop(v,1);
+}
+
+private SQInteger default_delegate_len(HSQUIRRELVM v)
+{
+	v->Push(SQInteger(sq_getsize(v,1)));
+	return 1;
+}
+
+private SQInteger default_delegate_tofloat(HSQUIRRELVM v)
+{
+	SQObjectPtr &o=stack_get(v,1);
+	switch(/*kpp:if sqbaselib.cpp:@6881*/((o)._type)/*kpp:endif sqbaselib.cpp:@6881*/){
+	case OT_STRING:{
+		SQObjectPtr res;
+		if(str2num(/*kpp:if sqbaselib.cpp:@6941*/(o)._unVal.pString->View()/*kpp:endif sqbaselib.cpp:@6941*/,res)){
+			v->Push(SQObjectPtr(/*kpp:if sqbaselib.cpp:@6985*/((((res)._type)==OT_INTEGER)?(SQFloat)((res)._unVal.nInteger):((res)._unVal.fFloat))/*kpp:endif sqbaselib.cpp:@6985*/));
+			break;
+		}}
+		return sq_throwerror(v, "cannot convert the string");
+	case OT_INTEGER, OT_FLOAT:
+		v->Push(SQObjectPtr(/*kpp:if sqbaselib.cpp:@7135*/((((o)._type)==OT_INTEGER)?(SQFloat)((o)._unVal.nInteger):((o)._unVal.fFloat))/*kpp:endif sqbaselib.cpp:@7135*/));
+	case OT_BOOL:
+		v->Push(SQObjectPtr((SQFloat)(/*kpp:if sqbaselib.cpp:@7205*/((o)._unVal.nInteger)/*kpp:endif sqbaselib.cpp:@7205*/?1:0)));
+	default:
+		v->Push(_null_);
+	}
+	return 1;
+}
+
+private SQInteger default_delegate_tointeger(HSQUIRRELVM v)
+{
+	SQObjectPtr &o=stack_get(v,1);
+	switch(/*kpp:if sqbaselib.cpp:@7390*/((o)._type)/*kpp:endif sqbaselib.cpp:@7390*/){
+	case OT_STRING:{
+		SQObjectPtr res;
+		if(str2num(/*kpp:if sqbaselib.cpp:@7450*/(o)._unVal.pString->View()/*kpp:endif sqbaselib.cpp:@7450*/,res)){
+			v->Push(SQObjectPtr(/*kpp:if sqbaselib.cpp:@7494*/( (((res)._type)==OT_FLOAT)?(SQInteger)((res)._unVal.fFloat):((res)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@7494*/));
+			break;
+		}}
+		return sq_throwerror(v, "cannot convert the string");
+	case OT_INTEGER, OT_FLOAT:
+		v->Push(SQObjectPtr(/*kpp:if sqbaselib.cpp:@7646*/( (((o)._type)==OT_FLOAT)?(SQInteger)((o)._unVal.fFloat):((o)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@7646*/));
+	case OT_BOOL:
+		v->Push(SQObjectPtr(/*kpp:if sqbaselib.cpp:@7708*/((o)._unVal.nInteger)/*kpp:endif sqbaselib.cpp:@7708*/?(SQInteger)1:(SQInteger)0));
+	default:
+		v->Push(_null_);
+	}
+	return 1;
+}
+
+private SQInteger default_delegate_tostring(HSQUIRRELVM v)
+{
+	sq_tostring(v,1);
+	return 1;
+}
+
+private SQInteger obj_delegate_weakref(HSQUIRRELVM v)
+{
+	sq_weakref(v,1);
+	return 1;
+}
+
+private SQInteger obj_clear(HSQUIRRELVM v)
+{
+	return sq_clear(v,-1);
+}
+
+private SQInteger number_delegate_tochar(HSQUIRRELVM v)
+{
+	SQObject &o=stack_get(v,1);
+	char c = static_cast<char>(/*kpp:if sqbaselib.cpp:@8179*/( (((o)._type)==OT_FLOAT)?(SQInteger)((o)._unVal.fFloat):((o)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@8179*/);
+	v->Push(SQString::Create(/*kpp:if sqbaselib.cpp:@8220*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@8220*/,std::StringView(&c, 1)));
+	return 1;
+}
+
+/////////////////////////////////////////////////////////////////
+//TABLE DEFAULT DELEGATE
+
+private SQInteger table_rawdelete(HSQUIRRELVM v)
+{
+	if(/*kpp:if sqbaselib.cpp:@8415*/(sq_rawdeleteslot(v,1,SQTrue)<0)/*kpp:endif sqbaselib.cpp:@8415*/)
+		return SQ_ERROR;
+	return 1;
+}
+
+private SQInteger container_rawexists(HSQUIRRELVM v)
+{
+	if(/*kpp:if sqbaselib.cpp:@8548*/(sq_rawget(v,-2)>=0)/*kpp:endif sqbaselib.cpp:@8548*/) {
+		sq_pushbool(v,SQTrue);
+		return 1;
+	}
+	sq_pushbool(v,SQFalse);
+	return 1;
+}
+
+private SQInteger table_rawset(HSQUIRRELVM v)
+{
+	return sq_rawset(v,-3);
+}
+
+private SQInteger table_rawget(HSQUIRRELVM v)
+{
+	return /*kpp:if sqbaselib.cpp:@8791*/(sq_rawget(v,-2)>=0)/*kpp:endif sqbaselib.cpp:@8791*/?1:SQ_ERROR;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_table_default_delegate_funcz={
+	{"len",default_delegate_len,1, "t"},
+	{"rawget",table_rawget,2, "t"},
+	{"rawset",table_rawset,3, "t"},
+	{"rawdelete",table_rawdelete,2, "t"},
+	{"rawin",container_rawexists,2, "t"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+	{"clear",obj_clear,1, "."},
+};
+
+//ARRAY DEFAULT DELEGATE///////////////////////////////////////
+
+private SQInteger array_append(HSQUIRRELVM v)
+{
+	return sq_arrayappend(v,-2);
+}
+
+private SQInteger array_extend(HSQUIRRELVM v)
+{
+	/*kpp:if sqbaselib.cpp:@9448*/((stack_get(v,1))._unVal.pArray)/*kpp:endif sqbaselib.cpp:@9448*/->Extend(/*kpp:if sqbaselib.cpp:@9479*/((stack_get(v,2))._unVal.pArray)/*kpp:endif sqbaselib.cpp:@9479*/);
+	return 0;
+}
+
+private SQInteger array_reverse(HSQUIRRELVM v)
+{
+	return sq_arrayreverse(v,-1);
+}
+
+private SQInteger array_pop(HSQUIRRELVM v)
+{
+	return /*kpp:if sqbaselib.cpp:@9652*/(sq_arraypop(v,1,SQTrue)>=0)/*kpp:endif sqbaselib.cpp:@9652*/?1:SQ_ERROR;
+}
+
+private SQInteger array_top(HSQUIRRELVM v)
+{
+	SQObject &o=stack_get(v,1);
+	if(/*kpp:if sqbaselib.cpp:@9782*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@9782*/->Size()>0){
+		v->Push(/*kpp:if sqbaselib.cpp:@9814*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@9814*/->Top());
+		return 1;
+	}
+	else return sq_throwerror(v,"top() on a empty array");
+}
+
+private SQInteger array_insert(HSQUIRRELVM v)
+{
+	SQObject &o=stack_get(v,1);
+	SQObject &idx=stack_get(v,2);
+	SQObject &val=stack_get(v,3);
+	if(!/*kpp:if sqbaselib.cpp:@10050*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@10050*/->Insert(/*kpp:if sqbaselib.cpp:@10068*/( (((idx)._type)==OT_FLOAT)?(SQInteger)((idx)._unVal.fFloat):((idx)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@10068*/,val))
+		return sq_throwerror(v,"index out of range");
+	return 0;
+}
+
+private SQInteger array_remove(HSQUIRRELVM v)
+{
+	SQObject &o = stack_get(v, 1);
+	SQObject &idx = stack_get(v, 2);
+	if(!/*kpp:if sqbaselib.cpp:@10269*/((idx)._type&SQOBJECT_NUMERIC)/*kpp:endif sqbaselib.cpp:@10269*/) return sq_throwerror(v, "wrong type");
+	SQObjectPtr val;
+	if(/*kpp:if sqbaselib.cpp:@10349*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@10349*/->Get(/*kpp:if sqbaselib.cpp:@10364*/( (((idx)._type)==OT_FLOAT)?(SQInteger)((idx)._unVal.fFloat):((idx)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@10364*/, val)) {
+		/*kpp:if sqbaselib.cpp:@10390*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@10390*/->Remove(/*kpp:if sqbaselib.cpp:@10408*/( (((idx)._type)==OT_FLOAT)?(SQInteger)((idx)._unVal.fFloat):((idx)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@10408*/);
+		v->Push(val);
+		return 1;
+	}
+	return sq_throwerror(v, "idx out of range");
+}
+
+private SQInteger array_resize(HSQUIRRELVM v)
+{
+	SQObject &o = stack_get(v, 1);
+	SQObject &nsize = stack_get(v, 2);
+	SQObjectPtr fill;
+	if(/*kpp:if sqbaselib.cpp:@10643*/((nsize)._type&SQOBJECT_NUMERIC)/*kpp:endif sqbaselib.cpp:@10643*/) {
+		if(sq_gettop(v) > 2)
+			fill = stack_get(v, 3);
+		/*kpp:if sqbaselib.cpp:@10718*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@10718*/->Resize(/*kpp:if sqbaselib.cpp:@10736*/( (((nsize)._type)==OT_FLOAT)?(SQInteger)((nsize)._unVal.fFloat):((nsize)._unVal.nInteger))/*kpp:endif sqbaselib.cpp:@10736*/,fill);
+		return 0;
+	}
+	return sq_throwerror(v, "size must be a number");
+}
+
+bool _sort_compare(HSQUIRRELVM v,SQObjectPtr &a,SQObjectPtr &b,SQInteger func,SQInteger &ret)
+{
+	if(func < 0) {
+		if(!v->ObjCmp(a,b,ret)) return false;
+	}
+	else {
+		SQInteger top = sq_gettop(v);
+		sq_push(v, func);
+		sq_pushroottable(v);
+		v->Push(a);
+		v->Push(b);
+		if(/*kpp:if sqbaselib.cpp:@11101*/(sq_call(v, 3, SQTrue, SQFalse)<0)/*kpp:endif sqbaselib.cpp:@11101*/) {
+			if(!/*kpp:if sqbaselib.cpp:@11153*/((v->_lasterror)._type==OT_STRING)/*kpp:endif sqbaselib.cpp:@11153*/)
+				v->Raise_Error("compare func failed");
+			return false;
+		}
+		if(/*kpp:if sqbaselib.cpp:@11251*/(sq_getinteger(v, -1, &ret)<0)/*kpp:endif sqbaselib.cpp:@11251*/) {
+			v->Raise_Error("numeric value expected as return value of the compare function");
+			return false;
+		}
+		sq_settop(v, top);
+		return true;
+	}
+	return true;
+}
+
+bool _hsort_sift_down(HSQUIRRELVM v,SQArray *arr, SQInteger root, SQInteger bottom, SQInteger func)
+{
+	SQInteger initial_size = arr->Size();
+	SQInteger maxChild;
+	SQInteger done = 0;
+	SQInteger ret;
+	SQInteger root2;
+	while (((root2 = root * 2) <= bottom) && (!done))
+	{
+		if (root2 == bottom) {
+			maxChild = root2;
+		}
+		else {
+			if(!_sort_compare(v,arr->_values[root2],arr->_values[root2 + 1],func,ret))
+				return false;
+			if (initial_size != arr->Size()) {
+				v->Raise_Error("compare function modified array");
+				return false;
+			}
+			if (ret > 0) {
+				maxChild = root2;
+			}
+			else {
+				maxChild = root2 + 1;
+			}
+		}
+
+		if(!_sort_compare(v,arr->_values[root],arr->_values[maxChild],func,ret))
+			return false;
+		if (initial_size != arr->Size()) {
+			v->Raise_Error("compare function modified array");
+			return false;
+		}
+		if (ret < 0) {
+			if (root == maxChild) {
+				v->Raise_Error("inconsistent compare function");
+				return false; // We'd be swapping ourself. The compare function is incorrect
+			}
+			_Swap(arr->_values[root],arr->_values[maxChild]);
+			root = maxChild;
+		}
+		else {
+			done = 1;
+		}
+	}
+	return true;
+}
+
+bool _hsort(HSQUIRRELVM v,SQObjectPtr &arr, SQInteger, SQInteger,SQInteger func)
+{
+	SQArray *a = /*kpp:if sqbaselib.cpp:@12695*/((arr)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@12695*/;
+	SQInteger i;
+	SQInteger array_size = a->Size();
+	for (i = (array_size / 2); i >= 0; i--) {
+		if(!_hsort_sift_down(v,a, i, array_size - 1,func)) return false;
+	}
+
+	for (i = array_size-1; i >= 1; i--)
+	{
+		_Swap(a->_values[0],a->_values[i]);
+		if(!_hsort_sift_down(v,a, 0, i-1,func)) return false;
+	}
+	return true;
+}
+
+private SQInteger array_sort(HSQUIRRELVM v)
+{
+	SQInteger func = -1;
+	SQObjectPtr &o = stack_get(v,1);
+	if(/*kpp:if sqbaselib.cpp:@13130*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@13130*/->Size() > 1) {
+		if(sq_gettop(v) == 2) func = 2;
+		if(!_hsort(v, o, 0, /*kpp:if sqbaselib.cpp:@13211*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@13211*/->Size()-1, func))
+			return SQ_ERROR;
+	}
+	return 0;
+}
+
+private SQInteger array_slice(HSQUIRRELVM v)
+{
+	SQInteger sidx,eidx;
+	SQObjectPtr o;
+	if(get_slice_params(v,sidx,eidx,o)==-1)return -1;
+	SQInteger alen = /*kpp:if sqbaselib.cpp:@13430*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@13430*/->Size();
+	if(sidx < 0)sidx = alen + sidx;
+	if(eidx < 0)eidx = alen + eidx;
+	if(eidx < sidx)return sq_throwerror(v,"wrong indexes");
+	if(sidx < 0 || eidx > alen) return sq_throwerror(v,"slice out of range");
+	SQArray *arr=SQArray::Create(/*kpp:if sqbaselib.cpp:@13677*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@13677*/,eidx-sidx);
+	SQObjectPtr t;
+	SQInteger count=0;
+	for(SQInteger i=sidx;i<eidx;i++){
+		/*kpp:if sqbaselib.cpp:@13769*/((o)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@13769*/->Get(i,t);
+		arr->Set(count++,t);
+	}
+	v->Push(arr);
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_array_default_delegate_funcz={
+	{"len",default_delegate_len,1, "a"},
+	{"append",array_append,2, "a"},
+	{"extend",array_extend,2, "aa"},
+	{"push",array_append,2, "a"},
+	{"pop",array_pop,1, "a"},
+	{"top",array_top,1, "a"},
+	{"insert",array_insert,3, "an"},
+	{"remove",array_remove,2, "an"},
+	{"resize",array_resize,-2, "an"},
+	{"reverse",array_reverse,1, "a"},
+	{"sort",array_sort,-1, "ac"},
+	{"slice",array_slice,-1, "ann"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+	{"clear",obj_clear,1, "."},
+};
+
+//STRING DEFAULT DELEGATE//////////////////////////
+private SQInteger string_slice(HSQUIRRELVM v)
+{
+	SQInteger sidx,eidx;
+	SQObjectPtr o;
+	if(/*kpp:if sqbaselib.cpp:@14616*/(get_slice_params(v,sidx,eidx,o)<0)/*kpp:endif sqbaselib.cpp:@14616*/)return -1;
+	SQInteger slen = /*kpp:if sqbaselib.cpp:@14688*/((o)._unVal.pString)/*kpp:endif sqbaselib.cpp:@14688*/->View().size();
+	if(sidx < 0)sidx = slen + sidx;
+	if(eidx < 0)eidx = slen + eidx;
+	if(eidx < sidx)	return sq_throwerror(v,"wrong indexes");
+	if(sidx < 0 || eidx > slen) return sq_throwerror(v,"slice out of range");
+	v->Push(SQString::Create(/*kpp:if sqbaselib.cpp:@14940*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@14940*/,/*kpp:if sqbaselib.cpp:@14947*/(o)._unVal.pString->View()/*kpp:endif sqbaselib.cpp:@14947*/.substr(sidx,eidx-sidx)));
+	return 1;
+}
+
+private SQInteger string_find(HSQUIRRELVM v)
+{
+	SQInteger top,start_idx=0;
+	std::StringView str,substr;
+	if(((top=sq_gettop(v))>1) && /*kpp:if sqbaselib.cpp:@15135*/(sq_getstring(v,1,str)>=0)/*kpp:endif sqbaselib.cpp:@15135*/ && /*kpp:if sqbaselib.cpp:@15174*/(sq_getstring(v,2,substr)>=0)/*kpp:endif sqbaselib.cpp:@15174*/){
+		if(top>2)sq_getinteger(v,3,&start_idx);
+		if((sq_getsize(v,1)>start_idx) && (start_idx>=0)){
+			auto ret = str.find(substr, start_idx);
+			if(ret != std::StringView::npos){
+				sq_pushinteger(v,static_cast<SQInteger>(ret));
+				return 1;
+			}
+		}
+		return 0;
+	}
+	return sq_throwerror(v,"invalid param");
+}
+
+/*kpp:if sqbaselib.cpp:@15906*/SQInteger string_tolower(HSQUIRRELVM v) { SQObject str=stack_get(v,1); std::StringView sThis=(str)._unVal.pString->View(); usize len=sThis.size(); std::Span<char> sNew=((v)->_sharedstate->GetScratchPad(len)); for(usize i=0;i<len;i++) sNew[i]=tolower(sThis[i]); v->Push(SQString::Create((v)->_sharedstate,std::StringView(sNew.data(), len))); return 1; }/*kpp:endif sqbaselib.cpp:@15906*/
+/*kpp:if sqbaselib.cpp:@15930*/SQInteger string_toupper(HSQUIRRELVM v) { SQObject str=stack_get(v,1); std::StringView sThis=(str)._unVal.pString->View(); usize len=sThis.size(); std::Span<char> sNew=((v)->_sharedstate->GetScratchPad(len)); for(usize i=0;i<len;i++) sNew[i]=toupper(sThis[i]); v->Push(SQString::Create((v)->_sharedstate,std::StringView(sNew.data(), len))); return 1; }/*kpp:endif sqbaselib.cpp:@15930*/
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_string_default_delegate_funcz={
+	{"len",default_delegate_len,1, "s"},
+	{"tointeger",default_delegate_tointeger,1, "s"},
+	{"tofloat",default_delegate_tofloat,1, "s"},
+	{"tostring",default_delegate_tostring,1, "."},
+	{"slice",string_slice,-1, " s n  n"},
+	{"find",string_find,-2, "s s n "},
+	{"tolower",string_tolower,1, "s"},
+	{"toupper",string_toupper,1, "s"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+};
+
+//INTEGER DEFAULT DELEGATE//////////////////////////
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_number_default_delegate_funcz={
+	{"tointeger",default_delegate_tointeger,1, "n|b"},
+	{"tofloat",default_delegate_tofloat,1, "n|b"},
+	{"tostring",default_delegate_tostring,1, "."},
+	{"tochar",number_delegate_tochar,1, "n|b"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+};
+
+//CLOSURE DEFAULT DELEGATE//////////////////////////
+private SQInteger closure_pcall(HSQUIRRELVM v)
+{
+	return /*kpp:if sqbaselib.cpp:@16959*/(sq_call(v,sq_gettop(v)-1,SQTrue,SQFalse)>=0)/*kpp:endif sqbaselib.cpp:@16959*/?1:SQ_ERROR;
+}
+
+private SQInteger closure_call(HSQUIRRELVM v)
+{
+	return /*kpp:if sqbaselib.cpp:@17084*/(sq_call(v,sq_gettop(v)-1,SQTrue,SQTrue)>=0)/*kpp:endif sqbaselib.cpp:@17084*/?1:SQ_ERROR;
+}
+
+private SQInteger _closure_acall(HSQUIRRELVM v,SQBool raiseerror)
+{
+	SQArray *aparams=/*kpp:if sqbaselib.cpp:@17238*/((stack_get(v,2))._unVal.pArray)/*kpp:endif sqbaselib.cpp:@17238*/;
+	SQInteger nparams=aparams->Size();
+	v->Push(stack_get(v,1));
+	for(SQInteger i=0;i<nparams;i++)v->Push(aparams->_values[i]);
+	return /*kpp:if sqbaselib.cpp:@17395*/(sq_call(v,nparams,SQTrue,raiseerror)>=0)/*kpp:endif sqbaselib.cpp:@17395*/?1:SQ_ERROR;
+}
+
+private SQInteger closure_acall(HSQUIRRELVM v)
+{
+	return _closure_acall(v,SQTrue);
+}
+
+private SQInteger closure_pacall(HSQUIRRELVM v)
+{
+	return _closure_acall(v,SQFalse);
+}
+
+private SQInteger closure_bindenv(HSQUIRRELVM v)
+{
+	if(/*kpp:if sqbaselib.cpp:@17687*/(sq_bindenv(v,1)<0)/*kpp:endif sqbaselib.cpp:@17687*/)
+		return SQ_ERROR;
+	return 1;
+}
+
+private SQInteger closure_getinfos(HSQUIRRELVM v) {
+	SQObject o = stack_get(v,1);
+	SQTable *res = SQTable::Create(/*kpp:if sqbaselib.cpp:@17861*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@17861*/,4);
+	if(/*kpp:if sqbaselib.cpp:@17876*/((o)._type)/*kpp:endif sqbaselib.cpp:@17876*/ == OT_CLOSURE) {
+		SQFunctionProto *f = /*kpp:if sqbaselib.cpp:@17924*/((/*kpp:if sqbaselib.cpp:@17935*/((o)._unVal.pClosure)/*kpp:endif sqbaselib.cpp:@17935*/->_function)._unVal.pFunctionProto)/*kpp:endif sqbaselib.cpp:@17924*/;
+		SQInteger nparams = f->_nparameters + (f->_varparams?1:0);
+		SQObjectPtr params = SQArray::Create(/*kpp:if sqbaselib.cpp:@18060*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18060*/,nparams);
+		for(SQInteger n = 0; n<f->_nparameters; n++) {
+			/*kpp:if sqbaselib.cpp:@18129*/((params)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@18129*/->Set((SQInteger)n,f->_parameters[n]);
+		}
+		if(f->_varparams) {
+			/*kpp:if sqbaselib.cpp:@18211*/((params)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@18211*/->Set(nparams-1,SQString::Create(/*kpp:if sqbaselib.cpp:@18258*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18258*/,"..."));
+		}
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@18310*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18310*/,"native"),false);
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@18367*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18367*/,"name"),f->_name);
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@18425*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18425*/,"src"),f->_sourcename);
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@18488*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18488*/,"parameters"),params);
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@18550*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18550*/,"varargs"),f->_varparams);
+	}
+	else { //OT_NATIVECLOSURE
+		SQNativeClosure *nc = /*kpp:if sqbaselib.cpp:@18638*/((o)._unVal.pNativeClosure)/*kpp:endif sqbaselib.cpp:@18638*/;
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@18689*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18689*/,"native"),true);
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@18745*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18745*/,"name"),nc->_name);
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@18804*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18804*/,"paramscheck"),nc->_nparamscheck);
+		SQObjectPtr typecheck;
+		if(!nc->_typecheck.empty()) {
+			typecheck =
+				SQArray::Create(/*kpp:if sqbaselib.cpp:@18938*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@18938*/, nc->_typecheck.size());
+			for(SQUnsignedInteger n = 0; n<nc->_typecheck.size(); n++) {
+					/*kpp:if sqbaselib.cpp:@19039*/((typecheck)._unVal.pArray)/*kpp:endif sqbaselib.cpp:@19039*/->Set((SQInteger)n,nc->_typecheck[n]);
+			}
+		}
+		res->NewSlot(SQString::Create(/*kpp:if sqbaselib.cpp:@19136*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@19136*/,"typecheck"),typecheck);
+	}
+	v->Push(res);
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_closure_default_delegate_funcz={
+	{"call",closure_call,-1, "c"},
+	{"pcall",closure_pcall,-1, "c"},
+	{"acall",closure_acall,2, "ca"},
+	{"pacall",closure_pacall,2, "ca"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+	{"bindenv",closure_bindenv,2, "c x|y|t"},
+	{"getinfos",closure_getinfos,1, "c"},
+};
+
+//GENERATOR DEFAULT DELEGATE
+private SQInteger generator_getstatus(HSQUIRRELVM v)
+{
+	SQObject &o=stack_get(v,1);
+	switch(/*kpp:if sqbaselib.cpp:@19748*/((o)._unVal.pGenerator)/*kpp:endif sqbaselib.cpp:@19748*/->_state){
+		case SQGenerator::eSuspended:v->Push(SQString::Create(/*kpp:if sqbaselib.cpp:@19828*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@19828*/,"suspended"));
+		case SQGenerator::eRunning:v->Push(SQString::Create(/*kpp:if sqbaselib.cpp:@19910*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@19910*/,"running"));
+		case SQGenerator::eDead:v->Push(SQString::Create(/*kpp:if sqbaselib.cpp:@19987*/(v)->_sharedstate/*kpp:endif sqbaselib.cpp:@19987*/,"dead"));
+	}
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_generator_default_delegate_funcz={
+	{"getstatus",generator_getstatus,1, "g"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+};
+
+//THREAD DEFAULT DELEGATE
+
+private SQInteger thread_call(HSQUIRRELVM v)
+{
+	SQObjectPtr o = stack_get(v,1);
+	if(/*kpp:if sqbaselib.cpp:@20392*/((o)._type)/*kpp:endif sqbaselib.cpp:@20392*/ == OT_THREAD) {
+		SQInteger nparams = sq_gettop(v);
+		/*kpp:if sqbaselib.cpp:@20454*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@20454*/->Push(/*kpp:if sqbaselib.cpp:@20471*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@20471*/->_roottable);
+		for(SQInteger i = 2; i<(nparams+1); i++)
+			sq_move(/*kpp:if sqbaselib.cpp:@20550*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@20550*/,v,i);
+		if(/*kpp:if sqbaselib.cpp:@20572*/(sq_call(/*kpp:if sqbaselib.cpp:@20593*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@20593*/,nparams,SQTrue,SQFalse)>=0)/*kpp:endif sqbaselib.cpp:@20572*/) {
+			sq_move(v,/*kpp:if sqbaselib.cpp:@20645*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@20645*/,-1);
+			sq_pop(/*kpp:if sqbaselib.cpp:@20671*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@20671*/,1);
+			return 1;
+		}
+		v->_lasterror = /*kpp:if sqbaselib.cpp:@20721*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@20721*/->_lasterror;
+		return SQ_ERROR;
+	}
+	return sq_throwerror(v,"wrong parameter");
+}
+
+private SQInteger thread_wakeup(HSQUIRRELVM v)
+{
+	SQObjectPtr o = stack_get(v,1);
+	if(/*kpp:if sqbaselib.cpp:@20899*/((o)._type)/*kpp:endif sqbaselib.cpp:@20899*/ == OT_THREAD) {
+		SQVM *thread = /*kpp:if sqbaselib.cpp:@20940*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@20940*/;
+		SQInteger state = sq_getvmstate(thread);
+		if(state != SQ_VMSTATE_SUSPENDED) {
+			switch(state) {
+				case SQ_VMSTATE_IDLE:
+					return sq_throwerror(v,"cannot wakeup a idle thread");
+				case SQ_VMSTATE_RUNNING:
+					return sq_throwerror(v,"cannot wakeup a running thread");
+			}
+		}
+
+		SQInteger wakeupret = sq_gettop(v)>1?1:0;
+		if(wakeupret) {
+			sq_move(thread,v,2);
+		}
+		if(/*kpp:if sqbaselib.cpp:@21357*/(sq_wakeupvm(thread,wakeupret,SQTrue,SQTrue,SQFalse)>=0)/*kpp:endif sqbaselib.cpp:@21357*/) {
+			sq_move(v,thread,-1);
+			sq_pop(thread,1); //pop retval
+			if(sq_getvmstate(thread) == SQ_VMSTATE_IDLE) {
+				sq_settop(thread,1); //pop roottable
+			}
+			return 1;
+		}
+		sq_settop(thread,1);
+		v->_lasterror = thread->_lasterror;
+		return SQ_ERROR;
+	}
+	return sq_throwerror(v,"wrong parameter");
+}
+
+private SQInteger thread_getstatus(HSQUIRRELVM v)
+{
+	SQObjectPtr &o = stack_get(v,1);
+	switch(sq_getvmstate(/*kpp:if sqbaselib.cpp:@21835*/((o)._unVal.pThread)/*kpp:endif sqbaselib.cpp:@21835*/)) {
+		case SQ_VMSTATE_IDLE:
+			sq_pushstring(v,"idle");
+		case SQ_VMSTATE_RUNNING:
+			sq_pushstring(v,"running");
+		case SQ_VMSTATE_SUSPENDED:
+			sq_pushstring(v,"suspended");
+		default:
+			return sq_throwerror(v,"internal VM error");
+	}
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_thread_default_delegate_funcz = {
+	{"call", thread_call, -1, "v"},
+	{"wakeup", thread_wakeup, -1, "v"},
+	{"getstatus", thread_getstatus, 1, "v"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+};
+
+private SQInteger class_getattributes(HSQUIRRELVM v)
+{
+	if(/*kpp:if sqbaselib.cpp:@22505*/(sq_getattributes(v,-2)>=0)/*kpp:endif sqbaselib.cpp:@22505*/)
+		return 1;
+	return SQ_ERROR;
+}
+
+private SQInteger class_setattributes(HSQUIRRELVM v)
+{
+	if(/*kpp:if sqbaselib.cpp:@22634*/(sq_setattributes(v,-3)>=0)/*kpp:endif sqbaselib.cpp:@22634*/)
+		return 1;
+	return SQ_ERROR;
+}
+
+private SQInteger class_instance(HSQUIRRELVM v)
+{
+	if(/*kpp:if sqbaselib.cpp:@22758*/(sq_createinstance(v,-1)>=0)/*kpp:endif sqbaselib.cpp:@22758*/)
+		return 1;
+	return SQ_ERROR;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_class_default_delegate_funcz = {
+	{"getattributes", class_getattributes, 2, "y."},
+	{"setattributes", class_setattributes, 3, "y.."},
+	{"rawin",container_rawexists,2, "y"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+	{"instance",class_instance,1, "y"},
+};
+
+private SQInteger instance_getclass(HSQUIRRELVM v)
+{
+	if(/*kpp:if sqbaselib.cpp:@23272*/(sq_getclass(v,1)>=0)/*kpp:endif sqbaselib.cpp:@23272*/)
+		return 1;
+	return SQ_ERROR;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_instance_default_delegate_funcz = {
+	{"getclass", instance_getclass, 1, "x"},
+	{"rawin",container_rawexists,2, "x"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+};
+
+private SQInteger weakref_ref(HSQUIRRELVM v)
+{
+	if(/*kpp:if sqbaselib.cpp:@23680*/(sq_getweakrefval(v,1)<0)/*kpp:endif sqbaselib.cpp:@23680*/)
+		return SQ_ERROR;
+	return 1;
+}
+
+/* static */ const std::InitializerList<SQRegFunction> SQSharedState::_weakref_default_delegate_funcz = {
+	{"ref",weakref_ref,1, "r"},
+	{"weakref",obj_delegate_weakref,1, std::nullopt },
+	{"tostring",default_delegate_tostring,1, "."},
+};

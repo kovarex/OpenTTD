@@ -1,0 +1,64 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file linkgraph_sl_compat.h Loading of linkgraph chunks before table headers were added. */
+
+/*kpp:if linkgraph_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_LINKGRAPH_H
+
+/** Original field order for SlLinkgraphEdge. */
+const SaveLoadCompat _linkgraph_edge_sl_compat[] = {
+	/*kpp:if linkgraph_sl_compat.h:@902*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::LinkgraphLocationDisasterStore}/*kpp:endif linkgraph_sl_compat.h:@902*/,
+	/*kpp:if linkgraph_sl_compat.h:@994*/{"capacity", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@994*/,
+	/*kpp:if linkgraph_sl_compat.h:@1016*/{"usage", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1016*/,
+	/*kpp:if linkgraph_sl_compat.h:@1035*/{"last_unrestricted_update", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1035*/,
+	/*kpp:if linkgraph_sl_compat.h:@1073*/{"last_restricted_update", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1073*/,
+	/*kpp:if linkgraph_sl_compat.h:@1109*/{"next_edge", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1109*/,
+};
+
+/** Original field order for SlLinkgraphNode. */
+const SaveLoadCompat _linkgraph_node_sl_compat[] = {
+	/*kpp:if linkgraph_sl_compat.h:@1238*/{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1238*/,
+	/*kpp:if linkgraph_sl_compat.h:@1254*/{"supply", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1254*/,
+	/*kpp:if linkgraph_sl_compat.h:@1274*/{"demand", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1274*/,
+	/*kpp:if linkgraph_sl_compat.h:@1294*/{"station", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1294*/,
+	/*kpp:if linkgraph_sl_compat.h:@1315*/{"last_update", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1315*/,
+	/*kpp:if linkgraph_sl_compat.h:@1340*/{"edges", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1340*/,
+};
+
+/** Original field order for link_graph_desc. */
+const SaveLoadCompat _linkgraph_sl_compat[] = {
+	/*kpp:if linkgraph_sl_compat.h:@1460*/{"last_compression", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1460*/,
+	/*kpp:if linkgraph_sl_compat.h:@1490*/{"num_nodes", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1490*/,
+	/*kpp:if linkgraph_sl_compat.h:@1513*/{"cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1513*/,
+	/*kpp:if linkgraph_sl_compat.h:@1532*/{"nodes", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1532*/,
+};
+
+/** Original field order for job_desc. */
+const SaveLoadCompat _linkgraph_job_sl_compat[] = {
+	/*kpp:if linkgraph_sl_compat.h:@1649*/{"linkgraph.recalc_interval", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1649*/,
+	/*kpp:if linkgraph_sl_compat.h:@1688*/{"linkgraph.recalc_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1688*/,
+	/*kpp:if linkgraph_sl_compat.h:@1723*/{"linkgraph.distribution_pax", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1723*/,
+	/*kpp:if linkgraph_sl_compat.h:@1763*/{"linkgraph.distribution_mail", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1763*/,
+	/*kpp:if linkgraph_sl_compat.h:@1804*/{"linkgraph.distribution_armoured", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1804*/,
+	/*kpp:if linkgraph_sl_compat.h:@1849*/{"linkgraph.distribution_default", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1849*/,
+	/*kpp:if linkgraph_sl_compat.h:@1893*/{"linkgraph.accuracy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1893*/,
+	/*kpp:if linkgraph_sl_compat.h:@1925*/{"linkgraph.demand_distance", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1925*/,
+	/*kpp:if linkgraph_sl_compat.h:@1964*/{"linkgraph.demand_size", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1964*/,
+	/*kpp:if linkgraph_sl_compat.h:@1999*/{"linkgraph.short_path_saturation", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@1999*/,
+	/*kpp:if linkgraph_sl_compat.h:@2044*/{"join_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@2044*/,
+	/*kpp:if linkgraph_sl_compat.h:@2067*/{"link_graph.index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@2067*/,
+	/*kpp:if linkgraph_sl_compat.h:@2097*/{"linkgraph", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@2097*/,
+};
+
+/** Original field order for schedule_desc. */
+const SaveLoadCompat _linkgraph_schedule_sl_compat[] = {
+	/*kpp:if linkgraph_sl_compat.h:@2228*/{"schedule", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@2228*/,
+	/*kpp:if linkgraph_sl_compat.h:@2250*/{"running", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif linkgraph_sl_compat.h:@2250*/,
+};
+
+/*kpp:endif linkgraph_sl_compat.h:0*/

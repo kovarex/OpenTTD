@@ -1,0 +1,478 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tile_map.h Map writing/reading functions for tiles. */
+
+/*kpp:if tile_map.h:0*/
+// macro written out at its uses: TILE_MAP_H
+
+/**
+ * Returns the height of a tile
+ *
+ * This function returns the height of the northern corner of a tile.
+ * This is saved in the global map-array. It does not take affect by
+ * any slope-data of the tile.
+ *
+ * @param tile The tile to get the height from
+ * @return the height of the tile
+ * @pre tile < Map::Size()
+ */
+[[/*kpp:if tile_map.h:@1141*/gnu::always_inline/*kpp:endif tile_map.h:@1141*/]] inline uint TileHeight(Tile tile)
+{
+	assert(tile < Map::Size());
+	return tile.height();
+}
+
+/**
+ * Returns the height of a tile, also for tiles outside the map (virtual "black" tiles).
+ *
+ * @param x X coordinate of the tile, may be outside the map.
+ * @param y Y coordinate of the tile, may be outside the map.
+ * @return The height in the same unit as TileHeight.
+ */
+inline uint TileHeightOutsideMap(i32 x, i32 y)
+{
+	return TileHeight(TileXY(Clamp(x, 0, Map::MaxX()), Clamp(y, 0, Map::MaxY())));
+}
+
+/**
+ * Sets the height of a tile.
+ *
+ * This function sets the height of the northern corner of a tile.
+ *
+ * @param tile The tile to change the height
+ * @param height The new height value of the tile
+ * @pre tile < Map::Size()
+ * @pre height <= MAX_TILE_HEIGHT
+ */
+inline void SetTileHeight(Tile tile, uint height)
+{
+	assert(tile < Map::Size());
+	assert(height <= MAX_TILE_HEIGHT);
+	tile.height() = height;
+}
+
+/**
+ * Returns the height of a tile in pixels.
+ *
+ * This function returns the height of the northern corner of a tile in pixels.
+ *
+ * @param tile The tile to get the height
+ * @return The height of the tile in pixel
+ */
+inline uint TilePixelHeight(Tile tile)
+{
+	return TileHeight(tile) * TILE_HEIGHT;
+}
+
+/**
+ * Returns the height of a tile in pixels, also for tiles outside the map (virtual "black" tiles).
+ *
+ * @param x X coordinate of the tile, may be outside the map.
+ * @param y Y coordinate of the tile, may be outside the map.
+ * @return The height in pixels in the same unit as TilePixelHeight.
+ */
+inline uint TilePixelHeightOutsideMap(i32 x, i32 y)
+{
+	return TileHeightOutsideMap(x, y) * TILE_HEIGHT;
+}
+
+/**
+ * Get the tiletype of a given tile.
+ *
+ * @param tile The tile to get the TileType
+ * @return The tiletype of the tile
+ * @pre tile < Map::Size()
+ */
+[[/*kpp:if tile_map.h:@2949*/gnu::always_inline/*kpp:endif tile_map.h:@2949*/]] inline TileType GetTileType(Tile tile)
+{
+	assert(tile < Map::Size());
+	return TileType(GB(tile.type(), 4, TILE_TYPE_BITS));
+}
+
+/**
+ * Check if a tile is within the map (not a border)
+ *
+ * @param tile The tile to check
+ * @return Whether the tile is in the interior of the map
+ * @pre tile < Map::Size()
+ */
+inline bool IsInnerTile(Tile tile)
+{
+	assert(tile < Map::Size());
+
+	uint x = TileX(tile);
+	uint y = TileY(tile);
+
+	return x < Map::MaxX() && y < Map::MaxY() && ((x > 0 && y > 0) || !_settings_game.construction.freeform_edges);
+}
+
+/**
+ * Set the type of a tile
+ *
+ * This functions sets the type of a tile. If the type
+ * TileType::Void is selected the tile must be at the south-west or
+ * south-east edges of the map and vice versa.
+ *
+ * @param tile The tile to save the new type
+ * @param type The type to save
+ * @pre tile < Map::Size()
+ * @pre type TileType::Void <=> tile is on the south-east or south-west edge.
+ */
+inline void SetTileType(Tile tile, TileType type)
+{
+	assert(tile < Map::Size());
+	/* VOID tiles (and no others) are exactly allowed at the lower left and right
+	 * edges of the map. If _settings_game.construction.freeform_edges is true,
+	 * the upper edges of the map are also VOID tiles. */
+	assert(IsInnerTile(tile) == (type != TileType::Void));
+	SB(tile.type(), 4, TILE_TYPE_BITS, to_underlying(type));
+}
+
+/**
+ * Checks if a tile is a given tiletype.
+ *
+ * This function checks if a tile has the given tiletype.
+ *
+ * @param tile The tile to check
+ * @param type The type to check against
+ * @return true If the type matches against the type of the tile
+ */
+[[/*kpp:if tile_map.h:@4564*/gnu::always_inline/*kpp:endif tile_map.h:@4564*/]] inline bool IsTileType(Tile tile, TileType type)
+{
+	return GetTileType(tile) == type;
+}
+
+/**
+ * Checks if a tile is valid
+ *
+ * @param tile The tile to check
+ * @return True if the tile is on the map and not one of TileType::Void.
+ */
+inline bool IsValidTile(Tile tile)
+{
+	return tile < Map::Size() && !IsTileType(tile, TileType::Void);
+}
+
+/**
+ * Returns the owner of a tile
+ *
+ * This function returns the owner of a tile. This cannot used
+ * for tiles which type is one of TileType::House, TileType::Void and TileType::Industry
+ * as no company owned any of these buildings.
+ *
+ * @param tile The tile to check
+ * @return The owner of the tile
+ * @pre IsValidTile(tile)
+ * @pre The type of the tile must not be TileType::House and TileType::Industry
+ */
+inline Owner GetTileOwner(Tile tile)
+{
+	assert(IsValidTile(tile));
+	assert(!IsTileType(tile, TileType::House));
+	assert(!IsTileType(tile, TileType::Industry));
+
+	return static_cast<Owner>(GB(tile.m1(), 0, 5));
+}
+
+/**
+ * Sets the owner of a tile
+ *
+ * This function sets the owner status of a tile. Note that you cannot
+ * set a owner for tiles of type TileType::House, TileType::Void and TileType::Industry.
+ *
+ * @param tile The tile to change the owner status.
+ * @param owner The new owner.
+ * @pre IsValidTile(tile)
+ * @pre The type of the tile must not be TileType::House and TileType::Industry
+ */
+inline void SetTileOwner(Tile tile, Owner owner)
+{
+	assert(IsValidTile(tile));
+	assert(!IsTileType(tile, TileType::House));
+	assert(!IsTileType(tile, TileType::Industry));
+
+	SB(tile.m1(), 0, 5, owner.base());
+}
+
+/**
+ * Checks if a tile belongs to the given owner
+ *
+ * @param tile The tile to check
+ * @param owner The owner to check against
+ * @return True if a tile belongs the the given owner
+ */
+inline bool IsTileOwner(Tile tile, Owner owner)
+{
+	return GetTileOwner(tile) == owner;
+}
+
+/**
+ * Set the tropic zone
+ * @param tile the tile to set the zone of
+ * @param type the new type
+ * @pre tile < Map::Size()
+ */
+inline void SetTropicZone(Tile tile, TropicZone type)
+{
+	assert(tile < Map::Size());
+	assert(!IsTileType(tile, TileType::Void) || type == TropicZone::Normal);
+	SB(tile.type(), 0, 2, to_underlying(type));
+}
+
+/**
+ * Get the tropic zone
+ * @param tile the tile to get the zone of
+ * @pre tile < Map::Size()
+ * @return the zone type
+ */
+inline TropicZone GetTropicZone(Tile tile)
+{
+	assert(tile < Map::Size());
+	return static_cast<TropicZone>(GB(tile.type(), 0, 2));
+}
+
+/**
+ * Get the current animation frame
+ * @param t the tile
+ * @pre IsTileType(t, TileType::House) || IsTileType(t, TileType::Object) || IsTileType(t, TileType::Industry) || IsTileType(t, TileType::Station)
+ * @return frame number
+ */
+inline u8 GetAnimationFrame(Tile t)
+{
+	assert(IsTileType(t, TileType::House) || IsTileType(t, TileType::Object) || IsTileType(t, TileType::Industry) || IsTileType(t, TileType::Station));
+	return t.m7();
+}
+
+/**
+ * Set a new animation frame
+ * @param t the tile
+ * @param frame the new frame number
+ * @pre IsTileType(t, TileType::House) || IsTileType(t, TileType::Object) || IsTileType(t, TileType::Industry) || IsTileType(t, TileType::Station)
+ */
+inline void SetAnimationFrame(Tile t, u8 frame)
+{
+	assert(IsTileType(t, TileType::House) || IsTileType(t, TileType::Object) || IsTileType(t, TileType::Industry) || IsTileType(t, TileType::Station));
+	t.m7() = frame;
+}
+
+/**
+ * Return the slope of a given tile inside the map.
+ * @param tile Tile to compute slope of
+ * @return Slope of the tile, except for the HALFTILE part
+ */
+inline Slope GetTileSlope(TileIndex tile)
+{
+	return std::get<Slope>(GetTileSlopeZ(tile));
+}
+
+/**
+ * Return the slope of a given tile
+ * @param tile Tile to compute slope of
+ * @return Slope of the tile, except for the HALFTILE part, and the z height.
+ */
+inline std::Tuple<Slope, i32> GetTilePixelSlope(TileIndex tile)
+{
+	auto [s, h] = GetTileSlopeZ(tile);
+	return {s, h * TILE_HEIGHT};
+}
+
+/**
+ * Get bottom height of the tile
+ * @param tile Tile to compute height of
+ * @return Minimum height of the tile
+ */
+inline i32 GetTilePixelZ(TileIndex tile)
+{
+	return GetTileZ(tile) * TILE_HEIGHT;
+}
+
+/**
+ * Get top height of the tile
+ * @param tile Tile to compute height of
+ * @return Maximum height of the tile
+ */
+inline i32 GetTileMaxPixelZ(TileIndex tile)
+{
+	return GetTileMaxZ(tile) * TILE_HEIGHT;
+}
+
+/**
+ * Calculate a hash value from a tile position
+ *
+ * @param x The X coordinate
+ * @param y The Y coordinate
+ * @return The hash of the tile
+ */
+inline uint TileHash(uint x, uint y)
+{
+	uint hash = x >> 4;
+	hash ^= x >> 6;
+	hash ^= y >> 4;
+	hash -= y >> 6;
+	return hash;
+}
+
+/**
+ * Get the last two bits of the TileHash
+ *  from a tile position.
+ *
+ * @see TileHash()
+ * @param x The X coordinate
+ * @param y The Y coordinate
+ * @return The last two bits from hash of the tile
+ */
+inline uint TileHash2Bit(uint x, uint y)
+{
+	return GB(TileHash(x, y), 0, 2);
+}
+
+/*kpp:endif tile_map.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tile_map.cpp Global tile accessors. */
+
+/**
+ * Get a tile's slope given the height of its four corners.
+ * @param hnorth The height at the northern corner in the same unit as TileHeight.
+ * @param hwest  The height at the western corner in the same unit as TileHeight.
+ * @param heast  The height at the eastern corner in the same unit as TileHeight.
+ * @param hsouth The height at the southern corner in the same unit as TileHeight.
+ * @return The slope and the lowest height of the four corners.
+ */
+private std::Tuple<Slope, i32> GetTileSlopeGivenHeight(i32 hnorth, i32 hwest, i32 heast, i32 hsouth)
+{
+	/* Due to the fact that tiles must connect with each other without leaving gaps, the
+	 * biggest difference in height between any corner and 'min' is between 0, 1, or 2.
+	 *
+	 * Also, there is at most 1 corner with height difference of 2.
+	 */
+	i32 hminnw = std::min(hnorth, hwest);
+	i32 hmines = std::min(heast, hsouth);
+	i32 hmin = std::min(hminnw, hmines);
+
+	i32 hmaxnw = std::max(hnorth, hwest);
+	i32 hmaxes = std::max(heast, hsouth);
+	i32 hmax = std::max(hmaxnw, hmaxes);
+
+	Slope r = SLOPE_FLAT;
+
+	if (hnorth != hmin) r |= SLOPE_N;
+	if (hwest  != hmin) r |= SLOPE_W;
+	if (heast  != hmin) r |= SLOPE_E;
+	if (hsouth != hmin) r |= SLOPE_S;
+
+	if (hmax - hmin == 2) r |= SLOPE_STEEP;
+
+	return {r, hmin};
+}
+
+/**
+ * Return the slope of a given tile inside the map.
+ * @param tile Tile to compute slope of
+ * @return Slope of the tile, except for the HALFTILE part, and the z height
+ */
+std::Tuple<Slope, i32> GetTileSlopeZ(TileIndex tile)
+{
+	uint x1 = TileX(tile);
+	uint y1 = TileY(tile);
+	uint x2 = std::min(x1 + 1, Map::MaxX());
+	uint y2 = std::min(y1 + 1, Map::MaxY());
+
+	i32 hnorth = TileHeight(tile);           // Height of the North corner.
+	i32 hwest  = TileHeight(TileXY(x2, y1)); // Height of the West corner.
+	i32 heast  = TileHeight(TileXY(x1, y2)); // Height of the East corner.
+	i32 hsouth = TileHeight(TileXY(x2, y2)); // Height of the South corner.
+
+	return GetTileSlopeGivenHeight(hnorth, hwest, heast, hsouth);
+}
+
+/**
+ * Return the slope of a given tile, also for tiles outside the map (virtual "black" tiles).
+ *
+ * @param x X coordinate of the tile to compute slope of, may be outside the map.
+ * @param y Y coordinate of the tile to compute slope of, may be outside the map.
+ * @return Slope of the tile, except for the HALFTILE part, and the z height of the tile.
+ */
+std::Tuple<Slope, i32> GetTilePixelSlopeOutsideMap(i32 x, i32 y)
+{
+	i32 hnorth = TileHeightOutsideMap(x,     y);     // N corner.
+	i32 hwest  = TileHeightOutsideMap(x + 1, y);     // W corner.
+	i32 heast  = TileHeightOutsideMap(x,     y + 1); // E corner.
+	i32 hsouth = TileHeightOutsideMap(x + 1, y + 1); // S corner.
+
+	auto [slope, h] = GetTileSlopeGivenHeight(hnorth, hwest, heast, hsouth);
+	return {slope, h * TILE_HEIGHT};
+}
+
+/**
+ * Check if a given tile is flat
+ * @param tile Tile to check
+ * @param h If not \c nullptr, pointer to storage of z height (only if tile is flat)
+ * @return Whether the tile is flat
+ */
+bool IsTileFlat(TileIndex tile, i32 *h = nullptr)
+{
+	uint x1 = TileX(tile);
+	uint y1 = TileY(tile);
+	uint x2 = std::min(x1 + 1, Map::MaxX());
+	uint y2 = std::min(y1 + 1, Map::MaxY());
+
+	uint z = TileHeight(tile);
+	if (TileHeight(TileXY(x2, y1)) != z) return false;
+	if (TileHeight(TileXY(x1, y2)) != z) return false;
+	if (TileHeight(TileXY(x2, y2)) != z) return false;
+
+	if (h != nullptr) *h = z;
+	return true;
+}
+
+/**
+ * Get bottom height of the tile
+ * @param tile Tile to compute height of
+ * @return Minimum height of the tile
+ */
+i32 GetTileZ(TileIndex tile)
+{
+	uint x1 = TileX(tile);
+	uint y1 = TileY(tile);
+	uint x2 = std::min(x1 + 1, Map::MaxX());
+	uint y2 = std::min(y1 + 1, Map::MaxY());
+
+	return std::min({
+		TileHeight(tile),           // N corner
+		TileHeight(TileXY(x2, y1)), // W corner
+		TileHeight(TileXY(x1, y2)), // E corner
+		TileHeight(TileXY(x2, y2)), // S corner
+	});
+}
+
+/**
+ * Get top height of the tile inside the map.
+ * @param t Tile to compute height of
+ * @return Maximum height of the tile
+ */
+i32 GetTileMaxZ(TileIndex t)
+{
+	uint x1 = TileX(t);
+	uint y1 = TileY(t);
+	uint x2 = std::min(x1 + 1, Map::MaxX());
+	uint y2 = std::min(y1 + 1, Map::MaxY());
+
+	return std::max({
+		TileHeight(t),              // N corner
+		TileHeight(TileXY(x2, y1)), // W corner
+		TileHeight(TileXY(x1, y2)), // E corner
+		TileHeight(TileXY(x2, y2)), // S corner
+	});
+}

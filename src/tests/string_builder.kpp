@@ -1,0 +1,71 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file string_builder.cpp Test functionality from core/string_builder. */
+
+/*kpp:if string_builder.cpp:@810*/test StringBuilderBasic/*kpp:endif string_builder.cpp:@810*/
+{
+	std::String buffer;
+	StringBuilder builder(buffer);
+
+	/*kpp:if string_builder.cpp:@902*/check(!builder.AnyBytesWritten())/*kpp:endif string_builder.cpp:@902*/;
+	/*kpp:if string_builder.cpp:@938*/check(builder.GetBytesWritten() == 0)/*kpp:endif string_builder.cpp:@938*/;
+	/*kpp:if string_builder.cpp:@978*/check(builder.GetWrittenData() == ""sv)/*kpp:endif string_builder.cpp:@978*/;
+
+	builder.Put("ab");
+	builder += "cdef";
+
+	/*kpp:if string_builder.cpp:@1062*/check(builder.AnyBytesWritten())/*kpp:endif string_builder.cpp:@1062*/;
+	/*kpp:if string_builder.cpp:@1097*/check(builder.GetBytesWritten() == 6)/*kpp:endif string_builder.cpp:@1097*/;
+	/*kpp:if string_builder.cpp:@1137*/check(builder.GetWrittenData() == "abcdef"sv)/*kpp:endif string_builder.cpp:@1137*/;
+
+	/*kpp:if string_builder.cpp:@1186*/check(buffer == "abcdef"sv)/*kpp:endif string_builder.cpp:@1186*/;
+}
+
+/*kpp:if string_builder.cpp:@1218*/test StringBuilderBinary/*kpp:endif string_builder.cpp:@1218*/
+{
+	std::String buffer;
+	StringBuilder builder(buffer);
+
+	builder.PutUint8(1);
+	builder.PutSint8(-1);
+	builder.PutUint16LE(0x201);
+	builder.PutSint16LE(-0x201);
+	builder.PutUint32LE(0x30201);
+	builder.PutSint32LE(-0x30201);
+	builder.PutUint64LE(0x7060504030201);
+	builder.PutSint64LE(-0x7060504030201);
+
+	/*kpp:if string_builder.cpp:@1558*/check(buffer == "\x01\xFF\x01\x02\xFF\xFD\x01\x02\x03\x00\xFF\xFD\xFC\xFF\x01\x02\x03\04\x05\x06\x07\x00\xFF\xFD\xFC\xFB\xFA\xF9\xF8\xFF"sv)/*kpp:endif string_builder.cpp:@1558*/;
+}
+
+/*kpp:if string_builder.cpp:@1703*/test StringBuilderText/*kpp:endif string_builder.cpp:@1703*/
+{
+	std::String buffer;
+	StringBuilder builder(buffer);
+
+	builder.PutChar('a');
+	builder.PutUtf8(0x1234);
+	builder.PutChar(' ');
+	builder.PutIntegerBase<u32>(1234, 10);
+	builder.PutChar(' ');
+	builder.PutIntegerBase<u32>(0x7FFF, 16);
+	builder.PutChar(' ');
+	builder.PutIntegerBase<i32>(-1234, 10);
+	builder.PutChar(' ');
+	builder.PutIntegerBase<i32>(-0x7FFF, 16);
+	builder.PutChar(' ');
+	builder.PutIntegerBase<u64>(1'234'567'890'123, 10);
+	builder.PutChar(' ');
+	builder.PutIntegerBase<u64>(0x1234567890, 16);
+	builder.PutChar(' ');
+	builder.PutIntegerBase<i64>(-1'234'567'890'123, 10);
+	builder.PutChar(' ');
+	builder.PutIntegerBase<i64>(-0x1234567890, 16);
+
+	/*kpp:if string_builder.cpp:@2434*/check(buffer == "a\u1234 1234 7fff -1234 -7fff 1234567890123 1234567890 -1234567890123 -1234567890"sv)/*kpp:endif string_builder.cpp:@2434*/;
+}

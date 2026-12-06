@@ -1,0 +1,85 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file town_sl_compat.h Loading of town chunks before table headers were added. */
+
+/*kpp:if town_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_TOWN_H
+
+/** Original field order for SlTownSupplied. */
+const SaveLoadCompat _town_supplied_sl_compat[] = {
+	/*kpp:if town_sl_compat.h:@880*/{"old_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@880*/,
+	/*kpp:if town_sl_compat.h:@901*/{"new_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@901*/,
+	/*kpp:if town_sl_compat.h:@922*/{"old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@922*/,
+	/*kpp:if town_sl_compat.h:@943*/{"new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@943*/,
+};
+
+/** Original field order for SlTownReceived. */
+const SaveLoadCompat _town_received_sl_compat[] = {
+	/*kpp:if town_sl_compat.h:@1068*/{"old_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1068*/,
+	/*kpp:if town_sl_compat.h:@1089*/{"new_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1089*/,
+	/*kpp:if town_sl_compat.h:@1110*/{"old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1110*/,
+	/*kpp:if town_sl_compat.h:@1131*/{"new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1131*/,
+};
+
+/** Original field order for SlTownAcceptanceMatrix. */
+const SaveLoadCompat _town_acceptance_matrix_sl_compat[] = {
+	/*kpp:if town_sl_compat.h:@1273*/{"area.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1273*/,
+	/*kpp:if town_sl_compat.h:@1296*/{"area.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1296*/,
+	/*kpp:if town_sl_compat.h:@1316*/{"area.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1316*/,
+};
+
+/** Original field order for town_desc. */
+const SaveLoadCompat _town_sl_compat[] = {
+	/*kpp:if town_sl_compat.h:@1426*/{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1426*/,
+	/*kpp:if town_sl_compat.h:@1442*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::BiggerStationVariables}/*kpp:endif town_sl_compat.h:@1442*/,
+	/*kpp:if town_sl_compat.h:@1526*/{{}, 4, SaveLoadVersion::BiggerStationVariables, SaveLoadVersion::MaglevMonorailPaxWagonLivery}/*kpp:endif town_sl_compat.h:@1526*/,
+	/*kpp:if town_sl_compat.h:@1628*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::RemoveHouseCount}/*kpp:endif town_sl_compat.h:@1628*/,
+	/*kpp:if town_sl_compat.h:@1706*/{"townnamegrfid", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1706*/,
+	/*kpp:if town_sl_compat.h:@1733*/{"townnametype", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1733*/,
+	/*kpp:if town_sl_compat.h:@1759*/{"townnameparts", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1759*/,
+	/*kpp:if town_sl_compat.h:@1786*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1786*/,
+	/*kpp:if town_sl_compat.h:@1804*/{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1804*/,
+	/*kpp:if town_sl_compat.h:@1823*/{"statues", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1823*/,
+	/*kpp:if town_sl_compat.h:@1844*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::VehicleCurrencyStationChanges}/*kpp:endif town_sl_compat.h:@1844*/,
+	/*kpp:if town_sl_compat.h:@1935*/{"have_ratings", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1935*/,
+	/*kpp:if town_sl_compat.h:@1961*/{"ratings", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1961*/,
+	/*kpp:if town_sl_compat.h:@1982*/{"unwanted", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@1982*/,
+	/*kpp:if town_sl_compat.h:@2004*/{"supplied[CT_PASSENGERS].old_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2004*/,
+	/*kpp:if town_sl_compat.h:@2049*/{"supplied[CT_MAIL].old_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2049*/,
+	/*kpp:if town_sl_compat.h:@2088*/{"supplied[CT_PASSENGERS].new_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2088*/,
+	/*kpp:if town_sl_compat.h:@2133*/{"supplied[CT_MAIL].new_max", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2133*/,
+	/*kpp:if town_sl_compat.h:@2172*/{"supplied[CT_PASSENGERS].old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2172*/,
+	/*kpp:if town_sl_compat.h:@2217*/{"supplied[CT_MAIL].old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2217*/,
+	/*kpp:if town_sl_compat.h:@2256*/{"supplied[CT_PASSENGERS].new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2256*/,
+	/*kpp:if town_sl_compat.h:@2301*/{"supplied[CT_MAIL].new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2301*/,
+	/*kpp:if town_sl_compat.h:@2340*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::VehicleCentreAndZPos}/*kpp:endif town_sl_compat.h:@2340*/,
+	/*kpp:if town_sl_compat.h:@2422*/{"received[TE_FOOD].old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2422*/,
+	/*kpp:if town_sl_compat.h:@2461*/{"received[TE_WATER].old_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2461*/,
+	/*kpp:if town_sl_compat.h:@2501*/{"received[TE_FOOD].new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2501*/,
+	/*kpp:if town_sl_compat.h:@2540*/{"received[TE_WATER].new_act", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2540*/,
+	/*kpp:if town_sl_compat.h:@2580*/{"goal", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2580*/,
+	/*kpp:if town_sl_compat.h:@2598*/{"text", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2598*/,
+	/*kpp:if town_sl_compat.h:@2616*/{"time_until_rebuild", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2616*/,
+	/*kpp:if town_sl_compat.h:@2648*/{"grow_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2648*/,
+	/*kpp:if town_sl_compat.h:@2674*/{"growth_rate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2674*/,
+	/*kpp:if town_sl_compat.h:@2699*/{"fund_buildings_months", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2699*/,
+	/*kpp:if town_sl_compat.h:@2734*/{"road_build_months", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2734*/,
+	/*kpp:if town_sl_compat.h:@2765*/{"exclusivity", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2765*/,
+	/*kpp:if town_sl_compat.h:@2790*/{"exclusive_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2790*/,
+	/*kpp:if town_sl_compat.h:@2821*/{"larger_town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2821*/,
+	/*kpp:if town_sl_compat.h:@2846*/{"layout", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2846*/,
+	/*kpp:if town_sl_compat.h:@2866*/{"psa_list", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@2866*/,
+	/*kpp:if town_sl_compat.h:@2888*/{{}, 4, SaveLoadVersion::InfrastructureMaintenanceCosts, SaveLoadVersion::ExtendCargotypes}/*kpp:endif town_sl_compat.h:@2888*/,
+	/*kpp:if town_sl_compat.h:@2986*/{{}, 8, SaveLoadVersion::ExtendCargotypes, SaveLoadVersion::RemoveTownCargoCache}/*kpp:endif town_sl_compat.h:@2986*/,
+	/*kpp:if town_sl_compat.h:@3074*/{{}, 30, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::RemoveTownCargoCache}/*kpp:endif town_sl_compat.h:@3074*/,
+	/*kpp:if town_sl_compat.h:@3176*/{"supplied", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@3176*/,
+	/*kpp:if town_sl_compat.h:@3198*/{"received", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@3198*/,
+	/*kpp:if town_sl_compat.h:@3220*/{"acceptance_matrix", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif town_sl_compat.h:@3220*/,
+};
+
+/*kpp:endif town_sl_compat.h:0*/

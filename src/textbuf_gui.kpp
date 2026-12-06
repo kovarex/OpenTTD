@@ -1,0 +1,36 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file textbuf_gui.h Stuff related to the text buffer GUI. */
+
+/*kpp:if textbuf_gui.h:0*/
+// macro written out at its uses: TEXTBUF_GUI_H
+
+/** Flags used in ShowQueryString() call */
+enum class QueryStringFlag : u8 {
+	AcceptUnchanged, ///< return success even when the text didn't change
+	EnableDefault, ///< enable the 'Default' button ("\0" is returned)
+	LengthIsInChars, ///< the length of the string is counted in characters
+	EnableMove, ///< enable the 'Move' button
+};
+
+/** Bitset of \c QueryStringFlag elements. */
+using QueryStringFlags = EnumBitSet<QueryStringFlag, u8>;
+
+/** Callback procedure for the ShowQuery method. */
+typedef void QueryCallbackProc(Window*, bool);
+
+/** The number of 'characters' on the on-screen keyboard. */
+const uint OSK_KEYBOARD_ENTRIES = 50;
+
+/**
+ * The number of characters has to be OSK_KEYBOARD_ENTRIES. However, these
+ * have to be UTF-8 encoded, which means up to 4 bytes per character.
+ */
+extern std::String _keyboard_opt[2];
+
+/*kpp:endif textbuf_gui.h:0*/

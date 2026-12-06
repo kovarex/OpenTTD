@@ -1,0 +1,10 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if sqpcheader.h:0*/
+// macro written out at its uses: _SQPCHEADER_H_
+
+/*kpp:if sqpcheader.h:1*/
+/*kpp:endif sqpcheader.h:1*/
+
+//squirrel stuff
+
+/*kpp:endif sqpcheader.h:0*/

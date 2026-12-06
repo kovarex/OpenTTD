@@ -1,0 +1,127 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file company_sl_compat.h Loading of company chunks before table headers were added. */
+
+/*kpp:if company_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_COMPANY_H
+
+/** Original field order for SlCompanyOldAIBuildRec. */
+const SaveLoadCompat _company_old_ai_buildrec_compat[] = {
+	/*kpp:if company_sl_compat.h:@907*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif company_sl_compat.h:@907*/,
+	/*kpp:if company_sl_compat.h:@986*/{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@986*/,
+	/*kpp:if company_sl_compat.h:@1059*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif company_sl_compat.h:@1059*/,
+	/*kpp:if company_sl_compat.h:@1138*/{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@1138*/,
+	/*kpp:if company_sl_compat.h:@1211*/{{}, 8, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@1211*/,
+};
+
+/** Original field order for SlCompanyOldAI. */
+const SaveLoadCompat _company_old_ai_compat[] = {
+	/*kpp:if company_sl_compat.h:@1379*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@1379*/,
+	/*kpp:if company_sl_compat.h:@1445*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerAIStateCounter}/*kpp:endif company_sl_compat.h:@1445*/,
+	/*kpp:if company_sl_compat.h:@1527*/{{}, 4, SaveLoadVersion::LargerAIStateCounter, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@1527*/,
+	/*kpp:if company_sl_compat.h:@1603*/{{}, 8, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@1603*/,
+	/*kpp:if company_sl_compat.h:@1669*/{"num_build_rec", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@1669*/,
+	/*kpp:if company_sl_compat.h:@1696*/{{}, 3, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@1696*/,
+
+	/*kpp:if company_sl_compat.h:@1763*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif company_sl_compat.h:@1763*/,
+	/*kpp:if company_sl_compat.h:@1842*/{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@1842*/,
+	/*kpp:if company_sl_compat.h:@1915*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif company_sl_compat.h:@1915*/,
+	/*kpp:if company_sl_compat.h:@1994*/{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@1994*/,
+	/*kpp:if company_sl_compat.h:@2067*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2067*/,
+
+	/*kpp:if company_sl_compat.h:@2134*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif company_sl_compat.h:@2134*/,
+	/*kpp:if company_sl_compat.h:@2213*/{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2213*/,
+	/*kpp:if company_sl_compat.h:@2286*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops}/*kpp:endif company_sl_compat.h:@2286*/,
+	/*kpp:if company_sl_compat.h:@2365*/{{}, 4, SaveLoadVersion::MultipleRoadStops, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2365*/,
+	/*kpp:if company_sl_compat.h:@2438*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2438*/,
+
+	/*kpp:if company_sl_compat.h:@2505*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCargoPackets}/*kpp:endif company_sl_compat.h:@2505*/,
+	/*kpp:if company_sl_compat.h:@2583*/{{}, 4, SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2583*/,
+
+	/*kpp:if company_sl_compat.h:@2656*/{{}, 18, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2656*/,
+	/*kpp:if company_sl_compat.h:@2723*/{{}, 20, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2723*/,
+	/*kpp:if company_sl_compat.h:@2790*/{{}, 32, SaveLoadVersion::MinVersion, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2790*/,
+
+	/*kpp:if company_sl_compat.h:@2858*/{{}, 64, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::NoAI}/*kpp:endif company_sl_compat.h:@2858*/,
+	/*kpp:if company_sl_compat.h:@2944*/{"buildrec", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@2944*/,
+};
+
+/** Original field order for SlCompanySettings. */
+const SaveLoadCompat _company_settings_compat[] = {
+	/*kpp:if company_sl_compat.h:@3073*/{{}, 512, SaveLoadVersion::EngineRenew, SaveLoadVersion::EngineRenewPool}/*kpp:endif company_sl_compat.h:@3073*/,
+	/*kpp:if company_sl_compat.h:@3153*/{"engine_renew_list", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3153*/,
+	/*kpp:if company_sl_compat.h:@3184*/{"settings.engine_renew", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3184*/,
+	/*kpp:if company_sl_compat.h:@3219*/{"settings.engine_renew_months", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3219*/,
+	/*kpp:if company_sl_compat.h:@3261*/{"settings.engine_renew_money", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3261*/,
+	/*kpp:if company_sl_compat.h:@3302*/{"settings.renew_keep_length", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3302*/,
+	/*kpp:if company_sl_compat.h:@3342*/{"settings.vehicle.servint_ispercent", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3342*/,
+	/*kpp:if company_sl_compat.h:@3390*/{"settings.vehicle.servint_trains", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3390*/,
+	/*kpp:if company_sl_compat.h:@3435*/{"settings.vehicle.servint_roadveh", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3435*/,
+	/*kpp:if company_sl_compat.h:@3481*/{"settings.vehicle.servint_aircraft", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3481*/,
+	/*kpp:if company_sl_compat.h:@3528*/{"settings.vehicle.servint_ships", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3528*/,
+	/*kpp:if company_sl_compat.h:@3572*/{{}, 63, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif company_sl_compat.h:@3572*/,
+};
+
+/** Original field order for SlCompanyEconomy. */
+const SaveLoadCompat _company_economy_compat[] = {
+	/*kpp:if company_sl_compat.h:@3789*/{"income", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3789*/,
+	/*kpp:if company_sl_compat.h:@3809*/{"expenses", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3809*/,
+	/*kpp:if company_sl_compat.h:@3831*/{"company_value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3831*/,
+	/*kpp:if company_sl_compat.h:@3858*/{"delivered_cargo[NUM_CARGO - 1]", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3858*/,
+	/*kpp:if company_sl_compat.h:@3902*/{"delivered_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3902*/,
+	/*kpp:if company_sl_compat.h:@3931*/{"performance_history", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@3931*/,
+};
+
+/** Original field order for SlCompanyLiveries. */
+const SaveLoadCompat _company_liveries_compat[] = {
+	/*kpp:if company_sl_compat.h:@4071*/{"in_use", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4071*/,
+	/*kpp:if company_sl_compat.h:@4091*/{"colour1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4091*/,
+	/*kpp:if company_sl_compat.h:@4112*/{"colour2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4112*/,
+};
+
+/** Original field order for company_desc. */
+const SaveLoadCompat _company_sl_compat[] = {
+	/*kpp:if company_sl_compat.h:@4229*/{"name_2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4229*/,
+	/*kpp:if company_sl_compat.h:@4249*/{"name_1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4249*/,
+	/*kpp:if company_sl_compat.h:@4269*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4269*/,
+	/*kpp:if company_sl_compat.h:@4287*/{"president_name_1", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4287*/,
+	/*kpp:if company_sl_compat.h:@4317*/{"president_name_2", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4317*/,
+	/*kpp:if company_sl_compat.h:@4347*/{"president_name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4347*/,
+	/*kpp:if company_sl_compat.h:@4375*/{"face", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4375*/,
+	/*kpp:if company_sl_compat.h:@4393*/{"money", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4393*/,
+	/*kpp:if company_sl_compat.h:@4412*/{"current_loan", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4412*/,
+	/*kpp:if company_sl_compat.h:@4438*/{"colour", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4438*/,
+	/*kpp:if company_sl_compat.h:@4458*/{"money_fraction", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4458*/,
+	/*kpp:if company_sl_compat.h:@4486*/{{}, 1, SaveLoadVersion::MinVersion, SaveLoadVersion::VeryLowTownIndustryNumber}/*kpp:endif company_sl_compat.h:@4486*/,
+	/*kpp:if company_sl_compat.h:@4573*/{"block_preview", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4573*/,
+	/*kpp:if company_sl_compat.h:@4600*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::FixCompanyCargoTypes}/*kpp:endif company_sl_compat.h:@4600*/,
+	/*kpp:if company_sl_compat.h:@4682*/{{}, 4, SaveLoadVersion::FixCompanyCargoTypes, SaveLoadVersion::CountIndividualCargoes}/*kpp:endif company_sl_compat.h:@4682*/,
+	/*kpp:if company_sl_compat.h:@4776*/{"location_of_HQ", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4776*/,
+	/*kpp:if company_sl_compat.h:@4804*/{"last_build_coordinate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4804*/,
+	/*kpp:if company_sl_compat.h:@4839*/{"inaugurated_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4839*/,
+	/*kpp:if company_sl_compat.h:@4869*/{{}, 4, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks}/*kpp:endif company_sl_compat.h:@4869*/,
+	/*kpp:if company_sl_compat.h:@4942*/{"num_valid_stat_ent", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4942*/,
+	/*kpp:if company_sl_compat.h:@4974*/{"months_of_bankruptcy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@4974*/,
+	/*kpp:if company_sl_compat.h:@5008*/{"bankrupt_asked", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5008*/,
+	/*kpp:if company_sl_compat.h:@5036*/{"bankrupt_timeout", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5036*/,
+	/*kpp:if company_sl_compat.h:@5066*/{"bankrupt_value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5066*/,
+	/*kpp:if company_sl_compat.h:@5094*/{"yearly_expenses", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5094*/,
+	/*kpp:if company_sl_compat.h:@5123*/{"is_ai", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5123*/,
+	/*kpp:if company_sl_compat.h:@5142*/{{}, 1, SaveLoadVersion::NoAI, SaveLoadVersion::SplitHQ}/*kpp:endif company_sl_compat.h:@5142*/,
+	/*kpp:if company_sl_compat.h:@5205*/{{}, 1, SaveLoadVersion::TownTolerancePauseMode, SaveLoadVersion::Yapp}/*kpp:endif company_sl_compat.h:@5205*/,
+	/*kpp:if company_sl_compat.h:@5283*/{"terraform_limit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5283*/,
+	/*kpp:if company_sl_compat.h:@5312*/{"clear_limit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5312*/,
+	/*kpp:if company_sl_compat.h:@5337*/{"tree_limit", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5337*/,
+	/*kpp:if company_sl_compat.h:@5361*/{"settings", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5361*/,
+	/*kpp:if company_sl_compat.h:@5383*/{"old_ai", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5383*/,
+	/*kpp:if company_sl_compat.h:@5403*/{"cur_economy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5403*/,
+	/*kpp:if company_sl_compat.h:@5428*/{"old_economy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5428*/,
+	/*kpp:if company_sl_compat.h:@5453*/{"liveries", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif company_sl_compat.h:@5453*/,
+};
+
+/*kpp:endif company_sl_compat.h:0*/

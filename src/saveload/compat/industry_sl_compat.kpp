@@ -1,0 +1,88 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file industry_sl_compat.h Loading of industry chunks before table headers were added. */
+
+/*kpp:if industry_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_INDUSTRY_H
+
+const SaveLoadCompat _industry_accepts_sl_compat[] = {
+	/*kpp:if industry_sl_compat.h:@851*/{"cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@851*/,
+	/*kpp:if industry_sl_compat.h:@870*/{"waiting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@870*/,
+	/*kpp:if industry_sl_compat.h:@891*/{"last_accepted", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@891*/,
+};
+
+const SaveLoadCompat _industry_produced_history_sl_compat[] = {
+	/*kpp:if industry_sl_compat.h:@986*/{"production", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@986*/,
+	/*kpp:if industry_sl_compat.h:@1010*/{"transported", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1010*/,
+};
+
+const SaveLoadCompat _industry_produced_sl_compat[] = {
+	/*kpp:if industry_sl_compat.h:@1095*/{"cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1095*/,
+	/*kpp:if industry_sl_compat.h:@1114*/{"waiting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1114*/,
+	/*kpp:if industry_sl_compat.h:@1135*/{"rate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1135*/,
+};
+
+/** Original field order for _industry_desc. */
+const SaveLoadCompat _industry_sl_compat[] = {
+	/*kpp:if industry_sl_compat.h:@1252*/{"location.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1252*/,
+	/*kpp:if industry_sl_compat.h:@1279*/{"location.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1279*/,
+	/*kpp:if industry_sl_compat.h:@1303*/{"location.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1303*/,
+	/*kpp:if industry_sl_compat.h:@1327*/{"town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1327*/,
+	/*kpp:if industry_sl_compat.h:@1345*/{"neutral_station", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1345*/,
+	/*kpp:if industry_sl_compat.h:@1374*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadTypes}/*kpp:endif industry_sl_compat.h:@1374*/,
+	/*kpp:if industry_sl_compat.h:@1453*/{"produced_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1453*/,
+	/*kpp:if industry_sl_compat.h:@1481*/{"incoming_cargo_waiting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1481*/,
+	/*kpp:if industry_sl_compat.h:@1517*/{"produced_cargo_waiting", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1517*/,
+	/*kpp:if industry_sl_compat.h:@1553*/{"production_rate", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1553*/,
+	/*kpp:if industry_sl_compat.h:@1582*/{{}, 3, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadTypes}/*kpp:endif industry_sl_compat.h:@1582*/,
+	/*kpp:if industry_sl_compat.h:@1661*/{"accepts_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1661*/,
+	/*kpp:if industry_sl_compat.h:@1688*/{"prod_level", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1688*/,
+	/*kpp:if industry_sl_compat.h:@1712*/{"this_month_production", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1712*/,
+	/*kpp:if industry_sl_compat.h:@1747*/{"this_month_transported", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1747*/,
+	/*kpp:if industry_sl_compat.h:@1783*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::ExtendIndustryCargoSlots}/*kpp:endif industry_sl_compat.h:@1783*/,
+	/*kpp:if industry_sl_compat.h:@1869*/{{}, 16, SaveLoadVersion::ExtendIndustryCargoSlots, SaveLoadVersion::IndustryCargoReorganise}/*kpp:endif industry_sl_compat.h:@1869*/,
+	/*kpp:if industry_sl_compat.h:@1969*/{"last_month_production", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@1969*/,
+	/*kpp:if industry_sl_compat.h:@2004*/{"last_month_transported", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2004*/,
+	/*kpp:if industry_sl_compat.h:@2040*/{"counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2040*/,
+	/*kpp:if industry_sl_compat.h:@2061*/{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2061*/,
+	/*kpp:if industry_sl_compat.h:@2079*/{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2079*/,
+	/*kpp:if industry_sl_compat.h:@2098*/{"random_colour", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2098*/,
+	/*kpp:if industry_sl_compat.h:@2125*/{"last_prod_year", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2125*/,
+	/*kpp:if industry_sl_compat.h:@2153*/{"was_cargo_delivered", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2153*/,
+	/*kpp:if industry_sl_compat.h:@2186*/{"ctlflags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2186*/,
+	/*kpp:if industry_sl_compat.h:@2208*/{"founder", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2208*/,
+	/*kpp:if industry_sl_compat.h:@2229*/{"construction_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2229*/,
+	/*kpp:if industry_sl_compat.h:@2260*/{"construction_type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2260*/,
+	/*kpp:if industry_sl_compat.h:@2291*/{"last_cargo_accepted_at[0]", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2291*/,
+	/*kpp:if industry_sl_compat.h:@2330*/{"last_cargo_accepted_at", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2330*/,
+	/*kpp:if industry_sl_compat.h:@2366*/{"selected_layout", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2366*/,
+	/*kpp:if industry_sl_compat.h:@2395*/{"exclusive_supplier", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2395*/,
+	/*kpp:if industry_sl_compat.h:@2427*/{"exclusive_consumer", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2427*/,
+	/*kpp:if industry_sl_compat.h:@2459*/{"storage", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2459*/,
+	/*kpp:if industry_sl_compat.h:@2480*/{"psa", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2480*/,
+	/*kpp:if industry_sl_compat.h:@2497*/{{}, 1, SaveLoadVersion::NewGRFIndustryRandomTriggers, SaveLoadVersion::StoreMapVariety}/*kpp:endif industry_sl_compat.h:@2497*/,
+	/*kpp:if industry_sl_compat.h:@2592*/{"random", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2592*/,
+	/*kpp:if industry_sl_compat.h:@2612*/{"text", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2612*/,
+	/*kpp:if industry_sl_compat.h:@2630*/{{}, 32, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved}/*kpp:endif industry_sl_compat.h:@2630*/,
+};
+
+/** Original field order for _industry_builder_desc. */
+const SaveLoadCompat _industry_builder_sl_compat[] = {
+	/*kpp:if industry_sl_compat.h:@2857*/{"wanted_inds", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@2857*/,
+};
+
+/** Original field order for _industrytype_builder_desc. */
+const SaveLoadCompat _industrytype_builder_sl_compat[] = {
+	/*kpp:if industry_sl_compat.h:@3005*/{"probability", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@3005*/,
+	/*kpp:if industry_sl_compat.h:@3030*/{"min_number", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@3030*/,
+	/*kpp:if industry_sl_compat.h:@3054*/{"target_count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@3054*/,
+	/*kpp:if industry_sl_compat.h:@3080*/{"max_wait", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@3080*/,
+	/*kpp:if industry_sl_compat.h:@3102*/{"wait_count", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif industry_sl_compat.h:@3102*/,
+};
+
+/*kpp:endif industry_sl_compat.h:0*/

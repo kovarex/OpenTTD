@@ -1,0 +1,97 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file tilearea.cpp Test functionality from tilearea_type. */
+
+using TileCoord = Coord2D<uint>;
+
+test private void TestSpiralTileSequence(TileCoord center, uint diameter, std::Span<TileCoord> expected)
+{
+	auto tile = TileXY(center.x, center.y);
+
+	std::Vector<TileIndex> result;
+	for (auto ti : SpiralTileSequence(tile, diameter)) {
+		result.push_back(ti);
+	}
+	/*kpp:if tilearea.cpp:@1148*/require(result.size() == expected.size())/*kpp:endif tilearea.cpp:@1148*/;
+	for (usize i = 0; i < result.size(); ++i) {
+		/*kpp:if tilearea.cpp:@1239*/check(TileX(result[i]) == expected[i].x)/*kpp:endif tilearea.cpp:@1239*/;
+		/*kpp:if tilearea.cpp:@1283*/check(TileY(result[i]) == expected[i].y)/*kpp:endif tilearea.cpp:@1283*/;
+	}
+}
+
+test private void TestSpiralTileSequence(TileCoord start_north, uint radius, uint w, uint h, std::Span<TileCoord> expected)
+{
+	auto tile = TileXY(start_north.x, start_north.y);
+
+	std::Vector<TileIndex> result;
+	for (auto ti : SpiralTileSequence(tile, radius, w, h)) {
+		result.push_back(ti);
+	}
+	/*kpp:if tilearea.cpp:@1621*/require(result.size() == expected.size())/*kpp:endif tilearea.cpp:@1621*/;
+	for (usize i = 0; i < result.size(); ++i) {
+		/*kpp:if tilearea.cpp:@1712*/check(TileX(result[i]) == expected[i].x)/*kpp:endif tilearea.cpp:@1712*/;
+		/*kpp:if tilearea.cpp:@1756*/check(TileY(result[i]) == expected[i].y)/*kpp:endif tilearea.cpp:@1756*/;
+	}
+}
+
+/*kpp:if tilearea.cpp:@1804*/test SpiralTileSequenceMinimum/*kpp:endif tilearea.cpp:@1804*/
+{
+	Map::Allocate(64, 64);
+
+	TileCoord expected[] = {{63, 63}};
+	TestSpiralTileSequence(TileCoord{63, 63}, 1, expected);
+	TestSpiralTileSequence(TileCoord{63, 63}, 2, expected);
+	TestSpiralTileSequence(TileCoord{63, 63}, 1, 0, 0, expected);
+	TestSpiralTileSequence(TileCoord{63, 63}, 1, 2, 2, expected);
+}
+
+/*kpp:if tilearea.cpp:@2116*/test SpiralTileSequenceOdd/*kpp:endif tilearea.cpp:@2116*/
+{
+	Map::Allocate(64, 64);
+
+	TileCoord expected[] = {
+		{1, 1},
+		{2, 0}, {1, 0}, {0, 0}, {0, 1}, {0, 2}, {1, 2}, {2, 2}, {2, 1},
+		{0, 3}, {1, 3}, {2, 3}, {3, 3}, {3, 2}, {3, 1}, {3, 0},
+	};
+	TestSpiralTileSequence(TileCoord{1, 1}, 5, expected);
+}
+
+/*kpp:if tilearea.cpp:@2394*/test SpiralTileSequenceEven/*kpp:endif tilearea.cpp:@2394*/
+{
+	Map::Allocate(64, 64);
+
+	TileCoord expected[] = {
+		{2, 1}, {1, 1}, {1, 2}, {2, 2},
+		{3, 0}, {2, 0}, {1, 0}, {0, 0}, {0, 1}, {0, 2}, {0, 3}, {1, 3}, {2, 3}, {3, 3}, {3, 2}, {3, 1},
+		{0, 4}, {1, 4}, {2, 4}, {3, 4}, {4, 4}, {4, 3}, {4, 2}, {4, 1}, {4, 0},
+	};
+	TestSpiralTileSequence(TileCoord{1, 1}, 6, expected);
+	TestSpiralTileSequence(TileCoord{1, 1}, 3, 0, 0, expected);
+}
+
+/*kpp:if tilearea.cpp:@2797*/test SpiralTileSequenceZeroHole/*kpp:endif tilearea.cpp:@2797*/
+{
+	Map::Allocate(64, 64);
+
+	TileCoord expected[] = {
+		{5, 2}, {4, 2}, {3, 2}, {2, 2}, {2, 3}, {3, 3}, {4, 3}, {5, 3},
+		{6, 1}, {5, 1}, {4, 1}, {3, 1}, {2, 1}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {2, 4}, {3, 4}, {4, 4}, {5, 4}, {6, 4}, {6, 3}, {6, 2},
+	};
+	TestSpiralTileSequence(TileCoord{2, 2}, 2, 2, 0, expected);
+}
+
+/*kpp:if tilearea.cpp:@3149*/test SpiralTileSequenceNormalHole/*kpp:endif tilearea.cpp:@3149*/
+{
+	Map::Allocate(64, 64);
+
+	TileCoord expected[] = {
+		{4, 2}, {3, 2}, {2, 2}, {2, 3}, {2, 4}, {2, 5}, {3, 5}, {4, 5}, {4, 4}, {4, 3},
+	};
+	TestSpiralTileSequence(TileCoord{2, 2}, 1, 1, 2, expected);
+}

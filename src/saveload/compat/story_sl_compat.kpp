@@ -1,0 +1,30 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file story_sl_compat.h Loading for story chunks before table headers were added. */
+
+/*kpp:if story_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_STORE_H
+
+/** Original field order for _story_page_elements_desc. */
+const SaveLoadCompat _story_page_elements_sl_compat[] = {
+	/*kpp:if story_sl_compat.h:@902*/{"sort_value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@902*/,
+	/*kpp:if story_sl_compat.h:@926*/{"page", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@926*/,
+	/*kpp:if story_sl_compat.h:@944*/{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@944*/,
+	/*kpp:if story_sl_compat.h:@962*/{"referenced_id", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@962*/,
+	/*kpp:if story_sl_compat.h:@989*/{"text", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@989*/,
+};
+
+/** Original field order for _story_pages_desc. */
+const SaveLoadCompat _story_pages_sl_compat[] = {
+	/*kpp:if story_sl_compat.h:@1112*/{"sort_value", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@1112*/,
+	/*kpp:if story_sl_compat.h:@1136*/{"date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@1136*/,
+	/*kpp:if story_sl_compat.h:@1154*/{"company", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@1154*/,
+	/*kpp:if story_sl_compat.h:@1175*/{"title", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif story_sl_compat.h:@1175*/,
+};
+
+/*kpp:endif story_sl_compat.h:0*/

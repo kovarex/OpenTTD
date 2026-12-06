@@ -1,0 +1,69 @@
+/* see copyright notice in squirrel.h */
+
+/*kpp:if sqstdmath.cpp:0*/
+/*kpp:endif sqstdmath.cpp:0*/
+
+private SQInteger math_abs(HSQUIRRELVM v)
+{
+	SQInteger n;
+	sq_getinteger(v,2,&n);
+	sq_pushinteger(v,(SQInteger)abs((i32)n));
+	return 1;
+}
+
+/*kpp:if sqstdmath.cpp:@1188*/SQInteger math_sqrt(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)sqrt(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1188*/
+/*kpp:if sqstdmath.cpp:@1215*/SQInteger math_fabs(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,1); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)fabs(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1215*/
+/*kpp:if sqstdmath.cpp:@1240*/SQInteger math_sin(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)sin(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1240*/
+/*kpp:if sqstdmath.cpp:@1266*/SQInteger math_cos(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)cos(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1266*/
+/*kpp:if sqstdmath.cpp:@1292*/SQInteger math_asin(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)asin(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1292*/
+/*kpp:if sqstdmath.cpp:@1319*/SQInteger math_acos(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)acos(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1319*/
+/*kpp:if sqstdmath.cpp:@1346*/SQInteger math_log(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)log(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1346*/
+/*kpp:if sqstdmath.cpp:@1372*/SQInteger math_log10(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)log10(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1372*/
+/*kpp:if sqstdmath.cpp:@1400*/SQInteger math_tan(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)tan(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1400*/
+/*kpp:if sqstdmath.cpp:@1426*/SQInteger math_atan(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)atan(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1426*/
+/*kpp:if sqstdmath.cpp:@1453*/SQInteger math_atan2(HSQUIRRELVM v){ SQFloat p1,p2; sq_decreaseops(v,100); sq_getfloat(v,2,&p1); sq_getfloat(v,3,&p2); sq_pushfloat(v,(SQFloat)atan2(p1,p2)); return 1; }/*kpp:endif sqstdmath.cpp:@1453*/
+/*kpp:if sqstdmath.cpp:@1479*/SQInteger math_pow(HSQUIRRELVM v){ SQFloat p1,p2; sq_decreaseops(v,100); sq_getfloat(v,2,&p1); sq_getfloat(v,3,&p2); sq_pushfloat(v,(SQFloat)pow(p1,p2)); return 1; }/*kpp:endif sqstdmath.cpp:@1479*/
+/*kpp:if sqstdmath.cpp:@1503*/SQInteger math_floor(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,1); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)floor(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1503*/
+/*kpp:if sqstdmath.cpp:@1529*/SQInteger math_ceil(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,1); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)ceil(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1529*/
+/*kpp:if sqstdmath.cpp:@1554*/SQInteger math_exp(HSQUIRRELVM v){ SQFloat f; sq_decreaseops(v,100); sq_getfloat(v,2,&f); sq_pushfloat(v,(SQFloat)exp(f)); return 1; }/*kpp:endif sqstdmath.cpp:@1554*/
+
+private const std::InitializerList<SQRegFunction> mathlib_funcs = {
+	/*kpp:if sqstdmath.cpp:@1727*/{"sqrt",math_sqrt,2,".n"}/*kpp:endif sqstdmath.cpp:@1727*/,
+	/*kpp:if sqstdmath.cpp:@1753*/{"sin",math_sin,2,".n"}/*kpp:endif sqstdmath.cpp:@1753*/,
+	/*kpp:if sqstdmath.cpp:@1778*/{"cos",math_cos,2,".n"}/*kpp:endif sqstdmath.cpp:@1778*/,
+	/*kpp:if sqstdmath.cpp:@1803*/{"asin",math_asin,2,".n"}/*kpp:endif sqstdmath.cpp:@1803*/,
+	/*kpp:if sqstdmath.cpp:@1829*/{"acos",math_acos,2,".n"}/*kpp:endif sqstdmath.cpp:@1829*/,
+	/*kpp:if sqstdmath.cpp:@1855*/{"log",math_log,2,".n"}/*kpp:endif sqstdmath.cpp:@1855*/,
+	/*kpp:if sqstdmath.cpp:@1880*/{"log10",math_log10,2,".n"}/*kpp:endif sqstdmath.cpp:@1880*/,
+	/*kpp:if sqstdmath.cpp:@1907*/{"tan",math_tan,2,".n"}/*kpp:endif sqstdmath.cpp:@1907*/,
+	/*kpp:if sqstdmath.cpp:@1932*/{"atan",math_atan,2,".n"}/*kpp:endif sqstdmath.cpp:@1932*/,
+	/*kpp:if sqstdmath.cpp:@1958*/{"atan2",math_atan2,3,".nn"}/*kpp:endif sqstdmath.cpp:@1958*/,
+	/*kpp:if sqstdmath.cpp:@1986*/{"pow",math_pow,3,".nn"}/*kpp:endif sqstdmath.cpp:@1986*/,
+	/*kpp:if sqstdmath.cpp:@2012*/{"floor",math_floor,2,".n"}/*kpp:endif sqstdmath.cpp:@2012*/,
+	/*kpp:if sqstdmath.cpp:@2039*/{"ceil",math_ceil,2,".n"}/*kpp:endif sqstdmath.cpp:@2039*/,
+	/*kpp:if sqstdmath.cpp:@2065*/{"exp",math_exp,2,".n"}/*kpp:endif sqstdmath.cpp:@2065*/,
+/*kpp:if sqstdmath.cpp:1*/
+/*kpp:endif sqstdmath.cpp:1*/
+	/*kpp:if sqstdmath.cpp:@2239*/{"fabs",math_fabs,2,".n"}/*kpp:endif sqstdmath.cpp:@2239*/,
+	/*kpp:if sqstdmath.cpp:@2265*/{"abs",math_abs,2,".n"}/*kpp:endif sqstdmath.cpp:@2265*/,
+};
+
+/*kpp:if sqstdmath.cpp:2*/
+/*kpp:endif sqstdmath.cpp:2*/
+
+SQRESULT sqstd_register_mathlib(HSQUIRRELVM v)
+{
+	for(auto &func : mathlib_funcs) {
+		sq_pushstring(v,func.name);
+		sq_newclosure(v,func.f,0);
+		sq_setparamscheck(v,func.nparamscheck,func.typemask);
+		sq_setnativeclosurename(v,-1,func.name);
+		/*kpp:if sqstdmath.cpp:@2596*/sq_newslot(v,-3,SQFalse)/*kpp:endif sqstdmath.cpp:@2596*/;
+	}
+/*kpp:if sqstdmath.cpp:3*/
+/*kpp:endif sqstdmath.cpp:3*/
+	sq_pushstring(v,"PI");
+	sq_pushfloat(v,(SQFloat)3.14159265358979323846);
+	/*kpp:if sqstdmath.cpp:@2846*/sq_newslot(v,-3,SQFalse)/*kpp:endif sqstdmath.cpp:@2846*/;
+	return SQ_OK;
+}

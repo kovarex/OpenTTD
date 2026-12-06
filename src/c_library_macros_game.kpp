@@ -1,0 +1,9 @@
+// The game's own C libraries beside the server's, on Linux and macOS (kpp/run.sh --game copies this directory into the
+// converted tree as it does kpp/added/): the macros of SDL3 that OpenTTD's code uses and the C import does not take,
+// function-like ones, in kpp, each what its macro expands to (c_library_macros.kpp has the server's). Linux's fonts,
+// FreeType's and Fontconfig's: c_library_imports_fonts.kpp.
+
+// SDL_version.h's parts of a version number (SDL_VERSIONNUM(major, minor, micro) is major * 1000000 + minor * 1000 + micro)
+i32 SDL_VERSIONNUM_MAJOR(i32 version) { return version / 1000000; }
+i32 SDL_VERSIONNUM_MINOR(i32 version) { return (version / 1000) % 1000; }
+i32 SDL_VERSIONNUM_MICRO(i32 version) { return version % 1000; }

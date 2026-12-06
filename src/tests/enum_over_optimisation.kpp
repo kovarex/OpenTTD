@@ -1,0 +1,41 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/**
+ * @file enum_over_optimisation.cpp Test whether we do not trigger an over optimisation of enums.
+ *
+ * For more details, see http://gcc.gnu.org/PR43680 and PR#5246.
+ */
+
+enum TestEnum : i8 {
+	ZERO,
+	ONE,
+	TWO
+};
+
+/*kpp:if enum_over_optimisation.cpp:@952*/test EnumOverOptimisation_BoundsCheck/*kpp:endif enum_over_optimisation.cpp:@952*/
+{
+	TestEnum negative_one = static_cast<TestEnum>(-1);
+	/*kpp:if enum_over_optimisation.cpp:@1053*/check(negative_one < ZERO)/*kpp:endif enum_over_optimisation.cpp:@1053*/;
+
+	TestEnum three = static_cast<TestEnum>(3);
+	/*kpp:if enum_over_optimisation.cpp:@1127*/check(TWO < three)/*kpp:endif enum_over_optimisation.cpp:@1127*/;
+}
+
+enum class TestEnumFlags : u8 {
+	Zero = 0,
+	One = 1 << 0,
+	Two = 1 << 1,
+};
+/*kpp:if enum_over_optimisation.cpp:@1231*/constexpr TestEnumFlags operator | (TestEnumFlags m1, TestEnumFlags m2) { return static_cast<TestEnumFlags>(to_underlying(m1) | to_underlying(m2)); } constexpr TestEnumFlags operator & (TestEnumFlags m1, TestEnumFlags m2) { return static_cast<TestEnumFlags>(to_underlying(m1) & to_underlying(m2)); } constexpr TestEnumFlags operator ^ (TestEnumFlags m1, TestEnumFlags m2) { return static_cast<TestEnumFlags>(to_underlying(m1) ^ to_underlying(m2)); } constexpr TestEnumFlags& operator |= (TestEnumFlags& m1, TestEnumFlags m2) { m1 = m1 | m2; return m1; } constexpr TestEnumFlags& operator &= (TestEnumFlags& m1, TestEnumFlags m2) { m1 = m1 & m2; return m1; } constexpr TestEnumFlags& operator ^= (TestEnumFlags& m1, TestEnumFlags m2) { m1 = m1 ^ m2; return m1; } constexpr TestEnumFlags operator ~(TestEnumFlags m) { return static_cast<TestEnumFlags>(~to_underlying(m)); }/*kpp:endif enum_over_optimisation.cpp:@1231*/
+
+/*kpp:if enum_over_optimisation.cpp:@1271*/test EnumOverOptimisation_Bitmask/*kpp:endif enum_over_optimisation.cpp:@1271*/
+{
+	TestEnumFlags three = TestEnumFlags::One | TestEnumFlags::Two;
+	/*kpp:if enum_over_optimisation.cpp:@1380*/check(HasFlag(three, TestEnumFlags::One))/*kpp:endif enum_over_optimisation.cpp:@1380*/;
+	/*kpp:if enum_over_optimisation.cpp:@1424*/check(HasFlag(three, TestEnumFlags::Two))/*kpp:endif enum_over_optimisation.cpp:@1424*/;
+}

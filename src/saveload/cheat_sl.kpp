@@ -1,0 +1,75 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file cheat_sl.cpp Code handling saving and loading of cheats. */
+
+private const SaveLoad _cheats_desc[] = {
+	SaveLoad::Variable<VarFileType::Bool>("magic_bulldozer.been_used", /*kpp:if cheat_sl.cpp:@952*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->magic_bulldozer.been_used); }/*kpp:endif cheat_sl.cpp:@952*/),
+	SaveLoad::Variable<VarFileType::Bool>("magic_bulldozer.value", /*kpp:if cheat_sl.cpp:@1072*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->magic_bulldozer.value); }/*kpp:endif cheat_sl.cpp:@1072*/),
+	SaveLoad::Variable<VarFileType::Bool>("switch_company.been_used", /*kpp:if cheat_sl.cpp:@1191*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->switch_company.been_used); }/*kpp:endif cheat_sl.cpp:@1191*/),
+	SaveLoad::Variable<VarFileType::Bool>("switch_company.value", /*kpp:if cheat_sl.cpp:@1309*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->switch_company.value); }/*kpp:endif cheat_sl.cpp:@1309*/),
+	SaveLoad::Variable<VarFileType::Bool>("money.been_used", /*kpp:if cheat_sl.cpp:@1418*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->money.been_used); }/*kpp:endif cheat_sl.cpp:@1418*/),
+	SaveLoad::Variable<VarFileType::Bool>("money.value", /*kpp:if cheat_sl.cpp:@1518*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->money.value); }/*kpp:endif cheat_sl.cpp:@1518*/),
+	SaveLoad::Variable<VarFileType::Bool>("crossing_tunnels.been_used", /*kpp:if cheat_sl.cpp:@1629*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->crossing_tunnels.been_used); }/*kpp:endif cheat_sl.cpp:@1629*/),
+	SaveLoad::Variable<VarFileType::Bool>("crossing_tunnels.value", /*kpp:if cheat_sl.cpp:@1751*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->crossing_tunnels.value); }/*kpp:endif cheat_sl.cpp:@1751*/),
+	SaveLoad::Variable<VarFileType::Bool>("no_jetcrash.been_used", /*kpp:if cheat_sl.cpp:@1868*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->no_jetcrash.been_used); }/*kpp:endif cheat_sl.cpp:@1868*/),
+	SaveLoad::Variable<VarFileType::Bool>("no_jetcrash.value", /*kpp:if cheat_sl.cpp:@1980*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->no_jetcrash.value); }/*kpp:endif cheat_sl.cpp:@1980*/),
+	SaveLoad::Variable<VarFileType::Bool>("change_date.been_used", /*kpp:if cheat_sl.cpp:@2092*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->change_date.been_used); }/*kpp:endif cheat_sl.cpp:@2092*/),
+	SaveLoad::Variable<VarFileType::Bool>("change_date.value", /*kpp:if cheat_sl.cpp:@2204*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->change_date.value); }/*kpp:endif cheat_sl.cpp:@2204*/),
+	SaveLoad::Variable<VarFileType::Bool>("setup_prod.been_used", /*kpp:if cheat_sl.cpp:@2315*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->setup_prod.been_used); }/*kpp:endif cheat_sl.cpp:@2315*/),
+	SaveLoad::Variable<VarFileType::Bool>("setup_prod.value", /*kpp:if cheat_sl.cpp:@2425*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->setup_prod.value); }/*kpp:endif cheat_sl.cpp:@2425*/),
+	SaveLoad::Variable<VarFileType::Bool>("edit_max_hl.been_used", /*kpp:if cheat_sl.cpp:@2536*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->edit_max_hl.been_used); }/*kpp:endif cheat_sl.cpp:@2536*/),
+	SaveLoad::Variable<VarFileType::Bool>("edit_max_hl.value", /*kpp:if cheat_sl.cpp:@2648*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->edit_max_hl.value); }/*kpp:endif cheat_sl.cpp:@2648*/),
+	SaveLoad::Variable<VarFileType::Bool>("station_rating.been_used", /*kpp:if cheat_sl.cpp:@2763*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->station_rating.been_used); }/*kpp:endif cheat_sl.cpp:@2763*/, SaveLoadVersion::StationRatingCheat),
+	SaveLoad::Variable<VarFileType::Bool>("station_rating.value", /*kpp:if cheat_sl.cpp:@2918*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Cheats *>(b)->station_rating.value); }/*kpp:endif cheat_sl.cpp:@2918*/, SaveLoadVersion::StationRatingCheat),
+};
+
+class CHTSChunkHandler : public ChunkHandler {
+public:
+	CHTSChunkHandler() : ChunkHandler("CHTS", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_cheats_desc);
+
+		SlSetArrayIndex(0);
+		SlObject(&_cheats, _cheats_desc);
+	}
+
+	void Load() const override
+	{
+		std::Vector<SaveLoad> slt = SlCompatTableHeader(_cheats_desc, _cheats_sl_compat);
+
+		if (IsSavegameVersionBefore(SaveLoadVersion::TableChunks)) {
+			usize count = SlGetFieldLength();
+			std::Vector<SaveLoad> oslt;
+
+			/* Cheats were added over the years without a savegame bump. They are
+			 * stored as 2 VarTypes::BOOLs per entry. "count" indicates how many VarTypes::BOOLs
+			 * are stored for this savegame. So read only "count" VarTypes::BOOLs (and in
+			 * result "count / 2" cheats). */
+			for (auto &sld : slt) {
+				count--;
+				oslt.push_back(sld);
+
+				if (count == 0) break;
+			}
+			slt = std::move(oslt);
+		}
+
+		if (!IsSavegameVersionBefore(SaveLoadVersion::RiffToArray) && SlIterateArray() == -1) return;
+		SlObject(&_cheats, slt);
+		if (!IsSavegameVersionBefore(SaveLoadVersion::RiffToArray) && SlIterateArray() != -1) SlErrorCorrupt("Too many CHTS entries");
+	}
+};
+
+private const CHTSChunkHandler CHTS;
+private const ChunkHandlerRef cheat_chunk_handlers[] = {
+	CHTS,
+};
+
+extern const ChunkHandlerTable _cheat_chunk_handlers = ChunkHandlerTable(cheat_chunk_handlers);

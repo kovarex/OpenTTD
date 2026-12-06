@@ -1,0 +1,19 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file map_sl_compat.h Loading for map chunks before table headers were added. */
+
+/*kpp:if map_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_MAP_H
+
+/** Original field order for _map_desc. */
+const SaveLoadCompat _map_sl_compat[] = {
+	/*kpp:if map_sl_compat.h:@862*/{"dim_x", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif map_sl_compat.h:@862*/,
+	/*kpp:if map_sl_compat.h:@881*/{"dim_y", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif map_sl_compat.h:@881*/,
+};
+
+/*kpp:endif map_sl_compat.h:0*/

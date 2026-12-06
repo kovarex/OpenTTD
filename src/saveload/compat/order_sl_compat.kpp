@@ -1,0 +1,50 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file order_sl_compat.h Loading of order chunks before table headers were added. */
+
+/*kpp:if order_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_ORDER_H
+
+/** Original field order for _order_desc. */
+const SaveLoadCompat _order_sl_compat[] = {
+	/*kpp:if order_sl_compat.h:@873*/{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@873*/,
+	/*kpp:if order_sl_compat.h:@891*/{"flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@891*/,
+	/*kpp:if order_sl_compat.h:@910*/{"dest", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@910*/,
+	/*kpp:if order_sl_compat.h:@928*/{"next", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@928*/,
+	/*kpp:if order_sl_compat.h:@946*/{"refit_cargo", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@946*/,
+	/*kpp:if order_sl_compat.h:@971*/{{}, 1, SaveLoadVersion::RefitOrders, SaveLoadVersion::GoalProgressPlaneAcceleration}/*kpp:endif order_sl_compat.h:@971*/,
+	/*kpp:if order_sl_compat.h:@1063*/{"wait_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1063*/,
+	/*kpp:if order_sl_compat.h:@1086*/{"travel_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1086*/,
+	/*kpp:if order_sl_compat.h:@1111*/{"max_speed", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1111*/,
+	/*kpp:if order_sl_compat.h:@1134*/{{}, 10, SaveLoadVersion::BigMap, SaveLoadVersion::RefitOrders}/*kpp:endif order_sl_compat.h:@1134*/,
+};
+
+/** Original field order for _orderlist_desc. */
+const SaveLoadCompat _orderlist_sl_compat[] = {
+	/*kpp:if order_sl_compat.h:@1305*/{"first", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1305*/,
+};
+
+/** Original field order for _order_backup_desc. */
+const SaveLoadCompat _order_backup_sl_compat[] = {
+	/*kpp:if order_sl_compat.h:@1431*/{"user", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1431*/,
+	/*kpp:if order_sl_compat.h:@1449*/{"tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1449*/,
+	/*kpp:if order_sl_compat.h:@1467*/{"group", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1467*/,
+	/*kpp:if order_sl_compat.h:@1486*/{"service_interval", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1486*/,
+	/*kpp:if order_sl_compat.h:@1516*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1516*/,
+	/*kpp:if order_sl_compat.h:@1534*/{{}, 2, SaveLoadVersion::MinVersion, SaveLoadVersion::FixOrderBackup}/*kpp:endif order_sl_compat.h:@1534*/,
+	/*kpp:if order_sl_compat.h:@1610*/{"clone", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1610*/,
+	/*kpp:if order_sl_compat.h:@1629*/{"cur_real_order_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1629*/,
+	/*kpp:if order_sl_compat.h:@1663*/{"cur_implicit_order_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1663*/,
+	/*kpp:if order_sl_compat.h:@1701*/{"current_order_time", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1701*/,
+	/*kpp:if order_sl_compat.h:@1733*/{"lateness_counter", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1733*/,
+	/*kpp:if order_sl_compat.h:@1763*/{"timetable_start", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1763*/,
+	/*kpp:if order_sl_compat.h:@1792*/{"vehicle_flags", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1792*/,
+	/*kpp:if order_sl_compat.h:@1819*/{"orders", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif order_sl_compat.h:@1819*/,
+};
+
+/*kpp:endif order_sl_compat.h:0*/

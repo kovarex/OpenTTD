@@ -1,0 +1,146 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file stdafx.h Definition of base types and functions in a cross-platform compatible way. */
+
+/*kpp:if stdafx.h:0*/
+// macro written out at its uses: STDAFX_H
+
+/*kpp:if stdafx.h:1*/
+/*kpp:endif stdafx.h:1*/
+
+/*kpp:if stdafx.h:2*/
+/*kpp:endif stdafx.h:2*/
+
+/*kpp:if stdafx.h:3*/
+/*kpp:endif stdafx.h:3*/
+
+/*kpp:if stdafx.h:4*/
+/*kpp:endif stdafx.h:4*/
+
+using namespace literals::string_view_literals;
+
+/*kpp:if stdafx.h:5*/
+/*kpp:endif stdafx.h:5*/
+
+/* Stuff for GCC */
+/*kpp:if stdafx.h:6*/
+// macro written out at its uses: CDECL
+/*kpp:endif stdafx.h:6*/
+
+/*kpp:if stdafx.h:7*/
+/*kpp:endif stdafx.h:7*/
+
+/*kpp:if stdafx.h:8*/
+// macro written out at its uses: EMPTY_BASES
+/*kpp:endif stdafx.h:8*/
+
+/* Stuff for MSVC */
+/*kpp:if stdafx.h:9*/
+/*kpp:endif stdafx.h:9*/
+
+/*kpp:if stdafx.h:19*/
+/*kpp:if stdafx.h:20*/
+		/* kpp: a path's name as OpenTTD's UTF-8, which every platform's conversion writes as one text, as it does not
+		 * FS2OTTD(path.native()): kpp's path is wide on every platform, so a POSIX conversion writes its string(). */
+		inline std::String PathToOTTD(const std::filesystem::path &path) { return FS2OTTD(path.string()); }
+/*kpp:endif stdafx.h:20*/
+/*kpp:endif stdafx.h:19*/
+
+/*kpp:if stdafx.h:21*/
+const auto PATHSEP = "/";
+const auto PATHSEPCHAR = '/';
+/*kpp:endif stdafx.h:21*/
+
+/** @def debug_inline
+ * When making a (pure) debug build, the compiler will by default disable
+ * inlining of functions. This has a detrimental effect on the performance of
+ * debug builds, especially when more and more trivial (wrapper) functions get
+ * added to the code base.
+ * Take for example the savegame called "Wentbourne", when running this game
+ * for 100 ticks with the null video driver a number of fairly trivial
+ * functions show up on top. The most common one is the implicit conversion
+ * operator of TileIndex to unsigned int, which takes up over 5% of the total
+ * run time and functionally does absolutely nothing. The remaining functions
+ * for the top 5 are GB, GetTileType, Map::Size and IsTileType to a total of
+ * about 12.5% of the game's total run time.
+ * It is possible to still force inlining in the most commonly used compilers,
+ * but that is at the cost of some problems with debugging due to the forced
+ * inlining. However, the performance benefit can be enormous; when forcing
+ * inlining for the previously mentioned top 5, the debug build ran about 15%
+ * quicker.
+ * The following debug_inline attribute may be added to functions comply
+ * with the following preconditions:
+ *  1: the function takes more than 0.5% of a profiled debug runtime
+ *  2: the function does not modify the game state
+ *  3: the function does not contain selection or iteration statements,
+ *     i.e. no if, switch, for, do, while, etcetera.
+ *  4: the function is one line of code, excluding assertions.
+ *  5: the function is defined in a header file.
+ * The debug_inline attribute must be placed in front of the function, i.e.
+ * before the optional static or constexpr modifier.
+ */
+/*kpp:if stdafx.h:22*/
+// TODO(kpp) macro: #define debug_inline gnu::always_inline
+/*kpp:endif stdafx.h:22*/
+
+/* This is already defined in unix, but not in QNX Neutrino (6.x) or Cygwin. */
+/*kpp:if stdafx.h:23*/
+/*kpp:endif stdafx.h:23*/
+
+/*kpp:if stdafx.h:24*/
+/*kpp:endif stdafx.h:24*/
+
+/* Define the the platforms that use XDG */
+/*kpp:if stdafx.h:25*/
+/*kpp:endif stdafx.h:25*/
+
+/* Check if the types have the bitsizes like we are using them */
+static_assert(sizeof(u64) == 8);
+static_assert(sizeof(u32) == 4);
+static_assert(sizeof(u16) == 2);
+static_assert(sizeof(u8)  == 1);
+static_assert(SIZE_MAX >= UINT32_MAX);
+
+/*kpp:if stdafx.h:26*/
+/*kpp:endif stdafx.h:26*/
+
+template <typename T, usize N>
+char (&ArraySizeHelper(T (&array)[N]))[N];
+
+/**
+ * Return the length of an fixed size array.
+ * Unlike sizeof this function returns the number of elements
+ * of the given type.
+ *
+ * @param array The pointer to the first element of the array
+ * @return The number of elements
+ */
+
+/* take care of some name clashes on MacOS */
+/*kpp:if stdafx.h:27*/
+// macro written out at its uses: GetString
+// macro written out at its uses: DrawString
+// macro written out at its uses: CloseConnection
+/*kpp:endif stdafx.h:27*/
+
+/*kpp:if stdafx.h:28*/
+/*kpp:endif stdafx.h:28*/
+
+/* For non-debug builds with assertions enabled use the special assertion handler. */
+/*kpp:if stdafx.h:29*/
+/*kpp:endif stdafx.h:29*/
+
+/* Define JSON_ASSERT, which is used by nlohmann-json. Otherwise the header-file
+ * will re-include assert.h, and reset the assert macro. */
+
+/*kpp:if stdafx.h:30*/
+	/* Use the value from PATH_MAX, if it exists */
+const auto MAX_PATH = PATH_MAX;
+/*kpp:endif stdafx.h:30*/
+
+/*kpp:endif stdafx.h:0*/

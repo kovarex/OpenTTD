@@ -1,0 +1,23 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file depot_sl_compat.h Loading for depot chunks before table headers were added. */
+
+/*kpp:if depot_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_DEPOT_H
+
+/** Original field order for _depot_desc. */
+const SaveLoadCompat _depot_sl_compat[] = {
+	/*kpp:if depot_sl_compat.h:@874*/{"xy", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif depot_sl_compat.h:@874*/,
+	/*kpp:if depot_sl_compat.h:@890*/{"town_index", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif depot_sl_compat.h:@890*/,
+	/*kpp:if depot_sl_compat.h:@914*/{"town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif depot_sl_compat.h:@914*/,
+	/*kpp:if depot_sl_compat.h:@932*/{"town_cn", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif depot_sl_compat.h:@932*/,
+	/*kpp:if depot_sl_compat.h:@953*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif depot_sl_compat.h:@953*/,
+	/*kpp:if depot_sl_compat.h:@971*/{"build_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif depot_sl_compat.h:@971*/,
+};
+
+/*kpp:endif depot_sl_compat.h:0*/

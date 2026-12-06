@@ -1,0 +1,19 @@
+// zlib.h's, lzma/base.h's and png.h's macros that OpenTTD's code uses, in kpp, each what its macro expands to: the C
+// import takes no function-like macro and no macro whose value is braces (kpp's docs/design.md 5; the game in kpp has
+// glibc's the same way, its PosixMacros.kpp). kpp/run.sh copies this directory into the converted tree.
+extern "C" import "zlib.h";
+extern "C" import "lzma.h";
+extern "C" import "png.h";
+extern "C" import "setjmp.h";
+
+// zlib.h's initializers, which pass the version of zlib.h that the program was built with and the size of its z_stream
+i32 deflateInit(z_streamp strm, i32 level) { return deflateInit_(strm, level, ZLIB_VERSION, i32(sizeof(z_stream))); }
+i32 inflateInit2(z_streamp strm, i32 windowBits) { return inflateInit2_(strm, windowBits, ZLIB_VERSION, i32(sizeof(z_stream))); }
+
+// lzma/base.h's value of an lzma_stream before lzma_*_decoder or lzma_*_encoder: every member null or zero
+// (LZMA_RESERVED_ENUM is 0)
+const lzma_stream LZMA_STREAM_INIT = lzma_stream{};
+
+// png.h's jmp_buf of a png_struct, which libpng's errors longjmp to through the longjmp given (an error handler's own
+// longjmp too): `if (setjmp(png_jmpbuf(png_ptr)))`
+jmp_buf& png_jmpbuf(png_structrp png_ptr) { return *png_set_longjmp_fn(png_ptr, longjmp, sizeof(jmp_buf)); }

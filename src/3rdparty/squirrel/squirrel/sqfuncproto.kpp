@@ -1,0 +1,135 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if sqfuncproto.h:0*/
+// macro written out at its uses: _SQFUNCTION_H_
+
+enum SQOuterType {
+	otLOCAL = 0,
+	otSYMBOL = 1,
+	otOUTER = 2,
+};
+
+struct SQOuterVar
+{
+	SQOuterVar() : _type(otLOCAL) {}
+	SQOuterVar(const SQObjectPtr &name,const SQObjectPtr &src,SQOuterType t)
+	{
+		this._name = name;
+		this._src=src;
+		this._type=t;
+	}
+	SQOuterType _type;
+	SQObjectPtr _name;
+	SQObjectPtr _src;
+};
+
+struct SQLocalVarInfo
+{
+	SQLocalVarInfo():_start_op(0),_end_op(0), _pos(0){}
+	SQObjectPtr _name;
+	SQUnsignedInteger _start_op;
+	SQUnsignedInteger _end_op;
+	SQUnsignedInteger _pos;
+};
+
+struct SQLineInfo { SQInteger _line;SQInteger _op; };
+
+typedef sqvector<SQOuterVar> SQOuterVarVec;
+typedef sqvector<SQLocalVarInfo> SQLocalVarInfoVec;
+typedef sqvector<SQLineInfo> SQLineInfoVec;
+
+class SQFunctionProto : public SQRefCounted
+{
+public:
+private:
+	SQFunctionProto(SQInteger ninstructions,
+		SQInteger nliterals,SQInteger nparameters,
+		SQInteger nfunctions,SQInteger noutervalues,
+		SQInteger nlineinfos,SQInteger nlocalvarinfos,SQInteger ndefaultparams)
+	{
+		this._stacksize=0;
+		this._bgenerator=false;
+		this._varparams = false;
+		this._ninstructions = ninstructions;
+		this._literals = (SQObjectPtr*)&this._instructions[ninstructions];
+		this._nliterals = nliterals;
+		this._parameters = (SQObjectPtr*)&this._literals[nliterals];
+		this._nparameters = nparameters;
+		this._functions = (SQObjectPtr*)&this._parameters[nparameters];
+		this._nfunctions = nfunctions;
+		this._outervalues = (SQOuterVar*)&this._functions[nfunctions];
+		this._noutervalues = noutervalues;
+		this._lineinfos = (SQLineInfo *)&this._outervalues[noutervalues];
+		this._nlineinfos = nlineinfos;
+		this._localvarinfos = (SQLocalVarInfo *)&this._lineinfos[nlineinfos];
+		this._nlocalvarinfos = nlocalvarinfos;
+		this._defaultparams = (SQInteger *)&this._localvarinfos[nlocalvarinfos];
+		this._ndefaultparams = ndefaultparams;
+
+		/*kpp:if sqfuncproto.h:@2383*/{ for(SQInteger n = 0; n < this._nliterals; n++) { new (&this._literals[n]) SQObjectPtr(); } }/*kpp:endif sqfuncproto.h:@2383*/;
+		/*kpp:if sqfuncproto.h:@2438*/{ for(SQInteger n = 0; n < this._nparameters; n++) { new (&this._parameters[n]) SQObjectPtr(); } }/*kpp:endif sqfuncproto.h:@2438*/;
+		/*kpp:if sqfuncproto.h:@2497*/{ for(SQInteger n = 0; n < this._nfunctions; n++) { new (&this._functions[n]) SQObjectPtr(); } }/*kpp:endif sqfuncproto.h:@2497*/;
+		/*kpp:if sqfuncproto.h:@2554*/{ for(SQInteger n = 0; n < this._noutervalues; n++) { new (&this._outervalues[n]) SQOuterVar(); } }/*kpp:endif sqfuncproto.h:@2554*/;
+		//_CONSTRUCT_VECTOR(SQLineInfo,_nlineinfos,_lineinfos); //not required are 2 integers
+		/*kpp:if sqfuncproto.h:@2702*/{ for(SQInteger n = 0; n < this._nlocalvarinfos; n++) { new (&this._localvarinfos[n]) SQLocalVarInfo(); } }/*kpp:endif sqfuncproto.h:@2702*/;
+	}
+public:
+	static SQFunctionProto *Create(SQInteger ninstructions,
+		SQInteger nliterals,SQInteger nparameters,
+		SQInteger nfunctions,SQInteger noutervalues,
+		SQInteger nlineinfos,SQInteger nlocalvarinfos,SQInteger ndefaultparams)
+	{
+		SQFunctionProto *f;
+		//I compact the whole class and members in a single memory allocation
+		SQInteger size = /*kpp:if sqfuncproto.h:@3118*/(sizeof(SQFunctionProto) +((ninstructions-1)*sizeof(SQInstruction))+(nliterals*sizeof(SQObjectPtr)) +(nparameters*sizeof(SQObjectPtr))+(nfunctions*sizeof(SQObjectPtr)) +(noutervalues*sizeof(SQOuterVar))+(nlineinfos*sizeof(SQLineInfo)) +(nlocalvarinfos*sizeof(SQLocalVarInfo))+(ndefaultparams*sizeof(SQInteger)))/*kpp:endif sqfuncproto.h:@3118*/;
+		f = (SQFunctionProto *)sq_vm_malloc(size);
+		new (f, size) SQFunctionProto(ninstructions, nliterals, nparameters, nfunctions, noutervalues, nlineinfos, nlocalvarinfos, ndefaultparams);
+		return f;
+	}
+	void Release() override {
+		/*kpp:if sqfuncproto.h:@3470*/{ for(SQInteger nl = 0; nl < this._nliterals; nl++) { this._literals[nl].~SQObjectPtr(); } }/*kpp:endif sqfuncproto.h:@3470*/;
+		/*kpp:if sqfuncproto.h:@3524*/{ for(SQInteger nl = 0; nl < this._nparameters; nl++) { this._parameters[nl].~SQObjectPtr(); } }/*kpp:endif sqfuncproto.h:@3524*/;
+		/*kpp:if sqfuncproto.h:@3582*/{ for(SQInteger nl = 0; nl < this._nfunctions; nl++) { this._functions[nl].~SQObjectPtr(); } }/*kpp:endif sqfuncproto.h:@3582*/;
+		/*kpp:if sqfuncproto.h:@3638*/{ for(SQInteger nl = 0; nl < this._noutervalues; nl++) { this._outervalues[nl].~SQOuterVar(); } }/*kpp:endif sqfuncproto.h:@3638*/;
+		//_DESTRUCT_VECTOR(SQLineInfo,_nlineinfos,_lineinfos); //not required are 2 integers
+		/*kpp:if sqfuncproto.h:@3784*/{ for(SQInteger nl = 0; nl < this._nlocalvarinfos; nl++) { this._localvarinfos[nl].~SQLocalVarInfo(); } }/*kpp:endif sqfuncproto.h:@3784*/;
+		SQInteger size = /*kpp:if sqfuncproto.h:@3868*/(sizeof(SQFunctionProto) +((this._ninstructions-1)*sizeof(SQInstruction))+(this._nliterals*sizeof(SQObjectPtr)) +(this._nparameters*sizeof(SQObjectPtr))+(this._nfunctions*sizeof(SQObjectPtr)) +(this._noutervalues*sizeof(SQOuterVar))+(this._nlineinfos*sizeof(SQLineInfo)) +(this._nlocalvarinfos*sizeof(SQLocalVarInfo))+(this._ndefaultparams*sizeof(SQInteger)))/*kpp:endif sqfuncproto.h:@3868*/;
+		this.~SQFunctionProto();
+		sq_vm_free(&this,size);
+	}
+	std::Optional<std::StringView> GetLocal(SQVM *v,SQUnsignedInteger stackbase,SQUnsignedInteger nseq,SQUnsignedInteger nop);
+	SQInteger GetLine(SQInstruction *curr);
+	bool Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write);
+	static bool Load(SQVM *v,SQUserPointer up,SQREADFUNC read,SQObjectPtr &ret);
+
+	SQObjectPtr _sourcename;
+	SQObjectPtr _name;
+    SQInteger _stacksize;
+	bool _bgenerator;
+	bool _varparams;
+
+	SQInteger _nlocalvarinfos;
+	SQLocalVarInfo *_localvarinfos;
+
+	SQInteger _nlineinfos;
+	SQLineInfo *_lineinfos;
+
+	SQInteger _nliterals;
+	SQObjectPtr *_literals;
+
+	SQInteger _nparameters;
+	SQObjectPtr *_parameters;
+
+	SQInteger _nfunctions;
+	SQObjectPtr *_functions;
+
+	SQInteger _noutervalues;
+	SQOuterVar *_outervalues;
+
+	SQInteger _ndefaultparams;
+	SQInteger *_defaultparams;
+
+	SQInteger _ninstructions;
+	SQInstruction _instructions[1];
+};
+
+/*kpp:endif sqfuncproto.h:0*/

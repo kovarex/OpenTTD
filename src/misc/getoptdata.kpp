@@ -1,0 +1,125 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file getoptdata.h Library for parsing command-line options. */
+
+/*kpp:if getoptdata.h:0*/
+// macro written out at its uses: GETOPTDATA_H
+
+/** Flags of an option. */
+enum OptionDataType : u8 {
+	ODF_NO_VALUE,       ///< A plain option (no value attached to it).
+	ODF_HAS_VALUE,      ///< An option with a value.
+	ODF_OPTIONAL_VALUE, ///< An option with an optional value.
+};
+
+/** Data of an option. */
+struct OptionData {
+	OptionDataType type; ///< The type of option.
+	char id; ///< Unique identification of this option data, often the same as #shortname.
+	char shortname = '\0'; ///< Short option letter if available, else use \c '\0'.
+	std::StringView longname{}; ///< Long option name including '-'/'--' prefix, leave empty if not available.
+};
+
+/** Data storage for parsing command line options. */
+struct GetOptData {
+	using OptionSpan = std::Span<const OptionData>;
+	using ArgumentSpan = std::Span<std::StringView>;
+
+	ArgumentSpan arguments; ///< Remaining command line arguments.
+	const OptionSpan options; ///< Command line option descriptions.
+	std::StringView opt; ///< Option value, if available (else empty).
+	std::StringView cont; ///< Next call to #GetOpt should start here (in the middle of an argument).
+
+	/**
+	 * Constructor of the data store.
+	 * @param arguments The command line arguments, excluding the program name.
+	 * @param options Command line option descriptions.
+	 */
+	GetOptData(ArgumentSpan arguments, OptionSpan options) : arguments(arguments), options(options) {}
+
+	i32 GetOpt();
+	i32 GetOpt(const OptionData &option);
+};
+
+/*kpp:endif getoptdata.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file getoptdata.cpp Library for parsing command line options. */
+
+/**
+ * Find the next option.
+ * @return Function returns one
+ * - An option letter if it found another option.
+ * - -1 if option processing is finished. Inspect #argv and #numleft to find the command line arguments.
+ * - -2 if an error was encountered.
+ */
+i32 GetOptData::GetOpt()
+{
+	std::StringView s = this.cont;
+	if (s.empty()) {
+		if (this.arguments.empty()) return -1; // No arguments left -> finished.
+
+		s = this.arguments[0];
+		if (s[0] != '-') return -1; // No leading '-' -> not an option -> finished.
+
+		this.arguments = this.arguments.subspan(1);
+
+		/* Is it a long option? */
+		for (auto &option : this.options) {
+			if (option.longname == s) { // Long options always use the entire argument.
+				this.cont = {};
+				return this.GetOpt(option);
+			}
+		}
+
+		s.remove_prefix(1); // Skip leading '-'.
+	}
+
+	/* Is it a short option? */
+	for (auto &option : this.options) {
+		if (option.shortname != '\0' && s[0] == option.shortname) {
+			this.cont = s.substr(1);
+			return this.GetOpt(option);
+		}
+	}
+
+	return -2; // No other ways to interpret the text -> error.
+}
+
+i32 GetOptData::GetOpt(const OptionData &option)
+{
+	this.opt = {};
+	switch (option.type) {
+		case ODF_NO_VALUE:
+			return option.id;
+
+		case ODF_HAS_VALUE, ODF_OPTIONAL_VALUE:
+			if (!this.cont.empty()) { // Remainder of the argument is the option value.
+				this.opt = this.cont;
+				this.cont = {};
+				return option.id;
+			}
+			/* No more arguments, either return an error or a value-less option. */
+			if (this.arguments.empty()) return (option.type == ODF_HAS_VALUE) ? -2 : option.id;
+
+			/* Next argument looks like another option, let's not return it as option value. */
+			if (option.type == ODF_OPTIONAL_VALUE && this.arguments[0][0] == '-') return option.id;
+
+			this.opt = this.arguments[0]; // Next argument is the option value.
+			this.arguments = this.arguments.subspan(1);
+			return option.id;
+
+		default: NOT_REACHED();
+	}
+}

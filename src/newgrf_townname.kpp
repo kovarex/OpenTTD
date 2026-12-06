@@ -1,0 +1,176 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_townname.h Header of Action 0F "universal holder" structure and functions. */
+
+/*kpp:if newgrf_townname.h:0*/
+// macro written out at its uses: NEWGRF_TOWNNAME_H
+
+struct NamePart {
+	std::String text; ///< If probability bit 7 is clear
+	u8 id;          ///< If probability bit 7 is set
+	u8 prob;        ///< The relative probability of the following name to appear in the bottom 7 bits.
+};
+
+struct NamePartList {
+	u8 bitstart;  ///< Start of random seed bits to use.
+	u8 bitcount;  ///< Number of bits of random seed to use.
+	u16 maxprob; ///< Total probability of all parts.
+	std::Vector<NamePart> parts; ///< List of parts to choose from.
+};
+
+struct TownNameStyle {
+	StringID name; ///< String ID of this town name style.
+	u8 id;       ///< Index within partlist for this town name style.
+
+	TownNameStyle(StringID name, u8 id) : name(name), id(id) { }
+};
+
+struct GRFTownName {
+	static const uint MAX_LISTS = 128; ///< Maximum number of town name lists that can be defined per GRF.
+
+	GrfID grfid; ///< GRF ID of NewGRF.
+	std::Vector<TownNameStyle> styles;              ///< Style names defined by the Town Name NewGRF.
+	std::Vector<NamePartList> partlists[MAX_LISTS]; ///< Lists of town name parts.
+};
+
+/*kpp:endif newgrf_townname.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/**
+ * @file newgrf_townname.cpp Implementation of  Action 0F "universal holder" structure and functions.
+ *
+ * This file implements a linked-lists of townname generators,
+ * holding everything that the newgrf action 0F will send over to OpenTTD.
+ */
+
+private std::Vector<GRFTownName> _grf_townnames;
+private std::Vector<StringID> _grf_townname_names;
+
+/**
+ * Get the \c GRFTownName for the given GRFID.
+ * @param grfid The GRFID of the town name.
+ * @return The \c GRFTownName or \c nullptr if it does not exist.
+ */
+GRFTownName *GetGRFTownName(GrfID grfid)
+{
+	auto found = std::ranges::find(_grf_townnames, grfid, &GRFTownName::grfid);
+	if (found != std::end(_grf_townnames)) return &*found;
+	return nullptr;
+}
+
+/**
+ * Get the \c GRFTownName for the given GRFID or allocate one if it does not exist.
+ * @param grfid The GRFID of the town name.
+ * @return The \c GRFTownName.
+ */
+GRFTownName *AddGRFTownName(GrfID grfid)
+{
+	GRFTownName *t = GetGRFTownName(grfid);
+	if (t == nullptr) {
+		t = &_grf_townnames.emplace_back();
+		t->grfid = grfid;
+	}
+	return t;
+}
+
+/**
+ * Remove the \c GRFTownName mapping for the given GRFID.
+ * @param grfid The NewGRF to remove for.
+ */
+void DelGRFTownName(GrfID grfid)
+{
+	_grf_townnames.erase(std::ranges::find(_grf_townnames, grfid, &GRFTownName::grfid));
+}
+
+private void RandomPart(StringBuilder &builder, const GRFTownName *t, u32 seed, u8 id)
+{
+	assert(t != nullptr);
+	for (const auto &partlist : t->partlists[id]) {
+		u8 count = partlist.bitcount;
+		u16 maxprob = partlist.maxprob;
+		u32 r = (GB(seed, partlist.bitstart, count) * maxprob) >> count;
+		for (const auto &part : partlist.parts) {
+			maxprob -= GB(part.prob, 0, 7);
+			if (maxprob > r) continue;
+			if (HasBit(part.prob, 7)) {
+				RandomPart(builder, t, seed, part.id);
+			} else {
+				builder += part.text;
+			}
+			break;
+		}
+	}
+}
+
+/**
+ * Construct a NewGRF town name into the builder.
+ * @param builder The string builder to write to.
+ * @param grfid The NewGRF providing the information/logic.
+ * @param gen The town name style to get from the NewGRF.
+ * @param seed The random 32 bit number to generate the town name for.
+ */
+void GRFTownNameGenerate(StringBuilder &builder, GrfID grfid, u16 gen, u32 seed)
+{
+	const GRFTownName *t = GetGRFTownName(grfid);
+	if (t != nullptr) {
+		assert(gen < t->styles.size());
+		RandomPart(builder, t, seed, t->styles[gen].id);
+	}
+}
+
+/** Allocate memory for the NewGRF town names. */
+void InitGRFTownGeneratorNames()
+{
+	_grf_townname_names.clear();
+	for (const auto &t : _grf_townnames) {
+		for (const auto &style : t.styles) {
+			_grf_townname_names.push_back(style.name);
+		}
+	}
+}
+
+const std::Vector<StringID> &GetGRFTownNameList()
+{
+	return _grf_townname_names;
+}
+
+StringID GetGRFTownNameName(u16 gen)
+{
+	return gen < _grf_townname_names.size() ? _grf_townname_names[gen] : STR_UNDEFINED;
+}
+
+void CleanUpGRFTownNames()
+{
+	_grf_townnames.clear();
+}
+
+GrfID GetGRFTownNameId(u16 gen)
+{
+	for (const auto &t : _grf_townnames) {
+		if (gen < t.styles.size()) return t.grfid;
+		gen -= static_cast<u16>(t.styles.size());
+	}
+	/* Fallback to no NewGRF */
+	return {};
+}
+
+u16 GetGRFTownNameType(u16 gen)
+{
+	for (const auto &t : _grf_townnames) {
+		if (gen < t.styles.size()) return gen;
+		gen -= static_cast<u16>(t.styles.size());
+	}
+	/* Fallback to the first built in town name (English). */
+	return SPECSTR_TOWNNAME_START;
+}

@@ -1,0 +1,83 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_depot.hpp Everything to query depots. */
+
+/*kpp:if script_depot.hpp:0*/
+// macro written out at its uses: SCRIPT_DEPOT_HPP
+
+/**
+ * Class that handles all depot related functions.
+ * @api ai game
+ */
+
+class ScriptDepot : public ScriptObject {
+public:
+	/**
+	 * All depot related error messages.
+	 *
+	 * @see ScriptErrorType
+	 */
+	enum ErrorMessages {
+		/** Base for depot related errors */
+		ERR_DEPOT_BASE = ScriptError::ERR_CAT_DEPOT << ScriptError::ERR_CAT_BIT_SIZE,
+	};
+
+	/**
+	 * Get the name of a depot.
+	 * @param tile The depot tile to get the name of.
+	 * @return The name of the depot.
+	 * @note Hangar names can't be retrieved.
+	 */
+	static std::Optional<std::String> GetName(TileIndex tile);
+
+	/**
+	 * Set the name of your own depot.
+	 * @param tile The depot tile to set the name of.
+	 * @param name The new name of the depot (can be either a raw string, or a ScriptText object).
+	 * @pre ScriptCompany::IsMine(ScriptTile::GetOwner(tile)).
+	 * @pre name != null && len(name) != 0.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @exception ScriptError::ERR_NAME_IS_NOT_UNIQUE
+	 * @return True if the name was changed.
+	 * @note Hangar names can't be set.
+	 */
+	static bool SetName(TileIndex tile, Text *name);
+};
+
+/*kpp:endif script_depot.hpp:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_depot.cpp Implementation of ScriptDepot. */
+
+/* static */ std::Optional<std::String> ScriptDepot::GetName(TileIndex tile)
+{
+	if (!IsRailDepotTile(tile) && !IsRoadDepotTile(tile) && !IsShipDepotTile(tile)) return std::nullopt;
+	VehicleType type = GetDepotVehicleType(tile);
+
+	return ::StrMakeValid(::/*kpp:if script_depot.cpp:@1184*/OTTD_GetString/*kpp:endif script_depot.cpp:@1184*/(STR_DEPOT_NAME, type, ::Depot::GetByTile(tile)->index), {});
+}
+
+/* static */ bool ScriptDepot::SetName(TileIndex tile, Text *name)
+{
+	ScriptObjectRef counter(name);
+
+	/*kpp:if script_depot.cpp:@1361*/if (!(ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_depot.cpp:@1361*/;
+	/*kpp:if script_depot.cpp:@1394*/if (!(IsRailDepotTile(tile) || IsRoadDepotTile(tile) || IsShipDepotTile(tile))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_depot.cpp:@1394*/;
+	/*kpp:if script_depot.cpp:@1496*/if (!(name != nullptr)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_depot.cpp:@1496*/;
+	const std::String &text = name->GetDecodedText();
+	/*kpp:if script_depot.cpp:@1593*/if (text.empty()) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_depot.cpp:@1593*/;
+	/*kpp:if script_depot.cpp:@1639*/if (!(::Utf8StringLength(text) < MAX_LENGTH_DEPOT_NAME_CHARS)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_STRING_TOO_LONG); return false; }/*kpp:endif script_depot.cpp:@1639*/;
+
+	return ScriptObject::Command<Commands::RenameDepot>::Do(::Depot::GetByTile(tile)->index, text);
+}

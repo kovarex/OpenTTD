@@ -1,0 +1,173 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_sign.hpp Everything to query and build signs. */
+
+/*kpp:if script_sign.hpp:0*/
+// macro written out at its uses: SCRIPT_SIGN_HPP
+
+/**
+ * Class that handles all sign related functions.
+ * @api ai game
+ */
+class ScriptSign : public ScriptObject {
+public:
+	/**
+	 * All sign related error messages.
+	 *
+	 * @see ScriptErrorType
+	 */
+	enum ErrorMessages {
+		/** Base for sign building related errors */
+		ERR_SIGN_BASE = ScriptError::ERR_CAT_SIGN << ScriptError::ERR_CAT_BIT_SIZE,
+
+		/** Too many signs have been placed */
+		ERR_SIGN_TOO_MANY_SIGNS,             // [STR_ERROR_TOO_MANY_SIGNS]
+	};
+
+	/**
+	 * Checks whether the given sign index is valid.
+	 * @param sign_id The index to check.
+	 * @return True if and only if the sign is valid.
+	 */
+	static bool IsValidSign(SignID sign_id);
+
+	/**
+	 * Set the name of a sign.
+	 * @param sign_id The sign to set the name for.
+	 * @param name The name for the sign (can be either a raw string, or a ScriptText object).
+	 * @pre IsValidSign(sign_id).
+	 * @pre name != null && len(name) != 0.
+	 * @exception ScriptError::ERR_NAME_IS_NOT_UNIQUE
+	 * @return True if and only if the name was changed.
+	 */
+	static bool SetName(SignID sign_id, Text *name);
+
+	/**
+	 * Get the name of the sign.
+	 * @param sign_id The sign to get the name of.
+	 * @pre IsValidSign(sign_id).
+	 * @return The name of the sign.
+	 */
+	static std::Optional<std::String> GetName(SignID sign_id);
+
+	/**
+	 * Get the owner of a sign.
+	 * @param sign_id The sign to get the owner of.
+	 * @pre IsValidSign(sign_id).
+	 * @return The owner the sign has.
+	 * @api -ai
+	 */
+	static ScriptCompany::CompanyID GetOwner(SignID sign_id);
+
+	/**
+	 * Gets the location of the sign.
+	 * @param sign_id The sign to get the location of.
+	 * @pre IsValidSign(sign_id).
+	 * @return The location of the sign.
+	 */
+	static TileIndex GetLocation(SignID sign_id);
+
+	/**
+	 * Builds a sign on the map.
+	 * @param location The place to build the sign.
+	 * @param name The text to place on the sign (can be either a raw string, or a ScriptText object).
+	 * @pre ScriptMap::IsValidTile(location).
+	 * @pre name != null && len(name) != 0.
+	 * @exception ScriptSign::ERR_SIGN_TOO_MANY_SIGNS
+	 * @return The SignID of the build sign (use IsValidSign() to check for validity).
+	 *   In test-mode it returns 0 if successful, or any other value to indicate
+	 *   failure.
+	 */
+	static SignID BuildSign(TileIndex location, Text *name);
+
+	/**
+	 * Removes a sign from the map.
+	 * @param sign_id The sign to remove.
+	 * @pre IsValidSign(sign_id).
+	 * @return True if and only if the sign has been removed.
+	 */
+	static bool RemoveSign(SignID sign_id);
+};
+
+/*kpp:endif script_sign.hpp:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file script_sign.cpp Implementation of ScriptSign. */
+
+/* static */ bool ScriptSign::IsValidSign(SignID sign_id)
+{
+	/*kpp:if script_sign.cpp:@1021*/if (!(ScriptCompanyMode::IsDeity() || ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_sign.cpp:@1021*/;
+	const Sign *si = ::Sign::GetIfValid(sign_id);
+	return si != nullptr && (si->owner == ScriptObject::GetCompany() || si->owner == OWNER_DEITY);
+}
+
+/* static */ ScriptCompany::CompanyID ScriptSign::GetOwner(SignID sign_id)
+{
+	if (!This::IsValidSign(sign_id)) return ScriptCompany::COMPANY_INVALID;
+
+	return ScriptCompany::ToScriptCompanyID(::Sign::Get(sign_id)->owner);
+}
+
+/* static */ bool ScriptSign::SetName(SignID sign_id, Text *name)
+{
+	ScriptObjectRef counter(name);
+
+	/*kpp:if script_sign.cpp:@1527*/if (!(ScriptCompanyMode::IsDeity() || ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_sign.cpp:@1527*/;
+	/*kpp:if script_sign.cpp:@1567*/if (!(This::IsValidSign(sign_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_sign.cpp:@1567*/;
+	/*kpp:if script_sign.cpp:@1618*/if (!(name != nullptr)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_sign.cpp:@1618*/;
+	const std::String &text = name->GetDecodedText();
+	/*kpp:if script_sign.cpp:@1715*/if (text.empty()) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_sign.cpp:@1715*/;
+	/*kpp:if script_sign.cpp:@1761*/if (!(::Utf8StringLength(text) < MAX_LENGTH_SIGN_NAME_CHARS)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_STRING_TOO_LONG); return false; }/*kpp:endif script_sign.cpp:@1761*/;
+
+	return ScriptObject::Command<Commands::RenameSign>::Do(sign_id, text, Colours::Invalid);
+}
+
+/* static */ std::Optional<std::String> ScriptSign::GetName(SignID sign_id)
+{
+	if (!This::IsValidSign(sign_id)) return std::nullopt;
+
+	return ::StrMakeValid(::/*kpp:if script_sign.cpp:@2149*/OTTD_GetString/*kpp:endif script_sign.cpp:@2149*/(STR_SIGN_NAME, sign_id), {});
+}
+
+/* static */ TileIndex ScriptSign::GetLocation(SignID sign_id)
+{
+	if (!This::IsValidSign(sign_id)) return INVALID_TILE;
+
+	const Sign *sign = ::Sign::Get(sign_id);
+	return ::TileVirtXY(sign->x, sign->y);
+}
+
+/* static */ bool ScriptSign::RemoveSign(SignID sign_id)
+{
+	/*kpp:if script_sign.cpp:@2452*/if (!(ScriptCompanyMode::IsDeity() || ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return false; }/*kpp:endif script_sign.cpp:@2452*/;
+	/*kpp:if script_sign.cpp:@2492*/if (!(This::IsValidSign(sign_id))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return false; }/*kpp:endif script_sign.cpp:@2492*/;
+	return ScriptObject::Command<Commands::RenameSign>::Do(sign_id, "", Colours::Invalid);
+}
+
+/* static */ SignID ScriptSign::BuildSign(TileIndex location, Text *name)
+{
+	ScriptObjectRef counter(name);
+
+	/*kpp:if script_sign.cpp:@2743*/if (!(ScriptCompanyMode::IsDeity() || ScriptCompanyMode::IsValid())) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_INVALID_COMPANY); return SignID::Invalid(); }/*kpp:endif script_sign.cpp:@2743*/;
+	/*kpp:if script_sign.cpp:@2795*/if (!(::IsValidTile(location))) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return SignID::Invalid(); }/*kpp:endif script_sign.cpp:@2795*/;
+	/*kpp:if script_sign.cpp:@2861*/if (!(name != nullptr)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return SignID::Invalid(); }/*kpp:endif script_sign.cpp:@2861*/;
+	const std::String &text = name->GetDecodedText();
+	/*kpp:if script_sign.cpp:@2970*/if (text.empty()) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED); return SignID::Invalid(); }/*kpp:endif script_sign.cpp:@2970*/;
+	/*kpp:if script_sign.cpp:@3028*/if (!(::Utf8StringLength(text) < MAX_LENGTH_SIGN_NAME_CHARS)) { ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_STRING_TOO_LONG); return SignID::Invalid(); }/*kpp:endif script_sign.cpp:@3028*/;
+
+	if (!ScriptObject::Command<Commands::PlaceSign>::Do(&ScriptInstance::DoCommandReturnSignID, location, text)) return SignID::Invalid();
+
+	/* In case of test-mode, we return SignID 0 */
+	return SignID::Begin();
+}

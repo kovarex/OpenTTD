@@ -1,0 +1,422 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file string_func.cpp Test functionality from string_func. */
+
+/**** String compare/equals *****/
+
+/*kpp:if string_func.cpp:@998*/test StrCompareIgnoreCaseStdString/*kpp:endif string_func.cpp:@998*/
+{
+	/* Same string, with different cases. */
+	/*kpp:if string_func.cpp:@1091*/check(StrCompareIgnoreCase(std::String{""}, std::String{""}) == 0)/*kpp:endif string_func.cpp:@1091*/;
+	/*kpp:if string_func.cpp:@1160*/check(StrCompareIgnoreCase(std::String{"a"}, std::String{"a"}) == 0)/*kpp:endif string_func.cpp:@1160*/;
+	/*kpp:if string_func.cpp:@1231*/check(StrCompareIgnoreCase(std::String{"a"}, std::String{"A"}) == 0)/*kpp:endif string_func.cpp:@1231*/;
+	/*kpp:if string_func.cpp:@1302*/check(StrCompareIgnoreCase(std::String{"A"}, std::String{"a"}) == 0)/*kpp:endif string_func.cpp:@1302*/;
+	/*kpp:if string_func.cpp:@1373*/check(StrCompareIgnoreCase(std::String{"A"}, std::String{"A"}) == 0)/*kpp:endif string_func.cpp:@1373*/;
+
+	/* Not the same string. */
+	/*kpp:if string_func.cpp:@1473*/check(StrCompareIgnoreCase(std::String{""}, std::String{"b"}) < 0)/*kpp:endif string_func.cpp:@1473*/;
+	/*kpp:if string_func.cpp:@1542*/check(StrCompareIgnoreCase(std::String{"a"}, std::String{""}) > 0)/*kpp:endif string_func.cpp:@1542*/;
+
+	/*kpp:if string_func.cpp:@1612*/check(StrCompareIgnoreCase(std::String{"a"}, std::String{"b"}) < 0)/*kpp:endif string_func.cpp:@1612*/;
+	/*kpp:if string_func.cpp:@1682*/check(StrCompareIgnoreCase(std::String{"b"}, std::String{"a"}) > 0)/*kpp:endif string_func.cpp:@1682*/;
+	/*kpp:if string_func.cpp:@1752*/check(StrCompareIgnoreCase(std::String{"a"}, std::String{"B"}) < 0)/*kpp:endif string_func.cpp:@1752*/;
+	/*kpp:if string_func.cpp:@1822*/check(StrCompareIgnoreCase(std::String{"b"}, std::String{"A"}) > 0)/*kpp:endif string_func.cpp:@1822*/;
+	/*kpp:if string_func.cpp:@1892*/check(StrCompareIgnoreCase(std::String{"A"}, std::String{"b"}) < 0)/*kpp:endif string_func.cpp:@1892*/;
+	/*kpp:if string_func.cpp:@1962*/check(StrCompareIgnoreCase(std::String{"B"}, std::String{"a"}) > 0)/*kpp:endif string_func.cpp:@1962*/;
+
+	/*kpp:if string_func.cpp:@2033*/check(StrCompareIgnoreCase(std::String{"a"}, std::String{"aa"}) < 0)/*kpp:endif string_func.cpp:@2033*/;
+	/*kpp:if string_func.cpp:@2104*/check(StrCompareIgnoreCase(std::String{"aa"}, std::String{"a"}) > 0)/*kpp:endif string_func.cpp:@2104*/;
+}
+
+/*kpp:if string_func.cpp:@2177*/test StrCompareIgnoreCaseStdString_view/*kpp:endif string_func.cpp:@2177*/
+{
+	/*
+	 * With std::StringView the only way to access the data is via .data(),
+	 * which does not guarantee the termination that would be required by
+	 * things such as stricmp/strcasecmp. So, just passing .data() into stricmp
+	 * or strcasecmp would fail if it does not account for the length of the
+	 * view. Thus, contrary to the string tests, this uses the same base
+	 * string but gets different sections to trigger these corner cases.
+	 */
+	std::StringView base{"aaAbB"};
+
+	/* Same string, with different cases. */
+	/*kpp:if string_func.cpp:@2754*/check(StrCompareIgnoreCase(base.substr(0, 0), base.substr(1, 0)) == 0)/*kpp:endif string_func.cpp:@2754*/; // Different positions
+	/*kpp:if string_func.cpp:@2850*/check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(1, 1)) == 0)/*kpp:endif string_func.cpp:@2850*/; // Different positions
+	/*kpp:if string_func.cpp:@2946*/check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(2, 1)) == 0)/*kpp:endif string_func.cpp:@2946*/;
+	/*kpp:if string_func.cpp:@3019*/check(StrCompareIgnoreCase(base.substr(2, 1), base.substr(1, 1)) == 0)/*kpp:endif string_func.cpp:@3019*/;
+	/*kpp:if string_func.cpp:@3092*/check(StrCompareIgnoreCase(base.substr(2, 1), base.substr(2, 1)) == 0)/*kpp:endif string_func.cpp:@3092*/;
+
+	/* Not the same string. */
+	/*kpp:if string_func.cpp:@3194*/check(StrCompareIgnoreCase(base.substr(3, 0), base.substr(3, 1)) < 0)/*kpp:endif string_func.cpp:@3194*/; // Same position, different lengths
+	/*kpp:if string_func.cpp:@3302*/check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(0, 0)) > 0)/*kpp:endif string_func.cpp:@3302*/; // Same position, different lengths
+
+	/*kpp:if string_func.cpp:@3411*/check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(3, 1)) < 0)/*kpp:endif string_func.cpp:@3411*/;
+	/*kpp:if string_func.cpp:@3483*/check(StrCompareIgnoreCase(base.substr(3, 1), base.substr(0, 1)) > 0)/*kpp:endif string_func.cpp:@3483*/;
+	/*kpp:if string_func.cpp:@3555*/check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(4, 1)) < 0)/*kpp:endif string_func.cpp:@3555*/;
+	/*kpp:if string_func.cpp:@3627*/check(StrCompareIgnoreCase(base.substr(3, 1), base.substr(2, 1)) > 0)/*kpp:endif string_func.cpp:@3627*/;
+	/*kpp:if string_func.cpp:@3699*/check(StrCompareIgnoreCase(base.substr(2, 1), base.substr(3, 1)) < 0)/*kpp:endif string_func.cpp:@3699*/;
+	/*kpp:if string_func.cpp:@3771*/check(StrCompareIgnoreCase(base.substr(4, 1), base.substr(0, 1)) > 0)/*kpp:endif string_func.cpp:@3771*/;
+
+	/*kpp:if string_func.cpp:@3844*/check(StrCompareIgnoreCase(base.substr(0, 1), base.substr(0, 2)) < 0)/*kpp:endif string_func.cpp:@3844*/; // Same position, different lengths
+	/*kpp:if string_func.cpp:@3952*/check(StrCompareIgnoreCase(base.substr(0, 2), base.substr(0, 1)) > 0)/*kpp:endif string_func.cpp:@3952*/; // Same position, different lengths
+}
+
+/*kpp:if string_func.cpp:@4062*/test StrEqualsIgnoreCaseStdString/*kpp:endif string_func.cpp:@4062*/
+{
+	/* Same string, with different cases. */
+	/*kpp:if string_func.cpp:@4154*/check(StrEqualsIgnoreCase(std::String{""}, std::String{""}))/*kpp:endif string_func.cpp:@4154*/;
+	/*kpp:if string_func.cpp:@4217*/check(StrEqualsIgnoreCase(std::String{"a"}, std::String{"a"}))/*kpp:endif string_func.cpp:@4217*/;
+	/*kpp:if string_func.cpp:@4282*/check(StrEqualsIgnoreCase(std::String{"a"}, std::String{"A"}))/*kpp:endif string_func.cpp:@4282*/;
+	/*kpp:if string_func.cpp:@4347*/check(StrEqualsIgnoreCase(std::String{"A"}, std::String{"a"}))/*kpp:endif string_func.cpp:@4347*/;
+	/*kpp:if string_func.cpp:@4412*/check(StrEqualsIgnoreCase(std::String{"A"}, std::String{"A"}))/*kpp:endif string_func.cpp:@4412*/;
+
+	/* Not the same string. */
+	/*kpp:if string_func.cpp:@4506*/check(!StrEqualsIgnoreCase(std::String{""}, std::String{"b"}))/*kpp:endif string_func.cpp:@4506*/;
+	/*kpp:if string_func.cpp:@4571*/check(!StrEqualsIgnoreCase(std::String{"a"}, std::String{""}))/*kpp:endif string_func.cpp:@4571*/;
+	/*kpp:if string_func.cpp:@4636*/check(!StrEqualsIgnoreCase(std::String{"a"}, std::String{"b"}))/*kpp:endif string_func.cpp:@4636*/;
+	/*kpp:if string_func.cpp:@4702*/check(!StrEqualsIgnoreCase(std::String{"b"}, std::String{"a"}))/*kpp:endif string_func.cpp:@4702*/;
+	/*kpp:if string_func.cpp:@4768*/check(!StrEqualsIgnoreCase(std::String{"a"}, std::String{"aa"}))/*kpp:endif string_func.cpp:@4768*/;
+	/*kpp:if string_func.cpp:@4835*/check(!StrEqualsIgnoreCase(std::String{"aa"}, std::String{"a"}))/*kpp:endif string_func.cpp:@4835*/;
+}
+
+/*kpp:if string_func.cpp:@4904*/test StrEqualsIgnoreCaseStdString_view/*kpp:endif string_func.cpp:@4904*/
+{
+	/*
+	 * With std::StringView the only way to access the data is via .data(),
+	 * which does not guarantee the termination that would be required by
+	 * things such as stricmp/strcasecmp. So, just passing .data() into stricmp
+	 * or strcasecmp would fail if it does not account for the length of the
+	 * view. Thus, contrary to the string tests, this uses the same base
+	 * string but gets different sections to trigger these corner cases.
+	 */
+	std::StringView base{"aaAb"};
+
+	/* Same string, with different cases. */
+	/*kpp:if string_func.cpp:@5479*/check(StrEqualsIgnoreCase(base.substr(0, 0), base.substr(1, 0)))/*kpp:endif string_func.cpp:@5479*/; // Different positions
+	/*kpp:if string_func.cpp:@5569*/check(StrEqualsIgnoreCase(base.substr(0, 1), base.substr(1, 1)))/*kpp:endif string_func.cpp:@5569*/; // Different positions
+	/*kpp:if string_func.cpp:@5659*/check(StrEqualsIgnoreCase(base.substr(0, 1), base.substr(2, 1)))/*kpp:endif string_func.cpp:@5659*/;
+	/*kpp:if string_func.cpp:@5726*/check(StrEqualsIgnoreCase(base.substr(2, 1), base.substr(1, 1)))/*kpp:endif string_func.cpp:@5726*/;
+	/*kpp:if string_func.cpp:@5793*/check(StrEqualsIgnoreCase(base.substr(2, 1), base.substr(2, 1)))/*kpp:endif string_func.cpp:@5793*/;
+
+	/* Not the same string. */
+	/*kpp:if string_func.cpp:@5889*/check(!StrEqualsIgnoreCase(base.substr(3, 0), base.substr(3, 1)))/*kpp:endif string_func.cpp:@5889*/; // Same position, different lengths
+	/*kpp:if string_func.cpp:@5993*/check(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(0, 0)))/*kpp:endif string_func.cpp:@5993*/;
+	/*kpp:if string_func.cpp:@6061*/check(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(3, 1)))/*kpp:endif string_func.cpp:@6061*/;
+	/*kpp:if string_func.cpp:@6129*/check(!StrEqualsIgnoreCase(base.substr(3, 1), base.substr(0, 1)))/*kpp:endif string_func.cpp:@6129*/;
+	/*kpp:if string_func.cpp:@6197*/check(!StrEqualsIgnoreCase(base.substr(0, 1), base.substr(0, 2)))/*kpp:endif string_func.cpp:@6197*/; // Same position, different lengths
+	/*kpp:if string_func.cpp:@6301*/check(!StrEqualsIgnoreCase(base.substr(0, 2), base.substr(0, 1)))/*kpp:endif string_func.cpp:@6301*/; // Same position, different lengths
+}
+
+/**** String starts with *****/
+
+/*kpp:if string_func.cpp:@6440*/test StrStartsWithIgnoreCaseStdString/*kpp:endif string_func.cpp:@6440*/
+{
+	/* Everything starts with an empty prefix. */
+	/*kpp:if string_func.cpp:@6541*/check(StrStartsWithIgnoreCase(std::String{""}, std::String{""}))/*kpp:endif string_func.cpp:@6541*/;
+	/*kpp:if string_func.cpp:@6608*/check(StrStartsWithIgnoreCase(std::String{"a"}, std::String{""}))/*kpp:endif string_func.cpp:@6608*/;
+
+	/* Equals string, ignoring case. */
+	/*kpp:if string_func.cpp:@6714*/check(StrStartsWithIgnoreCase(std::String{"a"}, std::String{"a"}))/*kpp:endif string_func.cpp:@6714*/;
+	/*kpp:if string_func.cpp:@6783*/check(StrStartsWithIgnoreCase(std::String{"a"}, std::String{"A"}))/*kpp:endif string_func.cpp:@6783*/;
+	/*kpp:if string_func.cpp:@6852*/check(StrStartsWithIgnoreCase(std::String{"A"}, std::String{"a"}))/*kpp:endif string_func.cpp:@6852*/;
+	/*kpp:if string_func.cpp:@6921*/check(StrStartsWithIgnoreCase(std::String{"A"}, std::String{"A"}))/*kpp:endif string_func.cpp:@6921*/;
+
+	/* Starts with same, ignoring case. */
+	/*kpp:if string_func.cpp:@7031*/check(StrStartsWithIgnoreCase(std::String{"ab"}, std::String{"a"}))/*kpp:endif string_func.cpp:@7031*/;
+	/*kpp:if string_func.cpp:@7101*/check(StrStartsWithIgnoreCase(std::String{"ab"}, std::String{"A"}))/*kpp:endif string_func.cpp:@7101*/;
+	/*kpp:if string_func.cpp:@7171*/check(StrStartsWithIgnoreCase(std::String{"Ab"}, std::String{"a"}))/*kpp:endif string_func.cpp:@7171*/;
+	/*kpp:if string_func.cpp:@7241*/check(StrStartsWithIgnoreCase(std::String{"Ab"}, std::String{"A"}))/*kpp:endif string_func.cpp:@7241*/;
+
+	/* Does not start the same. */
+	/*kpp:if string_func.cpp:@7344*/check(!StrStartsWithIgnoreCase(std::String{""}, std::String{"b"}))/*kpp:endif string_func.cpp:@7344*/;
+	/*kpp:if string_func.cpp:@7413*/check(!StrStartsWithIgnoreCase(std::String{"a"}, std::String{"b"}))/*kpp:endif string_func.cpp:@7413*/;
+	/*kpp:if string_func.cpp:@7483*/check(!StrStartsWithIgnoreCase(std::String{"b"}, std::String{"a"}))/*kpp:endif string_func.cpp:@7483*/;
+	/*kpp:if string_func.cpp:@7553*/check(!StrStartsWithIgnoreCase(std::String{"a"}, std::String{"aa"}))/*kpp:endif string_func.cpp:@7553*/;
+}
+
+/*kpp:if string_func.cpp:@7626*/test StrStartsWithIgnoreCaseStdString_view/*kpp:endif string_func.cpp:@7626*/
+{
+	/*
+	 * With std::StringView the only way to access the data is via .data(),
+	 * which does not guarantee the termination that would be required by
+	 * things such as stricmp/strcasecmp. So, just passing .data() into stricmp
+	 * or strcasecmp would fail if it does not account for the length of the
+	 * view. Thus, contrary to the string tests, this uses the same base
+	 * string but gets different sections to trigger these corner cases.
+	 */
+	std::StringView base{"aabAb"};
+
+	/* Everything starts with an empty prefix. */
+	/*kpp:if string_func.cpp:@8211*/check(StrStartsWithIgnoreCase(base.substr(0, 0), base.substr(1, 0)))/*kpp:endif string_func.cpp:@8211*/; // Different positions
+	/*kpp:if string_func.cpp:@8305*/check(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(0, 0)))/*kpp:endif string_func.cpp:@8305*/;
+
+	/* Equals string, ignoring case. */
+	/*kpp:if string_func.cpp:@8414*/check(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(1, 1)))/*kpp:endif string_func.cpp:@8414*/; // Different positions
+	/*kpp:if string_func.cpp:@8508*/check(StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(3, 1)))/*kpp:endif string_func.cpp:@8508*/;
+	/*kpp:if string_func.cpp:@8579*/check(StrStartsWithIgnoreCase(base.substr(3, 1), base.substr(0, 1)))/*kpp:endif string_func.cpp:@8579*/;
+	/*kpp:if string_func.cpp:@8650*/check(StrStartsWithIgnoreCase(base.substr(3, 1), base.substr(3, 1)))/*kpp:endif string_func.cpp:@8650*/;
+
+	/* Starts with same, ignoring case. */
+	/*kpp:if string_func.cpp:@8762*/check(StrStartsWithIgnoreCase(base.substr(1, 2), base.substr(0, 1)))/*kpp:endif string_func.cpp:@8762*/;
+	/*kpp:if string_func.cpp:@8833*/check(StrStartsWithIgnoreCase(base.substr(1, 2), base.substr(3, 1)))/*kpp:endif string_func.cpp:@8833*/;
+	/*kpp:if string_func.cpp:@8904*/check(StrStartsWithIgnoreCase(base.substr(3, 2), base.substr(0, 1)))/*kpp:endif string_func.cpp:@8904*/;
+	/*kpp:if string_func.cpp:@8975*/check(StrStartsWithIgnoreCase(base.substr(3, 2), base.substr(3, 1)))/*kpp:endif string_func.cpp:@8975*/;
+
+	/* Does not start the same. */
+	/*kpp:if string_func.cpp:@9079*/check(!StrStartsWithIgnoreCase(base.substr(2, 0), base.substr(2, 1)))/*kpp:endif string_func.cpp:@9079*/;
+	/*kpp:if string_func.cpp:@9151*/check(!StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(2, 1)))/*kpp:endif string_func.cpp:@9151*/;
+	/*kpp:if string_func.cpp:@9223*/check(!StrStartsWithIgnoreCase(base.substr(2, 1), base.substr(0, 1)))/*kpp:endif string_func.cpp:@9223*/;
+	/*kpp:if string_func.cpp:@9295*/check(!StrStartsWithIgnoreCase(base.substr(0, 1), base.substr(0, 2)))/*kpp:endif string_func.cpp:@9295*/;
+}
+
+/**** String ends with *****/
+
+/*kpp:if string_func.cpp:@9400*/test StrEndsWithIgnoreCaseStdString/*kpp:endif string_func.cpp:@9400*/
+{
+	/* Everything ends with an empty prefix. */
+	/*kpp:if string_func.cpp:@9497*/check(StrEndsWithIgnoreCase(std::String{""}, std::String{""}))/*kpp:endif string_func.cpp:@9497*/;
+	/*kpp:if string_func.cpp:@9562*/check(StrEndsWithIgnoreCase(std::String{"a"}, std::String{""}))/*kpp:endif string_func.cpp:@9562*/;
+
+	/* Equals string, ignoring case. */
+	/*kpp:if string_func.cpp:@9666*/check(StrEndsWithIgnoreCase(std::String{"a"}, std::String{"a"}))/*kpp:endif string_func.cpp:@9666*/;
+	/*kpp:if string_func.cpp:@9733*/check(StrEndsWithIgnoreCase(std::String{"a"}, std::String{"A"}))/*kpp:endif string_func.cpp:@9733*/;
+	/*kpp:if string_func.cpp:@9800*/check(StrEndsWithIgnoreCase(std::String{"A"}, std::String{"a"}))/*kpp:endif string_func.cpp:@9800*/;
+	/*kpp:if string_func.cpp:@9867*/check(StrEndsWithIgnoreCase(std::String{"A"}, std::String{"A"}))/*kpp:endif string_func.cpp:@9867*/;
+
+	/* Ends with same, ignoring case. */
+	/*kpp:if string_func.cpp:@9973*/check(StrEndsWithIgnoreCase(std::String{"ba"}, std::String{"a"}))/*kpp:endif string_func.cpp:@9973*/;
+	/*kpp:if string_func.cpp:@10041*/check(StrEndsWithIgnoreCase(std::String{"ba"}, std::String{"A"}))/*kpp:endif string_func.cpp:@10041*/;
+	/*kpp:if string_func.cpp:@10109*/check(StrEndsWithIgnoreCase(std::String{"bA"}, std::String{"a"}))/*kpp:endif string_func.cpp:@10109*/;
+	/*kpp:if string_func.cpp:@10177*/check(StrEndsWithIgnoreCase(std::String{"bA"}, std::String{"A"}))/*kpp:endif string_func.cpp:@10177*/;
+
+	/* Does not end the same. */
+	/*kpp:if string_func.cpp:@10276*/check(!StrEndsWithIgnoreCase(std::String{""}, std::String{"b"}))/*kpp:endif string_func.cpp:@10276*/;
+	/*kpp:if string_func.cpp:@10343*/check(!StrEndsWithIgnoreCase(std::String{"a"}, std::String{"b"}))/*kpp:endif string_func.cpp:@10343*/;
+	/*kpp:if string_func.cpp:@10411*/check(!StrEndsWithIgnoreCase(std::String{"b"}, std::String{"a"}))/*kpp:endif string_func.cpp:@10411*/;
+	/*kpp:if string_func.cpp:@10479*/check(!StrEndsWithIgnoreCase(std::String{"a"}, std::String{"aa"}))/*kpp:endif string_func.cpp:@10479*/;
+}
+
+/*kpp:if string_func.cpp:@10550*/test StrEndsWithIgnoreCaseStdString_view/*kpp:endif string_func.cpp:@10550*/
+{
+	/*
+	 * With std::StringView the only way to access the data is via .data(),
+	 * which does not guarantee the termination that would be required by
+	 * things such as stricmp/strcasecmp. So, just passing .data() into stricmp
+	 * or strcasecmp would fail if it does not account for the length of the
+	 * view. Thus, contrary to the string tests, this uses the same base
+	 * string but gets different sections to trigger these corner cases.
+	 */
+	std::StringView base{"aabAba"};
+
+	/* Everything ends with an empty prefix. */
+	/*kpp:if string_func.cpp:@11132*/check(StrEndsWithIgnoreCase(base.substr(0, 0), base.substr(1, 0)))/*kpp:endif string_func.cpp:@11132*/; // Different positions
+	/*kpp:if string_func.cpp:@11224*/check(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(0, 0)))/*kpp:endif string_func.cpp:@11224*/;
+
+	/* Equals string, ignoring case. */
+	/*kpp:if string_func.cpp:@11331*/check(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(1, 1)))/*kpp:endif string_func.cpp:@11331*/; // Different positions
+	/*kpp:if string_func.cpp:@11423*/check(StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(3, 1)))/*kpp:endif string_func.cpp:@11423*/;
+	/*kpp:if string_func.cpp:@11492*/check(StrEndsWithIgnoreCase(base.substr(3, 1), base.substr(0, 1)))/*kpp:endif string_func.cpp:@11492*/;
+	/*kpp:if string_func.cpp:@11561*/check(StrEndsWithIgnoreCase(base.substr(3, 1), base.substr(3, 1)))/*kpp:endif string_func.cpp:@11561*/;
+
+	/* Ends with same, ignoring case. */
+	/*kpp:if string_func.cpp:@11669*/check(StrEndsWithIgnoreCase(base.substr(2, 2), base.substr(0, 1)))/*kpp:endif string_func.cpp:@11669*/;
+	/*kpp:if string_func.cpp:@11738*/check(StrEndsWithIgnoreCase(base.substr(2, 2), base.substr(3, 1)))/*kpp:endif string_func.cpp:@11738*/;
+	/*kpp:if string_func.cpp:@11807*/check(StrEndsWithIgnoreCase(base.substr(4, 2), base.substr(0, 1)))/*kpp:endif string_func.cpp:@11807*/;
+	/*kpp:if string_func.cpp:@11876*/check(StrEndsWithIgnoreCase(base.substr(4, 2), base.substr(3, 1)))/*kpp:endif string_func.cpp:@11876*/;
+
+	/* Does not end the same. */
+	/*kpp:if string_func.cpp:@11976*/check(!StrEndsWithIgnoreCase(base.substr(2, 0), base.substr(2, 1)))/*kpp:endif string_func.cpp:@11976*/;
+	/*kpp:if string_func.cpp:@12046*/check(!StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(2, 1)))/*kpp:endif string_func.cpp:@12046*/;
+	/*kpp:if string_func.cpp:@12116*/check(!StrEndsWithIgnoreCase(base.substr(2, 1), base.substr(0, 1)))/*kpp:endif string_func.cpp:@12116*/;
+	/*kpp:if string_func.cpp:@12186*/check(!StrEndsWithIgnoreCase(base.substr(0, 1), base.substr(0, 2)))/*kpp:endif string_func.cpp:@12186*/;
+}
+
+/*kpp:if string_func.cpp:@12259*/test FormatArrayAsHex/*kpp:endif string_func.cpp:@12259*/
+{
+	/*kpp:if string_func.cpp:@12292*/check(FormatArrayAsHex(std::Array<u8, 0>{}) == "")/*kpp:endif string_func.cpp:@12292*/;
+	/*kpp:if string_func.cpp:@12350*/check(FormatArrayAsHex(std::Array<u8, 1>{0x12}) == "12")/*kpp:endif string_func.cpp:@12350*/;
+	/*kpp:if string_func.cpp:@12414*/check(FormatArrayAsHex(std::Array<u8, 4>{0x13, 0x38, 0x42, 0xAF}) == "133842AF")/*kpp:endif string_func.cpp:@12414*/;
+}
+
+/*kpp:if string_func.cpp:@12504*/test ConvertHexToBytes/*kpp:endif string_func.cpp:@12504*/
+{
+	/*kpp:if string_func.cpp:@12538*/check(ConvertHexToBytes("", std::Span<u8>{}) == true)/*kpp:endif string_func.cpp:@12538*/;
+	/*kpp:if string_func.cpp:@12581*/check(ConvertHexToBytes("1", std::Span<u8>{}) == false)/*kpp:endif string_func.cpp:@12581*/;
+	/*kpp:if string_func.cpp:@12626*/check(ConvertHexToBytes("12", std::Span<u8>{}) == false)/*kpp:endif string_func.cpp:@12626*/;
+
+	std::Array<u8, 1> bytes1;
+	/*kpp:if string_func.cpp:@12705*/check(ConvertHexToBytes("1", bytes1) == false)/*kpp:endif string_func.cpp:@12705*/;
+	/*kpp:if string_func.cpp:@12754*/check(ConvertHexToBytes("12", bytes1) == true)/*kpp:endif string_func.cpp:@12754*/;
+	/*kpp:if string_func.cpp:@12803*/check(bytes1[0] == 0x12)/*kpp:endif string_func.cpp:@12803*/;
+	/*kpp:if string_func.cpp:@12830*/check(ConvertHexToBytes("123", bytes1) == false)/*kpp:endif string_func.cpp:@12830*/;
+	/*kpp:if string_func.cpp:@12881*/check(ConvertHexToBytes("1g", bytes1) == false)/*kpp:endif string_func.cpp:@12881*/;
+	/*kpp:if string_func.cpp:@12931*/check(ConvertHexToBytes("g1", bytes1) == false)/*kpp:endif string_func.cpp:@12931*/;
+
+	std::Array<u8, 2> bytes2;
+	/*kpp:if string_func.cpp:@13014*/check(ConvertHexToBytes("12", bytes2) == false)/*kpp:endif string_func.cpp:@13014*/;
+	/*kpp:if string_func.cpp:@13064*/check(ConvertHexToBytes("1234", bytes2) == true)/*kpp:endif string_func.cpp:@13064*/;
+	/*kpp:if string_func.cpp:@13115*/check(bytes2[0] == 0x12)/*kpp:endif string_func.cpp:@13115*/;
+	/*kpp:if string_func.cpp:@13142*/check(bytes2[1] == 0x34)/*kpp:endif string_func.cpp:@13142*/;
+
+	std::Array<u8, 8> bytes3;
+	/*kpp:if string_func.cpp:@13202*/check(ConvertHexToBytes("123456789abcdef0", bytes3) == true)/*kpp:endif string_func.cpp:@13202*/;
+	/*kpp:if string_func.cpp:@13265*/check(bytes3[0] == 0x12)/*kpp:endif string_func.cpp:@13265*/;
+	/*kpp:if string_func.cpp:@13292*/check(bytes3[1] == 0x34)/*kpp:endif string_func.cpp:@13292*/;
+	/*kpp:if string_func.cpp:@13319*/check(bytes3[2] == 0x56)/*kpp:endif string_func.cpp:@13319*/;
+	/*kpp:if string_func.cpp:@13346*/check(bytes3[3] == 0x78)/*kpp:endif string_func.cpp:@13346*/;
+	/*kpp:if string_func.cpp:@13373*/check(bytes3[4] == 0x9a)/*kpp:endif string_func.cpp:@13373*/;
+	/*kpp:if string_func.cpp:@13400*/check(bytes3[5] == 0xbc)/*kpp:endif string_func.cpp:@13400*/;
+	/*kpp:if string_func.cpp:@13427*/check(bytes3[6] == 0xde)/*kpp:endif string_func.cpp:@13427*/;
+	/*kpp:if string_func.cpp:@13454*/check(bytes3[7] == 0xf0)/*kpp:endif string_func.cpp:@13454*/;
+
+	/*kpp:if string_func.cpp:@13482*/check(ConvertHexToBytes("123456789ABCDEF0", bytes3) == true)/*kpp:endif string_func.cpp:@13482*/;
+	/*kpp:if string_func.cpp:@13545*/check(bytes3[0] == 0x12)/*kpp:endif string_func.cpp:@13545*/;
+	/*kpp:if string_func.cpp:@13572*/check(bytes3[1] == 0x34)/*kpp:endif string_func.cpp:@13572*/;
+	/*kpp:if string_func.cpp:@13599*/check(bytes3[2] == 0x56)/*kpp:endif string_func.cpp:@13599*/;
+	/*kpp:if string_func.cpp:@13626*/check(bytes3[3] == 0x78)/*kpp:endif string_func.cpp:@13626*/;
+	/*kpp:if string_func.cpp:@13653*/check(bytes3[4] == 0x9a)/*kpp:endif string_func.cpp:@13653*/;
+	/*kpp:if string_func.cpp:@13680*/check(bytes3[5] == 0xbc)/*kpp:endif string_func.cpp:@13680*/;
+	/*kpp:if string_func.cpp:@13707*/check(bytes3[6] == 0xde)/*kpp:endif string_func.cpp:@13707*/;
+	/*kpp:if string_func.cpp:@13734*/check(bytes3[7] == 0xf0)/*kpp:endif string_func.cpp:@13734*/;
+}
+
+private const std::Vector<std::Pair<std::String, std::String>> _str_trim_testcases = {
+	{"a", "a"},
+	{"  a", "a"},
+	{"a  ", "a"},
+	{"  a   ", "a"},
+	{"  a  b  c  ", "a  b  c"},
+	{"   ", ""},
+	{"  \r\f\t  ", ""},
+};
+
+/*kpp:if string_func.cpp:@13978*/test StrTrimInPlace/*kpp:endif string_func.cpp:@13978*/
+{
+	for (auto [input, expected] : _str_trim_testcases) {
+		StrTrimInPlace(input);
+		/*kpp:if string_func.cpp:@14089*/check(input == expected)/*kpp:endif string_func.cpp:@14089*/;
+	}
+}
+
+/*kpp:if string_func.cpp:@14121*/test StrTrimView/*kpp:endif string_func.cpp:@14121*/ {
+	for (const auto& [input, expected] : _str_trim_testcases) {
+		/*kpp:if string_func.cpp:@14211*/check(StrTrimView(input, StringConsumer::WHITESPACE_NO_NEWLINE) == expected)/*kpp:endif string_func.cpp:@14211*/;
+	}
+}
+
+/* Helper to call FixSCCEncoded and return the result in a new string. */
+private std::String FixSCCEncodedWrapper(const std::String &str, bool fix_code)
+{
+	std::String result = str;
+	FixSCCEncoded(result, fix_code);
+	return result;
+}
+
+/* Helper to compose a string part from a unicode character */
+private void ComposePart(StringBuilder &builder, char32_t c)
+{
+	builder.PutUtf8(c);
+}
+
+/* Helper to compose a string part from a string. */
+private void ComposePart(StringBuilder &builder, const std::String &value)
+{
+	builder += value;
+}
+
+/* Helper to compose a string from unicode or string parts. */
+private template <typename... Args>
+std::String Compose(Args &&... args)
+{
+	std::String result;
+	StringBuilder builder(result);
+	(ComposePart(builder, args), ...);
+	return result;
+}
+
+/*kpp:if string_func.cpp:@15136*/test FixSCCEncoded/*kpp:endif string_func.cpp:@15136*/
+{
+	/* Test conversion of empty string. */
+	/*kpp:if string_func.cpp:@15206*/check(FixSCCEncodedWrapper("", false) == "")/*kpp:endif string_func.cpp:@15206*/;
+
+	/* Test conversion of old code to new code. */
+	/*kpp:if string_func.cpp:@15302*/check(FixSCCEncodedWrapper("\uE0280", true) == Compose(SCC_ENCODED, "0"))/*kpp:endif string_func.cpp:@15302*/;
+
+	/* Test conversion of two old codes to new codes. */
+	/*kpp:if string_func.cpp:@15433*/check(FixSCCEncodedWrapper("\uE0280:\uE0281", true) == Compose(SCC_ENCODED, "0", SCC_RECORD_SEPARATOR, SCC_ENCODED, "1"))/*kpp:endif string_func.cpp:@15433*/;
+
+	/* Test conversion with no parameter. */
+	/*kpp:if string_func.cpp:@15600*/check(FixSCCEncodedWrapper("\uE0001", false) == Compose(SCC_ENCODED, "1"))/*kpp:endif string_func.cpp:@15600*/;
+
+	/* Test conversion with one numeric parameter. */
+	/*kpp:if string_func.cpp:@15729*/check(FixSCCEncodedWrapper("\uE00022:1", false) == Compose(SCC_ENCODED, "22", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "1"))/*kpp:endif string_func.cpp:@15729*/;
+
+	/* Test conversion with signed numeric parameter. */
+	/*kpp:if string_func.cpp:@15913*/check(FixSCCEncodedWrapper("\uE00022:-1", false) == Compose(SCC_ENCODED, "22", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "-1"))/*kpp:endif string_func.cpp:@15913*/;
+
+	/* Test conversion with two numeric parameters. */
+	/*kpp:if string_func.cpp:@16097*/check(FixSCCEncodedWrapper("\uE0003:12:2", false) == Compose(SCC_ENCODED, "3", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "12", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "2"))/*kpp:endif string_func.cpp:@16097*/;
+
+	/* Test conversion with one string parameter. */
+	/*kpp:if string_func.cpp:@16327*/check(FixSCCEncodedWrapper("\uE0004:\"Foo\"", false) == Compose(SCC_ENCODED, "4", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo"))/*kpp:endif string_func.cpp:@16327*/;
+
+	/* Test conversion with two string parameters. */
+	/*kpp:if string_func.cpp:@16513*/check(FixSCCEncodedWrapper("\uE00055:\"Foo\":\"Bar\"", false) == Compose(SCC_ENCODED, "55", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Bar"))/*kpp:endif string_func.cpp:@16513*/;
+
+	/* Test conversion with two string parameters surrounding a numeric parameter. */
+	/*kpp:if string_func.cpp:@16790*/check(FixSCCEncodedWrapper("\uE0006:\"Foo\":7CA:\"Bar\"", false) == Compose(SCC_ENCODED, "6", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "7CA", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Bar"))/*kpp:endif string_func.cpp:@16790*/;
+
+	/* Test conversion with one sub-string and two string parameters. */
+	/*kpp:if string_func.cpp:@17106*/check(FixSCCEncodedWrapper("\uE000777:\uE0008888:\"Foo\":\"BarBaz\"", false) == Compose(SCC_ENCODED, "777", SCC_RECORD_SEPARATOR, SCC_ENCODED, "8888", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "Foo", SCC_RECORD_SEPARATOR, SCC_ENCODED_STRING, "BarBaz"))/*kpp:endif string_func.cpp:@17106*/;
+}
+
+/* Helper to call FixSCCEncodedNegative and return the result in a new string. */
+private std::String FixSCCEncodedNegativeWrapper(const std::String &str)
+{
+	std::String result = str;
+	FixSCCEncodedNegative(result);
+	return result;
+}
+
+/*kpp:if string_func.cpp:@17651*/test FixSCCEncodedNegative/*kpp:endif string_func.cpp:@17651*/
+{
+	auto positive = Compose(SCC_ENCODED, "777", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "ffffffffffffffff");
+	auto negative = Compose(SCC_ENCODED, "777", SCC_RECORD_SEPARATOR, SCC_ENCODED_NUMERIC, "-1");
+
+	/*kpp:if string_func.cpp:@17894*/check(FixSCCEncodedNegativeWrapper("") == "")/*kpp:endif string_func.cpp:@17894*/;
+	/*kpp:if string_func.cpp:@17942*/check(FixSCCEncodedNegativeWrapper(positive) == positive)/*kpp:endif string_func.cpp:@17942*/;
+	/*kpp:if string_func.cpp:@18002*/check(FixSCCEncodedNegativeWrapper(negative) == positive)/*kpp:endif string_func.cpp:@18002*/;
+}
+
+/*kpp:if string_func.cpp:@18064*/test EncodedStringReplaceParamPositive/*kpp:endif string_func.cpp:@18064*/
+{
+	/* Test that two encoded strings with different parameters are not the same. */
+	EncodedString string1 = GetEncodedString(STR_NULL, "Foo"sv, 10, "Bar"sv);
+	EncodedString string2 = GetEncodedString(STR_NULL, "Foo"sv, 15, "Bar"sv);
+	/*kpp:if string_func.cpp:@18350*/check(string1 != string2)/*kpp:endif string_func.cpp:@18350*/;
+
+	/* Test that replacing parameter results in the same string. */
+	EncodedString string3 = string1.ReplaceParam(1, 15);
+	/*kpp:if string_func.cpp:@18498*/check(string2 == string3)/*kpp:endif string_func.cpp:@18498*/;
+}
+
+/*kpp:if string_func.cpp:@18528*/test EncodedStringReplaceParamNegative/*kpp:endif string_func.cpp:@18528*/
+{
+	EncodedString string1 = GetEncodedString(STR_NULL, "Foo"sv, -1, "Bar"sv);
+	EncodedString string2 = GetEncodedString(STR_NULL, "Foo"sv, -2, "Bar"sv);
+	EncodedString string3 = GetEncodedString(STR_NULL, "Foo"sv, 0xFFFF'FFFF'FFFF'FFFF, "Bar"sv);
+	/* Test that two encoded strings with different parameters are not the same. */
+	/*kpp:if string_func.cpp:@18908*/check(string1 != string2)/*kpp:endif string_func.cpp:@18908*/;
+	/* Test that signed values are stored as unsigned. */
+	/*kpp:if string_func.cpp:@18991*/check(string1 == string3)/*kpp:endif string_func.cpp:@18991*/;
+
+	/* Test that replacing parameter results in the same string. */
+	EncodedString string4 = string1.ReplaceParam(1, -2);
+	/*kpp:if string_func.cpp:@19139*/check(string2 == string4)/*kpp:endif string_func.cpp:@19139*/;
+}

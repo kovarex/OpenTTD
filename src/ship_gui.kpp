@@ -1,0 +1,69 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file ship_gui.cpp GUI for ships. */
+
+/**
+ * Draws an image of a ship
+ * @param v         Front vehicle
+ * @param r         Rect to draw at
+ * @param selection Selected vehicle to draw a frame around
+ * @param image_type Context where the image is being drawn.
+ */
+void DrawShipImage(const Vehicle *v, const /*kpp:if ship_gui.cpp:@1161*/OTTD_Rect/*kpp:endif ship_gui.cpp:@1161*/ &r, VehicleID selection, EngineImageType image_type)
+{
+	bool rtl = _current_text_dir == TD_RTL;
+
+	VehicleSpriteSeq seq;
+	v->GetImage(rtl ? Direction::E : Direction::W, image_type, &seq);
+
+	/*kpp:if ship_gui.cpp:@1355*/OTTD_Rect/*kpp:endif ship_gui.cpp:@1355*/ rect;
+	seq.GetBounds(&rect);
+
+	i32 width = UnScaleGUI(rect.Width());
+	i32 x_offs = UnScaleGUI(rect.left);
+	i32 x = rtl ? r.right - width - x_offs : r.left - x_offs;
+	/* This magic -1 offset is related to the sprite_y_offsets in build_vehicle_gui.cpp */
+	i32 y = ScaleSpriteTrad(-1) + CentreBounds(r.top, r.bottom, 0);
+
+	seq.Draw(x, y, GetVehiclePalette(v), false);
+	if (v->cargo_cap > 0) DrawCargoIconOverlay(x, y, v->cargo_type);
+
+	if (v->index == selection) {
+		x += x_offs;
+		y += UnScaleGUI(rect.top);
+		/*kpp:if ship_gui.cpp:@1868*/OTTD_Rect/*kpp:endif ship_gui.cpp:@1868*/ hr = {x, y, x + width - 1, y + UnScaleGUI(rect.Height()) - 1};
+		DrawFrameRect(hr.Expand(WidgetDimensions::scaled.bevel), Colours::White, FrameFlag::BorderOnly);
+	}
+}
+
+/**
+ * Draw the details for the given vehicle at the given position
+ *
+ * @param v     current vehicle
+ * @param r     the Rect to draw within
+ */
+void DrawShipDetails(const Vehicle *v, const /*kpp:if ship_gui.cpp:@2233*/OTTD_Rect/*kpp:endif ship_gui.cpp:@2233*/ &r)
+{
+	i32 y = r.top;
+
+	/*kpp:if ship_gui.cpp:@2262*/OTTD_DrawString/*kpp:endif ship_gui.cpp:@2262*/(r.left, r.right, y, /*kpp:if ship_gui.cpp:@2293*/OTTD_GetString/*kpp:endif ship_gui.cpp:@2293*/(STR_VEHICLE_INFO_BUILT_VALUE, PackEngineNameDParam(v->engine_type, EngineNameContext::VehicleDetails), v->build_year, v->value));
+	y += GetCharacterHeight(FontSize::Normal);
+
+	/*kpp:if ship_gui.cpp:@2479*/OTTD_DrawString/*kpp:endif ship_gui.cpp:@2479*/(r.left, r.right, y, /*kpp:if ship_gui.cpp:@2510*/OTTD_GetString/*kpp:endif ship_gui.cpp:@2510*/(STR_VEHICLE_INFO_CAPACITY, v->cargo_type, v->cargo_cap, GetCargoSubtypeText(v)));
+	y += GetCharacterHeight(FontSize::Normal) + WidgetDimensions::scaled.vsep_normal;
+
+	if (v->cargo.StoredCount() > 0) {
+		/*kpp:if ship_gui.cpp:@2723*/OTTD_DrawString/*kpp:endif ship_gui.cpp:@2723*/(r.left, r.right, y, /*kpp:if ship_gui.cpp:@2754*/OTTD_GetString/*kpp:endif ship_gui.cpp:@2754*/(STR_VEHICLE_DETAILS_CARGO_FROM, v->cargo_type, v->cargo.StoredCount(), v->cargo.GetFirstStation()));
+	} else {
+		/*kpp:if ship_gui.cpp:@2877*/OTTD_DrawString/*kpp:endif ship_gui.cpp:@2877*/(r.left, r.right, y, STR_VEHICLE_DETAILS_CARGO_EMPTY);
+	}
+	y += GetCharacterHeight(FontSize::Normal) + WidgetDimensions::scaled.vsep_normal;
+
+	/* Draw Transfer credits text */
+	/*kpp:if ship_gui.cpp:@3064*/OTTD_DrawString/*kpp:endif ship_gui.cpp:@3064*/(r.left, r.right, y, /*kpp:if ship_gui.cpp:@3095*/OTTD_GetString/*kpp:endif ship_gui.cpp:@3095*/(STR_VEHICLE_INFO_FEEDER_CARGO_VALUE, v->cargo.GetFeederShare()));
+}

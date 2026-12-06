@@ -1,0 +1,850 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_config.h Functions to find and configure NewGRFs. */
+
+/*kpp:if newgrf_config.h:0*/
+// macro written out at its uses: NEWGRF_CONFIG_H
+
+/** GRF config bit flags */
+enum class GRFConfigFlag : u8 {
+	System, ///< GRF file is an openttd-internal system grf
+	Unsafe, ///< GRF file is unsafe for static usage
+	Static, ///< GRF file is used statically (can be used in any MP game)
+	Compatible, ///< GRF file does not exactly match the requested GRF (different MD5SUM), but grfid matches)
+	Copy, ///< The data is copied from a grf in _all_grfs
+	InitOnly, ///< GRF file is processed up to GrfLoadingStage::Init
+	Reserved, ///< GRF file passed GrfLoadingStage::Reserve stage
+	Invalid, ///< GRF is unusable with this version of OpenTTD
+};
+
+/** Bitset of \c GRFConfigFlag elements. */
+using GRFConfigFlags = EnumBitSet<GRFConfigFlag, u8>;
+
+/** Status of GRF */
+enum class GRFStatus : u8 {
+	Unknown, ///< The status of this grf file is unknown
+	Disabled, ///< GRF file is disabled
+	NotFound, ///< GRF file was not found in the local cache
+	Initialised, ///< GRF file has been initialised
+	Activated, ///< GRF file has been activated
+};
+
+/** Encountered GRF bugs */
+enum class GRFBug : u8 {
+	VehLength       = 0, ///< Length of rail vehicle changes when not inside a depot
+	VehRefit        = 1, ///< Articulated vehicles carry different cargoes resp. are differently refittable than specified in purchase list
+	VehPoweredWagon = 2, ///< Powered wagon changed poweredness state when not inside a depot
+	UnknownCbResult = 3, ///< A callback returned an unknown/invalid result
+	VehCapacity     = 4, ///< Capacity of vehicle changes when not refitting or arranging
+};
+
+/** Bitset of \c GRFBug elements. */
+using GRFBugs = EnumBitSet<GRFBug, u8>;
+
+/** Status of post-gameload GRF compatibility check */
+enum class GRFListCompatibility : u8 {
+	AllGood, ///< All GRF needed by game are present
+	Compatible, ///< Compatible (eg. the same ID, but different checksum) GRF found in at least one case
+	NotFound, ///< At least one GRF couldn't be found (higher priority than GRFListCompatibility::Compatible)
+};
+
+/** Information that can/has to be stored about a GRF's palette. */
+enum GRFPalette : u8 {
+	GRFP_USE_BIT     = 0,   ///< The bit used for storing the palette to use.
+	GRFP_GRF_OFFSET  = 2,   ///< The offset of the GRFP_GRF data.
+	GRFP_GRF_SIZE    = 2,   ///< The size of the GRFP_GRF data.
+	GRFP_BLT_OFFSET  = 4,   ///< The offset of the GRFP_BLT data.
+	GRFP_BLT_SIZE    = 1,   ///< The size of the GRFP_BLT data.
+
+	GRFP_USE_DOS     = 0x0, ///< The palette state is set to use the DOS palette.
+	GRFP_USE_WINDOWS = 0x1, ///< The palette state is set to use the Windows palette.
+	GRFP_USE_MASK    = 0x1, ///< Bitmask to get only the use palette use states.
+
+	GRFP_GRF_UNSET   = 0x0 << GRFP_GRF_OFFSET,          ///< The NewGRF provided no information.
+	GRFP_GRF_DOS     = 0x1 << GRFP_GRF_OFFSET,          ///< The NewGRF says the DOS palette can be used.
+	GRFP_GRF_WINDOWS = 0x2 << GRFP_GRF_OFFSET,          ///< The NewGRF says the Windows palette can be used.
+	GRFP_GRF_ANY     = GRFP_GRF_DOS | GRFP_GRF_WINDOWS, ///< The NewGRF says any palette can be used.
+	GRFP_GRF_MASK    = GRFP_GRF_ANY,                    ///< Bitmask to get only the NewGRF supplied information.
+
+	GRFP_BLT_UNSET   = 0x0 << GRFP_BLT_OFFSET,          ///< The NewGRF provided no information or doesn't care about a 32 bpp blitter.
+	GRFP_BLT_32BPP   = 0x1 << GRFP_BLT_OFFSET,          ///< The NewGRF prefers a 32 bpp blitter.
+	GRFP_BLT_MASK    = GRFP_BLT_32BPP,                  ///< Bitmask to only get the blitter information.
+};
+
+/** Basic data to distinguish a GRF. Used in the server list window */
+struct GRFIdentifier {
+	GrfID grfid; ///< GRF ID (defined by Action 0x08)
+	MD5Hash md5sum; ///< MD5 checksum of file to distinguish files with the same GRF ID (eg. newer version of GRF)
+
+	/**
+	 * Does the identification match the provided values?
+	 * @param grfid  Expected grfid.
+	 * @param md5sum Expected md5sum, may be \c nullptr (in which case, do not check it).
+	 * @return the object has the provided grfid and md5sum.
+	 */
+	inline bool HasGrfIdentifier(GrfID grfid, const MD5Hash *md5sum) const
+	{
+		if (this.grfid != grfid) return false;
+		if (md5sum == nullptr) return true;
+		return *md5sum == this.md5sum;
+	}
+};
+
+/** Information about why GRF had problems during initialisation */
+struct GRFError {
+	GRFError(StringID severity, u32 nfo_line, StringID message = {})
+		: message(message), severity(severity), nfo_line(nfo_line) {}
+
+	std::String custom_message{}; ///< Custom message (if present)
+	std::String data{}; ///< Additional data for message and custom_message
+	StringID message{}; ///< Default message
+	StringID severity{}; ///< Info / Warning / Error / Fatal
+	u32 nfo_line; ///< Line within NewGRF of error.
+	std::Array<u32, 2> param_value{}; ///< Values of GRF parameters to show for message and custom_message
+};
+
+/** The possible types of a newgrf parameter. */
+enum class GRFParameterType : u8 {
+	UintEnum, ///< The parameter allows a range of numbers, each of which can have a special name
+	Bool, ///< The parameter is either 0 or 1
+};
+
+/** Information about one grf parameter. */
+struct GRFParameterInfo {
+	/**
+	 * Create a new empty GRFParameterInfo object.
+	 * @param nr The newgrf parameter that is changed.
+	 */
+	GRFParameterInfo(uint nr) : param_nr(nr) {}
+
+	GRFTextList name = {}; ///< The name of this parameter
+	GRFTextList desc = {}; ///< The description of this parameter
+
+	u32 min_value = 0; ///< The minimal value this parameter can have
+	u32 max_value = UINT32_MAX; ///< The maximal value of this parameter
+	u32 def_value = 0; ///< Default value of this parameter
+
+	GRFParameterType type = GRFParameterType::UintEnum; ///< The type of this parameter
+
+	u8 param_nr; ///< GRF parameter to store content in
+	u8 first_bit = 0; ///< First bit to use in the GRF parameter
+	u8 num_bit = 32; ///< Number of bits to use for this parameter
+
+	bool complete_labels = false; ///< True if all values have a label.
+
+	using ValueName = std::Pair<u32, GRFTextList>;
+	std::Vector<ValueName> value_names; ///< Names for each value.
+
+	void Finalize();
+};
+
+/** Information about GRF, used in the game and (part of it) in savegames */
+struct GRFConfig {
+	static constexpr u8 MAX_NUM_PARAMS = 0x80;
+
+	GRFConfig() = default;
+	implicit GRFConfig(const std::String &filename) : filename(filename) {}
+	GRFConfig(const GRFConfig &config);
+
+	/* Remove the copy assignment, as the default implementation will not do the right thing. */
+	GRFConfig &operator=(GRFConfig &rhs) = delete;
+
+	GRFIdentifier ident{}; ///< grfid and md5sum to uniquely identify newgrfs
+	MD5Hash original_md5sum{}; ///< MD5 checksum of original file if only a 'compatible' file was loaded
+	std::String filename{}; ///< Filename - either with or without full path
+	GRFTextWrapper name{}; ///< NOSAVE: GRF name (Action 0x08)
+	GRFTextWrapper info{}; ///< NOSAVE: GRF info (author, copyright, ...) (Action 0x08)
+	GRFTextWrapper url{}; ///< NOSAVE: URL belonging to this GRF.
+	std::Vector<GRFError> errors; ///< NOSAVE: Error/Warning during GRF loading (Action 0x0B)
+
+	u32 version = 0; ///< NOSAVE: Version a NewGRF can set so only the newest NewGRF is shown
+	u32 min_loadable_version = 0; ///< NOSAVE: Minimum compatible version a NewGRF can define
+	GRFConfigFlags flags = {}; ///< NOSAVE: GCF_Flags, bitset
+	GRFStatus status = GRFStatus::Unknown; ///< NOSAVE: GRFStatus, enum
+	GRFBugs grf_bugs = {}; ///< NOSAVE: bugs in this GRF in this run, @see enum GRFBugs
+	u8 num_valid_params = This::MAX_NUM_PARAMS; ///< NOSAVE: Number of valid parameters (action 0x14)
+	u8 palette = 0; ///< GRFPalette, bitset
+	bool has_param_defaults = false; ///< NOSAVE: did this newgrf specify any defaults for it's parameters
+	std::Vector<std::Optional<GRFParameterInfo>> param_info; ///< NOSAVE: extra information about the parameters
+	std::Vector<u32> param; ///< GRF parameters
+
+	bool IsCompatible(u32 old_version) const;
+	void SetParams(std::Span<const u32> pars);
+	void CopyParams(const GRFConfig &src);
+
+	u32 GetValue(const GRFParameterInfo &info) const;
+	void SetValue(const GRFParameterInfo &info, u32 value);
+
+	std::Optional<std::String> GetTextfile(TextfileType type) const;
+	std::String GetName() const;
+	std::Optional<std::String> GetDescription() const;
+	std::Optional<std::String> GetURL() const;
+
+	void SetParameterDefaults();
+	void SetSuitablePalette();
+	void FinalizeParameterInfo();
+};
+
+using GRFConfigList = std::Vector<std::UniquePtr<GRFConfig>>;
+
+/** Method to find GRFs using FindGRFConfig */
+enum class FindGRFConfigMode : u8 {
+	Exact, ///< Only find Grfs matching md5sum
+	Compatible, ///< Find best compatible Grf wrt. desired_version
+	Newest, ///< Find newest Grf
+	NewestValid, ///< Find newest Grf, ignoring Grfs with GRFConfigFlag::Invalid set
+	Any, ///< Use first found
+};
+
+extern GRFConfigList _all_grfs;          ///< First item in list of all scanned NewGRFs
+extern GRFConfigList _grfconfig;         ///< First item in list of current GRF set up
+extern GRFConfigList _grfconfig_newgame; ///< First item in list of default GRF set up
+extern GRFConfigList _grfconfig_static;  ///< First item in list of static GRF set up
+extern uint _missing_extra_graphics;  ///< Number of sprites provided by the fallback extra GRF, i.e. missing in the baseset.
+
+/** Callback for NewGRF scanning. */
+class NewGRFScanCallback {
+public:
+	/** Ensure the destructor of the sub classes are called as well. */
+	virtual ~NewGRFScanCallback() = default;
+	/** Called whenever the NewGRF scan completed. */
+	virtual void OnNewGRFsScanned() = 0;
+};
+
+/* In newgrf_gui.cpp */
+
+/*kpp:endif newgrf_config.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_config.cpp Finding NewGRFs and configuring them. */
+
+/**
+ * Create a new GRFConfig that is a deep copy of an existing config.
+ * @param config The GRFConfig object to make a copy of.
+ */
+GRFConfig::GRFConfig(const GRFConfig &config) :
+	ident(config.ident),
+	original_md5sum(config.original_md5sum),
+	filename(config.filename),
+	name(config.name),
+	info(config.info),
+	url(config.url),
+	errors(config.errors),
+	version(config.version),
+	min_loadable_version(config.min_loadable_version),
+	flags(config.flags),
+	status(config.status),
+	grf_bugs(config.grf_bugs),
+	num_valid_params(config.num_valid_params),
+	palette(config.palette),
+	has_param_defaults(config.has_param_defaults),
+	param_info(config.param_info),
+	param(config.param)
+{
+	this.flags.Reset(GRFConfigFlag::Copy);
+}
+
+void GRFConfig::SetParams(std::Span<const u32> pars)
+{
+	this.param.assign(std::begin(pars), std::end(pars));
+}
+
+/**
+ * Return whether this NewGRF can replace an older version of the same NewGRF.
+ * @param old_version The older version of the NewGRF (savegame loading).
+ * @return Whether the NewGRF says that this version can be loaded for games with the old version.
+ */
+bool GRFConfig::IsCompatible(u32 old_version) const
+{
+	return this.min_loadable_version <= old_version && old_version <= this.version;
+}
+
+/**
+ * Copy the parameter information from the \a src config.
+ * @param src Source config.
+ */
+void GRFConfig::CopyParams(const GRFConfig &src)
+{
+	this.param = src.param;
+}
+
+/**
+ * Get the name of this grf. In case the name isn't known
+ * the filename is returned.
+ * @return The name of filename of this grf.
+ */
+std::String GRFConfig::GetName() const
+{
+	auto name = GetGRFStringFromGRFText(this.name);
+	return name.has_value() && !name->empty() ? std::String(*name) : this.filename;
+}
+
+/**
+ * Get the grf info.
+ * @return A string with a description of this grf.
+ */
+std::Optional<std::String> GRFConfig::GetDescription() const
+{
+	auto str = GetGRFStringFromGRFText(this.info);
+	if (!str.has_value()) return std::nullopt;
+	return std::String(*str);
+}
+
+/**
+ * Get the grf url.
+ * @return A string with an url of this grf.
+ */
+std::Optional<std::String> GRFConfig::GetURL() const
+{
+	auto str = GetGRFStringFromGRFText(this.url);
+	if (!str.has_value()) return std::nullopt;
+	return std::String(*str);
+}
+
+/** Set the default value for all parameters as specified by action14. */
+void GRFConfig::SetParameterDefaults()
+{
+	this.param.clear();
+
+	if (!this.has_param_defaults) return;
+
+	for (const auto &info : this.param_info) {
+		if (!info.has_value()) continue;
+		this.SetValue(info.value(), info->def_value);
+	}
+}
+
+/**
+ * Set the palette of this GRFConfig to something suitable.
+ * That is either the setting coming from the NewGRF or
+ * the globally used palette.
+ */
+void GRFConfig::SetSuitablePalette()
+{
+	PaletteType pal;
+	switch (this.palette & GRFP_GRF_MASK) {
+		case GRFP_GRF_DOS: pal = PaletteType::DOS;
+		case GRFP_GRF_WINDOWS: pal = PaletteType::Windows;
+		default: pal = _settings_client.gui.newgrf_default_palette == 1 ? PaletteType::Windows : PaletteType::DOS;
+	}
+	SB(this.palette, GRFP_USE_BIT, 1, pal == PaletteType::Windows ? GRFP_USE_WINDOWS : GRFP_USE_DOS);
+}
+
+/**
+ * Finalize Action 14 info after file scan is finished.
+ */
+void GRFConfig::FinalizeParameterInfo()
+{
+	for (auto &info : this.param_info) {
+		if (!info.has_value()) continue;
+		info->Finalize();
+	}
+}
+
+GRFConfigList _all_grfs;
+GRFConfigList _grfconfig;
+GRFConfigList _grfconfig_newgame;
+GRFConfigList _grfconfig_static;
+uint _missing_extra_graphics = 0;
+
+/**
+ * Get the value of the given user-changeable parameter.
+ * @param info The grf parameter info to get the value for.
+ * @return The value of this parameter.
+ */
+u32 GRFConfig::GetValue(const GRFParameterInfo &info) const
+{
+	/* If the parameter is not set then it must be 0. */
+	if (info.param_nr >= std::size(this.param)) return 0;
+
+	/* GB doesn't work correctly with nbits == 32, so handle that case here. */
+	if (info.num_bit == 32) return this.param[info.param_nr];
+
+	return GB(this.param[info.param_nr], info.first_bit, info.num_bit);
+}
+
+/**
+ * Set the value of the given user-changeable parameter.
+ * @param info The grf parameter info to set the value for.
+ * @param value The new value.
+ */
+void GRFConfig::SetValue(const GRFParameterInfo &info, u32 value)
+{
+	value = Clamp(value, info.min_value, info.max_value);
+
+	/* Allocate the new parameter if it's not already present. */
+	if (info.param_nr >= std::size(this.param)) this.param.resize(info.param_nr + 1);
+
+	/* SB doesn't work correctly with nbits == 32, so handle that case here. */
+	if (info.num_bit == 32) {
+		this.param[info.param_nr] = value;
+	} else {
+		SB(this.param[info.param_nr], info.first_bit, info.num_bit, value);
+	}
+
+	SetWindowDirty(WindowClass::GameOptions, GameOptionsWindowNumber::NewGRFState);
+}
+
+/**
+ * Finalize Action 14 info after file scan is finished.
+ */
+void GRFParameterInfo::Finalize()
+{
+	/* Remove value names outside of the permitted range of values. */
+	auto it = std::removeIf(std::begin(this.value_names), std::end(this.value_names),
+			[&this](const ValueName &vn) { return vn.first < this.min_value || vn.first > this.max_value; });
+	this.value_names.erase(it, std::end(this.value_names));
+
+	/* Test if the number of named values matches the full ranges of values. -1 because the range is inclusive. */
+	this.complete_labels = (this.max_value - this.min_value) == std::size(this.value_names) - 1;
+}
+
+/**
+ * Update the palettes of the graphics from the config file.
+ * Called when changing the default palette in advanced settings.
+ */
+void UpdateNewGRFConfigPalette()
+{
+	for (const auto &c : _grfconfig_newgame) c->SetSuitablePalette();
+	for (const auto &c : _grfconfig_static ) c->SetSuitablePalette();
+	for (const auto &c : _all_grfs         ) c->SetSuitablePalette();
+}
+
+/**
+ * Get the data section size of a GRF.
+ * @param f GRF.
+ * @return Size of the data section or SIZE_MAX if the file has no separate data section.
+ */
+usize GRFGetSizeOfDataSection(FileHandle &f)
+{
+	extern const std::Array<u8, 8> _grf_cont_v2_sig;
+	static const uint header_len = 14;
+
+	u8 data[header_len];
+	if (fread(data, 1, header_len, f) == header_len) {
+		if (data[0] == 0 && data[1] == 0 && std::ranges::equal(std::Span(data + 2, _grf_cont_v2_sig.size()), _grf_cont_v2_sig)) {
+			/* Valid container version 2, get data section size. */
+			usize offset = (static_cast<usize>(data[13]) << 24) | (static_cast<usize>(data[12]) << 16) | (static_cast<usize>(data[11]) << 8) | static_cast<usize>(data[10]);
+			if (offset >= 1 * 1024 * 1024 * 1024) {
+				/*kpp:if newgrf_config.cpp:@7669*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("Unexpectedly large offset for NewGRF"));/*kpp:endif newgrf_config.cpp:@7669*/
+				/* Having more than 1 GiB of data is very implausible. Mostly because then
+				 * all pools in OpenTTD are flooded already. Or it's just Action C all over.
+				 * In any case, the offsets to graphics will likely not work either. */
+				return SIZE_MAX;
+			}
+			return header_len + offset;
+		}
+	}
+
+	return SIZE_MAX;
+}
+
+/**
+ * Calculate the MD5 sum for a GRF, and store it in the config.
+ * @param config GRF to compute.
+ * @param subdir The subdirectory to look in.
+ * @return MD5 sum was successfully computed
+ */
+private bool CalcGRFMD5Sum(GRFConfig &config, Subdirectory subdir)
+{
+	Md5 checksum;
+	u8 buffer[1024];
+	usize len, size;
+
+	/* open the file */
+	auto f = FioFOpenFile(config.filename, "rb", subdir, &size);
+	if (!f.has_value()) return false;
+
+	long start = ftell(*f);
+	size = std::min(size, GRFGetSizeOfDataSection(*f));
+
+	if (start < 0 || fseek(*f, start, SEEK_SET) < 0) {
+		return false;
+	}
+
+	/* calculate md5sum */
+	while ((len = fread(buffer, 1, (size > sizeof(buffer)) ? sizeof(buffer) : size, *f)) != 0 && size != 0) {
+		size -= len;
+		checksum.Append(buffer, len);
+	}
+	checksum.Finish(config.ident.md5sum);
+
+	return true;
+}
+
+/**
+ * Find the GRFID of a given grf, and calculate its md5sum.
+ * @param config    grf to fill.
+ * @param is_static grf is static.
+ * @param subdir    the subdirectory to search in.
+ * @return Operation was successfully completed.
+ */
+bool FillGRFDetails(GRFConfig &config, bool is_static, Subdirectory subdir = Subdirectory::NewGrf)
+{
+	if (!FioCheckFileExists(config.filename, subdir)) {
+		config.status = GRFStatus::NotFound;
+		return false;
+	}
+
+	/* Find and load the Action 8 information */
+	LoadNewGRFFile(config, GrfLoadingStage::FileScan, subdir, true);
+	config.SetSuitablePalette();
+	config.FinalizeParameterInfo();
+
+	/* Skip if the grfid is 0 (not read) or if it is an internal GRF */
+	if (config.ident.grfid.Empty() || config.flags.Test(GRFConfigFlag::System)) return false;
+
+	if (is_static) {
+		/* Perform a 'safety scan' for static GRFs */
+		LoadNewGRFFile(config, GrfLoadingStage::SafetyScan, subdir, true);
+
+		/* GRFConfigFlag::Unsafe is set if GrfLoadingStage::SafetyScan finds unsafe actions */
+		if (config.flags.Test(GRFConfigFlag::Unsafe)) return false;
+	}
+
+	return CalcGRFMD5Sum(config, subdir);
+}
+
+/**
+ * Clear a GRF Config list, freeing all nodes.
+ * @param config Start of the list.
+ * @post \a config is set to \c nullptr.
+ */
+void ClearGRFConfigList(GRFConfigList &config)
+{
+	config.clear();
+}
+
+/**
+ * Append a GRF Config list onto another list.
+ * @param dst The destination list
+ * @param src The source list
+ * @param init_only the copied GRF will be processed up to GrfLoadingStage::Init
+ */
+private void AppendGRFConfigList(GRFConfigList &dst, const GRFConfigList &src, bool init_only)
+{
+	for (const auto &s : src) {
+		auto &c = dst.emplace_back(std::makeUnique<GRFConfig>(*s));
+		if (init_only) {
+			c->flags.Set(GRFConfigFlag::InitOnly);
+		} else {
+			c->flags.Reset(GRFConfigFlag::InitOnly);
+		}
+	}
+}
+
+/**
+ * Copy a GRF Config list.
+ * @param dst The destination list
+ * @param src The source list
+ * @param init_only the copied GRF will be processed up to GrfLoadingStage::Init
+ */
+void CopyGRFConfigList(GRFConfigList &dst, const GRFConfigList &src, bool init_only)
+{
+	/* Clear destination as it will be overwritten */
+	ClearGRFConfigList(dst);
+	AppendGRFConfigList(dst, src, init_only);
+}
+
+/**
+ * Removes duplicates from lists of GRFConfigs. These duplicates
+ * are introduced when the _grfconfig_static GRFs are appended
+ * to the _grfconfig on a newgame or savegame. As the parameters
+ * of the static GRFs could be different that the parameters of
+ * the ones used non-statically. This can result in desyncs in
+ * multiplayers, so the duplicate static GRFs have to be removed.
+ *
+ * This function _assumes_ that all static GRFs are placed after
+ * the non-static GRFs.
+ *
+ * @param list the list to remove the duplicates from
+ */
+private void RemoveDuplicatesFromGRFConfigList(GRFConfigList &list)
+{
+	if (list.empty()) return;
+
+	auto last = std::end(list);
+	for (auto it = std::begin(list); it != last; ++it) {
+		auto remove = std::removeIf(std::next(it), last, [&grfid = (*it)->ident.grfid](const auto &c) { return grfid == c->ident.grfid; });
+		last = list.erase(remove, last);
+	}
+}
+
+/**
+ * Appends the static GRFs to a list of GRFs
+ * @param dst the head of the list to add to
+ */
+void AppendStaticGRFConfigs(GRFConfigList &dst)
+{
+	AppendGRFConfigList(dst, _grfconfig_static, false);
+	RemoveDuplicatesFromGRFConfigList(dst);
+}
+
+/**
+ * Appends an element to a list of GRFs
+ * @param dst the head of the list to add to
+ * @param el the new tail to be
+ */
+void AppendToGRFConfigList(GRFConfigList &dst, std::UniquePtr<GRFConfig> &&el)
+{
+	dst.push_back(std::move(el));
+	RemoveDuplicatesFromGRFConfigList(dst);
+}
+
+/**
+ * Reset the current GRF Config to either blank or newgame settings.
+ * @param defaults Whether configure to fully load the copied NewGRFs.
+ */
+void ResetGRFConfig(bool defaults)
+{
+	CopyGRFConfigList(_grfconfig, _grfconfig_newgame, !defaults);
+	AppendStaticGRFConfigs(_grfconfig);
+}
+
+/**
+ * Check if all GRFs in the GRF config from a savegame can be loaded.
+ * @param grfconfig GrfConfig to check
+ * @return will return any of the following 3 values:<br>
+ * <ul>
+ * <li> GRFListCompatibility::AllGood: No problems occurred, all GRF files were found and loaded
+ * <li> GRFListCompatibility::Compatible: For one or more GRF's no exact match was found, but a
+ *     compatible GRF with the same grfid was found and used instead
+ * <li> GRFListCompatibility::NotFound: For one or more GRF's no match was found at all
+ * </ul>
+ */
+GRFListCompatibility IsGoodGRFConfigList(GRFConfigList &grfconfig)
+{
+	GRFListCompatibility res = GRFListCompatibility::AllGood;
+
+	for (auto &c : grfconfig) {
+		const GRFConfig *f = FindGRFConfig(c->ident.grfid, FindGRFConfigMode::Exact, &c->ident.md5sum);
+		if (f == nullptr || f->flags.Test(GRFConfigFlag::Invalid)) {
+			/* If we have not found the exactly matching GRF try to find one with the
+			 * same grfid, as it most likely is compatible */
+			f = FindGRFConfig(c->ident.grfid, FindGRFConfigMode::Compatible, nullptr, c->version);
+			if (f != nullptr) {
+				/*kpp:if newgrf_config.cpp:@13932*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", fmtText(c->filename), ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum), ". Compatibility mode on"));/*kpp:endif newgrf_config.cpp:@13932*/
+				if (!c->flags.Test(GRFConfigFlag::Compatible)) {
+					/* Preserve original_md5sum after it has been assigned */
+					c->flags.Set(GRFConfigFlag::Compatible);
+					c->original_md5sum = c->ident.md5sum;
+				}
+
+				/* Non-found has precedence over compatibility load */
+				if (res != GRFListCompatibility::NotFound) res = GRFListCompatibility::Compatible;
+				goto compatible_grf;
+			}
+
+			/* No compatible grf was found, mark it as disabled */
+			/*kpp:if newgrf_config.cpp:@14567*/if ((Severity::Critical) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Critical))) DebugPrint(Facility::Grf, Severity::Critical, std::toString("NewGRF ", FormatArrayAsHex(c->ident.grfid), " (", fmtText(c->filename), ") not found; checksum ", FormatArrayAsHex(c->ident.md5sum)));/*kpp:endif newgrf_config.cpp:@14567*/
+
+			c->status = GRFStatus::NotFound;
+			res = GRFListCompatibility::NotFound;
+		} else {
+compatible_grf:
+			/*kpp:if newgrf_config.cpp:@14840*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("Loading GRF ", FormatArrayAsHex(f->ident.grfid), " from ", f->filename));/*kpp:endif newgrf_config.cpp:@14840*/
+			/* The filename could be the filename as in the savegame. As we need
+			 * to load the GRF here, we need the correct filename, so overwrite that
+			 * in any case and set the name and info when it is not set already.
+			 * When the GRFConfigFlag::Copy flag is set, it is certain that the filename is
+			 * already a local one, so there is no need to replace it. */
+			if (!c->flags.Test(GRFConfigFlag::Copy)) {
+				c->filename = f->filename;
+				c->ident.md5sum = f->ident.md5sum;
+				c->name = f->name;
+				c->info = f->name;
+				c->errors.clear();
+				c->version = f->version;
+				c->min_loadable_version = f->min_loadable_version;
+				c->num_valid_params = f->num_valid_params;
+				c->param_info = f->param_info;
+				c->has_param_defaults = f->has_param_defaults;
+			}
+		}
+	}
+
+	return res;
+}
+
+/** Set this flag to prevent any NewGRF scanning from being done. */
+i32 _skip_all_newgrf_scanning = 0;
+
+/** Helper for scanning for files with GRF as extension */
+class GRFFileScanner : FileScanner {
+	std::SteadyClock::time_point next_update; ///< The next moment we do update the screen.
+	uint num_scanned; ///< The number of GRFs we have scanned.
+
+public:
+	GRFFileScanner() : num_scanned(0)
+	{
+		this.next_update = std::SteadyClock::now();
+	}
+
+	bool AddFile(const std::String &filename, usize basepath_length, const std::String &) override
+	{
+		/* Abort if the user stopped the game during a scan. */
+		if (_exit_game) return false;
+
+		bool added = false;
+		auto c = std::makeUnique<GRFConfig>(filename.substr(basepath_length));
+		GRFConfig *grfconfig = c.get();
+		if (FillGRFDetails(*c, false)) {
+			if (std::ranges::noneOf(_all_grfs, [&c](const auto &gc) { return c->ident.grfid == gc->ident.grfid && c->ident.md5sum == gc->ident.md5sum; })) {
+				_all_grfs.push_back(std::move(c));
+				added = true;
+			}
+		}
+
+		this.num_scanned++;
+
+		std::String name = grfconfig->GetName();
+		UpdateNewGRFScanStatus(this.num_scanned, std::move(name));
+		VideoDriver::GetInstance()->GameLoopPause();
+
+		return added;
+	}
+
+	/**
+	 * Do the scan for GRFs.
+	 * @return The number of GRFs that have been found.
+	 */
+	static uint DoScan()
+	{
+		if (_skip_all_newgrf_scanning > 0) {
+			if (_skip_all_newgrf_scanning == 1) _skip_all_newgrf_scanning = 0;
+			return 0;
+		}
+
+		GRFFileScanner fs;
+		i32 ret = fs.Scan(".grf", Subdirectory::NewGrf);
+		/* The number scanned and the number returned may not be the same;
+		 * duplicate NewGRFs and base sets are ignored in the return value. */
+		_settings_client.gui.last_newgrf_count = fs.num_scanned;
+		return ret;
+	}
+};
+
+/**
+ * Simple sorter for GRFS. @copydoc GUIList::Sorter */
+private bool GRFSorter(std::UniquePtr<GRFConfig> const &a, std::UniquePtr<GRFConfig> const &b)
+{
+	return StrNaturalCompare(a->GetName(), b->GetName()) < 0;
+}
+
+/**
+ * Really perform the scan for all NewGRFs.
+ * @param callback The callback to call after the scanning is complete.
+ */
+void DoScanNewGRFFiles(NewGRFScanCallback *callback)
+{
+	ClearGRFConfigList(_all_grfs);
+	TarScanner::DoScan(TarScanner::Mode::NewGRF);
+
+	/*kpp:if newgrf_config.cpp:@18100*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("Scanning for NewGRFs"));/*kpp:endif newgrf_config.cpp:@18100*/
+	uint num = GRFFileScanner::DoScan();
+
+	/*kpp:if newgrf_config.cpp:@18203*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity((Facility::Grf), (Severity::Error))) DebugPrint(Facility::Grf, Severity::Error, std::toString("Scan complete, found ", num, " files"));/*kpp:endif newgrf_config.cpp:@18203*/
+	std::ranges::sort(_all_grfs, GRFSorter);
+	NetworkAfterNewGRFScan();
+
+	/* Yes... these are the NewGRF windows */
+	InvalidateWindowClassesData(WindowClass::SaveLoad, 0, true);
+	InvalidateWindowData(WindowClass::GameOptions, GameOptionsWindowNumber::NewGRFState, GOID_NEWGRF_RESCANNED, true);
+	if (!_exit_game && callback != nullptr) callback->OnNewGRFsScanned();
+
+	CloseWindowByClass(WindowClass::ModalProgress);
+	SetModalProgress(false);
+	MarkWholeScreenDirty();
+}
+
+/**
+ * Scan for all NewGRFs.
+ * @param callback The callback to call after the scanning is complete.
+ */
+void ScanNewGRFFiles(NewGRFScanCallback *callback)
+{
+	/* First set the modal progress. This ensures that it will eventually let go of the paint mutex. */
+	SetModalProgress(true);
+	/* Only then can we really start, especially by marking the whole screen dirty. Get those other windows hidden!. */
+	MarkWholeScreenDirty();
+
+	DoScanNewGRFFiles(callback);
+}
+
+/**
+ * Find a NewGRF in the scanned list.
+ * @param grfid GRFID to look for,
+ * @param mode Restrictions for matching grfs
+ * @param md5sum Expected MD5 sum
+ * @param desired_version Requested version
+ * @return The matching grf, if it exists in #_all_grfs, else \c nullptr.
+ */
+const GRFConfig *FindGRFConfig(GrfID grfid, FindGRFConfigMode mode, const MD5Hash *md5sum = nullptr, u32 desired_version = 0)
+{
+	assert((mode == FindGRFConfigMode::Exact) != (md5sum == nullptr));
+	const GRFConfig *best = nullptr;
+	for (const auto &c : _all_grfs) {
+		/* if md5sum is set, we look for an exact match and continue if not found */
+		if (!c->ident.HasGrfIdentifier(grfid, md5sum)) continue;
+		/* return it, if the exact same newgrf is found, or if we do not care about finding "the best" */
+		if (md5sum != nullptr || mode == FindGRFConfigMode::Any) return c.get();
+		/* Skip incompatible stuff, unless explicitly allowed */
+		if (mode != FindGRFConfigMode::Newest && c->flags.Test(GRFConfigFlag::Invalid)) continue;
+		/* check version compatibility */
+		if (mode == FindGRFConfigMode::Compatible && !c->IsCompatible(desired_version)) continue;
+		/* remember the newest one as "the best" */
+		if (best == nullptr || c->version > best->version) best = c.get();
+	}
+
+	return best;
+}
+
+/**
+ * Retrieve a NewGRF from the current config by its grfid.
+ * @param grfid grf to look for.
+ * @param mask  GRFID mask to allow for partial matching.
+ * @return The grf config, if it exists, else \c nullptr.
+ */
+GRFConfig *GetGRFConfig(GrfID grfid, u32 mask = 0xFFFFFFFF)
+{
+	auto it = std::ranges::findIf(_grfconfig, [grfid, mask](const auto &c) { return (FlattenNewGRFLabel(c->ident.grfid) & mask) == (FlattenNewGRFLabel(grfid) & mask); });
+	if (it != std::end(_grfconfig)) return it->get();
+
+	return nullptr;
+}
+
+/**
+ * Build a string containing space separated parameter values.
+ * @param c The GRFConfig to create the parameter list for.
+ * @return The parameter list.
+ */
+std::String GRFBuildParamList(const GRFConfig &c)
+{
+	std::String result;
+	for (const u32 &value : c.param) {
+		if (!result.empty()) result << ' ';
+		format_append(result, value);
+	}
+	return result;
+}
+
+/**
+ * Search a textfile file next to this NewGRF.
+ * @param type The type of the textfile to search for.
+ * @return The filename for the textfile.
+ */
+std::Optional<std::String> GRFConfig::GetTextfile(TextfileType type) const
+{
+	return ::GetTextfile(type, Subdirectory::NewGrf, this.filename);
+}

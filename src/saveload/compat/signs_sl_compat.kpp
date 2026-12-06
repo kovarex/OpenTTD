@@ -1,0 +1,22 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file signs_sl_compat.h Loading of signs chunks before table headers were added. */
+
+/*kpp:if signs_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_SIGNS_H
+
+/** Original field order for _sign_desc. */
+const SaveLoadCompat _sign_sl_compat[] = {
+	/*kpp:if signs_sl_compat.h:@871*/{"name", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif signs_sl_compat.h:@871*/,
+	/*kpp:if signs_sl_compat.h:@889*/{"x", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif signs_sl_compat.h:@889*/,
+	/*kpp:if signs_sl_compat.h:@904*/{"y", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif signs_sl_compat.h:@904*/,
+	/*kpp:if signs_sl_compat.h:@919*/{"owner", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif signs_sl_compat.h:@919*/,
+	/*kpp:if signs_sl_compat.h:@938*/{"z", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif signs_sl_compat.h:@938*/,
+};
+
+/*kpp:endif signs_sl_compat.h:0*/

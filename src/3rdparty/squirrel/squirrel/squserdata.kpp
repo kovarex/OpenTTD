@@ -1,0 +1,38 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if squserdata.h:0*/
+// macro written out at its uses: _SQUSERDATA_H_
+
+class SQUserData : public SQDelegable
+{
+public:
+	SQUserData(SQSharedState *ss, SQInteger size){ this._delegate = nullptr; this._hook = nullptr; /*kpp:if squserdata.h:@208*/{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;}/*kpp:endif squserdata.h:@208*/; /*kpp:if squserdata.h:@222*/This::AddToChain(&/*kpp:if squserdata.h:@236*/(&this)->_sharedstate/*kpp:endif squserdata.h:@236*/->_gc_chain,&this)/*kpp:endif squserdata.h:@222*/; this._size = size; this._typetag = nullptr;
+}
+	~SQUserData()
+	{
+		/*kpp:if squserdata.h:@321*/{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&/*kpp:if squserdata.h:@340*/(&this)->_sharedstate/*kpp:endif squserdata.h:@340*/->_gc_chain,&this);}/*kpp:endif squserdata.h:@321*/;
+		this.SetDelegate(nullptr);
+	}
+	static SQUserData* Create(SQSharedState *ss, SQInteger size)
+	{
+		SQUserData* ud = (SQUserData*)/*kpp:if squserdata.h:@493*/sq_vm_malloc((sizeof(SQUserData)+(size-1)));/*kpp:endif squserdata.h:@493*/;
+		new (ud, sizeof(SQUserData)+(size-1)) SQUserData(ss, size);
+		return ud;
+	}
+/*kpp:if squserdata.h:1*/
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+	void Finalize() override {this.SetDelegate(nullptr);}
+/*kpp:endif squserdata.h:1*/
+	void Release() override {
+		if (this._hook) this._hook(this._val,this._size);
+		SQInteger tsize = this._size - 1;
+		this.~SQUserData();
+		/*kpp:if squserdata.h:@881*/sq_vm_free((&this),(sizeof(SQUserData) + tsize));/*kpp:endif squserdata.h:@881*/;
+	}
+
+	SQInteger _size;
+	SQRELEASEHOOK _hook;
+	SQUserPointer _typetag;
+	char _val[1];
+};
+
+/*kpp:endif squserdata.h:0*/

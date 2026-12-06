@@ -1,0 +1,25 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if sqstring.h:0*/
+// macro written out at its uses: _SQSTRING_H_
+
+class SQString : public SQRefCounted
+{
+public:
+	implicit SQString(std::StringView str);
+	~SQString(){}
+public:
+	static SQString *Create(SQSharedState *ss, std::StringView str);
+	SQInteger Next(const SQObjectPtr &refpos, SQObjectPtr &outkey, SQObjectPtr &outval);
+	void Release() override;
+	SQSharedState *_sharedstate;
+	SQString *_next; //chain for the string table
+	usize _hash;
+
+	std::StringView View() const { return std::StringView(this._val, this._len); }
+	std::Span<char> Span() { return std::Span<char>(this._val, this._len); }
+private:
+	SQInteger _len;
+	char _val[1];
+};
+
+/*kpp:endif sqstring.h:0*/

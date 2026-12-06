@@ -1,0 +1,50 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file string_inplace.cpp Test functionality from core/string_inplace. */
+
+/*kpp:if string_inplace.cpp:@810*/test InPlaceReplacement/*kpp:endif string_inplace.cpp:@810*/
+{
+	std::Array<char, 4> buffer{1, 2, 3, 4};
+	InPlaceReplacement inplace(buffer);
+
+	/*kpp:if string_inplace.cpp:@924*/check(!inplace.builder.AnyBytesWritten())/*kpp:endif string_inplace.cpp:@924*/;
+	/*kpp:if string_inplace.cpp:@968*/check(inplace.builder.GetBytesWritten() == 0)/*kpp:endif string_inplace.cpp:@968*/;
+	/*kpp:if string_inplace.cpp:@1016*/check(inplace.builder.GetWrittenData() == ""sv)/*kpp:endif string_inplace.cpp:@1016*/;
+	/*kpp:if string_inplace.cpp:@1066*/check(!inplace.builder.AnyBytesUnused())/*kpp:endif string_inplace.cpp:@1066*/;
+	/*kpp:if string_inplace.cpp:@1109*/check(inplace.builder.GetBytesUnused() == 0)/*kpp:endif string_inplace.cpp:@1109*/;
+	/*kpp:if string_inplace.cpp:@1156*/check(!inplace.consumer.AnyBytesRead())/*kpp:endif string_inplace.cpp:@1156*/;
+	/*kpp:if string_inplace.cpp:@1198*/check(inplace.consumer.GetBytesRead() == 0)/*kpp:endif string_inplace.cpp:@1198*/;
+	/*kpp:if string_inplace.cpp:@1244*/check(inplace.consumer.AnyBytesLeft())/*kpp:endif string_inplace.cpp:@1244*/;
+	/*kpp:if string_inplace.cpp:@1285*/check(inplace.consumer.GetBytesLeft() == 4)/*kpp:endif string_inplace.cpp:@1285*/;
+
+	/*kpp:if string_inplace.cpp:@1332*/check(inplace.consumer.ReadUint16LE() == 0x201)/*kpp:endif string_inplace.cpp:@1332*/;
+
+	/*kpp:if string_inplace.cpp:@1383*/check(inplace.builder.GetBytesWritten() == 0)/*kpp:endif string_inplace.cpp:@1383*/;
+	/*kpp:if string_inplace.cpp:@1431*/check(inplace.builder.GetBytesUnused() == 2)/*kpp:endif string_inplace.cpp:@1431*/;
+	/*kpp:if string_inplace.cpp:@1478*/check(inplace.consumer.GetBytesRead() == 2)/*kpp:endif string_inplace.cpp:@1478*/;
+	/*kpp:if string_inplace.cpp:@1524*/check(inplace.consumer.GetBytesLeft() == 2)/*kpp:endif string_inplace.cpp:@1524*/;
+
+	inplace.builder.PutUint8(11);
+
+	/*kpp:if string_inplace.cpp:@1603*/check(inplace.builder.GetBytesWritten() == 1)/*kpp:endif string_inplace.cpp:@1603*/;
+	/*kpp:if string_inplace.cpp:@1651*/check(inplace.builder.GetBytesUnused() == 1)/*kpp:endif string_inplace.cpp:@1651*/;
+	/*kpp:if string_inplace.cpp:@1698*/check(inplace.consumer.GetBytesRead() == 2)/*kpp:endif string_inplace.cpp:@1698*/;
+	/*kpp:if string_inplace.cpp:@1744*/check(inplace.consumer.GetBytesLeft() == 2)/*kpp:endif string_inplace.cpp:@1744*/;
+
+	inplace.builder.PutUint8(12);
+
+	/*kpp:if string_inplace.cpp:@1823*/check(inplace.builder.GetBytesWritten() == 2)/*kpp:endif string_inplace.cpp:@1823*/;
+	/*kpp:if string_inplace.cpp:@1871*/check(inplace.builder.GetBytesUnused() == 0)/*kpp:endif string_inplace.cpp:@1871*/;
+	/*kpp:if string_inplace.cpp:@1918*/check(inplace.consumer.GetBytesRead() == 2)/*kpp:endif string_inplace.cpp:@1918*/;
+	/*kpp:if string_inplace.cpp:@1964*/check(inplace.consumer.GetBytesLeft() == 2)/*kpp:endif string_inplace.cpp:@1964*/;
+
+	/*kpp:if string_inplace.cpp:@2011*/check(buffer[0] == 11)/*kpp:endif string_inplace.cpp:@2011*/;
+	/*kpp:if string_inplace.cpp:@2036*/check(buffer[1] == 12)/*kpp:endif string_inplace.cpp:@2036*/;
+	/*kpp:if string_inplace.cpp:@2061*/check(buffer[2] == 3)/*kpp:endif string_inplace.cpp:@2061*/;
+	/*kpp:if string_inplace.cpp:@2085*/check(buffer[3] == 4)/*kpp:endif string_inplace.cpp:@2085*/;
+}

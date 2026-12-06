@@ -1,0 +1,39 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file window_func.h %Window functions not directly related to making/drawing windows. */
+
+/*kpp:if window_func.h:0*/
+// macro written out at its uses: WINDOW_FUNC_H
+
+/** @copydoc InvalidateWindowData */
+void InvalidateWindowData(WindowClass cls, WindowNumber number, ConvertibleThroughBase auto data, bool gui_scope = false) { InvalidateWindowData(cls, number, data.base(), gui_scope); }
+/** @copydoc InvalidateWindowData */
+template <typename T> requires is_scoped_enum_v<T>
+void InvalidateWindowData(WindowClass cls, WindowNumber number, T data, bool gui_scope = false) { InvalidateWindowData(cls, number, to_underlying(data), gui_scope); }
+/** @copydoc InvalidateWindowClassesData */
+void InvalidateWindowClassesData(WindowClass cls, ConvertibleThroughBase auto data, bool gui_scope = false) { InvalidateWindowClassesData(cls, data.base(), gui_scope); }
+/** @copydoc InvalidateWindowClassesData */
+template <typename T> requires is_scoped_enum_v<T>
+void InvalidateWindowClassesData(WindowClass cls, T data, bool gui_scope = false) { InvalidateWindowClassesData(cls, to_underlying(data), gui_scope); }
+
+/**
+ * Re-initialize all windows.
+ * @param zoom_changed Set if windows are being re-initialized due to a zoom level changed.
+ */
+
+/*kpp:if window_func.h:@3355*/OTTD_Point/*kpp:endif window_func.h:@3355*/ GetCaretPosition();
+
+/**
+ * Adding a window number to a string is a common occurence to get the caption for a vehicle type.
+ * @param string The base string.
+ * @param window_number The window number to add.
+ * @return The resulting \c StringID.
+ */
+constexpr StringID operator+(StringID string, WindowNumber window_number) noexcept { return string + static_cast<i32>(window_number); }
+
+/*kpp:endif window_func.h:0*/

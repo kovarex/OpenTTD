@@ -1,0 +1,354 @@
+/*	see copyright notice in squirrel.h */
+/*kpp:if sqclass.h:0*/
+// macro written out at its uses: _SQCLASS_H_
+
+struct SQClassMember {
+	SQClassMember(){}
+	SQClassMember(const SQClassMember &o) {
+		this.val = o.val;
+		this.attrs = o.attrs;
+	}
+	SQClassMember& operator=(SQClassMember &o) = delete;
+	SQObjectPtr val;
+	SQObjectPtr attrs;
+};
+
+typedef sqvector<SQClassMember> SQClassMemberVec;
+
+const auto MEMBER_TYPE_METHOD = 0x01000000;
+const auto MEMBER_TYPE_FIELD = 0x02000000;
+const auto MEMBER_MAX_COUNT = 0x00FFFFFF;
+
+class SQClass : public CHAINABLE_OBJ
+{
+public:
+	SQClass(SQSharedState *ss,SQClass *base);
+public:
+	static SQClass* Create(SQSharedState *ss,SQClass *base) {
+		SQClass *newclass = (SQClass *)/*kpp:if sqclass.h:@994*/sq_vm_malloc((sizeof(SQClass)));/*kpp:endif sqclass.h:@994*/;
+		new (newclass, sizeof(SQClass)) SQClass(ss, base);
+		return newclass;
+	}
+	~SQClass();
+	bool NewSlot(SQSharedState *ss, const SQObjectPtr &key,const SQObjectPtr &val,bool bstatic);
+	bool Get(const SQObjectPtr &key,SQObjectPtr &val) {
+		if(this._members->Get(key,val)) {
+			if(/*kpp:if sqclass.h:@1294*/(((val)._unVal.nInteger)&MEMBER_TYPE_FIELD)/*kpp:endif sqclass.h:@1294*/) {
+				SQObjectPtr &o = this._defaultvalues[/*kpp:if sqclass.h:@1347*/(((val)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.h:@1347*/].val;
+				val = /*kpp:if sqclass.h:@1380*/((((o))._type) != OT_WEAKREF?(SQObject)o:((o)._unVal.pWeakRef)->_obj)/*kpp:endif sqclass.h:@1380*/;
+			}
+			else {
+				val = this._methods[/*kpp:if sqclass.h:@1427*/(((val)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.h:@1427*/].val;
+			}
+			return true;
+		}
+		return false;
+	}
+	bool SetAttributes(const SQObjectPtr &key,const SQObjectPtr &val);
+	bool GetAttributes(const SQObjectPtr &key,SQObjectPtr &outval);
+	void Lock() { this._locked = true; if(this._base) this._base->Lock(); }
+	void Release() override {
+		if (this._hook) { this._hook(this._typetag,0);}
+		/*kpp:if sqclass.h:@1749*/{this.~SQClass();sq_vm_free(&this,sizeof(SQClass));}/*kpp:endif sqclass.h:@1749*/;
+	}
+	void Finalize() override;
+/*kpp:if sqclass.h:1*/
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+/*kpp:endif sqclass.h:1*/
+	SQInteger Next(const SQObjectPtr &refpos, SQObjectPtr &outkey, SQObjectPtr &outval);
+	SQInstance *CreateInstance();
+	SQTable *_members;
+	SQClass *_base;
+	SQClassMemberVec _defaultvalues;
+	SQClassMemberVec _methods;
+	SQObjectPtrVec _metamethods;
+	SQObjectPtr _attributes;
+	SQUserPointer _typetag;
+	SQRELEASEHOOK _hook;
+	bool _locked;
+	SQInteger _udsize;
+};
+
+class SQInstance : public SQDelegable
+{
+public:
+	void Init(SQSharedState *ss);
+	SQInstance(SQSharedState *ss, SQClass *c, SQInteger memsize);
+	SQInstance(SQSharedState *ss, SQInstance *c, SQInteger memsize);
+public:
+	static SQInstance* Create(SQSharedState *ss,SQClass *theclass) {
+		SQInteger size = /*kpp:if sqclass.h:@2747*/(theclass->_udsize + sizeof(SQInstance) + (sizeof(SQObjectPtr)*(theclass->_defaultvalues.size()>0?theclass->_defaultvalues.size()-1:0)))/*kpp:endif sqclass.h:@2747*/;
+		SQInstance *newinst = (SQInstance *)/*kpp:if sqclass.h:@2813*/sq_vm_malloc((size));/*kpp:endif sqclass.h:@2813*/;
+		new (newinst, size) SQInstance(ss, theclass,size);
+		if(theclass->_udsize) {
+			newinst->_userpointer = ((u8 *)newinst) + (size - theclass->_udsize);
+		}
+		return newinst;
+	}
+	SQInstance *Clone(SQSharedState *ss)
+	{
+		SQInteger size = /*kpp:if sqclass.h:@3078*/(this._class->_udsize + sizeof(SQInstance) + (sizeof(SQObjectPtr)*(this._class->_defaultvalues.size()>0?this._class->_defaultvalues.size()-1:0)))/*kpp:endif sqclass.h:@3078*/;
+		SQInstance *newinst = (SQInstance *)/*kpp:if sqclass.h:@3142*/sq_vm_malloc((size));/*kpp:endif sqclass.h:@3142*/;
+		new (newinst, size) SQInstance(ss, &this,size);
+		if(this._class->_udsize) {
+			newinst->_userpointer = ((u8 *)newinst) + (size - this._class->_udsize);
+		}
+		return newinst;
+	}
+	~SQInstance();
+	bool Get(const SQObjectPtr &key,SQObjectPtr &val)  {
+		if(this._class->_members->Get(key,val)) {
+			if(/*kpp:if sqclass.h:@3454*/(((val)._unVal.nInteger)&MEMBER_TYPE_FIELD)/*kpp:endif sqclass.h:@3454*/) {
+				SQObjectPtr &o = this._values[/*kpp:if sqclass.h:@3500*/(((val)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.h:@3500*/];
+				val = /*kpp:if sqclass.h:@3529*/((((o))._type) != OT_WEAKREF?(SQObject)o:((o)._unVal.pWeakRef)->_obj)/*kpp:endif sqclass.h:@3529*/;
+			}
+			else {
+				val = this._class->_methods[/*kpp:if sqclass.h:@3584*/(((val)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.h:@3584*/].val;
+			}
+			return true;
+		}
+		return false;
+	}
+	bool Set(const SQObjectPtr &key,const SQObjectPtr &val) {
+		SQObjectPtr idx;
+		if(this._class->_members->Get(key,idx) && /*kpp:if sqclass.h:@3768*/(((idx)._unVal.nInteger)&MEMBER_TYPE_FIELD)/*kpp:endif sqclass.h:@3768*/) {
+            this._values[/*kpp:if sqclass.h:@3805*/(((idx)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.h:@3805*/] = val;
+			return true;
+		}
+		return false;
+	}
+	void Release() override {
+		this._uiRef++;
+		try {
+			if (this._hook) { this._hook(this._userpointer,0);}
+		} catch (...) {
+			this._uiRef--;
+			if (this._uiRef == 0) {
+				this._sharedstate->DelayFinalFree(&this);
+			}
+			throw;
+		}
+		this._uiRef--;
+		if(this._uiRef > 0) return;
+		this._sharedstate->DelayFinalFree(&this);
+	}
+	void FinalFree() override
+	{
+		SQInteger size = this._memsize;
+		this.~SQInstance();
+		/*kpp:if sqclass.h:@4242*/sq_vm_free((&this),(size));/*kpp:endif sqclass.h:@4242*/;
+	}
+	void Finalize() override;
+/*kpp:if sqclass.h:2*/
+	void EnqueueMarkObjectForChildren(SQGCMarkerQueue &queue) override;
+/*kpp:endif sqclass.h:2*/
+	bool InstanceOf(SQClass *trg);
+	bool GetMetaMethod(SQVM *v,SQMetaMethod mm,SQObjectPtr &res) override;
+
+	SQClass *_class;
+	SQUserPointer _userpointer;
+	SQRELEASEHOOK _hook;
+	SQInteger _memsize;
+	SQObjectPtr _values[1];
+};
+
+/*kpp:endif sqclass.h:0*/
+
+/*
+ * see copyright notice in squirrel.h
+ */
+
+SQClass::SQClass(SQSharedState *ss,SQClass *base)
+{
+	this._base = base;
+	this._typetag = nullptr;
+	this._hook = nullptr;
+	this._udsize = 0;
+	this._metamethods.resize(MT_LAST); //size it to max size
+	if(this._base) {
+		this._defaultvalues.copy(base->_defaultvalues);
+		this._methods.copy(base->_methods);
+		this._metamethods.copy(base->_metamethods);
+		/*kpp:if sqclass.cpp:@525*/{ (this._base)->_uiRef++; }/*kpp:endif sqclass.cpp:@525*/;
+	}
+	this._members = base?base->_members->Clone() : SQTable::Create(ss,0);
+	/*kpp:if sqclass.cpp:@615*/{ (this._members)->_uiRef++; }/*kpp:endif sqclass.cpp:@615*/;
+	this._locked = false;
+	/*kpp:if sqclass.cpp:@657*/{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;}/*kpp:endif sqclass.cpp:@657*/;
+	/*kpp:if sqclass.cpp:@672*/This::AddToChain(&this._sharedstate->_gc_chain,&this)/*kpp:endif sqclass.cpp:@672*/;
+}
+
+void SQClass::Finalize() {
+	this._attributes = _null_;
+	/* SQInstance's Finalize depends on the size of this sqvector, so instead of
+	 * resizing, all SQObjectPtrs are set to "null" so it holds no references to
+	 * other objects anymore. That way everything gets released properly. */
+	for (SQUnsignedInteger i = 0; i < this._defaultvalues.size(); i++) {
+		this._defaultvalues[i].val = _null_;
+		this._defaultvalues[i].attrs = _null_;
+	}
+	this._methods.resize(0);
+	this._metamethods.resize(0);
+	/*kpp:if sqclass.cpp:@1186*/{ if((this._members)) { (this._members)->_uiRef--; if((this._members)->_uiRef == 0) (this._members)->Release(); (this._members) = nullptr; } }/*kpp:endif sqclass.cpp:@1186*/;
+	if(this._base) {
+		/*kpp:if sqclass.cpp:@1225*/{ if((this._base)) { (this._base)->_uiRef--; if((this._base)->_uiRef == 0) (this._base)->Release(); (this._base) = nullptr; } }/*kpp:endif sqclass.cpp:@1225*/;
+	}
+}
+
+SQClass::~SQClass()
+{
+	/*kpp:if sqclass.cpp:@1275*/{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&this._sharedstate->_gc_chain,&this);}/*kpp:endif sqclass.cpp:@1275*/;
+	this.Finalize();
+}
+
+bool SQClass::NewSlot(SQSharedState *ss,const SQObjectPtr &key,const SQObjectPtr &val,bool bstatic)
+{
+	SQObjectPtr temp;
+	if(this._locked)
+		return false; //the class already has an instance so cannot be modified
+	if(this._members->Get(key,temp) && /*kpp:if sqclass.cpp:@1581*/(((temp)._unVal.nInteger)&MEMBER_TYPE_FIELD)/*kpp:endif sqclass.cpp:@1581*/) //overrides the default value
+	{
+		this._defaultvalues[/*kpp:if sqclass.cpp:@1647*/(((temp)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.cpp:@1647*/].val = val;
+		return true;
+	}
+	if (this._members->CountUsed() >= MEMBER_MAX_COUNT) {
+		return false;
+	}
+	if(/*kpp:if sqclass.cpp:@1768*/((val)._type)/*kpp:endif sqclass.cpp:@1768*/ == OT_CLOSURE || /*kpp:if sqclass.cpp:@1795*/((val)._type)/*kpp:endif sqclass.cpp:@1795*/ == OT_NATIVECLOSURE || bstatic) {
+		SQInteger mmidx;
+		if((/*kpp:if sqclass.cpp:@1864*/((val)._type)/*kpp:endif sqclass.cpp:@1864*/ == OT_CLOSURE || /*kpp:if sqclass.cpp:@1891*/((val)._type)/*kpp:endif sqclass.cpp:@1891*/ == OT_NATIVECLOSURE) &&
+			(mmidx = ss->GetMetaMethodIdxByName(key)) != -1) {
+			this._metamethods[mmidx] = val;
+		}
+		else {
+			if(/*kpp:if sqclass.cpp:@2028*/((temp)._type)/*kpp:endif sqclass.cpp:@2028*/ == OT_NULL) {
+				SQClassMember m;
+				m.val = val;
+				this._members->NewSlot(key,SQObjectPtr(/*kpp:if sqclass.cpp:@2129*/((SQInteger)(MEMBER_TYPE_METHOD|this._methods.size()))/*kpp:endif sqclass.cpp:@2129*/));
+				this._methods.push_back(m);
+			}
+			else {
+				this._methods[/*kpp:if sqclass.cpp:@2221*/(((temp)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.cpp:@2221*/].val = val;
+			}
+		}
+		return true;
+	}
+	SQClassMember m;
+	m.val = val;
+	this._members->NewSlot(key,SQObjectPtr(/*kpp:if sqclass.cpp:@2345*/((SQInteger)(MEMBER_TYPE_FIELD|this._defaultvalues.size()))/*kpp:endif sqclass.cpp:@2345*/));
+	this._defaultvalues.push_back(m);
+	return true;
+}
+
+SQInstance *SQClass::CreateInstance()
+{
+	if(!this._locked) this.Lock();
+	return SQInstance::Create(/*kpp:if sqclass.cpp:@2523*/(&this)->_sharedstate/*kpp:endif sqclass.cpp:@2523*/,&this);
+}
+
+SQInteger SQClass::Next(const SQObjectPtr &refpos, SQObjectPtr &outkey, SQObjectPtr &outval)
+{
+	SQObjectPtr oval;
+	SQInteger idx = this._members->Next(false,refpos,outkey,oval);
+	if(idx != -1) {
+		if(/*kpp:if sqclass.cpp:@2742*/(((oval)._unVal.nInteger)&MEMBER_TYPE_METHOD)/*kpp:endif sqclass.cpp:@2742*/) {
+			outval = this._methods[/*kpp:if sqclass.cpp:@2782*/(((oval)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.cpp:@2782*/].val;
+		}
+		else {
+			SQObjectPtr &o = this._defaultvalues[/*kpp:if sqclass.cpp:@2854*/(((oval)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.cpp:@2854*/].val;
+			outval = /*kpp:if sqclass.cpp:@2890*/((((o))._type) != OT_WEAKREF?(SQObject)o:((o)._unVal.pWeakRef)->_obj)/*kpp:endif sqclass.cpp:@2890*/;
+		}
+	}
+	return idx;
+}
+
+bool SQClass::SetAttributes(const SQObjectPtr &key,const SQObjectPtr &val)
+{
+	SQObjectPtr idx;
+	if(this._members->Get(key,idx)) {
+		if(/*kpp:if sqclass.cpp:@3056*/(((idx)._unVal.nInteger)&MEMBER_TYPE_FIELD)/*kpp:endif sqclass.cpp:@3056*/)
+			this._defaultvalues[/*kpp:if sqclass.cpp:@3089*/(((idx)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.cpp:@3089*/].attrs = val;
+		else
+			this._methods[/*kpp:if sqclass.cpp:@3139*/(((idx)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.cpp:@3139*/].attrs = val;
+		return true;
+	}
+	return false;
+}
+
+bool SQClass::GetAttributes(const SQObjectPtr &key,SQObjectPtr &outval)
+{
+	SQObjectPtr idx;
+	if(this._members->Get(key,idx)) {
+		outval = (/*kpp:if sqclass.cpp:@3340*/(((idx)._unVal.nInteger)&MEMBER_TYPE_FIELD)/*kpp:endif sqclass.cpp:@3340*/?this._defaultvalues[/*kpp:if sqclass.cpp:@3369*/(((idx)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.cpp:@3369*/].attrs:this._methods[/*kpp:if sqclass.cpp:@3402*/(((idx)._unVal.nInteger)&0x00FFFFFF)/*kpp:endif sqclass.cpp:@3402*/].attrs);
+		return true;
+	}
+	return false;
+}
+
+///////////////////////////////////////////////////////////////////////
+void SQInstance::Init(SQSharedState *ss)
+{
+	this._userpointer = nullptr;
+	this._hook = nullptr;
+	/*kpp:if sqclass.cpp:@3623*/{ (this._class)->_uiRef++; }/*kpp:endif sqclass.cpp:@3623*/;
+	this._delegate = this._class->_members;
+	/*kpp:if sqclass.cpp:@3676*/{this._next=nullptr;this._prev=nullptr;this._sharedstate=ss;}/*kpp:endif sqclass.cpp:@3676*/;
+	/*kpp:if sqclass.cpp:@3691*/This::AddToChain(&this._sharedstate->_gc_chain,&this)/*kpp:endif sqclass.cpp:@3691*/;
+}
+
+SQInstance::SQInstance(SQSharedState *ss, SQClass *c, SQInteger memsize)
+{
+	this._memsize = memsize;
+	this._class = c;
+	SQUnsignedInteger nvalues = this._class->_defaultvalues.size();
+	for(SQUnsignedInteger n = 0; n < nvalues; n++) {
+		new (&this._values[n]) SQObjectPtr(this._class->_defaultvalues[n].val);
+	}
+	this.Init(ss);
+}
+
+SQInstance::SQInstance(SQSharedState *ss, SQInstance *i, SQInteger memsize)
+{
+	this._memsize = memsize;
+	this._class = i->_class;
+	SQUnsignedInteger nvalues = this._class->_defaultvalues.size();
+	for(SQUnsignedInteger n = 0; n < nvalues; n++) {
+		new (&this._values[n]) SQObjectPtr(i->_values[n]);
+	}
+	this.Init(ss);
+}
+
+void SQInstance::Finalize()
+{
+	SQUnsignedInteger nvalues = this._class->_defaultvalues.size();
+	/*kpp:if sqclass.cpp:@4426*/{ if((this._class)) { (this._class)->_uiRef--; if((this._class)->_uiRef == 0) (this._class)->Release(); (this._class) = nullptr; } }/*kpp:endif sqclass.cpp:@4426*/;
+	for(SQUnsignedInteger i = 0; i < nvalues; i++) {
+		this._values[i] = _null_;
+	}
+}
+
+SQInstance::~SQInstance()
+{
+	/*kpp:if sqclass.cpp:@4556*/{if(!(this._uiRef&MARK_FLAG))This::RemoveFromChain(&this._sharedstate->_gc_chain,&this);}/*kpp:endif sqclass.cpp:@4556*/;
+	if(this._class){ this.Finalize(); } //if _class is null it was already finalized by the GC
+}
+
+bool SQInstance::GetMetaMethod(SQVM *,SQMetaMethod mm,SQObjectPtr &res)
+{
+	if(/*kpp:if sqclass.cpp:@4770*/((this._class->_metamethods[mm])._type)/*kpp:endif sqclass.cpp:@4770*/ != OT_NULL) {
+		res = this._class->_metamethods[mm];
+		return true;
+	}
+	return false;
+}
+
+bool SQInstance::InstanceOf(SQClass *trg)
+{
+	SQClass *parent = this._class;
+	while(parent != nullptr) {
+		if(parent == trg)
+			return true;
+		parent = parent->_base;
+	}
+	return false;
+}

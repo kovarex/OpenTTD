@@ -1,0 +1,142 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file palettes.h The colour translation of the GRF palettes. */
+
+/** Colour palette (DOS) */
+const Palette _palette = {
+	{
+		/* transparent */
+		Colour(0, 0, 0, 0),
+		/* grey scale */
+		                  /*kpp:if palettes.h:@854*/Colour(16, 16, 16)/*kpp:endif palettes.h:@854*/, /*kpp:if palettes.h:@872*/Colour(32, 32, 32)/*kpp:endif palettes.h:@872*/, /*kpp:if palettes.h:@890*/Colour(48, 48, 48)/*kpp:endif palettes.h:@890*/,
+		/*kpp:if palettes.h:@910*/Colour(65, 64, 65)/*kpp:endif palettes.h:@910*/, /*kpp:if palettes.h:@928*/Colour(82, 80, 82)/*kpp:endif palettes.h:@928*/, /*kpp:if palettes.h:@946*/Colour(98, 101, 98)/*kpp:endif palettes.h:@946*/, /*kpp:if palettes.h:@964*/Colour(115, 117, 115)/*kpp:endif palettes.h:@964*/,
+		/* regular colours */
+		/*kpp:if palettes.h:@1008*/Colour(131, 133, 131)/*kpp:endif palettes.h:@1008*/, /*kpp:if palettes.h:@1026*/Colour(148, 149, 148)/*kpp:endif palettes.h:@1026*/, /*kpp:if palettes.h:@1044*/Colour(168, 168, 168)/*kpp:endif palettes.h:@1044*/, /*kpp:if palettes.h:@1062*/Colour(184, 184, 184)/*kpp:endif palettes.h:@1062*/,
+		/*kpp:if palettes.h:@1082*/Colour(200, 200, 200)/*kpp:endif palettes.h:@1082*/, /*kpp:if palettes.h:@1100*/Colour(216, 216, 216)/*kpp:endif palettes.h:@1100*/, /*kpp:if palettes.h:@1118*/Colour(232, 232, 232)/*kpp:endif palettes.h:@1118*/, /*kpp:if palettes.h:@1136*/Colour(252, 252, 252)/*kpp:endif palettes.h:@1136*/,
+		/*kpp:if palettes.h:@1156*/Colour(52, 60, 72)/*kpp:endif palettes.h:@1156*/, /*kpp:if palettes.h:@1174*/Colour(68, 76, 92)/*kpp:endif palettes.h:@1174*/, /*kpp:if palettes.h:@1192*/Colour(88, 96, 112)/*kpp:endif palettes.h:@1192*/, /*kpp:if palettes.h:@1210*/Colour(108, 116, 132)/*kpp:endif palettes.h:@1210*/,
+		/*kpp:if palettes.h:@1230*/Colour(132, 140, 152)/*kpp:endif palettes.h:@1230*/, /*kpp:if palettes.h:@1248*/Colour(156, 160, 172)/*kpp:endif palettes.h:@1248*/, /*kpp:if palettes.h:@1266*/Colour(176, 184, 196)/*kpp:endif palettes.h:@1266*/, /*kpp:if palettes.h:@1284*/Colour(204, 208, 220)/*kpp:endif palettes.h:@1284*/,
+		/*kpp:if palettes.h:@1304*/Colour(48, 44, 4)/*kpp:endif palettes.h:@1304*/, /*kpp:if palettes.h:@1322*/Colour(64, 60, 12)/*kpp:endif palettes.h:@1322*/, /*kpp:if palettes.h:@1340*/Colour(80, 76, 20)/*kpp:endif palettes.h:@1340*/, /*kpp:if palettes.h:@1358*/Colour(96, 92, 28)/*kpp:endif palettes.h:@1358*/,
+		/*kpp:if palettes.h:@1378*/Colour(120, 120, 64)/*kpp:endif palettes.h:@1378*/, /*kpp:if palettes.h:@1396*/Colour(148, 148, 100)/*kpp:endif palettes.h:@1396*/, /*kpp:if palettes.h:@1414*/Colour(176, 176, 132)/*kpp:endif palettes.h:@1414*/, /*kpp:if palettes.h:@1432*/Colour(204, 204, 168)/*kpp:endif palettes.h:@1432*/,
+		/*kpp:if palettes.h:@1452*/Colour(72, 44, 4)/*kpp:endif palettes.h:@1452*/, /*kpp:if palettes.h:@1470*/Colour(88, 60, 20)/*kpp:endif palettes.h:@1470*/, /*kpp:if palettes.h:@1488*/Colour(104, 80, 44)/*kpp:endif palettes.h:@1488*/, /*kpp:if palettes.h:@1506*/Colour(124, 104, 72)/*kpp:endif palettes.h:@1506*/,
+		/*kpp:if palettes.h:@1526*/Colour(152, 132, 92)/*kpp:endif palettes.h:@1526*/, /*kpp:if palettes.h:@1544*/Colour(184, 160, 120)/*kpp:endif palettes.h:@1544*/, /*kpp:if palettes.h:@1562*/Colour(212, 188, 148)/*kpp:endif palettes.h:@1562*/, /*kpp:if palettes.h:@1580*/Colour(244, 220, 176)/*kpp:endif palettes.h:@1580*/,
+		/*kpp:if palettes.h:@1600*/Colour(64, 0, 4)/*kpp:endif palettes.h:@1600*/, /*kpp:if palettes.h:@1618*/Colour(88, 4, 16)/*kpp:endif palettes.h:@1618*/, /*kpp:if palettes.h:@1636*/Colour(112, 16, 32)/*kpp:endif palettes.h:@1636*/, /*kpp:if palettes.h:@1654*/Colour(136, 32, 52)/*kpp:endif palettes.h:@1654*/,
+		/*kpp:if palettes.h:@1674*/Colour(160, 56, 76)/*kpp:endif palettes.h:@1674*/, /*kpp:if palettes.h:@1692*/Colour(188, 84, 108)/*kpp:endif palettes.h:@1692*/, /*kpp:if palettes.h:@1710*/Colour(204, 104, 124)/*kpp:endif palettes.h:@1710*/, /*kpp:if palettes.h:@1728*/Colour(220, 132, 144)/*kpp:endif palettes.h:@1728*/,
+		/*kpp:if palettes.h:@1748*/Colour(236, 156, 164)/*kpp:endif palettes.h:@1748*/, /*kpp:if palettes.h:@1766*/Colour(252, 188, 192)/*kpp:endif palettes.h:@1766*/, /*kpp:if palettes.h:@1784*/Colour(252, 212, 0)/*kpp:endif palettes.h:@1784*/, /*kpp:if palettes.h:@1802*/Colour(252, 232, 60)/*kpp:endif palettes.h:@1802*/,
+		/*kpp:if palettes.h:@1822*/Colour(252, 248, 128)/*kpp:endif palettes.h:@1822*/, /*kpp:if palettes.h:@1840*/Colour(76, 40, 0)/*kpp:endif palettes.h:@1840*/, /*kpp:if palettes.h:@1858*/Colour(96, 60, 8)/*kpp:endif palettes.h:@1858*/, /*kpp:if palettes.h:@1876*/Colour(116, 88, 28)/*kpp:endif palettes.h:@1876*/,
+		/*kpp:if palettes.h:@1896*/Colour(136, 116, 56)/*kpp:endif palettes.h:@1896*/, /*kpp:if palettes.h:@1914*/Colour(156, 136, 80)/*kpp:endif palettes.h:@1914*/, /*kpp:if palettes.h:@1932*/Colour(176, 156, 108)/*kpp:endif palettes.h:@1932*/, /*kpp:if palettes.h:@1950*/Colour(196, 180, 136)/*kpp:endif palettes.h:@1950*/,
+		/*kpp:if palettes.h:@1970*/Colour(68, 24, 0)/*kpp:endif palettes.h:@1970*/, /*kpp:if palettes.h:@1988*/Colour(96, 44, 4)/*kpp:endif palettes.h:@1988*/, /*kpp:if palettes.h:@2006*/Colour(128, 68, 8)/*kpp:endif palettes.h:@2006*/, /*kpp:if palettes.h:@2024*/Colour(156, 96, 16)/*kpp:endif palettes.h:@2024*/,
+		/*kpp:if palettes.h:@2044*/Colour(184, 120, 24)/*kpp:endif palettes.h:@2044*/, /*kpp:if palettes.h:@2062*/Colour(212, 156, 32)/*kpp:endif palettes.h:@2062*/, /*kpp:if palettes.h:@2080*/Colour(232, 184, 16)/*kpp:endif palettes.h:@2080*/, /*kpp:if palettes.h:@2098*/Colour(252, 212, 0)/*kpp:endif palettes.h:@2098*/,
+		/*kpp:if palettes.h:@2118*/Colour(252, 248, 128)/*kpp:endif palettes.h:@2118*/, /*kpp:if palettes.h:@2136*/Colour(252, 252, 192)/*kpp:endif palettes.h:@2136*/, /*kpp:if palettes.h:@2154*/Colour(32, 4, 0)/*kpp:endif palettes.h:@2154*/, /*kpp:if palettes.h:@2172*/Colour(64, 20, 8)/*kpp:endif palettes.h:@2172*/,
+		/*kpp:if palettes.h:@2192*/Colour(84, 28, 16)/*kpp:endif palettes.h:@2192*/, /*kpp:if palettes.h:@2210*/Colour(108, 44, 28)/*kpp:endif palettes.h:@2210*/, /*kpp:if palettes.h:@2228*/Colour(128, 56, 40)/*kpp:endif palettes.h:@2228*/, /*kpp:if palettes.h:@2246*/Colour(148, 72, 56)/*kpp:endif palettes.h:@2246*/,
+		/*kpp:if palettes.h:@2266*/Colour(168, 92, 76)/*kpp:endif palettes.h:@2266*/, /*kpp:if palettes.h:@2284*/Colour(184, 108, 88)/*kpp:endif palettes.h:@2284*/, /*kpp:if palettes.h:@2302*/Colour(196, 128, 108)/*kpp:endif palettes.h:@2302*/, /*kpp:if palettes.h:@2320*/Colour(212, 148, 128)/*kpp:endif palettes.h:@2320*/,
+		/*kpp:if palettes.h:@2340*/Colour(8, 52, 0)/*kpp:endif palettes.h:@2340*/, /*kpp:if palettes.h:@2358*/Colour(16, 64, 0)/*kpp:endif palettes.h:@2358*/, /*kpp:if palettes.h:@2376*/Colour(32, 80, 4)/*kpp:endif palettes.h:@2376*/, /*kpp:if palettes.h:@2394*/Colour(48, 96, 4)/*kpp:endif palettes.h:@2394*/,
+		/*kpp:if palettes.h:@2414*/Colour(64, 112, 12)/*kpp:endif palettes.h:@2414*/, /*kpp:if palettes.h:@2432*/Colour(84, 132, 20)/*kpp:endif palettes.h:@2432*/, /*kpp:if palettes.h:@2450*/Colour(104, 148, 28)/*kpp:endif palettes.h:@2450*/, /*kpp:if palettes.h:@2468*/Colour(128, 168, 44)/*kpp:endif palettes.h:@2468*/,
+		/*kpp:if palettes.h:@2488*/Colour(28, 52, 24)/*kpp:endif palettes.h:@2488*/, /*kpp:if palettes.h:@2506*/Colour(44, 68, 32)/*kpp:endif palettes.h:@2506*/, /*kpp:if palettes.h:@2524*/Colour(60, 88, 48)/*kpp:endif palettes.h:@2524*/, /*kpp:if palettes.h:@2542*/Colour(80, 104, 60)/*kpp:endif palettes.h:@2542*/,
+		/*kpp:if palettes.h:@2562*/Colour(104, 124, 76)/*kpp:endif palettes.h:@2562*/, /*kpp:if palettes.h:@2580*/Colour(128, 148, 92)/*kpp:endif palettes.h:@2580*/, /*kpp:if palettes.h:@2598*/Colour(152, 176, 108)/*kpp:endif palettes.h:@2598*/, /*kpp:if palettes.h:@2616*/Colour(180, 204, 124)/*kpp:endif palettes.h:@2616*/,
+		/*kpp:if palettes.h:@2636*/Colour(16, 52, 24)/*kpp:endif palettes.h:@2636*/, /*kpp:if palettes.h:@2654*/Colour(32, 72, 44)/*kpp:endif palettes.h:@2654*/, /*kpp:if palettes.h:@2672*/Colour(56, 96, 72)/*kpp:endif palettes.h:@2672*/, /*kpp:if palettes.h:@2690*/Colour(76, 116, 88)/*kpp:endif palettes.h:@2690*/,
+		/*kpp:if palettes.h:@2710*/Colour(96, 136, 108)/*kpp:endif palettes.h:@2710*/, /*kpp:if palettes.h:@2728*/Colour(120, 164, 136)/*kpp:endif palettes.h:@2728*/, /*kpp:if palettes.h:@2746*/Colour(152, 192, 168)/*kpp:endif palettes.h:@2746*/, /*kpp:if palettes.h:@2764*/Colour(184, 220, 200)/*kpp:endif palettes.h:@2764*/,
+		/*kpp:if palettes.h:@2784*/Colour(32, 24, 0)/*kpp:endif palettes.h:@2784*/, /*kpp:if palettes.h:@2802*/Colour(56, 28, 0)/*kpp:endif palettes.h:@2802*/, /*kpp:if palettes.h:@2820*/Colour(72, 40, 4)/*kpp:endif palettes.h:@2820*/, /*kpp:if palettes.h:@2838*/Colour(88, 52, 12)/*kpp:endif palettes.h:@2838*/,
+		/*kpp:if palettes.h:@2858*/Colour(104, 64, 24)/*kpp:endif palettes.h:@2858*/, /*kpp:if palettes.h:@2876*/Colour(124, 84, 44)/*kpp:endif palettes.h:@2876*/, /*kpp:if palettes.h:@2894*/Colour(140, 108, 64)/*kpp:endif palettes.h:@2894*/, /*kpp:if palettes.h:@2912*/Colour(160, 128, 88)/*kpp:endif palettes.h:@2912*/,
+		/*kpp:if palettes.h:@2932*/Colour(76, 40, 16)/*kpp:endif palettes.h:@2932*/, /*kpp:if palettes.h:@2950*/Colour(96, 52, 24)/*kpp:endif palettes.h:@2950*/, /*kpp:if palettes.h:@2968*/Colour(116, 68, 40)/*kpp:endif palettes.h:@2968*/, /*kpp:if palettes.h:@2986*/Colour(136, 84, 56)/*kpp:endif palettes.h:@2986*/,
+		/*kpp:if palettes.h:@3006*/Colour(164, 96, 64)/*kpp:endif palettes.h:@3006*/, /*kpp:if palettes.h:@3024*/Colour(184, 112, 80)/*kpp:endif palettes.h:@3024*/, /*kpp:if palettes.h:@3042*/Colour(204, 128, 96)/*kpp:endif palettes.h:@3042*/, /*kpp:if palettes.h:@3060*/Colour(212, 148, 112)/*kpp:endif palettes.h:@3060*/,
+		/*kpp:if palettes.h:@3080*/Colour(224, 168, 128)/*kpp:endif palettes.h:@3080*/, /*kpp:if palettes.h:@3098*/Colour(236, 188, 148)/*kpp:endif palettes.h:@3098*/, /*kpp:if palettes.h:@3116*/Colour(80, 28, 4)/*kpp:endif palettes.h:@3116*/, /*kpp:if palettes.h:@3134*/Colour(100, 40, 20)/*kpp:endif palettes.h:@3134*/,
+		/*kpp:if palettes.h:@3154*/Colour(120, 56, 40)/*kpp:endif palettes.h:@3154*/, /*kpp:if palettes.h:@3172*/Colour(140, 76, 64)/*kpp:endif palettes.h:@3172*/, /*kpp:if palettes.h:@3190*/Colour(160, 100, 96)/*kpp:endif palettes.h:@3190*/, /*kpp:if palettes.h:@3208*/Colour(184, 136, 136)/*kpp:endif palettes.h:@3208*/,
+		/*kpp:if palettes.h:@3228*/Colour(36, 40, 68)/*kpp:endif palettes.h:@3228*/, /*kpp:if palettes.h:@3246*/Colour(48, 52, 84)/*kpp:endif palettes.h:@3246*/, /*kpp:if palettes.h:@3264*/Colour(64, 64, 100)/*kpp:endif palettes.h:@3264*/, /*kpp:if palettes.h:@3282*/Colour(80, 80, 116)/*kpp:endif palettes.h:@3282*/,
+		/*kpp:if palettes.h:@3302*/Colour(100, 100, 136)/*kpp:endif palettes.h:@3302*/, /*kpp:if palettes.h:@3320*/Colour(132, 132, 164)/*kpp:endif palettes.h:@3320*/, /*kpp:if palettes.h:@3338*/Colour(172, 172, 192)/*kpp:endif palettes.h:@3338*/, /*kpp:if palettes.h:@3356*/Colour(212, 212, 224)/*kpp:endif palettes.h:@3356*/,
+		/*kpp:if palettes.h:@3376*/Colour(40, 20, 112)/*kpp:endif palettes.h:@3376*/, /*kpp:if palettes.h:@3394*/Colour(64, 44, 144)/*kpp:endif palettes.h:@3394*/, /*kpp:if palettes.h:@3412*/Colour(88, 64, 172)/*kpp:endif palettes.h:@3412*/, /*kpp:if palettes.h:@3430*/Colour(104, 76, 196)/*kpp:endif palettes.h:@3430*/,
+		/*kpp:if palettes.h:@3450*/Colour(120, 88, 224)/*kpp:endif palettes.h:@3450*/, /*kpp:if palettes.h:@3468*/Colour(140, 104, 252)/*kpp:endif palettes.h:@3468*/, /*kpp:if palettes.h:@3486*/Colour(160, 136, 252)/*kpp:endif palettes.h:@3486*/, /*kpp:if palettes.h:@3504*/Colour(188, 168, 252)/*kpp:endif palettes.h:@3504*/,
+		/*kpp:if palettes.h:@3524*/Colour(0, 24, 108)/*kpp:endif palettes.h:@3524*/, /*kpp:if palettes.h:@3542*/Colour(0, 36, 132)/*kpp:endif palettes.h:@3542*/, /*kpp:if palettes.h:@3560*/Colour(0, 52, 160)/*kpp:endif palettes.h:@3560*/, /*kpp:if palettes.h:@3578*/Colour(0, 72, 184)/*kpp:endif palettes.h:@3578*/,
+		/*kpp:if palettes.h:@3598*/Colour(0, 96, 212)/*kpp:endif palettes.h:@3598*/, /*kpp:if palettes.h:@3616*/Colour(24, 120, 220)/*kpp:endif palettes.h:@3616*/, /*kpp:if palettes.h:@3634*/Colour(56, 144, 232)/*kpp:endif palettes.h:@3634*/, /*kpp:if palettes.h:@3652*/Colour(88, 168, 240)/*kpp:endif palettes.h:@3652*/,
+		/*kpp:if palettes.h:@3672*/Colour(128, 196, 252)/*kpp:endif palettes.h:@3672*/, /*kpp:if palettes.h:@3690*/Colour(188, 224, 252)/*kpp:endif palettes.h:@3690*/, /*kpp:if palettes.h:@3708*/Colour(16, 64, 96)/*kpp:endif palettes.h:@3708*/, /*kpp:if palettes.h:@3726*/Colour(24, 80, 108)/*kpp:endif palettes.h:@3726*/,
+		/*kpp:if palettes.h:@3746*/Colour(40, 96, 120)/*kpp:endif palettes.h:@3746*/, /*kpp:if palettes.h:@3764*/Colour(52, 112, 132)/*kpp:endif palettes.h:@3764*/, /*kpp:if palettes.h:@3782*/Colour(80, 140, 160)/*kpp:endif palettes.h:@3782*/, /*kpp:if palettes.h:@3800*/Colour(116, 172, 192)/*kpp:endif palettes.h:@3800*/,
+		/*kpp:if palettes.h:@3820*/Colour(156, 204, 220)/*kpp:endif palettes.h:@3820*/, /*kpp:if palettes.h:@3838*/Colour(204, 240, 252)/*kpp:endif palettes.h:@3838*/, /*kpp:if palettes.h:@3856*/Colour(172, 52, 52)/*kpp:endif palettes.h:@3856*/, /*kpp:if palettes.h:@3874*/Colour(212, 52, 52)/*kpp:endif palettes.h:@3874*/,
+		/*kpp:if palettes.h:@3894*/Colour(252, 52, 52)/*kpp:endif palettes.h:@3894*/, /*kpp:if palettes.h:@3912*/Colour(252, 100, 88)/*kpp:endif palettes.h:@3912*/, /*kpp:if palettes.h:@3930*/Colour(252, 144, 124)/*kpp:endif palettes.h:@3930*/, /*kpp:if palettes.h:@3948*/Colour(252, 184, 160)/*kpp:endif palettes.h:@3948*/,
+		/*kpp:if palettes.h:@3968*/Colour(252, 216, 200)/*kpp:endif palettes.h:@3968*/, /*kpp:if palettes.h:@3986*/Colour(252, 244, 236)/*kpp:endif palettes.h:@3986*/, /*kpp:if palettes.h:@4004*/Colour(72, 20, 112)/*kpp:endif palettes.h:@4004*/, /*kpp:if palettes.h:@4022*/Colour(92, 44, 140)/*kpp:endif palettes.h:@4022*/,
+		/*kpp:if palettes.h:@4042*/Colour(112, 68, 168)/*kpp:endif palettes.h:@4042*/, /*kpp:if palettes.h:@4060*/Colour(140, 100, 196)/*kpp:endif palettes.h:@4060*/, /*kpp:if palettes.h:@4078*/Colour(168, 136, 224)/*kpp:endif palettes.h:@4078*/, /*kpp:if palettes.h:@4096*/Colour(204, 180, 252)/*kpp:endif palettes.h:@4096*/,
+		/*kpp:if palettes.h:@4116*/Colour(204, 180, 252)/*kpp:endif palettes.h:@4116*/, /*kpp:if palettes.h:@4134*/Colour(232, 208, 252)/*kpp:endif palettes.h:@4134*/, /*kpp:if palettes.h:@4152*/Colour(60, 0, 0)/*kpp:endif palettes.h:@4152*/, /*kpp:if palettes.h:@4170*/Colour(92, 0, 0)/*kpp:endif palettes.h:@4170*/,
+		/*kpp:if palettes.h:@4190*/Colour(128, 0, 0)/*kpp:endif palettes.h:@4190*/, /*kpp:if palettes.h:@4208*/Colour(160, 0, 0)/*kpp:endif palettes.h:@4208*/, /*kpp:if palettes.h:@4226*/Colour(196, 0, 0)/*kpp:endif palettes.h:@4226*/, /*kpp:if palettes.h:@4244*/Colour(224, 0, 0)/*kpp:endif palettes.h:@4244*/,
+		/*kpp:if palettes.h:@4264*/Colour(252, 0, 0)/*kpp:endif palettes.h:@4264*/, /*kpp:if palettes.h:@4282*/Colour(252, 80, 0)/*kpp:endif palettes.h:@4282*/, /*kpp:if palettes.h:@4300*/Colour(252, 108, 0)/*kpp:endif palettes.h:@4300*/, /*kpp:if palettes.h:@4318*/Colour(252, 136, 0)/*kpp:endif palettes.h:@4318*/,
+		/*kpp:if palettes.h:@4338*/Colour(252, 164, 0)/*kpp:endif palettes.h:@4338*/, /*kpp:if palettes.h:@4356*/Colour(252, 192, 0)/*kpp:endif palettes.h:@4356*/, /*kpp:if palettes.h:@4374*/Colour(252, 220, 0)/*kpp:endif palettes.h:@4374*/, /*kpp:if palettes.h:@4392*/Colour(252, 252, 0)/*kpp:endif palettes.h:@4392*/,
+		/*kpp:if palettes.h:@4412*/Colour(204, 136, 8)/*kpp:endif palettes.h:@4412*/, /*kpp:if palettes.h:@4430*/Colour(228, 144, 4)/*kpp:endif palettes.h:@4430*/, /*kpp:if palettes.h:@4448*/Colour(252, 156, 0)/*kpp:endif palettes.h:@4448*/, /*kpp:if palettes.h:@4466*/Colour(252, 176, 48)/*kpp:endif palettes.h:@4466*/,
+		/*kpp:if palettes.h:@4486*/Colour(252, 196, 100)/*kpp:endif palettes.h:@4486*/, /*kpp:if palettes.h:@4504*/Colour(252, 216, 152)/*kpp:endif palettes.h:@4504*/, /*kpp:if palettes.h:@4522*/Colour(8, 24, 88)/*kpp:endif palettes.h:@4522*/, /*kpp:if palettes.h:@4540*/Colour(12, 36, 104)/*kpp:endif palettes.h:@4540*/,
+		/*kpp:if palettes.h:@4560*/Colour(20, 52, 124)/*kpp:endif palettes.h:@4560*/, /*kpp:if palettes.h:@4578*/Colour(28, 68, 140)/*kpp:endif palettes.h:@4578*/, /*kpp:if palettes.h:@4596*/Colour(40, 92, 164)/*kpp:endif palettes.h:@4596*/, /*kpp:if palettes.h:@4614*/Colour(56, 120, 188)/*kpp:endif palettes.h:@4614*/,
+		/*kpp:if palettes.h:@4634*/Colour(72, 152, 216)/*kpp:endif palettes.h:@4634*/, /*kpp:if palettes.h:@4652*/Colour(100, 172, 224)/*kpp:endif palettes.h:@4652*/, /*kpp:if palettes.h:@4670*/Colour(92, 156, 52)/*kpp:endif palettes.h:@4670*/, /*kpp:if palettes.h:@4688*/Colour(108, 176, 64)/*kpp:endif palettes.h:@4688*/,
+		/*kpp:if palettes.h:@4708*/Colour(124, 200, 76)/*kpp:endif palettes.h:@4708*/, /*kpp:if palettes.h:@4726*/Colour(144, 224, 92)/*kpp:endif palettes.h:@4726*/, /*kpp:if palettes.h:@4744*/Colour(224, 244, 252)/*kpp:endif palettes.h:@4744*/, /*kpp:if palettes.h:@4762*/Colour(204, 240, 252)/*kpp:endif palettes.h:@4762*/,
+		/*kpp:if palettes.h:@4782*/Colour(180, 220, 236)/*kpp:endif palettes.h:@4782*/, /*kpp:if palettes.h:@4800*/Colour(132, 188, 216)/*kpp:endif palettes.h:@4800*/, /*kpp:if palettes.h:@4818*/Colour(88, 152, 172)/*kpp:endif palettes.h:@4818*/,
+		/* unused pink */
+		                                                      /*kpp:if palettes.h:@4912*/Colour(212, 0, 212)/*kpp:endif palettes.h:@4912*/,
+		/*kpp:if palettes.h:@4932*/Colour(212, 0, 212)/*kpp:endif palettes.h:@4932*/, /*kpp:if palettes.h:@4950*/Colour(212, 0, 212)/*kpp:endif palettes.h:@4950*/, /*kpp:if palettes.h:@4968*/Colour(212, 0, 212)/*kpp:endif palettes.h:@4968*/, /*kpp:if palettes.h:@4986*/Colour(212, 0, 212)/*kpp:endif palettes.h:@4986*/,
+		/*kpp:if palettes.h:@5006*/Colour(212, 0, 212)/*kpp:endif palettes.h:@5006*/, /*kpp:if palettes.h:@5024*/Colour(212, 0, 212)/*kpp:endif palettes.h:@5024*/, /*kpp:if palettes.h:@5042*/Colour(212, 0, 212)/*kpp:endif palettes.h:@5042*/, /*kpp:if palettes.h:@5060*/Colour(212, 0, 212)/*kpp:endif palettes.h:@5060*/,
+		/*kpp:if palettes.h:@5080*/Colour(212, 0, 212)/*kpp:endif palettes.h:@5080*/, /*kpp:if palettes.h:@5098*/Colour(212, 0, 212)/*kpp:endif palettes.h:@5098*/, /*kpp:if palettes.h:@5116*/Colour(212, 0, 212)/*kpp:endif palettes.h:@5116*/,
+		/* Palette animated colours (filled with data from #ExtraPaletteValues) */
+		                                                      /*kpp:if palettes.h:@5267*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5267*/,
+		/*kpp:if palettes.h:@5287*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5287*/, /*kpp:if palettes.h:@5305*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5305*/, /*kpp:if palettes.h:@5323*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5323*/, /*kpp:if palettes.h:@5341*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5341*/,
+		/*kpp:if palettes.h:@5361*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5361*/, /*kpp:if palettes.h:@5379*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5379*/, /*kpp:if palettes.h:@5397*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5397*/, /*kpp:if palettes.h:@5415*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5415*/,
+		/*kpp:if palettes.h:@5435*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5435*/, /*kpp:if palettes.h:@5453*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5453*/, /*kpp:if palettes.h:@5471*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5471*/, /*kpp:if palettes.h:@5489*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5489*/,
+		/*kpp:if palettes.h:@5509*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5509*/, /*kpp:if palettes.h:@5527*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5527*/, /*kpp:if palettes.h:@5545*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5545*/, /*kpp:if palettes.h:@5563*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5563*/,
+		/*kpp:if palettes.h:@5583*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5583*/, /*kpp:if palettes.h:@5601*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5601*/, /*kpp:if palettes.h:@5619*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5619*/, /*kpp:if palettes.h:@5637*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5637*/,
+		/*kpp:if palettes.h:@5657*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5657*/, /*kpp:if palettes.h:@5675*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5675*/, /*kpp:if palettes.h:@5693*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5693*/, /*kpp:if palettes.h:@5711*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5711*/,
+		/*kpp:if palettes.h:@5731*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5731*/, /*kpp:if palettes.h:@5749*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5749*/, /*kpp:if palettes.h:@5767*/Colour(0, 0, 0)/*kpp:endif palettes.h:@5767*/,
+		/* pure white */
+		                                                      /*kpp:if palettes.h:@5860*/Colour(252, 252, 252)/*kpp:endif palettes.h:@5860*/
+	},
+	0,  // First dirty
+	256 // Dirty count
+};
+
+/** Description of the length of the palette cycle animations */
+const uint EPV_CYCLES_DARK_WATER    =  5; ///< length of the dark blue water animation
+const uint EPV_CYCLES_LIGHTHOUSE    =  4; ///< length of the lighthouse/stadium animation
+const uint EPV_CYCLES_OIL_REFINERY  =  7; ///< length of the oil refinery's fire animation
+const uint EPV_CYCLES_FIZZY_DRINK   =  5; ///< length of the fizzy drinks animation
+const uint EPV_CYCLES_GLITTER_WATER = 15; ///< length of the glittery water animation
+
+/** Description of tables for the palette animation */
+struct ExtraPaletteValues {
+	Colour dark_water[EPV_CYCLES_DARK_WATER];               ///< dark blue water
+	Colour dark_water_toyland[EPV_CYCLES_DARK_WATER];       ///< dark blue water Toyland
+	Colour lighthouse[EPV_CYCLES_LIGHTHOUSE];               ///< lighthouse & stadium
+	Colour oil_refinery[EPV_CYCLES_OIL_REFINERY];           ///< oil refinery
+	Colour fizzy_drink[EPV_CYCLES_FIZZY_DRINK];             ///< fizzy drinks
+	Colour glitter_water[EPV_CYCLES_GLITTER_WATER];         ///< glittery water
+	Colour glitter_water_toyland[EPV_CYCLES_GLITTER_WATER]; ///< glittery water Toyland
+};
+
+/** Actual palette animation tables */
+const ExtraPaletteValues _extra_palette_values = {
+	/* dark blue water */
+	{ /*kpp:if palettes.h:@7233*/Colour(32, 68, 112)/*kpp:endif palettes.h:@7233*/, /*kpp:if palettes.h:@7251*/Colour(36, 72, 116)/*kpp:endif palettes.h:@7251*/, /*kpp:if palettes.h:@7269*/Colour(40, 76, 120)/*kpp:endif palettes.h:@7269*/, /*kpp:if palettes.h:@7287*/Colour(44, 80, 124)/*kpp:endif palettes.h:@7287*/,
+	  /*kpp:if palettes.h:@7308*/Colour(48, 84, 128)/*kpp:endif palettes.h:@7308*/ },
+
+	/* dark blue water Toyland */
+	{ /*kpp:if palettes.h:@7363*/Colour(28, 108, 124)/*kpp:endif palettes.h:@7363*/, /*kpp:if palettes.h:@7381*/Colour(32, 112, 128)/*kpp:endif palettes.h:@7381*/, /*kpp:if palettes.h:@7399*/Colour(36, 116, 132)/*kpp:endif palettes.h:@7399*/, /*kpp:if palettes.h:@7417*/Colour(40, 120, 136)/*kpp:endif palettes.h:@7417*/,
+	  /*kpp:if palettes.h:@7438*/Colour(44, 124, 140)/*kpp:endif palettes.h:@7438*/ },
+
+	/* lighthouse & stadium */
+	{ /*kpp:if palettes.h:@7490*/Colour(240, 208, 0)/*kpp:endif palettes.h:@7490*/, /*kpp:if palettes.h:@7508*/Colour(0, 0, 0)/*kpp:endif palettes.h:@7508*/, /*kpp:if palettes.h:@7526*/Colour(0, 0, 0)/*kpp:endif palettes.h:@7526*/, /*kpp:if palettes.h:@7544*/Colour(0, 0, 0)/*kpp:endif palettes.h:@7544*/ },
+
+	/* oil refinery */
+	{ /*kpp:if palettes.h:@7588*/Colour(252, 60, 0)/*kpp:endif palettes.h:@7588*/, /*kpp:if palettes.h:@7606*/Colour(252, 84, 0)/*kpp:endif palettes.h:@7606*/, /*kpp:if palettes.h:@7624*/Colour(252, 108, 0)/*kpp:endif palettes.h:@7624*/, /*kpp:if palettes.h:@7642*/Colour(252, 124, 0)/*kpp:endif palettes.h:@7642*/,
+	  /*kpp:if palettes.h:@7663*/Colour(252, 148, 0)/*kpp:endif palettes.h:@7663*/, /*kpp:if palettes.h:@7681*/Colour(252, 172, 0)/*kpp:endif palettes.h:@7681*/, /*kpp:if palettes.h:@7699*/Colour(252, 196, 0)/*kpp:endif palettes.h:@7699*/ },
+
+	/* fizzy drinks */
+	{ /*kpp:if palettes.h:@7743*/Colour(76, 24, 8)/*kpp:endif palettes.h:@7743*/, /*kpp:if palettes.h:@7761*/Colour(108, 44, 24)/*kpp:endif palettes.h:@7761*/, /*kpp:if palettes.h:@7779*/Colour(144, 72, 52)/*kpp:endif palettes.h:@7779*/, /*kpp:if palettes.h:@7797*/Colour(176, 108, 84)/*kpp:endif palettes.h:@7797*/,
+	  /*kpp:if palettes.h:@7818*/Colour(212, 148, 128)/*kpp:endif palettes.h:@7818*/ },
+
+	/* glittery water */
+	{ /*kpp:if palettes.h:@7864*/Colour(216, 244, 252)/*kpp:endif palettes.h:@7864*/, /*kpp:if palettes.h:@7882*/Colour(172, 208, 224)/*kpp:endif palettes.h:@7882*/, /*kpp:if palettes.h:@7900*/Colour(132, 172, 196)/*kpp:endif palettes.h:@7900*/, /*kpp:if palettes.h:@7918*/Colour(100, 132, 168)/*kpp:endif palettes.h:@7918*/,
+	  /*kpp:if palettes.h:@7939*/Colour(72, 100, 144)/*kpp:endif palettes.h:@7939*/, /*kpp:if palettes.h:@7957*/Colour(72, 100, 144)/*kpp:endif palettes.h:@7957*/, /*kpp:if palettes.h:@7975*/Colour(72, 100, 144)/*kpp:endif palettes.h:@7975*/, /*kpp:if palettes.h:@7993*/Colour(72, 100, 144)/*kpp:endif palettes.h:@7993*/,
+	  /*kpp:if palettes.h:@8014*/Colour(72, 100, 144)/*kpp:endif palettes.h:@8014*/, /*kpp:if palettes.h:@8032*/Colour(72, 100, 144)/*kpp:endif palettes.h:@8032*/, /*kpp:if palettes.h:@8050*/Colour(72, 100, 144)/*kpp:endif palettes.h:@8050*/, /*kpp:if palettes.h:@8068*/Colour(72, 100, 144)/*kpp:endif palettes.h:@8068*/,
+	  /*kpp:if palettes.h:@8089*/Colour(100, 132, 168)/*kpp:endif palettes.h:@8089*/, /*kpp:if palettes.h:@8107*/Colour(132, 172, 196)/*kpp:endif palettes.h:@8107*/, /*kpp:if palettes.h:@8125*/Colour(172, 208, 224)/*kpp:endif palettes.h:@8125*/ },
+
+	/* glittery water Toyland */
+	{ /*kpp:if palettes.h:@8179*/Colour(216, 244, 252)/*kpp:endif palettes.h:@8179*/, /*kpp:if palettes.h:@8197*/Colour(180, 220, 232)/*kpp:endif palettes.h:@8197*/, /*kpp:if palettes.h:@8215*/Colour(148, 200, 216)/*kpp:endif palettes.h:@8215*/, /*kpp:if palettes.h:@8233*/Colour(116, 180, 196)/*kpp:endif palettes.h:@8233*/,
+	  /*kpp:if palettes.h:@8254*/Colour(92, 164, 184)/*kpp:endif palettes.h:@8254*/, /*kpp:if palettes.h:@8272*/Colour(92, 164, 184)/*kpp:endif palettes.h:@8272*/, /*kpp:if palettes.h:@8290*/Colour(92, 164, 184)/*kpp:endif palettes.h:@8290*/, /*kpp:if palettes.h:@8308*/Colour(92, 164, 184)/*kpp:endif palettes.h:@8308*/,
+	  /*kpp:if palettes.h:@8329*/Colour(92, 164, 184)/*kpp:endif palettes.h:@8329*/, /*kpp:if palettes.h:@8347*/Colour(92, 164, 184)/*kpp:endif palettes.h:@8347*/, /*kpp:if palettes.h:@8365*/Colour(92, 164, 184)/*kpp:endif palettes.h:@8365*/, /*kpp:if palettes.h:@8383*/Colour(92, 164, 184)/*kpp:endif palettes.h:@8383*/,
+	  /*kpp:if palettes.h:@8404*/Colour(116, 180, 196)/*kpp:endif palettes.h:@8404*/, /*kpp:if palettes.h:@8422*/Colour(148, 200, 216)/*kpp:endif palettes.h:@8422*/, /*kpp:if palettes.h:@8440*/Colour(180, 220, 232)/*kpp:endif palettes.h:@8440*/ }
+};

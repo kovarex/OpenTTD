@@ -1,0 +1,143 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file newgrf_act0_roadstops.cpp NewGRF Action 0x00 handler for roadstops. */
+
+/**
+ * Ignore properties for roadstops
+ * @param prop The property to ignore.
+ * @param buf The property value.
+ * @return ChangeInfoResult.
+ */
+private ChangeInfoResult IgnoreRoadStopProperty(uint prop, ByteReader &buf)
+{
+	ChangeInfoResult ret = ChangeInfoResult::Success;
+
+	switch (prop) {
+		case 0x09, 0x0C, 0x0F, 0x11:
+			buf.ReadByte();
+
+		case 0x0A, 0x0B, 0x0E, 0x10, 0x15:
+			buf.ReadWord();
+
+		case 0x08, 0x0D, 0x12:
+			buf.ReadDWord();
+
+		case 0x13, 0x14:
+			buf.Skip(buf.ReadExtendedByte());
+
+		case 0x16: // Badge list
+			SkipBadgeList(buf);
+
+		default:
+			ret = ChangeInfoResult::Unknown;
+	}
+
+	return ret;
+}
+
+private ChangeInfoResult RoadStopChangeInfo(uint first, uint last, i32 prop, ByteReader &buf)
+{
+	ChangeInfoResult ret = ChangeInfoResult::Success;
+
+	if (last > NUM_ROADSTOPS_PER_GRF) {
+		/*kpp:if newgrf_act0_roadstops.cpp:@1851*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RoadStopChangeInfo: RoadStop ", last, " is invalid, max ", NUM_ROADSTOPS_PER_GRF, ", ignoring"));/*kpp:endif newgrf_act0_roadstops.cpp:@1851*/
+		return ChangeInfoResult::InvalidId;
+	}
+
+	if (_cur_gps.grffile->roadstops.size() < last) _cur_gps.grffile->roadstops.resize(last);
+
+	for (uint id = first; id < last; ++id) {
+		auto &rs = _cur_gps.grffile->roadstops[id];
+
+		if (rs == nullptr && prop != 0x08) {
+			/*kpp:if newgrf_act0_roadstops.cpp:@2233*/if ((Severity::Error) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (Severity::Error))) GrfMsgI(Severity::Error, std::toString("RoadStopChangeInfo: Attempt to modify undefined road stop ", id, ", ignoring"));/*kpp:endif newgrf_act0_roadstops.cpp:@2233*/
+			ChangeInfoResult cir = IgnoreRoadStopProperty(prop, buf);
+			if (cir > ret) ret = cir;
+			continue;
+		}
+
+		switch (prop) {
+			case 0x08: // Road Stop Class ID
+				if (rs == nullptr) {
+					rs = std::makeUnique<RoadStopSpec>();
+				}
+
+				rs->class_index = RoadStopClass::Allocate(buf.ReadLabel<RoadStopClass::GlobalID>());
+
+			case 0x09: // Road stop type
+				rs->stop_type = RoadStopAvailabilityType{buf.ReadByte()};
+
+			case 0x0A: // Road Stop Name
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, &rs->name);
+
+			case 0x0B: // Road Stop Class name
+				AddStringForMapping(GRFStringID{buf.ReadWord()}, [rs = rs.get()](StringID str) { RoadStopClass::Get(rs->class_index)->name = str; });
+
+			case 0x0C: // The draw modes
+				rs->draw_mode = RoadStopDrawModes{buf.ReadByte()};
+
+			case 0x0D: // Cargo types for random triggers
+				rs->cargo_triggers = TranslateRefitMask(buf.ReadDWord());
+
+			case 0x0E: // Animation info
+				rs->animation.frames = buf.ReadByte();
+				rs->animation.status = AnimationStatus{buf.ReadByte()};
+
+			case 0x0F: // Animation speed
+				rs->animation.speed = buf.ReadByte();
+
+			case 0x10: // Animation triggers
+				rs->animation.triggers = StationAnimationTriggers{buf.ReadWord()};
+
+			case 0x11: // Callback mask
+				rs->callback_mask = RoadStopCallbackMasks{buf.ReadByte()};
+
+			case 0x12: // General flags
+				rs->flags = static_cast<RoadStopSpecFlags>(buf.ReadDWord()); // Future-proofing, size this as 4 bytes, but we only need one byte's worth of flags at present
+
+			case 0x13: { // Minimum bridge height for each of the roadstop's tile layouts.
+				u16 tiles = buf.ReadExtendedByte();
+				for (uint j = 0; j != tiles; ++j) {
+					if (j < std::size(rs->bridgeable_info)) {
+						rs->bridgeable_info[j].height = buf.ReadByte();
+					} else {
+						buf.ReadByte();
+					}
+				}
+			}
+
+			case 0x14: { // Disallowed pillars for each of the roadstop's tile layouts.
+				u16 tiles = buf.ReadExtendedByte();
+				for (uint j = 0; j != tiles; ++j) {
+					if (j < std::size(rs->bridgeable_info)) {
+						rs->bridgeable_info[j].disallowed_pillars = BridgePillarFlags{buf.ReadByte()};
+					} else {
+						buf.ReadByte();
+					}
+				}
+			}
+
+			case 0x15: // Cost multipliers
+				rs->build_cost_multiplier = buf.ReadByte();
+				rs->clear_cost_multiplier = buf.ReadByte();
+
+			case 0x16: // Badge list
+				rs->badges = ReadBadgeList(buf, GrfSpecFeature::RoadStops);
+
+			default:
+				ret = ChangeInfoResult::Unknown;
+		}
+	}
+
+	return ret;
+}
+
+/** @copybrief GrfChangeInfoHandler::Reserve @return Always ChangeInfoResult::Unhandled. */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::RoadStops>::Reserve(uint, uint, i32, ByteReader &) { return ChangeInfoResult::Unhandled; }
+/** @copydoc GrfChangeInfoHandler::Activation */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::RoadStops>::Activation(uint first, uint last, i32 prop, ByteReader &buf) { return RoadStopChangeInfo(first, last, prop, buf); }

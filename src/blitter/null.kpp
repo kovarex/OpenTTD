@@ -1,0 +1,68 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file null.hpp The blitter that doesn't blit. */
+
+/*kpp:if null.hpp:0*/
+// macro written out at its uses: BLITTER_NULL_HPP
+
+/** Blitter that does nothing. */
+class Blitter_Null : public Blitter {
+public:
+	u8 GetScreenDepth() override { return 0; }
+	void Draw(Blitter::BlitterParams *, BlitterMode, ZoomLevel) override {};
+	void DrawColourMappingRect(void *, i32, i32, PaletteID) override {};
+	Sprite *Encode(SpriteType sprite_type, const SpriteLoader::SpriteCollection &sprite, SpriteAllocator &allocator) override;
+	void *MoveTo(void *, i32, i32) override { return nullptr; };
+	void SetPixel(void *, i32, i32, PixelColour) override {};
+	void DrawRect(void *, i32, i32, PixelColour) override {};
+	void DrawLine(void *, i32, i32, i32, i32, i32, i32, PixelColour, i32, i32) override {};
+	void CopyFromBuffer(void *, const void *, i32, i32) override {};
+	void CopyToBuffer(const void *, void *, i32, i32) override {};
+	void CopyImageToBuffer(const void *, void *, i32, i32, i32) override {};
+	void ScrollBuffer(void *, i32 &, i32 &, i32 &, i32 &, i32, i32) override {};
+	usize BufferSize(uint, uint) override { return 0; };
+	void PaletteAnimate(const Palette &) override { };
+	Blitter::PaletteAnimation UsePaletteAnimation() override { return Blitter::PaletteAnimation::None; };
+
+	std::StringView GetName() override { return "null"; }
+};
+
+/** Factory for the blitter that does nothing. */
+class FBlitter_Null : public BlitterFactory {
+public:
+	FBlitter_Null() : BlitterFactory("null", "Null Blitter (does nothing)") {}
+	std::UniquePtr<Blitter> CreateInstance() override { return std::makeUnique<Blitter_Null>(); }
+};
+
+/*kpp:endif null.hpp:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file null.cpp A blitter that doesn't blit. */
+
+/** Instantiation of the null blitter factory. */
+private FBlitter_Null iFBlitter_Null;
+
+Sprite *Blitter_Null::Encode(SpriteType, const SpriteLoader::SpriteCollection &sprite, SpriteAllocator &allocator)
+{
+	Sprite *dest_sprite;
+	dest_sprite = allocator.Allocate<Sprite>(sizeof(*dest_sprite));
+
+	const auto &root_sprite = sprite.Root();
+	dest_sprite->height = root_sprite.height;
+	dest_sprite->width = root_sprite.width;
+	dest_sprite->x_offs = root_sprite.x_offs;
+	dest_sprite->y_offs = root_sprite.y_offs;
+
+	return dest_sprite;
+}

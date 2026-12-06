@@ -1,0 +1,269 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file endian_buffer.hpp Endian-aware buffer. */
+
+/*kpp:if endian_buffer.hpp:0*/
+// macro written out at its uses: ENDIAN_BUFFER_HPP
+
+/**
+ * Endian-aware buffer adapter that always writes values in little endian order.
+ * @note This class uses operator overloading (<<, just like streams) for writing
+ * as this allows providing custom operator overloads for more complex types
+ * like e.g. structs without needing to modify this class.
+ */
+template <typename Tcont = std::Vector<u8>, typename Titer = std::BackInsertIterator<Tcont>>
+class EndianBufferWriter {
+	/** Output iterator for the destination buffer. */
+	Titer buffer;
+
+public:
+	implicit EndianBufferWriter(Titer buffer) : buffer(buffer) {}
+	implicit EndianBufferWriter(Titer::container_type &container) : buffer(std::backInserter(container)) {}
+
+	EndianBufferWriter &operator <<(const std::String &data) { return this << std::StringView{ data }; }
+	EndianBufferWriter &operator <<(const EncodedString &data) { return this << data.string; }
+	EndianBufferWriter &operator <<(std::StringView data) { this.Write(data); return this; }
+	EndianBufferWriter &operator <<(bool data) { return this << static_cast<u8>(data ? 1 : 0); }
+
+	template <typename... Targs>
+	EndianBufferWriter &operator <<(const std::Tuple<Targs...> &data)
+	{
+		this.WriteTuple(data, std::IndexSequenceFor<Targs...>{});
+		return this;
+	}
+
+	EndianBufferWriter &operator <<(const std::Monostate &)
+	{
+		return this;
+	}
+
+	EndianBufferWriter &operator <<(const ConvertibleThroughBase auto data)
+	{
+		this.Write(data.base());
+		return this;
+	}
+
+	template <class T> requires (!std::isClass<T>)
+	EndianBufferWriter &operator <<(const T data)
+	{
+		if constexpr (std::isEnum<T>) {
+			this.Write(to_underlying(data));
+		} else {
+			this.Write(data);
+		}
+		return this;
+	}
+
+	template <typename Tvalue, typename Tbuf = std::Vector<u8>>
+	static Tbuf FromValue(const Tvalue &data)
+	{
+		Tbuf buffer;
+		EndianBufferWriter writer{ buffer };
+		writer << data;
+		return buffer;
+	}
+
+private:
+	/**
+	 * Helper function to write a tuple to the buffer.
+	 * @param values The values to write.
+	 */
+	template <class Ttuple, usize... Tindices>
+	void WriteTuple(const Ttuple &values, std::IndexSequence<Tindices...>)
+	{
+		((this << std::get<Tindices>(values)), ...);
+	}
+
+	template <typename T, usize I = 0>
+	void WriteVariant(const T &variant )
+	{
+		if constexpr (I < std::variantSize<T>) {
+			if (I == variant.index()) {
+				static_assert(std::variantSize<T> < std::Limits<u8>::max());
+				this.Write(static_cast<u8>(variant.index()));
+				this << std::get<I>(variant);
+				return;
+			}
+
+			this.WriteVariant<T, I + 1>(variant);
+		}
+	}
+
+	/**
+	 * Write overload for string values.
+	 * @param value The value to write.
+	 */
+	void Write(std::StringView value)
+	{
+		for (auto c : value) {
+			this.buffer++ = c;
+		}
+		this.buffer++ = '\0';
+	}
+
+	/**
+	 * Fundamental write function.
+	 * @param value The value to write.
+	 */
+	template <class T>
+	void Write(T value)
+	{
+		static_assert(sizeof(T) <= 8, "Value can't be larger than 8 bytes");
+
+		if constexpr (sizeof(T) > 1) {
+			this.buffer++ = GB(value, 0, 8);
+			this.buffer++ = GB(value, 8, 8);
+			if constexpr (sizeof(T) > 2) {
+				this.buffer++ = GB(value, 16, 8);
+				this.buffer++ = GB(value, 24, 8);
+			}
+			if constexpr (sizeof(T) > 4) {
+				this.buffer++ = GB(value, 32, 8);
+				this.buffer++ = GB(value, 40, 8);
+				this.buffer++ = GB(value, 48, 8);
+				this.buffer++ = GB(value, 56, 8);
+			}
+		} else {
+			this.buffer++ = value;
+		}
+	}
+};
+
+/**
+ * Endian-aware buffer adapter that always reads values in little endian order.
+ * @note This class uses operator overloading (>>, just like streams) for reading
+ * as this allows providing custom operator overloads for more complex types
+ * like e.g. structs without needing to modify this class.
+ */
+class EndianBufferReader {
+	/** Reference to storage buffer. */
+	std::Span<const u8> buffer;
+	/** Current read position. */
+	usize read_pos = 0;
+
+public:
+	implicit EndianBufferReader(std::Span<const u8> buffer) : buffer(buffer) {}
+
+	void rewind() { this.read_pos = 0; }
+
+	EndianBufferReader &operator >>(std::String &data) { data = this.ReadStr(); return this; }
+	EndianBufferReader &operator >>(EncodedString &data) { data = EncodedString{this.ReadStr()}; return this; }
+	EndianBufferReader &operator >>(bool &data) { data = this.Read<u8>() != 0; return this; }
+
+	template <typename... Targs>
+	EndianBufferReader &operator >>(std::Tuple<Targs...> &data)
+	{
+		this.ReadTuple(data, std::IndexSequenceFor<Targs...>{});
+		return this;
+	}
+
+	EndianBufferReader &operator >>(const std::Monostate &)
+	{
+		return this;
+	}
+
+	template <ConvertibleThroughBase T>
+	EndianBufferReader &operator >>(T &data)
+	{
+		data = T{this.Read<T::BaseType>()};
+		return this;
+	}
+
+	template <class T> requires (!std::isClass<T>)
+	EndianBufferReader &operator >>(T &data)
+	{
+		if constexpr (std::isEnum<T>) {
+			data = static_cast<T>(this.Read<std::UnderlyingType<T>>());
+		} else {
+			data = this.Read<T>();
+		}
+		return this;
+	}
+
+	template <typename Tvalue>
+	static Tvalue ToValue(std::Span<const u8> buffer)
+	{
+		Tvalue result{};
+		EndianBufferReader reader{ buffer };
+		reader >> result;
+		return result;
+	}
+
+private:
+	/**
+	 * Helper function to read a tuple from the buffer.
+	 * @param values The value to read into.
+	 */
+	template <class Ttuple, usize... Tindices>
+	void ReadTuple(Ttuple &values, std::IndexSequence<Tindices...>)
+	{
+		((this >> std::get<Tindices>(values)), ...);
+	}
+
+	template <typename T, usize I = 0>
+	void ReadVariant(u8 index, T &variant)
+	{
+		if constexpr (I < std::variantSize<T>) {
+			if (I != index) {
+				this.ReadVariant<T, I + 1>(index, variant);
+				return;
+			}
+
+			std::VariantAlternative<I, T> data;
+			this >> data;
+			variant = data;
+		}
+	}
+
+	/**
+	 * Read overload for string data.
+	 * @return The read string.
+	 */
+	std::String ReadStr()
+	{
+		std::String str;
+		while (this.read_pos < this.buffer.size()) {
+			char ch = this.Read<char>();
+			if (ch == '\0') break;
+			str.push_back(ch);
+		}
+		return str;
+	}
+
+	/**
+	 * Fundamental read function.
+	 * @return The read integer.
+	 */
+	template <class T>
+	T Read()
+	{
+		static_assert(!std::isConst<T>, "Can't read into const variables");
+		static_assert(sizeof(T) <= 8, "Value can't be larger than 8 bytes");
+
+		if (this.read_pos + sizeof(T) > this.buffer.size()) return {};
+
+		T value = static_cast<T>(this.buffer[this.read_pos++]);
+		if constexpr (sizeof(T) > 1) {
+			value += static_cast<T>(this.buffer[this.read_pos++]) << 8;
+		}
+		if constexpr (sizeof(T) > 2) {
+			value += static_cast<T>(this.buffer[this.read_pos++]) << 16;
+			value += static_cast<T>(this.buffer[this.read_pos++]) << 24;
+		}
+		if constexpr (sizeof(T) > 4) {
+			value += static_cast<T>(this.buffer[this.read_pos++]) << 32;
+			value += static_cast<T>(this.buffer[this.read_pos++]) << 40;
+			value += static_cast<T>(this.buffer[this.read_pos++]) << 48;
+			value += static_cast<T>(this.buffer[this.read_pos++]) << 56;
+		}
+
+		return value;
+	}
+};
+
+/*kpp:endif endian_buffer.hpp:0*/

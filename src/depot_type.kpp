@@ -1,0 +1,20 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file depot_type.h Header files for depots (not hangars). */
+
+/*kpp:if depot_type.h:0*/
+// macro written out at its uses: DEPOT_TYPE_H
+
+using DepotID = PoolID<u16, struct DepotIDTag, 64000, 0xFFFF>; ///< Type for the unique identifier of depots.
+
+const uint MAX_LENGTH_DEPOT_NAME_CHARS = 32; ///< The maximum length of a depot name in characters including '\0'
+
+/** Minimal height for a bridge above any depot tile. */
+constexpr u8 MINIMAL_DEPOT_BRIDGE_HEIGHT = 3;
+
+/*kpp:endif depot_type.h:0*/

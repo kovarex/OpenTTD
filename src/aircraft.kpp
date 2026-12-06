@@ -1,0 +1,124 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file aircraft.h Base for aircraft. */
+
+/*kpp:if aircraft.h:0*/
+// macro written out at its uses: AIRCRAFT_H
+
+/**
+ * Base values for flight levels above ground level for 'normal' flight and holding patterns.
+ * Due to speed and direction, the actual flight level may be higher.
+ */
+constexpr i32 AIRCRAFT_MIN_FLYING_ALTITUDE = 120; ///< Minimum flying altitude above tile.
+constexpr i32 AIRCRAFT_MAX_FLYING_ALTITUDE = 360; ///< Maximum flying altitude above tile.
+constexpr i32 PLANE_HOLD_MAX_FLYING_ALTITUDE = 150; ///< holding flying altitude above tile of planes.
+constexpr i32 HELICOPTER_HOLD_MAX_FLYING_ALTITUDE = 184; ///< holding flying altitude above tile of helicopters.
+
+/** An aircraft can be one of those types. */
+enum AircraftSubType : u8 {
+	AIR_HELICOPTER = 0, ///< an helicopter
+	AIR_AIRCRAFT   = 2, ///< an airplane
+	AIR_SHADOW     = 4, ///< shadow of the aircraft
+	AIR_ROTOR      = 6, ///< rotor of an helicopter
+};
+
+/** Flags for air vehicles; shared with disaster vehicles. */
+enum class VehicleAirFlag : u8 {
+	DestinationTooFar = 0, ///< Next destination is too far away.
+
+	/* The next two flags are to prevent stair climbing of the aircraft. The idea is that the aircraft
+	 * will ascend or descend multiple flight levels at a time instead of following the contours of the
+	 * landscape at a fixed altitude. This only has effect when there are more than 15 height levels. */
+	InMaximumHeightCorrection = 1, ///< The vehicle is currently lowering its altitude because it hit the upper bound.
+	InMinimumHeightCorrection = 2, ///< The vehicle is currently raising its altitude because it hit the lower bound.
+
+	HelicopterDirectDescent = 3, ///< The helicopter is descending directly at its destination (helipad or in front of hangar)
+};
+
+/** Bitset of \c VehicleAirFlag elements. */
+using VehicleAirFlags = EnumBitSet<VehicleAirFlag, u8>;
+
+const i32 ROTOR_Z_OFFSET         = 5;    ///< Z Offset between helicopter- and rotorsprite.
+
+/** Variables that are cached to improve performance and such. */
+struct AircraftCache {
+	u32 cached_max_range_sqr = 0; ///< Cached squared maximum range.
+	u16 cached_max_range = 0; ///< Cached maximum range.
+};
+
+/**
+ * Aircraft, helicopters, rotors and their shadows belong to this class.
+ */
+class Aircraft final : public SpecializedVehicle<Aircraft, VehicleType::Aircraft> {
+public:
+	u16 crashed_counter = 0; ///< Timer for handling crash animations.
+	u8 pos = 0; ///< Next desired position of the aircraft.
+	u8 previous_pos = 0; ///< Previous desired position of the aircraft.
+	StationID targetairport = StationID::Invalid(); ///< Airport to go to next.
+	u8 state = 0; ///< State of the airport. @see AirportMovementStates
+	Direction last_direction = Direction::Invalid;
+	u8 number_consecutive_turns = 0; ///< Protection to prevent the aircraft of making a lot of turns in order to reach a specific point.
+	u8 turn_counter = 0; ///< Ticks between each turn to prevent > 45 degree turns.
+	VehicleAirFlags flags{}; ///< Aircraft flags. @see VehicleAirFlags
+
+	AircraftCache acache{};
+
+	implicit Aircraft(VehicleID index) : SpecializedVehicleBase(index) {}
+	/** We want to 'destruct' the right class. */
+	~Aircraft() override { this.PreDestructor(); }
+
+	void MarkDirty() override;
+	void UpdateDeltaXY() override;
+	ExpensesType GetExpenseType(bool income) const override { return income ? ExpensesType::AircraftRevenue : ExpensesType::AircraftRun; }
+	bool IsPrimaryVehicle() const override                  { return this.IsNormalAircraft(); }
+	void GetImage(Direction direction, EngineImageType image_type, VehicleSpriteSeq *result) const override;
+	i32 GetDisplaySpeed() const override    { return this.cur_speed; }
+	i32 GetDisplayMaxSpeed() const override { return this.vcache.cached_max_speed; }
+	i32 GetSpeedOldUnits() const            { return this.vcache.cached_max_speed * 10 / 128; }
+	i32 GetCurrentMaxSpeed() const override { return this.GetSpeedOldUnits(); }
+	Money GetRunningCost() const override;
+
+	bool IsInDepot() const override
+	{
+		assert(this.IsPrimaryVehicle());
+		return this.vehstatus.Test(VehState::Hidden) && IsHangarTile(this.tile);
+	}
+
+	bool Tick() override;
+	void OnNewCalendarDay() override;
+	void OnNewEconomyDay() override;
+	uint Crash(bool flooded = false) override;
+	TileIndex GetOrderStationLocation(StationID station) override;
+	TileIndex GetCargoTile() const override { return this.First()->tile; }
+	ClosestDepot FindClosestDepot() override;
+
+	/**
+	 * Check if the aircraft type is a normal flying device; eg
+	 * not a rotor or a shadow
+	 * @return Returns true if the aircraft is a helicopter/airplane and
+	 * false if it is a shadow or a rotor
+	 */
+	inline bool IsNormalAircraft() const
+	{
+		/* To be fully correct the commented out functionality is the proper one,
+		 * but since value can only be 0 or 2, it is sufficient to only check <= 2
+		 * return (this->subtype == AIR_HELICOPTER) || (this->subtype == AIR_AIRCRAFT); */
+		return this.subtype <= AIR_AIRCRAFT;
+	}
+
+	/**
+	 * Get the range of this aircraft.
+	 * @return Range in tiles or 0 if unlimited range.
+	 */
+	u16 GetRange() const
+	{
+		return this.acache.cached_max_range;
+	}
+};
+
+/*kpp:endif aircraft.h:0*/

@@ -1,0 +1,31 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file network_func.h Network functions used by other parts of OpenTTD. */
+
+/*kpp:if network_func.h:0*/
+// macro written out at its uses: NETWORK_FUNC_H
+
+/**
+ * Uncomment the following define to enable command replaying.
+ * See docs/desync.md for details.
+ */
+// #define DEBUG_DUMP_COMMANDS
+// #define DEBUG_FAILED_DUMP_COMMANDS
+
+extern ClientID _network_own_client_id;
+extern ClientID _redirect_console_to_client;
+extern u8 _network_reconnect;
+extern StringList _network_bind_list;
+extern StringList _network_host_list;
+extern StringList _network_ban_list;
+
+using NetworkCompanyStatsArray = TypedIndexContainer<std::Array<NetworkCompanyStats, MAX_COMPANIES>, CompanyID>; ///< Container with statistics for all possible companies.
+
+/*** Commands ran by the server ***/
+
+/*kpp:endif network_func.h:0*/

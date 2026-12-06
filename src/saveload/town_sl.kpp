@@ -1,0 +1,422 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file town_sl.cpp Code handling saving and loading of towns and houses. */
+
+/**
+ * Rebuild all the cached variables of towns.
+ */
+void RebuildTownCaches()
+{
+	InitializeBuildingCounts();
+	RebuildTownKdtree();
+
+	/* Reset town population and num_houses */
+	for (Town *town : Town::Iterate()) {
+		town->cache.population = 0;
+		town->cache.num_houses = 0;
+	}
+
+	for (const auto t : Map::Iterate()) {
+		if (!IsTileType(t, TileType::House)) continue;
+
+		HouseID house_id = GetHouseType(t);
+		Town *town = Town::GetByTile(t);
+		IncreaseBuildingCount(town, house_id);
+		if (IsHouseCompleted(t)) town->cache.population += HouseSpec::Get(house_id)->population;
+
+		/* Increase the number of houses for every house, but only once. */
+		if (GetHouseNorthPart(house_id) == TileDiffXY(0, 0)) town->cache.num_houses++;
+	}
+
+	/* Update the population and num_house dependent values */
+	for (Town *town : Town::Iterate()) {
+		UpdateTownRadius(town);
+	}
+}
+
+/**
+ * Check and update town and house values.
+ *
+ * Checked are the HouseIDs. Updated are the
+ * town population the number of houses per
+ * town, the town radius and the max passengers
+ * of the town.
+ */
+void UpdateHousesAndTowns()
+{
+	for (const auto t : Map::Iterate()) {
+		if (!IsTileType(t, TileType::House)) continue;
+
+		HouseID house_id = GetCleanHouseType(t);
+		if (!HouseSpec::Get(house_id)->enabled && house_id >= NEW_HOUSE_OFFSET) {
+			/* The specs for this type of house are not available any more, so
+			 * replace it with the substitute original house type. */
+			house_id = _house_mngr.GetSubstituteID(house_id);
+			SetHouseType(t, house_id);
+		}
+	}
+
+	/* Check for cases when a NewGRF has set a wrong house substitute type. */
+	for (const TileIndex &t : Map::Iterate()) {
+		if (!IsTileType(t, TileType::House)) continue;
+
+		HouseID house_type = GetCleanHouseType(t);
+		TileIndex north_tile = t + GetHouseNorthPart(house_type); // modifies 'house_type'!
+		if (t == north_tile) {
+			const HouseSpec *hs = HouseSpec::Get(house_type);
+			bool valid_house = true;
+			if (hs->building_flags.Test(BuildingFlag::Size2x1)) {
+				TileIndex tile = t + TileDiffXY(1, 0);
+				if (!IsTileType(tile, TileType::House) || GetCleanHouseType(tile) != house_type + 1) valid_house = false;
+			} else if (hs->building_flags.Test(BuildingFlag::Size1x2)) {
+				TileIndex tile = t + TileDiffXY(0, 1);
+				if (!IsTileType(tile, TileType::House) || GetCleanHouseType(tile) != house_type + 1) valid_house = false;
+			} else if (hs->building_flags.Test(BuildingFlag::Size2x2)) {
+				TileIndex tile = t + TileDiffXY(0, 1);
+				if (!IsTileType(tile, TileType::House) || GetCleanHouseType(tile) != house_type + 1) valid_house = false;
+				tile = t + TileDiffXY(1, 0);
+				if (!IsTileType(tile, TileType::House) || GetCleanHouseType(tile) != house_type + 2) valid_house = false;
+				tile = t + TileDiffXY(1, 1);
+				if (!IsTileType(tile, TileType::House) || GetCleanHouseType(tile) != house_type + 3) valid_house = false;
+			}
+			/* If not all tiles of this house are present remove the house.
+			 * The other tiles will get removed later in this loop because
+			 * their north tile is not the correct type anymore. */
+			if (!valid_house) DoClearSquare(t);
+		} else if (!IsTileType(north_tile, TileType::House) || GetCleanHouseType(north_tile) != house_type) {
+			/* This tile should be part of a multi-tile building but the
+			 * north tile of this house isn't on the map. */
+			DoClearSquare(t);
+		}
+	}
+
+	RebuildTownCaches();
+}
+
+class SlTownOldSupplied : public DefaultSaveLoadHandler<SlTownOldSupplied, Town> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U32>("old_max", /*kpp:if town_sl.cpp:@4516*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const TransportedCargoStat<u32> *>(b)->old_max); }/*kpp:endif town_sl.cpp:@4516*/, SaveLoadVersion::ScriptTownGrowth),
+		SaveLoad::Variable<VarFileType::U32>("new_max", /*kpp:if town_sl.cpp:@4663*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const TransportedCargoStat<u32> *>(b)->new_max); }/*kpp:endif town_sl.cpp:@4663*/, SaveLoadVersion::ScriptTownGrowth),
+		SaveLoad::Variable<VarFileType::U32>("old_act", /*kpp:if town_sl.cpp:@4810*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const TransportedCargoStat<u32> *>(b)->old_act); }/*kpp:endif town_sl.cpp:@4810*/, SaveLoadVersion::ScriptTownGrowth),
+		SaveLoad::Variable<VarFileType::U32>("new_act", /*kpp:if town_sl.cpp:@4957*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const TransportedCargoStat<u32> *>(b)->new_act); }/*kpp:endif town_sl.cpp:@4957*/, SaveLoadVersion::ScriptTownGrowth),
+	};
+	static inline const SaveLoadCompatTable compat_description = _town_supplied_sl_compat;
+
+	/**
+	 * Get the number of cargoes used by this savegame version.
+	 * @return The number of cargoes used by this savegame version.
+	 */
+	usize GetNumCargo() const
+	{
+		if (IsSavegameVersionBefore(SaveLoadVersion::ExtendCargotypes)) return 32;
+		if (IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength)) return NUM_CARGO;
+		/* Read from the savegame how long the list is. */
+		return SlGetStructListLength(NUM_CARGO);
+	}
+
+	void Load(Town *t) const override
+	{
+		usize num_cargo = this.GetNumCargo();
+		for (usize i = 0; i < num_cargo; i++) {
+			TransportedCargoStat<u32> cargo_stat;
+			SlObject(&cargo_stat, this.GetLoadDescription());
+
+			/* Ignore empty statistics. */
+			if (cargo_stat.new_act == 0 && cargo_stat.new_max == 0 && cargo_stat.old_act == 0 && cargo_stat.old_max == 0) continue;
+
+			auto &s = t->supplied.emplace_back(static_cast<CargoType>(i));
+			s.history[LAST_MONTH].production = cargo_stat.old_max;
+			s.history[LAST_MONTH].transported = cargo_stat.old_act;
+			s.history[THIS_MONTH].production = cargo_stat.new_max;
+			s.history[THIS_MONTH].transported = cargo_stat.new_act;
+		}
+	}
+};
+
+class SlTownSuppliedHistory : public DefaultSaveLoadHandler<SlTownSuppliedHistory, Town::SuppliedCargo> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U32>("production", /*kpp:if town_sl.cpp:@6485*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town::SuppliedHistory *>(b)->production); }/*kpp:endif town_sl.cpp:@6485*/),
+		SaveLoad::Variable<VarFileType::U32>("transported", /*kpp:if town_sl.cpp:@6595*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town::SuppliedHistory *>(b)->transported); }/*kpp:endif town_sl.cpp:@6595*/),
+	};
+	static inline const SaveLoadCompatTable compat_description = {};
+
+	void Save(Town::SuppliedCargo *p) const override
+	{
+		SlSetStructListLength(p->history.size());
+
+		for (auto &h : p->history) {
+			SlObject(&h, this.GetDescription());
+		}
+	}
+
+	void Load(Town::SuppliedCargo *p) const override
+	{
+		usize len = SlGetStructListLength(p->history.size());
+
+		for (auto &h : p->history) {
+			if (--len > p->history.size()) break; // unsigned so wraps after hitting zero.
+			SlObject(&h, this.GetLoadDescription());
+		}
+	}
+};
+
+class SlTownSupplied : public VectorSaveLoadHandler<SlTownSupplied, Town, Town::SuppliedCargo> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U8>("cargo", /*kpp:if town_sl.cpp:@7381*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town::SuppliedCargo *>(b)->cargo); }/*kpp:endif town_sl.cpp:@7381*/),
+		SaveLoad::StructList<SlTownSuppliedHistory>("history"),
+	};
+	inline const static SaveLoadCompatTable compat_description = {};
+
+	std::Vector<Town::SuppliedCargo> &GetVector(Town *t) const override { return t->supplied; }
+};
+
+/** Saveload handler for town accepted cargo history entries. */
+class SlTownAcceptedHistory : public DefaultSaveLoadHandler<SlTownAcceptedHistory, Town::AcceptedCargo> {
+public:
+	/** Saveload description for handler. */
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U32>("accepted", /*kpp:if town_sl.cpp:@7976*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town::AcceptedHistory *>(b)->accepted); }/*kpp:endif town_sl.cpp:@7976*/),
+	};
+	/** Compatibility saveload description for handler. */
+	static inline const SaveLoadCompatTable compat_description = {};
+
+	void Save(Town::AcceptedCargo *p) const override
+	{
+		SlSetStructListLength(p->history.size());
+
+		for (auto &h : p->history) {
+			SlObject(&h, this.GetDescription());
+		}
+	}
+
+	void Load(Town::AcceptedCargo *p) const override
+	{
+		usize len = SlGetStructListLength(p->history.size());
+
+		for (auto &h : p->history) {
+			if (--len > p->history.size()) break; // unsigned so wraps after hitting zero.
+			SlObject(&h, this.GetLoadDescription());
+		}
+	}
+};
+
+/** Saveload handler for town accepted cargo history. */
+class SlTownAccepted : public VectorSaveLoadHandler<SlTownAccepted, Town, Town::AcceptedCargo> {
+public:
+	/** Saveload description for handler. */
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U8>("cargo", /*kpp:if town_sl.cpp:@8914*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town::AcceptedCargo *>(b)->cargo); }/*kpp:endif town_sl.cpp:@8914*/),
+		SaveLoad::StructList<SlTownAcceptedHistory>("history"),
+	};
+	/** Compatibility saveload description for handler. */
+	inline const static SaveLoadCompatTable compat_description = {};
+
+	std::Vector<Town::AcceptedCargo> &GetVector(Town *t) const override { return t->accepted; }
+};
+
+class SlTownReceived : public DefaultSaveLoadHandler<SlTownReceived, Town> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("old_max", /*kpp:if town_sl.cpp:@9428*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const TransportedCargoStat<u16> *>(b)->old_max); }/*kpp:endif town_sl.cpp:@9428*/, SaveLoadVersion::ScriptTownGrowth),
+		SaveLoad::Variable<VarFileType::U16>("new_max", /*kpp:if town_sl.cpp:@9575*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const TransportedCargoStat<u16> *>(b)->new_max); }/*kpp:endif town_sl.cpp:@9575*/, SaveLoadVersion::ScriptTownGrowth),
+		SaveLoad::Variable<VarFileType::U16>("old_act", /*kpp:if town_sl.cpp:@9722*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const TransportedCargoStat<u16> *>(b)->old_act); }/*kpp:endif town_sl.cpp:@9722*/, SaveLoadVersion::ScriptTownGrowth),
+		SaveLoad::Variable<VarFileType::U16>("new_act", /*kpp:if town_sl.cpp:@9869*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const TransportedCargoStat<u16> *>(b)->new_act); }/*kpp:endif town_sl.cpp:@9869*/, SaveLoadVersion::ScriptTownGrowth),
+	};
+	static inline const SaveLoadCompatTable compat_description = _town_received_sl_compat;
+
+	void Save(Town *t) const override
+	{
+		SlSetStructListLength(std::size(t->received));
+		for (auto &received : t->received) {
+			SlObject(&received, this.GetDescription());
+		}
+	}
+
+	void Load(Town *t) const override
+	{
+		usize length = IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength) ? to_underlying(TownAcceptanceEffect::End) : SlGetStructListLength(to_underlying(TownAcceptanceEffect::End));
+		for (usize i = 0; i < length; i++) {
+			SlObject(&t->received[static_cast<TownAcceptanceEffect>(i)], this.GetLoadDescription());
+		}
+	}
+};
+
+class SlTownAcceptanceMatrix : public DefaultSaveLoadHandler<SlTownAcceptanceMatrix, Town> {
+private:
+	/** Compatibility struct with just enough of TileMatrix to facilitate loading. */
+	struct AcceptanceMatrix {
+		TileArea area;
+		static const uint GRID = 4;
+	};
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U32>("area.tile", /*kpp:if town_sl.cpp:@10983*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const AcceptanceMatrix *>(b)->area.tile); }/*kpp:endif town_sl.cpp:@10983*/),
+		SaveLoad::Variable<VarFileType::U16>("area.w", /*kpp:if town_sl.cpp:@11082*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const AcceptanceMatrix *>(b)->area.w); }/*kpp:endif town_sl.cpp:@11082*/),
+		SaveLoad::Variable<VarFileType::U16>("area.h", /*kpp:if town_sl.cpp:@11178*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const AcceptanceMatrix *>(b)->area.h); }/*kpp:endif town_sl.cpp:@11178*/),
+	};
+	static inline const SaveLoadCompatTable compat_description = _town_acceptance_matrix_sl_compat;
+
+	void Load(Town *) const override
+	{
+		/* Discard now unused acceptance matrix. */
+		AcceptanceMatrix dummy;
+		SlObject(&dummy, this.GetLoadDescription());
+		if (dummy.area.w != 0) {
+			uint arr_len = dummy.area.w / AcceptanceMatrix::GRID * dummy.area.h / AcceptanceMatrix::GRID;
+			SlSkipBytes(4 * arr_len);
+		}
+	}
+};
+
+private std::Array<Town::SuppliedHistory, 2> _old_pass_supplied{};
+private std::Array<Town::SuppliedHistory, 2> _old_mail_supplied{};
+
+private const SaveLoad _town_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("xy", /*kpp:if town_sl.cpp:@11864*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->xy); }/*kpp:endif town_sl.cpp:@11864*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U32>("xy", /*kpp:if town_sl.cpp:@12004*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->xy); }/*kpp:endif town_sl.cpp:@12004*/, SaveLoadVersion::MultipleRoadStops),
+
+	SaveLoad::Variable<VarFileType::Label>("townnamegrfid", /*kpp:if town_sl.cpp:@12129*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->townnamegrfid); }/*kpp:endif town_sl.cpp:@12129*/, SaveLoadVersion::NewGRFTownNames),
+	SaveLoad::Variable<VarFileType::U16>("townnametype", /*kpp:if town_sl.cpp:@12259*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->townnametype); }/*kpp:endif town_sl.cpp:@12259*/),
+	SaveLoad::Variable<VarFileType::U32>("townnameparts", /*kpp:if town_sl.cpp:@12355*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->townnameparts); }/*kpp:endif town_sl.cpp:@12355*/),
+	SaveLoad::String("name", /*kpp:if town_sl.cpp:@12423*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->name); }/*kpp:endif town_sl.cpp:@12423*/, StringValidationSetting::AllowControlCode, SaveLoadVersion::ReplaceCustomNameArray),
+
+	SaveLoad::Variable<VarFileType::U8>("flags", /*kpp:if town_sl.cpp:@12587*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->flags); }/*kpp:endif town_sl.cpp:@12587*/),
+	SaveLoad::Variable<VarFileType::U8>("statues", /*kpp:if town_sl.cpp:@12669*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->statues); }/*kpp:endif town_sl.cpp:@12669*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Variable<VarFileType::U16>("statues", /*kpp:if town_sl.cpp:@12815*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->statues); }/*kpp:endif town_sl.cpp:@12815*/, SaveLoadVersion::MoreCompanies),
+
+	SaveLoad::Variable<VarFileType::U8>("have_ratings", /*kpp:if town_sl.cpp:@12937*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->have_ratings); }/*kpp:endif town_sl.cpp:@12937*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Variable<VarFileType::U16>("have_ratings", /*kpp:if town_sl.cpp:@13093*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->have_ratings); }/*kpp:endif town_sl.cpp:@13093*/, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Array<VarFileType::I16, 8>("ratings", /*kpp:if town_sl.cpp:@13215*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->ratings); }/*kpp:endif town_sl.cpp:@13215*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Array<VarFileType::I16, MAX_COMPANIES>("ratings", /*kpp:if town_sl.cpp:@13373*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->ratings); }/*kpp:endif town_sl.cpp:@13373*/, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Array<VarFileType::I8, 8>("unwanted", /*kpp:if town_sl.cpp:@13490*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->unwanted); }/*kpp:endif town_sl.cpp:@13490*/, SaveLoadVersion::TownTolerancePauseMode, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Array<VarFileType::I8, MAX_COMPANIES>("unwanted", /*kpp:if town_sl.cpp:@13661*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->unwanted); }/*kpp:endif town_sl.cpp:@13661*/, SaveLoadVersion::MoreCompanies),
+
+	/* Slots 0 and 2 are passengers and mail respectively for old saves. */
+	SaveLoad::Variable<VarFileType::U16>("supplied[CT_PASSENGERS].old_max", /*kpp:if town_sl.cpp:@13877*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_pass_supplied[LAST_MONTH].production); }/*kpp:endif town_sl.cpp:@13877*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),
+	SaveLoad::Variable<VarFileType::U32>("supplied[CT_PASSENGERS].old_max", /*kpp:if town_sl.cpp:@14087*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_pass_supplied[LAST_MONTH].production); }/*kpp:endif town_sl.cpp:@14087*/, SaveLoadVersion::LargerTownCargoStatistics, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("supplied[CT_MAIL].old_max", /*kpp:if town_sl.cpp:@14297*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_mail_supplied[LAST_MONTH].production); }/*kpp:endif town_sl.cpp:@14297*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),
+	SaveLoad::Variable<VarFileType::U32>("supplied[CT_MAIL].old_max", /*kpp:if town_sl.cpp:@14501*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_mail_supplied[LAST_MONTH].production); }/*kpp:endif town_sl.cpp:@14501*/, SaveLoadVersion::LargerTownCargoStatistics, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("supplied[CT_PASSENGERS].new_max", /*kpp:if town_sl.cpp:@14717*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_pass_supplied[THIS_MONTH].production); }/*kpp:endif town_sl.cpp:@14717*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),
+	SaveLoad::Variable<VarFileType::U32>("supplied[CT_PASSENGERS].new_max", /*kpp:if town_sl.cpp:@14927*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_pass_supplied[THIS_MONTH].production); }/*kpp:endif town_sl.cpp:@14927*/, SaveLoadVersion::LargerTownCargoStatistics, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("supplied[CT_MAIL].new_max", /*kpp:if town_sl.cpp:@15137*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_mail_supplied[THIS_MONTH].production); }/*kpp:endif town_sl.cpp:@15137*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),
+	SaveLoad::Variable<VarFileType::U32>("supplied[CT_MAIL].new_max", /*kpp:if town_sl.cpp:@15341*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_mail_supplied[THIS_MONTH].production); }/*kpp:endif town_sl.cpp:@15341*/, SaveLoadVersion::LargerTownCargoStatistics, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("supplied[CT_PASSENGERS].old_act", /*kpp:if town_sl.cpp:@15557*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_pass_supplied[LAST_MONTH].transported); }/*kpp:endif town_sl.cpp:@15557*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),
+	SaveLoad::Variable<VarFileType::U32>("supplied[CT_PASSENGERS].old_act", /*kpp:if town_sl.cpp:@15768*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_pass_supplied[LAST_MONTH].transported); }/*kpp:endif town_sl.cpp:@15768*/, SaveLoadVersion::LargerTownCargoStatistics, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("supplied[CT_MAIL].old_act", /*kpp:if town_sl.cpp:@15979*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_mail_supplied[LAST_MONTH].transported); }/*kpp:endif town_sl.cpp:@15979*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),
+	SaveLoad::Variable<VarFileType::U32>("supplied[CT_MAIL].old_act", /*kpp:if town_sl.cpp:@16184*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_mail_supplied[LAST_MONTH].transported); }/*kpp:endif town_sl.cpp:@16184*/, SaveLoadVersion::LargerTownCargoStatistics, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("supplied[CT_PASSENGERS].new_act", /*kpp:if town_sl.cpp:@16401*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_pass_supplied[THIS_MONTH].transported); }/*kpp:endif town_sl.cpp:@16401*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),
+	SaveLoad::Variable<VarFileType::U32>("supplied[CT_PASSENGERS].new_act", /*kpp:if town_sl.cpp:@16612*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_pass_supplied[THIS_MONTH].transported); }/*kpp:endif town_sl.cpp:@16612*/, SaveLoadVersion::LargerTownCargoStatistics, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("supplied[CT_MAIL].new_act", /*kpp:if town_sl.cpp:@16823*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_mail_supplied[THIS_MONTH].transported); }/*kpp:endif town_sl.cpp:@16823*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),
+	SaveLoad::Variable<VarFileType::U32>("supplied[CT_MAIL].new_act", /*kpp:if town_sl.cpp:@17028*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_mail_supplied[THIS_MONTH].transported); }/*kpp:endif town_sl.cpp:@17028*/, SaveLoadVersion::LargerTownCargoStatistics, SaveLoadVersion::ScriptTownGrowth),
+
+	SaveLoad::Variable<VarFileType::U16>("received[TE_FOOD].old_act", /*kpp:if town_sl.cpp:@17240*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->received[TownAcceptanceEffect::Food].old_act); }/*kpp:endif town_sl.cpp:@17240*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("received[TE_WATER].old_act", /*kpp:if town_sl.cpp:@17445*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->received[TownAcceptanceEffect::Water].old_act); }/*kpp:endif town_sl.cpp:@17445*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("received[TE_FOOD].new_act", /*kpp:if town_sl.cpp:@17650*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->received[TownAcceptanceEffect::Food].new_act); }/*kpp:endif town_sl.cpp:@17650*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("received[TE_WATER].new_act", /*kpp:if town_sl.cpp:@17855*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->received[TownAcceptanceEffect::Water].new_act); }/*kpp:endif town_sl.cpp:@17855*/, SaveLoadVersion::MinVersion, SaveLoadVersion::ScriptTownGrowth),
+
+	SaveLoad::Array<VarFileType::U32, to_underlying(TownAcceptanceEffect::End)>("goal", /*kpp:if town_sl.cpp:@18079*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->goal); }/*kpp:endif town_sl.cpp:@18079*/, SaveLoadVersion::ScriptTownGrowth),
+
+	SaveLoad::String("text", /*kpp:if town_sl.cpp:@18174*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->text); }/*kpp:endif town_sl.cpp:@18174*/, StringValidationSetting::AllowControlCode, SaveLoadVersion::ScriptTownText),
+
+	SaveLoad::Variable<VarFileType::U8>("time_until_rebuild", /*kpp:if town_sl.cpp:@18343*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->time_until_rebuild); }/*kpp:endif town_sl.cpp:@18343*/, SaveLoadVersion::MinVersion, SaveLoadVersion::TownGrowthControl),
+	SaveLoad::Variable<VarFileType::U16>("time_until_rebuild", /*kpp:if town_sl.cpp:@18515*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->time_until_rebuild); }/*kpp:endif town_sl.cpp:@18515*/, SaveLoadVersion::TownGrowthControl),
+	SaveLoad::Variable<VarFileType::U8>("grow_counter", /*kpp:if town_sl.cpp:@18651*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->grow_counter); }/*kpp:endif town_sl.cpp:@18651*/, SaveLoadVersion::MinVersion, SaveLoadVersion::TownGrowthControl),
+	SaveLoad::Variable<VarFileType::U16>("grow_counter", /*kpp:if town_sl.cpp:@18811*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->grow_counter); }/*kpp:endif town_sl.cpp:@18811*/, SaveLoadVersion::TownGrowthControl),
+	SaveLoad::Variable<VarFileType::U8>("growth_rate", /*kpp:if town_sl.cpp:@18940*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->growth_rate); }/*kpp:endif town_sl.cpp:@18940*/, SaveLoadVersion::MinVersion, SaveLoadVersion::TownGrowthControl),
+	SaveLoad::Variable<VarFileType::I16>("growth_rate", /*kpp:if town_sl.cpp:@19098*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->growth_rate); }/*kpp:endif town_sl.cpp:@19098*/, SaveLoadVersion::TownGrowthControl, SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::Variable<VarFileType::U16>("growth_rate", /*kpp:if town_sl.cpp:@19262*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->growth_rate); }/*kpp:endif town_sl.cpp:@19262*/, SaveLoadVersion::ScriptTownGrowth),
+
+	SaveLoad::Variable<VarFileType::U8>("fund_buildings_months", /*kpp:if town_sl.cpp:@19400*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->fund_buildings_months); }/*kpp:endif town_sl.cpp:@19400*/),
+	SaveLoad::Variable<VarFileType::U8>("road_build_months", /*kpp:if town_sl.cpp:@19508*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->road_build_months); }/*kpp:endif town_sl.cpp:@19508*/),
+
+	SaveLoad::Variable<VarFileType::U8>("exclusivity", /*kpp:if town_sl.cpp:@19607*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->exclusivity); }/*kpp:endif town_sl.cpp:@19607*/, SaveLoadVersion::VehicleCurrencyStationChanges),
+	SaveLoad::Variable<VarFileType::U8>("exclusive_counter", /*kpp:if town_sl.cpp:@19753*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->exclusive_counter); }/*kpp:endif town_sl.cpp:@19753*/, SaveLoadVersion::VehicleCurrencyStationChanges),
+
+	SaveLoad::Variable<VarFileType::Bool>("larger_town", /*kpp:if town_sl.cpp:@19902*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->larger_town); }/*kpp:endif town_sl.cpp:@19902*/, SaveLoadVersion::Cities),
+	SaveLoad::Variable<VarFileType::U8>("layout", /*kpp:if town_sl.cpp:@20014*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->layout); }/*kpp:endif town_sl.cpp:@20014*/, SaveLoadVersion::RoadLayoutPerTown),
+	SaveLoad::Variable<VarFileType::U64>("valid_history", /*kpp:if town_sl.cpp:@20140*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->valid_history); }/*kpp:endif town_sl.cpp:@20140*/, SaveLoadVersion::TownSupplyHistory),
+
+	SaveLoad::ReferenceVector<SLRefType::Storage>("psa_list", /*kpp:if town_sl.cpp:@20278*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Town *>(b)->psa_list); }/*kpp:endif town_sl.cpp:@20278*/, SaveLoadVersion::PersistentStoragePool),
+
+	SaveLoad::StructList<SlTownOldSupplied>("supplied", SaveLoadVersion::ScriptTownGrowth, SaveLoadVersion::TownSupplyHistory),
+	SaveLoad::StructList<SlTownSupplied>("supplied", SaveLoadVersion::TownSupplyHistory),
+	SaveLoad::StructList<SlTownAccepted>("accepted"),
+	SaveLoad::StructList<SlTownReceived>("received", SaveLoadVersion::ScriptTownGrowth),
+	SaveLoad::StructList<SlTownAcceptanceMatrix>("acceptance_matrix", SaveLoadVersion::InfrastructureMaintenanceCosts, SaveLoadVersion::RemoveTownCargoCache),
+};
+
+class HIDSChunkHandler : public NewGRFMappingChunkHandler {
+public:
+	HIDSChunkHandler() : NewGRFMappingChunkHandler("HIDS", _house_mngr) {}
+};
+
+class CITYChunkHandler : public ChunkHandler {
+public:
+	CITYChunkHandler() : ChunkHandler("CITY", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_town_desc);
+
+		for (Town *t : Town::Iterate()) {
+			SlSetArrayIndex(t->index);
+			SlObject(t, _town_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_town_desc, _town_sl_compat);
+
+		i32 index;
+
+		while ((index = SlIterateArray()) != -1) {
+			Town *t = Town::CreateAtIndex(TownID(index));
+			SlObject(t, slt);
+
+			if (IsSavegameVersionBefore(SaveLoadVersion::ScriptTownGrowth)) {
+				/* Passengers and mail were always treated as slots 0 and 2 in older saves. */
+				auto &pass = t->supplied.emplace_back(CargoType{0});
+				pass.history[LAST_MONTH] = _old_pass_supplied[LAST_MONTH];
+				pass.history[THIS_MONTH] = _old_pass_supplied[THIS_MONTH];
+				auto &mail = t->supplied.emplace_back(CargoType{2});
+				mail.history[LAST_MONTH] = _old_mail_supplied[LAST_MONTH];
+				mail.history[THIS_MONTH] = _old_mail_supplied[THIS_MONTH];
+			}
+
+			if (IsSavegameVersionBefore(SaveLoadVersion::TownSupplyHistory)) {
+				t->valid_history = 1U << LAST_MONTH;
+			}
+
+			if (t->townnamegrfid.Empty() && !IsInsideMM(t->townnametype, SPECSTR_TOWNNAME_START, SPECSTR_TOWNNAME_END) && GetStringTab(static_cast<StringID>(t->townnametype)) != TEXT_TAB_OLD_CUSTOM) {
+				SlErrorCorrupt("Invalid town name generator");
+			}
+		}
+	}
+
+	void FixPointers() const override
+	{
+		if (IsSavegameVersionBefore(SaveLoadVersion::PersistentStoragePool)) return;
+
+		for (Town *t : Town::Iterate()) {
+			SlObject(t, _town_desc);
+		}
+	}
+};
+
+private const HIDSChunkHandler HIDS;
+private const CITYChunkHandler CITY;
+private const ChunkHandlerRef town_chunk_handlers[] = {
+	HIDS,
+	CITY,
+};
+
+extern const ChunkHandlerTable _town_chunk_handlers = ChunkHandlerTable(town_chunk_handlers);

@@ -1,0 +1,237 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file statusbar_gui.h Functions, definitions and such used only by the GUI. */
+
+/*kpp:if statusbar_gui.h:0*/
+// macro written out at its uses: STATUSBAR_GUI_H
+
+/** What of the statusbar must be invalidated? */
+enum StatusBarInvalidate : u8 {
+	SBI_SAVELOAD_START,  ///< started saving
+	SBI_SAVELOAD_FINISH, ///< finished saving
+	SBI_SHOW_TICKER,     ///< start scrolling news
+	SBI_SHOW_REMINDER,   ///< show a reminder (dot on the right side of the statusbar)
+	SBI_NEWS_DELETED,    ///< abort current news display (active news were deleted)
+	SBI_END
+};
+
+/*kpp:endif statusbar_gui.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file statusbar_gui.cpp The GUI for the bottom status bar. */
+
+private bool DrawScrollingStatusText(const NewsItem &ni, i32 scroll_pos, i32 left, i32 right, i32 top, i32 bottom)
+{
+	/* Replace newlines and the likes with spaces. */
+	std::String message = StrMakeValid(ni.GetStatusText(), StringValidationSetting::ReplaceTabCrNlWithSpace);
+
+	DrawPixelInfo tmp_dpi;
+	if (!FillDrawPixelInfo(&tmp_dpi, left, top, right - left, bottom)) return true;
+
+	i32 width = GetStringBoundingBox(message).width;
+	i32 pos = (_current_text_dir == TD_RTL) ? (scroll_pos - width) : (right - scroll_pos - left);
+
+	AutoRestoreBackup dpi_backup(_cur_dpi, &tmp_dpi);
+	/*kpp:if statusbar_gui.cpp:@1938*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@1938*/(pos, INT16_MAX, 0, message, TextColour::LightBlue, AlignmentH::ForceLeft);
+
+	return (_current_text_dir == TD_RTL) ? (pos < right - left) : (pos + width > 0);
+}
+
+class StatusBarWindow : public Window {
+public:
+	bool saving = false;
+	i32 ticker_scroll = This::TICKER_STOP;
+
+	static const i32 TICKER_STOP    = 1640; ///< scrolling is finished when counter reaches this value
+	static const i32 COUNTER_STEP   =    2; ///< this is subtracted from active counters every tick
+	static constexpr auto REMINDER_START = std::Milliseconds(1350); ///< time in ms for reminder notification (red dot on the right) to stay
+
+	implicit StatusBarWindow(WindowDesc &desc) : Window(desc)
+	{
+		this.InitNested();
+		this.flags.Reset(WindowFlag::WhiteBorder);
+		PositionStatusbar(&this);
+	}
+
+	/*kpp:if statusbar_gui.cpp:@2698*/OTTD_Point/*kpp:endif statusbar_gui.cpp:@2698*/ OnInitialPosition([[maybe_unused]] i16 sm_width, [[maybe_unused]] i16 sm_height, [[maybe_unused]] i32 window_number) override
+	{
+		/*kpp:if statusbar_gui.cpp:@2843*/OTTD_Point/*kpp:endif statusbar_gui.cpp:@2843*/ pt = { 0, _screen.height - sm_height };
+		return pt;
+	}
+
+	void FindWindowPlacementAndResize(i32, i32 def_height, bool allow_resize) override
+	{
+		Window::FindWindowPlacementAndResize(_toolbar_width, def_height, allow_resize);
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
+	{
+		Dimension d;
+		switch (widget) {
+			case WID_S_LEFT:
+				d = GetStringBoundingBox(/*kpp:if statusbar_gui.cpp:@3345*/OTTD_GetString/*kpp:endif statusbar_gui.cpp:@3345*/(STR_JUST_DATE_LONG, GetParamMaxValue(TimerGameCalendar::DateAtStartOfYear(CalendarTime::MAX_YEAR).base())));
+
+			case WID_S_RIGHT: {
+				Money max_money = UINT32_MAX;
+				for (const Company *c : Company::Iterate()) max_money = std::max(abs(c->money), max_money);
+				d = GetStringBoundingBox(/*kpp:if statusbar_gui.cpp:@3658*/OTTD_GetString/*kpp:endif statusbar_gui.cpp:@3658*/(STR_JUST_CURRENCY_LONG, max_money));
+				d.width += WidgetDimensions::scaled.hsep_wide;
+			}
+
+			default:
+				return;
+		}
+
+		d.width += padding.width;
+		d.height += padding.height;
+		size = maxdim(d, size);
+	}
+
+	void DrawWidget(const /*kpp:if statusbar_gui.cpp:@3913*/OTTD_Rect/*kpp:endif statusbar_gui.cpp:@3913*/ &r, WidgetID widget) const override
+	{
+		/*kpp:if statusbar_gui.cpp:@3959*/OTTD_Rect/*kpp:endif statusbar_gui.cpp:@3959*/ tr = r.Shrink(WidgetDimensions::scaled.framerect, RectPadding::zero);
+		tr.top = CentreBounds(r.top, r.bottom, GetCharacterHeight(FontSize::Normal));
+		switch (widget) {
+			case WID_S_LEFT:
+				/* Draw the date */
+				/*kpp:if statusbar_gui.cpp:@4182*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@4182*/(tr, /*kpp:if statusbar_gui.cpp:@4197*/OTTD_GetString/*kpp:endif statusbar_gui.cpp:@4197*/(STR_JUST_DATE_LONG, TimerGameCalendar::date), TextColour::White, AlignmentH::Centre);
+
+			case WID_S_RIGHT: {
+				if (_local_company == COMPANY_SPECTATOR) {
+					/*kpp:if statusbar_gui.cpp:@4380*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@4380*/(tr, STR_STATUSBAR_SPECTATOR, TextColour::FromString, AlignmentH::Centre);
+				} else if (_settings_game.difficulty.infinite_money) {
+					/*kpp:if statusbar_gui.cpp:@4529*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@4529*/(tr, STR_STATUSBAR_INFINITE_MONEY, TextColour::FromString, AlignmentH::Centre);
+				} else {
+					/* Draw company money, if any */
+					const Company *c = Company::GetIfValid(_local_company);
+					if (c != nullptr) {
+						/*kpp:if statusbar_gui.cpp:@4762*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@4762*/(tr, /*kpp:if statusbar_gui.cpp:@4777*/OTTD_GetString/*kpp:endif statusbar_gui.cpp:@4777*/(STR_JUST_CURRENCY_LONG, c->money), TextColour::White, AlignmentH::Centre);
+					}
+				}
+			}
+
+			case WID_S_MIDDLE:
+				/* Draw status bar */
+				if (this.saving) { // true when saving is active
+					/*kpp:if statusbar_gui.cpp:@4999*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@4999*/(tr, STR_STATUSBAR_SAVING_GAME, TextColour::FromString, Alignment{AlignmentH::Centre, AlignmentV::Middle});
+				} else if (_do_autosave) {
+					/*kpp:if statusbar_gui.cpp:@5144*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@5144*/(tr, STR_STATUSBAR_AUTOSAVE, TextColour::FromString, AlignmentH::Centre);
+				} else if (_pause_mode.Any()) {
+					StringID msg = _pause_mode.Test(PauseMode::LinkGraph) ? STR_STATUSBAR_PAUSED_LINK_GRAPH : STR_STATUSBAR_PAUSED;
+					/*kpp:if statusbar_gui.cpp:@5386*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@5386*/(tr, msg, TextColour::FromString, AlignmentH::Centre);
+				} else if (this.ticker_scroll < This::TICKER_STOP && GetStatusbarNews() != nullptr && !GetStatusbarNews()->headline.empty()) {
+					/* Draw the scrolling news text */
+					if (!DrawScrollingStatusText(*GetStatusbarNews(), ScaleGUITrad(this.ticker_scroll), tr.left, tr.right, tr.top, tr.bottom)) {
+						InvalidateWindowData(WindowClass::Statusbar, 0, SBI_NEWS_DELETED);
+						if (Company::IsValidID(_local_company)) {
+							/* This is the default text */
+							/*kpp:if statusbar_gui.cpp:@5914*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@5914*/(tr, /*kpp:if statusbar_gui.cpp:@5929*/OTTD_GetString/*kpp:endif statusbar_gui.cpp:@5929*/(STR_STATUSBAR_COMPANY_NAME, _local_company), TextColour::FromString, AlignmentH::Centre);
+						}
+					}
+				} else {
+					if (Company::IsValidID(_local_company)) {
+						/* This is the default text */
+						/*kpp:if statusbar_gui.cpp:@6147*/OTTD_DrawString/*kpp:endif statusbar_gui.cpp:@6147*/(tr, /*kpp:if statusbar_gui.cpp:@6162*/OTTD_GetString/*kpp:endif statusbar_gui.cpp:@6162*/(STR_STATUSBAR_COMPANY_NAME, _local_company), TextColour::FromString, AlignmentH::Centre);
+					}
+				}
+
+				if (!this.reminder_timeout.HasFired()) {
+					Dimension icon_size = GetSpriteSize(SPR_UNREAD_NEWS);
+					DrawSprite(SPR_UNREAD_NEWS, PAL_NONE, tr.right - icon_size.width, CentreBounds(r.top, r.bottom, icon_size.height));
+				}
+		}
+	}
+
+	/**
+	 * Some data on this window has become invalid.
+	 * @param data Information about the changed data.
+	 * @param gui_scope Whether the call is done from GUI scope. You may not do everything when not in GUI scope. See #InvalidateWindowData() for details.
+	 */
+	void OnInvalidateData([[maybe_unused]] i32 data = 0, [[maybe_unused]] bool gui_scope = true) override
+	{
+		if (!gui_scope) return;
+		switch (data) {
+			default: NOT_REACHED();
+			fallthrough;
+			case SBI_SAVELOAD_START:  this.saving = true;
+			case SBI_SAVELOAD_FINISH: this.saving = false;
+			case SBI_SHOW_TICKER:     this.ticker_scroll = 0;
+			case SBI_SHOW_REMINDER:   this.reminder_timeout.Reset();
+			case SBI_NEWS_DELETED:
+				this.ticker_scroll    =   This::TICKER_STOP; // reset ticker ...
+				this.reminder_timeout.Abort(); // ... and reminder
+		}
+	}
+
+	void OnClick([[maybe_unused]] /*kpp:if statusbar_gui.cpp:@7408*/OTTD_Point/*kpp:endif statusbar_gui.cpp:@7408*/ pt, WidgetID widget, [[maybe_unused]] i32 click_count) override
+	{
+		switch (widget) {
+			case WID_S_MIDDLE: ShowLastNewsMessage();
+			case WID_S_RIGHT:  if (_local_company != COMPANY_SPECTATOR) ShowCompanyFinances(_local_company);
+			default: ResetObjectToPlace();
+		}
+	}
+
+	/** Move information on the ticker slowly from one side to the other. */
+	const IntervalTimer<TimerWindow> ticker_scroll_interval = {std::Milliseconds(15), [&this](uint count) {
+		if (_pause_mode.Any()) return;
+
+		if (this.ticker_scroll < This::TICKER_STOP) {
+			this.ticker_scroll += count;
+			this.SetWidgetDirty(WID_S_MIDDLE);
+		}
+	}};
+
+	TimeoutTimer<TimerWindow> reminder_timeout = {This::REMINDER_START, [&this]() {
+		this.SetWidgetDirty(WID_S_MIDDLE);
+	}};
+
+	const IntervalTimer<TimerGameCalendar> daily_interval = {{TimerGameCalendar::Trigger::Day, TimerGameCalendar::Priority::None}, [&this](auto) {
+		this.SetWidgetDirty(WID_S_LEFT);
+	}};
+};
+
+private constexpr std::InitializerList<NWidgetPart> _nested_main_status_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_PANEL, Colours::Grey, WID_S_LEFT), SetMinimalSize(140, 12), EndContainer(),
+		NWidget(WWT_PUSHBTN, Colours::Grey, WID_S_MIDDLE), SetMinimalSize(40, 12), SetToolTip(STR_STATUSBAR_TOOLTIP_SHOW_LAST_NEWS), SetResize(1, 0),
+		NWidget(WWT_PUSHBTN, Colours::Grey, WID_S_RIGHT), SetMinimalSize(140, 12),
+	EndContainer(),
+};
+
+/** Window definition for the main status bar. */
+private WindowDesc _main_status_desc{
+	WindowPosition::Manual, {}, 0, 0,
+	WindowClass::Statusbar, WindowClass::None,
+	{WindowDefaultFlag::NoFocus, WindowDefaultFlag::NoClose},
+	_nested_main_status_widgets
+};
+
+/**
+ * Checks whether the news ticker is currently being used.
+ * @return \c true iff the status bar exists and the ticker is in use.
+ */
+bool IsNewsTickerShown()
+{
+	const StatusBarWindow *w = dynamic_cast<StatusBarWindow*>(FindWindowById(WindowClass::Statusbar, 0));
+	return w != nullptr && w->ticker_scroll < StatusBarWindow::TICKER_STOP;
+}
+
+/**
+ * Show our status bar.
+ */
+void ShowStatusBar()
+{
+	new StatusBarWindow(_main_status_desc);
+}

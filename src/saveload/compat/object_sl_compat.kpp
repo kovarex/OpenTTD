@@ -1,0 +1,25 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file object_sl_compat.h Loading of object chunks before table headers were added. */
+
+/*kpp:if object_sl_compat.h:0*/
+// macro written out at its uses: SAVELOAD_COMPAT_OBJECT_H
+
+/** Original field order for _object_desc. */
+const SaveLoadCompat _object_sl_compat[] = {
+	/*kpp:if object_sl_compat.h:@879*/{"location.tile", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif object_sl_compat.h:@879*/,
+	/*kpp:if object_sl_compat.h:@906*/{"location.w", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif object_sl_compat.h:@906*/,
+	/*kpp:if object_sl_compat.h:@930*/{"location.h", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif object_sl_compat.h:@930*/,
+	/*kpp:if object_sl_compat.h:@954*/{"town", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif object_sl_compat.h:@954*/,
+	/*kpp:if object_sl_compat.h:@972*/{"build_date", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif object_sl_compat.h:@972*/,
+	/*kpp:if object_sl_compat.h:@996*/{"colour", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif object_sl_compat.h:@996*/,
+	/*kpp:if object_sl_compat.h:@1016*/{"view", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif object_sl_compat.h:@1016*/,
+	/*kpp:if object_sl_compat.h:@1034*/{"type", 0, SaveLoadVersion::MinVersion, SaveLoadVersion::MaxVersion}/*kpp:endif object_sl_compat.h:@1034*/,
+};
+
+/*kpp:endif object_sl_compat.h:0*/

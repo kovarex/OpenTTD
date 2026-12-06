@@ -1,0 +1,336 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file timer_game_common.h Definition of the common class inherited by both calendar and economy timers. */
+
+/*kpp:if timer_game_common.h:0*/
+// macro written out at its uses: TIMER_GAME_COMMON_H
+
+/**
+ * Template class for all TimerGame based timers. As Calendar and Economy are very similar, this class is used to share code between them.
+ *
+ * IntervalTimer and TimeoutTimer based on this Timer are a bit unusual, as their count is always one.
+ * You create those timers based on a transition: a new day, a new month or a new year.
+ *
+ * Additionally, you need to set a priority. To ensure deterministic behaviour, events are executed
+ * in priority. It is important that if you assign NONE, you do not use Random() in your callback.
+ * Other than that, make sure you only set one callback per priority.
+ *
+ * For example:
+ *   IntervalTimer<TimerGameCalendar>({TimerGameCalendar::Trigger::Day, TimerGameCalendar::Priority::None}, [](uint count) {});
+ *
+ * @note Callbacks are executed in the game-thread.
+ */
+template <class T>
+class TimerGame {
+public:
+	/** The tag for making Date StrongType. */
+	template <class ST> struct DateTag;
+	/** The type to store our dates in. */
+	using Date = StrongType::Typedef<i32, DateTag<T>, StrongType::Compare, StrongType::Integer>;
+
+	/** The fraction of a date we're in, i.e. the number of ticks since the last date changeover. */
+	using DateFract = u16;
+
+	/** The tag for making Year StrongType. */
+	template <class ST> struct YearTag;
+	/** Type for the year, note: 0 based, i.e. starts at the year 0. */
+	using Year = StrongType::Typedef<i32, struct YearTag<T>, StrongType::Compare, StrongType::Integer>;
+	/** Type for the month, note: 0 based, i.e. 0 = January, 11 = December. */
+	using Month = u8;
+	/** Type for the day of the month, note: 1 based, first day of a month is 1. */
+	using Day = u8;
+
+	/**
+	 * Data structure to convert between Date and triplet (year, month, and day).
+	 * @see ConvertDateToYMD(), ConvertYMDToDate()
+	 */
+	struct YearMonthDay {
+		Year  year;   ///< Year (0...)
+		Month month;  ///< Month (0..11)
+		Day   day;    ///< Day (1..31)
+	};
+
+	/**
+	 * Checks whether the given year is a leap year or not.
+	 * @param year The year to check.
+	 * @return True if \c year is a leap year, otherwise false.
+	 */
+	static constexpr bool IsLeapYear(Year year)
+	{
+		i32 year_as_int = year.base();
+		return year_as_int % 4 == 0 && (year_as_int % 100 != 0 || year_as_int % 400 == 0);
+	}
+
+	static YearMonthDay CalendarConvertDateToYMD(Date date);
+	static Date CalendarConvertYMDToDate(Year year, Month month, Day day);
+
+	/**
+	 * Calculate the year of a given date.
+	 * @param date The date to consider.
+	 * @return the year.
+	 */
+	static constexpr Year DateToYear(Date date)
+	{
+		/* Hardcode the number of days in a year because we can't access CalendarTime from here. */
+		return Year{date.base() / 366};
+	}
+
+	/**
+	 * Calculate the date of the first day of a given year.
+	 * @param year the year to get the first day of.
+	 * @return the date.
+	 */
+	static constexpr Date DateAtStartOfYear(Year year)
+	{
+		i32 year_as_int = year.base();
+		i32 number_of_leap_years = (year == 0) ? 0 : ((year_as_int - 1) / 4 - (year_as_int - 1) / 100 + (year_as_int - 1) / 400 + 1);
+
+		/* Hardcode the number of days in a year because we can't access CalendarTime from here. */
+		return Date{(365 * year_as_int) + number_of_leap_years};
+	}
+
+	/** Trigger reasons for the timer based triggers. */
+	enum class Trigger : u8 {
+		Day, ///< Triggers daily.
+		Week, ///< Triggers every Tuesday.
+		Month, ///< Triggered at the first of the month.
+		Quarter, ///< Triggered every first of January, April, July and October.
+		Year, ///< Triggered every first of January.
+	};
+
+	/** Different levels of priority to run the timers in. */
+	enum class Priority : u8 {
+		None, ///< These timers can be executed in any order; there is no Random() in them, so order is not relevant.
+
+		/* All other may have a Random() call in them, so order is important.
+		 * For safety, you can only setup a single timer on a single priority. */
+
+		Company, ///< Changes to companies.
+		Disaster, ///< Running disaster logic.
+		Engine, ///< Running engine availability updates.
+		Industry, ///< Running industry production changes.
+		Station, ///< Processing of goods statistics.
+		Subsidy, ///< Creating new subsidies.
+		Town, ///< Town growth and rating management.
+		Vehicle, ///< Income and profit warnings.
+	};
+
+	struct TPeriod {
+		Trigger trigger;
+		Priority priority;
+
+		TPeriod(Trigger trigger, Priority priority) : trigger(trigger), priority(priority)
+		{}
+
+		/**
+		 * Compare with another instance of this class.
+		 * @param other The other instance.
+		 * @return The std::strong_ordering of the comparison.
+		 */
+		constexpr auto operator<=>(const TPeriod &other) const noexcept
+		{
+			if (this.trigger != other.trigger) return this.trigger <=> other.trigger;
+			return this.priority <=> other.priority;
+		}
+
+		/**
+		 * Compare with another instance of this class.
+		 * @param other The other instance.
+		 * @return \c true iff the other instance matches this value.
+		 */
+		constexpr bool operator==(const TPeriod &other) const noexcept
+		{
+			return this.trigger == other.trigger && this.priority == other.priority;
+		}
+	};
+
+	using TElapsed = Trigger;
+	struct TStorage {};
+};
+
+/**
+ * Template class for time constants shared by both Calendar and Economy time.
+ */
+template <class T>
+class TimerGameConst {
+public:
+	static constexpr i32 DAYS_IN_YEAR = 365; ///< days per year
+	static constexpr i32 DAYS_IN_LEAP_YEAR = 366; ///< sometimes, you need one day more...
+	static constexpr i32 MONTHS_IN_YEAR = 12; ///< months per year
+
+	static constexpr i32 SECONDS_PER_DAY = 2;   ///< approximate seconds per day, not for precise calculations
+
+	/*
+	 * ORIGINAL_BASE_YEAR, ORIGINAL_MAX_YEAR and DAYS_TILL_ORIGINAL_BASE_YEAR are
+	 * primarily used for loading newgrf and savegame data and returning some
+	 * newgrf (callback) functions that were in the original (TTD) inherited
+	 * format, where 'TimerGame<T>::date == 0' meant that it was 1920-01-01.
+	 */
+
+	/** The minimum starting year/base year of the original TTD */
+	static constexpr typename TimerGame<T>::Year ORIGINAL_BASE_YEAR{1920};
+	/** The original ending year */
+	static constexpr typename TimerGame<T>::Year ORIGINAL_END_YEAR{2051};
+	/** The maximum year of the original TTD */
+	static constexpr typename TimerGame<T>::Year ORIGINAL_MAX_YEAR{2090};
+
+	/**
+	 * MAX_YEAR, nicely rounded value of the number of years that can
+	 * be encoded in a single 32 bits date, about 2^31 / 366 years.
+	 */
+	static constexpr typename TimerGame<T>::Year MAX_YEAR{5000000};
+
+	/** The absolute minimum year in OTTD */
+	static constexpr typename TimerGame<T>::Year MIN_YEAR{0};
+
+	/** The default starting year */
+	static constexpr typename TimerGame<T>::Year DEF_START_YEAR{1950};
+	/** The default scoring end year */
+	static constexpr typename TimerGame<T>::Year DEF_END_YEAR{This::ORIGINAL_END_YEAR - 1};
+
+	/** The date of the first day of the original base year. */
+	static constexpr typename TimerGame<T>::Date DAYS_TILL_ORIGINAL_BASE_YEAR{TimerGame<T>::DateAtStartOfYear(This::ORIGINAL_BASE_YEAR)};
+
+	/** The date of the last day of the max year. */
+	static constexpr typename TimerGame<T>::Date MAX_DATE{TimerGame<T>::DateAtStartOfYear(This::MAX_YEAR + 1) - 1};
+
+	/** The date on January 1, year 0. */
+	static constexpr typename TimerGame<T>::Date MIN_DATE{0};
+
+	static constexpr typename TimerGame<T>::Year INVALID_YEAR{-1}; ///< Representation of an invalid year
+	static constexpr typename TimerGame<T>::Date INVALID_DATE{-1}; ///< Representation of an invalid date
+};
+
+/*kpp:endif timer_game_common.h:0*/
+
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file timer_game_common.cpp This file implements the common timer logic for the game-calendar timers. */
+
+private constexpr u16 _month_date_from_year_day[] = {
+	/*kpp:if timer_game_common.cpp:@952*/((0 << 5) | 1)/*kpp:endif timer_game_common.cpp:@952*/, /*kpp:if timer_game_common.cpp:@961*/((0 << 5) | 2)/*kpp:endif timer_game_common.cpp:@961*/, /*kpp:if timer_game_common.cpp:@970*/((0 << 5) | 3)/*kpp:endif timer_game_common.cpp:@970*/, /*kpp:if timer_game_common.cpp:@979*/((0 << 5) | 4)/*kpp:endif timer_game_common.cpp:@979*/, /*kpp:if timer_game_common.cpp:@988*/((0 << 5) | 5)/*kpp:endif timer_game_common.cpp:@988*/, /*kpp:if timer_game_common.cpp:@997*/((0 << 5) | 6)/*kpp:endif timer_game_common.cpp:@997*/, /*kpp:if timer_game_common.cpp:@1006*/((0 << 5) | 7)/*kpp:endif timer_game_common.cpp:@1006*/, /*kpp:if timer_game_common.cpp:@1015*/((0 << 5) | 8)/*kpp:endif timer_game_common.cpp:@1015*/, /*kpp:if timer_game_common.cpp:@1024*/((0 << 5) | 9)/*kpp:endif timer_game_common.cpp:@1024*/, /*kpp:if timer_game_common.cpp:@1033*/((0 << 5) | 10)/*kpp:endif timer_game_common.cpp:@1033*/, /*kpp:if timer_game_common.cpp:@1043*/((0 << 5) | 11)/*kpp:endif timer_game_common.cpp:@1043*/, /*kpp:if timer_game_common.cpp:@1053*/((0 << 5) | 12)/*kpp:endif timer_game_common.cpp:@1053*/, /*kpp:if timer_game_common.cpp:@1063*/((0 << 5) | 13)/*kpp:endif timer_game_common.cpp:@1063*/, /*kpp:if timer_game_common.cpp:@1073*/((0 << 5) | 14)/*kpp:endif timer_game_common.cpp:@1073*/, /*kpp:if timer_game_common.cpp:@1083*/((0 << 5) | 15)/*kpp:endif timer_game_common.cpp:@1083*/, /*kpp:if timer_game_common.cpp:@1093*/((0 << 5) | 16)/*kpp:endif timer_game_common.cpp:@1093*/, /*kpp:if timer_game_common.cpp:@1103*/((0 << 5) | 17)/*kpp:endif timer_game_common.cpp:@1103*/, /*kpp:if timer_game_common.cpp:@1113*/((0 << 5) | 18)/*kpp:endif timer_game_common.cpp:@1113*/, /*kpp:if timer_game_common.cpp:@1123*/((0 << 5) | 19)/*kpp:endif timer_game_common.cpp:@1123*/, /*kpp:if timer_game_common.cpp:@1133*/((0 << 5) | 20)/*kpp:endif timer_game_common.cpp:@1133*/, /*kpp:if timer_game_common.cpp:@1143*/((0 << 5) | 21)/*kpp:endif timer_game_common.cpp:@1143*/, /*kpp:if timer_game_common.cpp:@1153*/((0 << 5) | 22)/*kpp:endif timer_game_common.cpp:@1153*/, /*kpp:if timer_game_common.cpp:@1163*/((0 << 5) | 23)/*kpp:endif timer_game_common.cpp:@1163*/, /*kpp:if timer_game_common.cpp:@1173*/((0 << 5) | 24)/*kpp:endif timer_game_common.cpp:@1173*/, /*kpp:if timer_game_common.cpp:@1183*/((0 << 5) | 25)/*kpp:endif timer_game_common.cpp:@1183*/, /*kpp:if timer_game_common.cpp:@1193*/((0 << 5) | 26)/*kpp:endif timer_game_common.cpp:@1193*/, /*kpp:if timer_game_common.cpp:@1203*/((0 << 5) | 27)/*kpp:endif timer_game_common.cpp:@1203*/, /*kpp:if timer_game_common.cpp:@1213*/((0 << 5) | 28)/*kpp:endif timer_game_common.cpp:@1213*/, /*kpp:if timer_game_common.cpp:@1223*/((0 << 5) | 29)/*kpp:endif timer_game_common.cpp:@1223*/, /*kpp:if timer_game_common.cpp:@1233*/((0 << 5) | 30)/*kpp:endif timer_game_common.cpp:@1233*/, /*kpp:if timer_game_common.cpp:@1243*/((0 << 5) | 31)/*kpp:endif timer_game_common.cpp:@1243*/,
+	/*kpp:if timer_game_common.cpp:@1254*/((1 << 5) | 1)/*kpp:endif timer_game_common.cpp:@1254*/, /*kpp:if timer_game_common.cpp:@1263*/((1 << 5) | 2)/*kpp:endif timer_game_common.cpp:@1263*/, /*kpp:if timer_game_common.cpp:@1272*/((1 << 5) | 3)/*kpp:endif timer_game_common.cpp:@1272*/, /*kpp:if timer_game_common.cpp:@1281*/((1 << 5) | 4)/*kpp:endif timer_game_common.cpp:@1281*/, /*kpp:if timer_game_common.cpp:@1290*/((1 << 5) | 5)/*kpp:endif timer_game_common.cpp:@1290*/, /*kpp:if timer_game_common.cpp:@1299*/((1 << 5) | 6)/*kpp:endif timer_game_common.cpp:@1299*/, /*kpp:if timer_game_common.cpp:@1308*/((1 << 5) | 7)/*kpp:endif timer_game_common.cpp:@1308*/, /*kpp:if timer_game_common.cpp:@1317*/((1 << 5) | 8)/*kpp:endif timer_game_common.cpp:@1317*/, /*kpp:if timer_game_common.cpp:@1326*/((1 << 5) | 9)/*kpp:endif timer_game_common.cpp:@1326*/, /*kpp:if timer_game_common.cpp:@1335*/((1 << 5) | 10)/*kpp:endif timer_game_common.cpp:@1335*/, /*kpp:if timer_game_common.cpp:@1345*/((1 << 5) | 11)/*kpp:endif timer_game_common.cpp:@1345*/, /*kpp:if timer_game_common.cpp:@1355*/((1 << 5) | 12)/*kpp:endif timer_game_common.cpp:@1355*/, /*kpp:if timer_game_common.cpp:@1365*/((1 << 5) | 13)/*kpp:endif timer_game_common.cpp:@1365*/, /*kpp:if timer_game_common.cpp:@1375*/((1 << 5) | 14)/*kpp:endif timer_game_common.cpp:@1375*/, /*kpp:if timer_game_common.cpp:@1385*/((1 << 5) | 15)/*kpp:endif timer_game_common.cpp:@1385*/, /*kpp:if timer_game_common.cpp:@1395*/((1 << 5) | 16)/*kpp:endif timer_game_common.cpp:@1395*/, /*kpp:if timer_game_common.cpp:@1405*/((1 << 5) | 17)/*kpp:endif timer_game_common.cpp:@1405*/, /*kpp:if timer_game_common.cpp:@1415*/((1 << 5) | 18)/*kpp:endif timer_game_common.cpp:@1415*/, /*kpp:if timer_game_common.cpp:@1425*/((1 << 5) | 19)/*kpp:endif timer_game_common.cpp:@1425*/, /*kpp:if timer_game_common.cpp:@1435*/((1 << 5) | 20)/*kpp:endif timer_game_common.cpp:@1435*/, /*kpp:if timer_game_common.cpp:@1445*/((1 << 5) | 21)/*kpp:endif timer_game_common.cpp:@1445*/, /*kpp:if timer_game_common.cpp:@1455*/((1 << 5) | 22)/*kpp:endif timer_game_common.cpp:@1455*/, /*kpp:if timer_game_common.cpp:@1465*/((1 << 5) | 23)/*kpp:endif timer_game_common.cpp:@1465*/, /*kpp:if timer_game_common.cpp:@1475*/((1 << 5) | 24)/*kpp:endif timer_game_common.cpp:@1475*/, /*kpp:if timer_game_common.cpp:@1485*/((1 << 5) | 25)/*kpp:endif timer_game_common.cpp:@1485*/, /*kpp:if timer_game_common.cpp:@1495*/((1 << 5) | 26)/*kpp:endif timer_game_common.cpp:@1495*/, /*kpp:if timer_game_common.cpp:@1505*/((1 << 5) | 27)/*kpp:endif timer_game_common.cpp:@1505*/, /*kpp:if timer_game_common.cpp:@1515*/((1 << 5) | 28)/*kpp:endif timer_game_common.cpp:@1515*/, /*kpp:if timer_game_common.cpp:@1525*/((1 << 5) | 29)/*kpp:endif timer_game_common.cpp:@1525*/,
+	/*kpp:if timer_game_common.cpp:@1536*/((2 << 5) | 1)/*kpp:endif timer_game_common.cpp:@1536*/, /*kpp:if timer_game_common.cpp:@1545*/((2 << 5) | 2)/*kpp:endif timer_game_common.cpp:@1545*/, /*kpp:if timer_game_common.cpp:@1554*/((2 << 5) | 3)/*kpp:endif timer_game_common.cpp:@1554*/, /*kpp:if timer_game_common.cpp:@1563*/((2 << 5) | 4)/*kpp:endif timer_game_common.cpp:@1563*/, /*kpp:if timer_game_common.cpp:@1572*/((2 << 5) | 5)/*kpp:endif timer_game_common.cpp:@1572*/, /*kpp:if timer_game_common.cpp:@1581*/((2 << 5) | 6)/*kpp:endif timer_game_common.cpp:@1581*/, /*kpp:if timer_game_common.cpp:@1590*/((2 << 5) | 7)/*kpp:endif timer_game_common.cpp:@1590*/, /*kpp:if timer_game_common.cpp:@1599*/((2 << 5) | 8)/*kpp:endif timer_game_common.cpp:@1599*/, /*kpp:if timer_game_common.cpp:@1608*/((2 << 5) | 9)/*kpp:endif timer_game_common.cpp:@1608*/, /*kpp:if timer_game_common.cpp:@1617*/((2 << 5) | 10)/*kpp:endif timer_game_common.cpp:@1617*/, /*kpp:if timer_game_common.cpp:@1627*/((2 << 5) | 11)/*kpp:endif timer_game_common.cpp:@1627*/, /*kpp:if timer_game_common.cpp:@1637*/((2 << 5) | 12)/*kpp:endif timer_game_common.cpp:@1637*/, /*kpp:if timer_game_common.cpp:@1647*/((2 << 5) | 13)/*kpp:endif timer_game_common.cpp:@1647*/, /*kpp:if timer_game_common.cpp:@1657*/((2 << 5) | 14)/*kpp:endif timer_game_common.cpp:@1657*/, /*kpp:if timer_game_common.cpp:@1667*/((2 << 5) | 15)/*kpp:endif timer_game_common.cpp:@1667*/, /*kpp:if timer_game_common.cpp:@1677*/((2 << 5) | 16)/*kpp:endif timer_game_common.cpp:@1677*/, /*kpp:if timer_game_common.cpp:@1687*/((2 << 5) | 17)/*kpp:endif timer_game_common.cpp:@1687*/, /*kpp:if timer_game_common.cpp:@1697*/((2 << 5) | 18)/*kpp:endif timer_game_common.cpp:@1697*/, /*kpp:if timer_game_common.cpp:@1707*/((2 << 5) | 19)/*kpp:endif timer_game_common.cpp:@1707*/, /*kpp:if timer_game_common.cpp:@1717*/((2 << 5) | 20)/*kpp:endif timer_game_common.cpp:@1717*/, /*kpp:if timer_game_common.cpp:@1727*/((2 << 5) | 21)/*kpp:endif timer_game_common.cpp:@1727*/, /*kpp:if timer_game_common.cpp:@1737*/((2 << 5) | 22)/*kpp:endif timer_game_common.cpp:@1737*/, /*kpp:if timer_game_common.cpp:@1747*/((2 << 5) | 23)/*kpp:endif timer_game_common.cpp:@1747*/, /*kpp:if timer_game_common.cpp:@1757*/((2 << 5) | 24)/*kpp:endif timer_game_common.cpp:@1757*/, /*kpp:if timer_game_common.cpp:@1767*/((2 << 5) | 25)/*kpp:endif timer_game_common.cpp:@1767*/, /*kpp:if timer_game_common.cpp:@1777*/((2 << 5) | 26)/*kpp:endif timer_game_common.cpp:@1777*/, /*kpp:if timer_game_common.cpp:@1787*/((2 << 5) | 27)/*kpp:endif timer_game_common.cpp:@1787*/, /*kpp:if timer_game_common.cpp:@1797*/((2 << 5) | 28)/*kpp:endif timer_game_common.cpp:@1797*/, /*kpp:if timer_game_common.cpp:@1807*/((2 << 5) | 29)/*kpp:endif timer_game_common.cpp:@1807*/, /*kpp:if timer_game_common.cpp:@1817*/((2 << 5) | 30)/*kpp:endif timer_game_common.cpp:@1817*/, /*kpp:if timer_game_common.cpp:@1827*/((2 << 5) | 31)/*kpp:endif timer_game_common.cpp:@1827*/,
+	/*kpp:if timer_game_common.cpp:@1838*/((3 << 5) | 1)/*kpp:endif timer_game_common.cpp:@1838*/, /*kpp:if timer_game_common.cpp:@1847*/((3 << 5) | 2)/*kpp:endif timer_game_common.cpp:@1847*/, /*kpp:if timer_game_common.cpp:@1856*/((3 << 5) | 3)/*kpp:endif timer_game_common.cpp:@1856*/, /*kpp:if timer_game_common.cpp:@1865*/((3 << 5) | 4)/*kpp:endif timer_game_common.cpp:@1865*/, /*kpp:if timer_game_common.cpp:@1874*/((3 << 5) | 5)/*kpp:endif timer_game_common.cpp:@1874*/, /*kpp:if timer_game_common.cpp:@1883*/((3 << 5) | 6)/*kpp:endif timer_game_common.cpp:@1883*/, /*kpp:if timer_game_common.cpp:@1892*/((3 << 5) | 7)/*kpp:endif timer_game_common.cpp:@1892*/, /*kpp:if timer_game_common.cpp:@1901*/((3 << 5) | 8)/*kpp:endif timer_game_common.cpp:@1901*/, /*kpp:if timer_game_common.cpp:@1910*/((3 << 5) | 9)/*kpp:endif timer_game_common.cpp:@1910*/, /*kpp:if timer_game_common.cpp:@1919*/((3 << 5) | 10)/*kpp:endif timer_game_common.cpp:@1919*/, /*kpp:if timer_game_common.cpp:@1929*/((3 << 5) | 11)/*kpp:endif timer_game_common.cpp:@1929*/, /*kpp:if timer_game_common.cpp:@1939*/((3 << 5) | 12)/*kpp:endif timer_game_common.cpp:@1939*/, /*kpp:if timer_game_common.cpp:@1949*/((3 << 5) | 13)/*kpp:endif timer_game_common.cpp:@1949*/, /*kpp:if timer_game_common.cpp:@1959*/((3 << 5) | 14)/*kpp:endif timer_game_common.cpp:@1959*/, /*kpp:if timer_game_common.cpp:@1969*/((3 << 5) | 15)/*kpp:endif timer_game_common.cpp:@1969*/, /*kpp:if timer_game_common.cpp:@1979*/((3 << 5) | 16)/*kpp:endif timer_game_common.cpp:@1979*/, /*kpp:if timer_game_common.cpp:@1989*/((3 << 5) | 17)/*kpp:endif timer_game_common.cpp:@1989*/, /*kpp:if timer_game_common.cpp:@1999*/((3 << 5) | 18)/*kpp:endif timer_game_common.cpp:@1999*/, /*kpp:if timer_game_common.cpp:@2009*/((3 << 5) | 19)/*kpp:endif timer_game_common.cpp:@2009*/, /*kpp:if timer_game_common.cpp:@2019*/((3 << 5) | 20)/*kpp:endif timer_game_common.cpp:@2019*/, /*kpp:if timer_game_common.cpp:@2029*/((3 << 5) | 21)/*kpp:endif timer_game_common.cpp:@2029*/, /*kpp:if timer_game_common.cpp:@2039*/((3 << 5) | 22)/*kpp:endif timer_game_common.cpp:@2039*/, /*kpp:if timer_game_common.cpp:@2049*/((3 << 5) | 23)/*kpp:endif timer_game_common.cpp:@2049*/, /*kpp:if timer_game_common.cpp:@2059*/((3 << 5) | 24)/*kpp:endif timer_game_common.cpp:@2059*/, /*kpp:if timer_game_common.cpp:@2069*/((3 << 5) | 25)/*kpp:endif timer_game_common.cpp:@2069*/, /*kpp:if timer_game_common.cpp:@2079*/((3 << 5) | 26)/*kpp:endif timer_game_common.cpp:@2079*/, /*kpp:if timer_game_common.cpp:@2089*/((3 << 5) | 27)/*kpp:endif timer_game_common.cpp:@2089*/, /*kpp:if timer_game_common.cpp:@2099*/((3 << 5) | 28)/*kpp:endif timer_game_common.cpp:@2099*/, /*kpp:if timer_game_common.cpp:@2109*/((3 << 5) | 29)/*kpp:endif timer_game_common.cpp:@2109*/, /*kpp:if timer_game_common.cpp:@2119*/((3 << 5) | 30)/*kpp:endif timer_game_common.cpp:@2119*/,
+	/*kpp:if timer_game_common.cpp:@2130*/((4 << 5) | 1)/*kpp:endif timer_game_common.cpp:@2130*/, /*kpp:if timer_game_common.cpp:@2139*/((4 << 5) | 2)/*kpp:endif timer_game_common.cpp:@2139*/, /*kpp:if timer_game_common.cpp:@2148*/((4 << 5) | 3)/*kpp:endif timer_game_common.cpp:@2148*/, /*kpp:if timer_game_common.cpp:@2157*/((4 << 5) | 4)/*kpp:endif timer_game_common.cpp:@2157*/, /*kpp:if timer_game_common.cpp:@2166*/((4 << 5) | 5)/*kpp:endif timer_game_common.cpp:@2166*/, /*kpp:if timer_game_common.cpp:@2175*/((4 << 5) | 6)/*kpp:endif timer_game_common.cpp:@2175*/, /*kpp:if timer_game_common.cpp:@2184*/((4 << 5) | 7)/*kpp:endif timer_game_common.cpp:@2184*/, /*kpp:if timer_game_common.cpp:@2193*/((4 << 5) | 8)/*kpp:endif timer_game_common.cpp:@2193*/, /*kpp:if timer_game_common.cpp:@2202*/((4 << 5) | 9)/*kpp:endif timer_game_common.cpp:@2202*/, /*kpp:if timer_game_common.cpp:@2211*/((4 << 5) | 10)/*kpp:endif timer_game_common.cpp:@2211*/, /*kpp:if timer_game_common.cpp:@2221*/((4 << 5) | 11)/*kpp:endif timer_game_common.cpp:@2221*/, /*kpp:if timer_game_common.cpp:@2231*/((4 << 5) | 12)/*kpp:endif timer_game_common.cpp:@2231*/, /*kpp:if timer_game_common.cpp:@2241*/((4 << 5) | 13)/*kpp:endif timer_game_common.cpp:@2241*/, /*kpp:if timer_game_common.cpp:@2251*/((4 << 5) | 14)/*kpp:endif timer_game_common.cpp:@2251*/, /*kpp:if timer_game_common.cpp:@2261*/((4 << 5) | 15)/*kpp:endif timer_game_common.cpp:@2261*/, /*kpp:if timer_game_common.cpp:@2271*/((4 << 5) | 16)/*kpp:endif timer_game_common.cpp:@2271*/, /*kpp:if timer_game_common.cpp:@2281*/((4 << 5) | 17)/*kpp:endif timer_game_common.cpp:@2281*/, /*kpp:if timer_game_common.cpp:@2291*/((4 << 5) | 18)/*kpp:endif timer_game_common.cpp:@2291*/, /*kpp:if timer_game_common.cpp:@2301*/((4 << 5) | 19)/*kpp:endif timer_game_common.cpp:@2301*/, /*kpp:if timer_game_common.cpp:@2311*/((4 << 5) | 20)/*kpp:endif timer_game_common.cpp:@2311*/, /*kpp:if timer_game_common.cpp:@2321*/((4 << 5) | 21)/*kpp:endif timer_game_common.cpp:@2321*/, /*kpp:if timer_game_common.cpp:@2331*/((4 << 5) | 22)/*kpp:endif timer_game_common.cpp:@2331*/, /*kpp:if timer_game_common.cpp:@2341*/((4 << 5) | 23)/*kpp:endif timer_game_common.cpp:@2341*/, /*kpp:if timer_game_common.cpp:@2351*/((4 << 5) | 24)/*kpp:endif timer_game_common.cpp:@2351*/, /*kpp:if timer_game_common.cpp:@2361*/((4 << 5) | 25)/*kpp:endif timer_game_common.cpp:@2361*/, /*kpp:if timer_game_common.cpp:@2371*/((4 << 5) | 26)/*kpp:endif timer_game_common.cpp:@2371*/, /*kpp:if timer_game_common.cpp:@2381*/((4 << 5) | 27)/*kpp:endif timer_game_common.cpp:@2381*/, /*kpp:if timer_game_common.cpp:@2391*/((4 << 5) | 28)/*kpp:endif timer_game_common.cpp:@2391*/, /*kpp:if timer_game_common.cpp:@2401*/((4 << 5) | 29)/*kpp:endif timer_game_common.cpp:@2401*/, /*kpp:if timer_game_common.cpp:@2411*/((4 << 5) | 30)/*kpp:endif timer_game_common.cpp:@2411*/, /*kpp:if timer_game_common.cpp:@2421*/((4 << 5) | 31)/*kpp:endif timer_game_common.cpp:@2421*/,
+	/*kpp:if timer_game_common.cpp:@2432*/((5 << 5) | 1)/*kpp:endif timer_game_common.cpp:@2432*/, /*kpp:if timer_game_common.cpp:@2441*/((5 << 5) | 2)/*kpp:endif timer_game_common.cpp:@2441*/, /*kpp:if timer_game_common.cpp:@2450*/((5 << 5) | 3)/*kpp:endif timer_game_common.cpp:@2450*/, /*kpp:if timer_game_common.cpp:@2459*/((5 << 5) | 4)/*kpp:endif timer_game_common.cpp:@2459*/, /*kpp:if timer_game_common.cpp:@2468*/((5 << 5) | 5)/*kpp:endif timer_game_common.cpp:@2468*/, /*kpp:if timer_game_common.cpp:@2477*/((5 << 5) | 6)/*kpp:endif timer_game_common.cpp:@2477*/, /*kpp:if timer_game_common.cpp:@2486*/((5 << 5) | 7)/*kpp:endif timer_game_common.cpp:@2486*/, /*kpp:if timer_game_common.cpp:@2495*/((5 << 5) | 8)/*kpp:endif timer_game_common.cpp:@2495*/, /*kpp:if timer_game_common.cpp:@2504*/((5 << 5) | 9)/*kpp:endif timer_game_common.cpp:@2504*/, /*kpp:if timer_game_common.cpp:@2513*/((5 << 5) | 10)/*kpp:endif timer_game_common.cpp:@2513*/, /*kpp:if timer_game_common.cpp:@2523*/((5 << 5) | 11)/*kpp:endif timer_game_common.cpp:@2523*/, /*kpp:if timer_game_common.cpp:@2533*/((5 << 5) | 12)/*kpp:endif timer_game_common.cpp:@2533*/, /*kpp:if timer_game_common.cpp:@2543*/((5 << 5) | 13)/*kpp:endif timer_game_common.cpp:@2543*/, /*kpp:if timer_game_common.cpp:@2553*/((5 << 5) | 14)/*kpp:endif timer_game_common.cpp:@2553*/, /*kpp:if timer_game_common.cpp:@2563*/((5 << 5) | 15)/*kpp:endif timer_game_common.cpp:@2563*/, /*kpp:if timer_game_common.cpp:@2573*/((5 << 5) | 16)/*kpp:endif timer_game_common.cpp:@2573*/, /*kpp:if timer_game_common.cpp:@2583*/((5 << 5) | 17)/*kpp:endif timer_game_common.cpp:@2583*/, /*kpp:if timer_game_common.cpp:@2593*/((5 << 5) | 18)/*kpp:endif timer_game_common.cpp:@2593*/, /*kpp:if timer_game_common.cpp:@2603*/((5 << 5) | 19)/*kpp:endif timer_game_common.cpp:@2603*/, /*kpp:if timer_game_common.cpp:@2613*/((5 << 5) | 20)/*kpp:endif timer_game_common.cpp:@2613*/, /*kpp:if timer_game_common.cpp:@2623*/((5 << 5) | 21)/*kpp:endif timer_game_common.cpp:@2623*/, /*kpp:if timer_game_common.cpp:@2633*/((5 << 5) | 22)/*kpp:endif timer_game_common.cpp:@2633*/, /*kpp:if timer_game_common.cpp:@2643*/((5 << 5) | 23)/*kpp:endif timer_game_common.cpp:@2643*/, /*kpp:if timer_game_common.cpp:@2653*/((5 << 5) | 24)/*kpp:endif timer_game_common.cpp:@2653*/, /*kpp:if timer_game_common.cpp:@2663*/((5 << 5) | 25)/*kpp:endif timer_game_common.cpp:@2663*/, /*kpp:if timer_game_common.cpp:@2673*/((5 << 5) | 26)/*kpp:endif timer_game_common.cpp:@2673*/, /*kpp:if timer_game_common.cpp:@2683*/((5 << 5) | 27)/*kpp:endif timer_game_common.cpp:@2683*/, /*kpp:if timer_game_common.cpp:@2693*/((5 << 5) | 28)/*kpp:endif timer_game_common.cpp:@2693*/, /*kpp:if timer_game_common.cpp:@2703*/((5 << 5) | 29)/*kpp:endif timer_game_common.cpp:@2703*/, /*kpp:if timer_game_common.cpp:@2713*/((5 << 5) | 30)/*kpp:endif timer_game_common.cpp:@2713*/,
+	/*kpp:if timer_game_common.cpp:@2724*/((6 << 5) | 1)/*kpp:endif timer_game_common.cpp:@2724*/, /*kpp:if timer_game_common.cpp:@2733*/((6 << 5) | 2)/*kpp:endif timer_game_common.cpp:@2733*/, /*kpp:if timer_game_common.cpp:@2742*/((6 << 5) | 3)/*kpp:endif timer_game_common.cpp:@2742*/, /*kpp:if timer_game_common.cpp:@2751*/((6 << 5) | 4)/*kpp:endif timer_game_common.cpp:@2751*/, /*kpp:if timer_game_common.cpp:@2760*/((6 << 5) | 5)/*kpp:endif timer_game_common.cpp:@2760*/, /*kpp:if timer_game_common.cpp:@2769*/((6 << 5) | 6)/*kpp:endif timer_game_common.cpp:@2769*/, /*kpp:if timer_game_common.cpp:@2778*/((6 << 5) | 7)/*kpp:endif timer_game_common.cpp:@2778*/, /*kpp:if timer_game_common.cpp:@2787*/((6 << 5) | 8)/*kpp:endif timer_game_common.cpp:@2787*/, /*kpp:if timer_game_common.cpp:@2796*/((6 << 5) | 9)/*kpp:endif timer_game_common.cpp:@2796*/, /*kpp:if timer_game_common.cpp:@2805*/((6 << 5) | 10)/*kpp:endif timer_game_common.cpp:@2805*/, /*kpp:if timer_game_common.cpp:@2815*/((6 << 5) | 11)/*kpp:endif timer_game_common.cpp:@2815*/, /*kpp:if timer_game_common.cpp:@2825*/((6 << 5) | 12)/*kpp:endif timer_game_common.cpp:@2825*/, /*kpp:if timer_game_common.cpp:@2835*/((6 << 5) | 13)/*kpp:endif timer_game_common.cpp:@2835*/, /*kpp:if timer_game_common.cpp:@2845*/((6 << 5) | 14)/*kpp:endif timer_game_common.cpp:@2845*/, /*kpp:if timer_game_common.cpp:@2855*/((6 << 5) | 15)/*kpp:endif timer_game_common.cpp:@2855*/, /*kpp:if timer_game_common.cpp:@2865*/((6 << 5) | 16)/*kpp:endif timer_game_common.cpp:@2865*/, /*kpp:if timer_game_common.cpp:@2875*/((6 << 5) | 17)/*kpp:endif timer_game_common.cpp:@2875*/, /*kpp:if timer_game_common.cpp:@2885*/((6 << 5) | 18)/*kpp:endif timer_game_common.cpp:@2885*/, /*kpp:if timer_game_common.cpp:@2895*/((6 << 5) | 19)/*kpp:endif timer_game_common.cpp:@2895*/, /*kpp:if timer_game_common.cpp:@2905*/((6 << 5) | 20)/*kpp:endif timer_game_common.cpp:@2905*/, /*kpp:if timer_game_common.cpp:@2915*/((6 << 5) | 21)/*kpp:endif timer_game_common.cpp:@2915*/, /*kpp:if timer_game_common.cpp:@2925*/((6 << 5) | 22)/*kpp:endif timer_game_common.cpp:@2925*/, /*kpp:if timer_game_common.cpp:@2935*/((6 << 5) | 23)/*kpp:endif timer_game_common.cpp:@2935*/, /*kpp:if timer_game_common.cpp:@2945*/((6 << 5) | 24)/*kpp:endif timer_game_common.cpp:@2945*/, /*kpp:if timer_game_common.cpp:@2955*/((6 << 5) | 25)/*kpp:endif timer_game_common.cpp:@2955*/, /*kpp:if timer_game_common.cpp:@2965*/((6 << 5) | 26)/*kpp:endif timer_game_common.cpp:@2965*/, /*kpp:if timer_game_common.cpp:@2975*/((6 << 5) | 27)/*kpp:endif timer_game_common.cpp:@2975*/, /*kpp:if timer_game_common.cpp:@2985*/((6 << 5) | 28)/*kpp:endif timer_game_common.cpp:@2985*/, /*kpp:if timer_game_common.cpp:@2995*/((6 << 5) | 29)/*kpp:endif timer_game_common.cpp:@2995*/, /*kpp:if timer_game_common.cpp:@3005*/((6 << 5) | 30)/*kpp:endif timer_game_common.cpp:@3005*/, /*kpp:if timer_game_common.cpp:@3015*/((6 << 5) | 31)/*kpp:endif timer_game_common.cpp:@3015*/,
+	/*kpp:if timer_game_common.cpp:@3026*/((7 << 5) | 1)/*kpp:endif timer_game_common.cpp:@3026*/, /*kpp:if timer_game_common.cpp:@3035*/((7 << 5) | 2)/*kpp:endif timer_game_common.cpp:@3035*/, /*kpp:if timer_game_common.cpp:@3044*/((7 << 5) | 3)/*kpp:endif timer_game_common.cpp:@3044*/, /*kpp:if timer_game_common.cpp:@3053*/((7 << 5) | 4)/*kpp:endif timer_game_common.cpp:@3053*/, /*kpp:if timer_game_common.cpp:@3062*/((7 << 5) | 5)/*kpp:endif timer_game_common.cpp:@3062*/, /*kpp:if timer_game_common.cpp:@3071*/((7 << 5) | 6)/*kpp:endif timer_game_common.cpp:@3071*/, /*kpp:if timer_game_common.cpp:@3080*/((7 << 5) | 7)/*kpp:endif timer_game_common.cpp:@3080*/, /*kpp:if timer_game_common.cpp:@3089*/((7 << 5) | 8)/*kpp:endif timer_game_common.cpp:@3089*/, /*kpp:if timer_game_common.cpp:@3098*/((7 << 5) | 9)/*kpp:endif timer_game_common.cpp:@3098*/, /*kpp:if timer_game_common.cpp:@3107*/((7 << 5) | 10)/*kpp:endif timer_game_common.cpp:@3107*/, /*kpp:if timer_game_common.cpp:@3117*/((7 << 5) | 11)/*kpp:endif timer_game_common.cpp:@3117*/, /*kpp:if timer_game_common.cpp:@3127*/((7 << 5) | 12)/*kpp:endif timer_game_common.cpp:@3127*/, /*kpp:if timer_game_common.cpp:@3137*/((7 << 5) | 13)/*kpp:endif timer_game_common.cpp:@3137*/, /*kpp:if timer_game_common.cpp:@3147*/((7 << 5) | 14)/*kpp:endif timer_game_common.cpp:@3147*/, /*kpp:if timer_game_common.cpp:@3157*/((7 << 5) | 15)/*kpp:endif timer_game_common.cpp:@3157*/, /*kpp:if timer_game_common.cpp:@3167*/((7 << 5) | 16)/*kpp:endif timer_game_common.cpp:@3167*/, /*kpp:if timer_game_common.cpp:@3177*/((7 << 5) | 17)/*kpp:endif timer_game_common.cpp:@3177*/, /*kpp:if timer_game_common.cpp:@3187*/((7 << 5) | 18)/*kpp:endif timer_game_common.cpp:@3187*/, /*kpp:if timer_game_common.cpp:@3197*/((7 << 5) | 19)/*kpp:endif timer_game_common.cpp:@3197*/, /*kpp:if timer_game_common.cpp:@3207*/((7 << 5) | 20)/*kpp:endif timer_game_common.cpp:@3207*/, /*kpp:if timer_game_common.cpp:@3217*/((7 << 5) | 21)/*kpp:endif timer_game_common.cpp:@3217*/, /*kpp:if timer_game_common.cpp:@3227*/((7 << 5) | 22)/*kpp:endif timer_game_common.cpp:@3227*/, /*kpp:if timer_game_common.cpp:@3237*/((7 << 5) | 23)/*kpp:endif timer_game_common.cpp:@3237*/, /*kpp:if timer_game_common.cpp:@3247*/((7 << 5) | 24)/*kpp:endif timer_game_common.cpp:@3247*/, /*kpp:if timer_game_common.cpp:@3257*/((7 << 5) | 25)/*kpp:endif timer_game_common.cpp:@3257*/, /*kpp:if timer_game_common.cpp:@3267*/((7 << 5) | 26)/*kpp:endif timer_game_common.cpp:@3267*/, /*kpp:if timer_game_common.cpp:@3277*/((7 << 5) | 27)/*kpp:endif timer_game_common.cpp:@3277*/, /*kpp:if timer_game_common.cpp:@3287*/((7 << 5) | 28)/*kpp:endif timer_game_common.cpp:@3287*/, /*kpp:if timer_game_common.cpp:@3297*/((7 << 5) | 29)/*kpp:endif timer_game_common.cpp:@3297*/, /*kpp:if timer_game_common.cpp:@3307*/((7 << 5) | 30)/*kpp:endif timer_game_common.cpp:@3307*/, /*kpp:if timer_game_common.cpp:@3317*/((7 << 5) | 31)/*kpp:endif timer_game_common.cpp:@3317*/,
+	/*kpp:if timer_game_common.cpp:@3328*/((8 << 5) | 1)/*kpp:endif timer_game_common.cpp:@3328*/, /*kpp:if timer_game_common.cpp:@3337*/((8 << 5) | 2)/*kpp:endif timer_game_common.cpp:@3337*/, /*kpp:if timer_game_common.cpp:@3346*/((8 << 5) | 3)/*kpp:endif timer_game_common.cpp:@3346*/, /*kpp:if timer_game_common.cpp:@3355*/((8 << 5) | 4)/*kpp:endif timer_game_common.cpp:@3355*/, /*kpp:if timer_game_common.cpp:@3364*/((8 << 5) | 5)/*kpp:endif timer_game_common.cpp:@3364*/, /*kpp:if timer_game_common.cpp:@3373*/((8 << 5) | 6)/*kpp:endif timer_game_common.cpp:@3373*/, /*kpp:if timer_game_common.cpp:@3382*/((8 << 5) | 7)/*kpp:endif timer_game_common.cpp:@3382*/, /*kpp:if timer_game_common.cpp:@3391*/((8 << 5) | 8)/*kpp:endif timer_game_common.cpp:@3391*/, /*kpp:if timer_game_common.cpp:@3400*/((8 << 5) | 9)/*kpp:endif timer_game_common.cpp:@3400*/, /*kpp:if timer_game_common.cpp:@3409*/((8 << 5) | 10)/*kpp:endif timer_game_common.cpp:@3409*/, /*kpp:if timer_game_common.cpp:@3419*/((8 << 5) | 11)/*kpp:endif timer_game_common.cpp:@3419*/, /*kpp:if timer_game_common.cpp:@3429*/((8 << 5) | 12)/*kpp:endif timer_game_common.cpp:@3429*/, /*kpp:if timer_game_common.cpp:@3439*/((8 << 5) | 13)/*kpp:endif timer_game_common.cpp:@3439*/, /*kpp:if timer_game_common.cpp:@3449*/((8 << 5) | 14)/*kpp:endif timer_game_common.cpp:@3449*/, /*kpp:if timer_game_common.cpp:@3459*/((8 << 5) | 15)/*kpp:endif timer_game_common.cpp:@3459*/, /*kpp:if timer_game_common.cpp:@3469*/((8 << 5) | 16)/*kpp:endif timer_game_common.cpp:@3469*/, /*kpp:if timer_game_common.cpp:@3479*/((8 << 5) | 17)/*kpp:endif timer_game_common.cpp:@3479*/, /*kpp:if timer_game_common.cpp:@3489*/((8 << 5) | 18)/*kpp:endif timer_game_common.cpp:@3489*/, /*kpp:if timer_game_common.cpp:@3499*/((8 << 5) | 19)/*kpp:endif timer_game_common.cpp:@3499*/, /*kpp:if timer_game_common.cpp:@3509*/((8 << 5) | 20)/*kpp:endif timer_game_common.cpp:@3509*/, /*kpp:if timer_game_common.cpp:@3519*/((8 << 5) | 21)/*kpp:endif timer_game_common.cpp:@3519*/, /*kpp:if timer_game_common.cpp:@3529*/((8 << 5) | 22)/*kpp:endif timer_game_common.cpp:@3529*/, /*kpp:if timer_game_common.cpp:@3539*/((8 << 5) | 23)/*kpp:endif timer_game_common.cpp:@3539*/, /*kpp:if timer_game_common.cpp:@3549*/((8 << 5) | 24)/*kpp:endif timer_game_common.cpp:@3549*/, /*kpp:if timer_game_common.cpp:@3559*/((8 << 5) | 25)/*kpp:endif timer_game_common.cpp:@3559*/, /*kpp:if timer_game_common.cpp:@3569*/((8 << 5) | 26)/*kpp:endif timer_game_common.cpp:@3569*/, /*kpp:if timer_game_common.cpp:@3579*/((8 << 5) | 27)/*kpp:endif timer_game_common.cpp:@3579*/, /*kpp:if timer_game_common.cpp:@3589*/((8 << 5) | 28)/*kpp:endif timer_game_common.cpp:@3589*/, /*kpp:if timer_game_common.cpp:@3599*/((8 << 5) | 29)/*kpp:endif timer_game_common.cpp:@3599*/, /*kpp:if timer_game_common.cpp:@3609*/((8 << 5) | 30)/*kpp:endif timer_game_common.cpp:@3609*/,
+	/*kpp:if timer_game_common.cpp:@3620*/((9 << 5) | 1)/*kpp:endif timer_game_common.cpp:@3620*/, /*kpp:if timer_game_common.cpp:@3629*/((9 << 5) | 2)/*kpp:endif timer_game_common.cpp:@3629*/, /*kpp:if timer_game_common.cpp:@3638*/((9 << 5) | 3)/*kpp:endif timer_game_common.cpp:@3638*/, /*kpp:if timer_game_common.cpp:@3647*/((9 << 5) | 4)/*kpp:endif timer_game_common.cpp:@3647*/, /*kpp:if timer_game_common.cpp:@3656*/((9 << 5) | 5)/*kpp:endif timer_game_common.cpp:@3656*/, /*kpp:if timer_game_common.cpp:@3665*/((9 << 5) | 6)/*kpp:endif timer_game_common.cpp:@3665*/, /*kpp:if timer_game_common.cpp:@3674*/((9 << 5) | 7)/*kpp:endif timer_game_common.cpp:@3674*/, /*kpp:if timer_game_common.cpp:@3683*/((9 << 5) | 8)/*kpp:endif timer_game_common.cpp:@3683*/, /*kpp:if timer_game_common.cpp:@3692*/((9 << 5) | 9)/*kpp:endif timer_game_common.cpp:@3692*/, /*kpp:if timer_game_common.cpp:@3701*/((9 << 5) | 10)/*kpp:endif timer_game_common.cpp:@3701*/, /*kpp:if timer_game_common.cpp:@3711*/((9 << 5) | 11)/*kpp:endif timer_game_common.cpp:@3711*/, /*kpp:if timer_game_common.cpp:@3721*/((9 << 5) | 12)/*kpp:endif timer_game_common.cpp:@3721*/, /*kpp:if timer_game_common.cpp:@3731*/((9 << 5) | 13)/*kpp:endif timer_game_common.cpp:@3731*/, /*kpp:if timer_game_common.cpp:@3741*/((9 << 5) | 14)/*kpp:endif timer_game_common.cpp:@3741*/, /*kpp:if timer_game_common.cpp:@3751*/((9 << 5) | 15)/*kpp:endif timer_game_common.cpp:@3751*/, /*kpp:if timer_game_common.cpp:@3761*/((9 << 5) | 16)/*kpp:endif timer_game_common.cpp:@3761*/, /*kpp:if timer_game_common.cpp:@3771*/((9 << 5) | 17)/*kpp:endif timer_game_common.cpp:@3771*/, /*kpp:if timer_game_common.cpp:@3781*/((9 << 5) | 18)/*kpp:endif timer_game_common.cpp:@3781*/, /*kpp:if timer_game_common.cpp:@3791*/((9 << 5) | 19)/*kpp:endif timer_game_common.cpp:@3791*/, /*kpp:if timer_game_common.cpp:@3801*/((9 << 5) | 20)/*kpp:endif timer_game_common.cpp:@3801*/, /*kpp:if timer_game_common.cpp:@3811*/((9 << 5) | 21)/*kpp:endif timer_game_common.cpp:@3811*/, /*kpp:if timer_game_common.cpp:@3821*/((9 << 5) | 22)/*kpp:endif timer_game_common.cpp:@3821*/, /*kpp:if timer_game_common.cpp:@3831*/((9 << 5) | 23)/*kpp:endif timer_game_common.cpp:@3831*/, /*kpp:if timer_game_common.cpp:@3841*/((9 << 5) | 24)/*kpp:endif timer_game_common.cpp:@3841*/, /*kpp:if timer_game_common.cpp:@3851*/((9 << 5) | 25)/*kpp:endif timer_game_common.cpp:@3851*/, /*kpp:if timer_game_common.cpp:@3861*/((9 << 5) | 26)/*kpp:endif timer_game_common.cpp:@3861*/, /*kpp:if timer_game_common.cpp:@3871*/((9 << 5) | 27)/*kpp:endif timer_game_common.cpp:@3871*/, /*kpp:if timer_game_common.cpp:@3881*/((9 << 5) | 28)/*kpp:endif timer_game_common.cpp:@3881*/, /*kpp:if timer_game_common.cpp:@3891*/((9 << 5) | 29)/*kpp:endif timer_game_common.cpp:@3891*/, /*kpp:if timer_game_common.cpp:@3901*/((9 << 5) | 30)/*kpp:endif timer_game_common.cpp:@3901*/, /*kpp:if timer_game_common.cpp:@3911*/((9 << 5) | 31)/*kpp:endif timer_game_common.cpp:@3911*/,
+	/*kpp:if timer_game_common.cpp:@3922*/((10 << 5) | 1)/*kpp:endif timer_game_common.cpp:@3922*/, /*kpp:if timer_game_common.cpp:@3932*/((10 << 5) | 2)/*kpp:endif timer_game_common.cpp:@3932*/, /*kpp:if timer_game_common.cpp:@3942*/((10 << 5) | 3)/*kpp:endif timer_game_common.cpp:@3942*/, /*kpp:if timer_game_common.cpp:@3952*/((10 << 5) | 4)/*kpp:endif timer_game_common.cpp:@3952*/, /*kpp:if timer_game_common.cpp:@3962*/((10 << 5) | 5)/*kpp:endif timer_game_common.cpp:@3962*/, /*kpp:if timer_game_common.cpp:@3972*/((10 << 5) | 6)/*kpp:endif timer_game_common.cpp:@3972*/, /*kpp:if timer_game_common.cpp:@3982*/((10 << 5) | 7)/*kpp:endif timer_game_common.cpp:@3982*/, /*kpp:if timer_game_common.cpp:@3992*/((10 << 5) | 8)/*kpp:endif timer_game_common.cpp:@3992*/, /*kpp:if timer_game_common.cpp:@4002*/((10 << 5) | 9)/*kpp:endif timer_game_common.cpp:@4002*/, /*kpp:if timer_game_common.cpp:@4012*/((10 << 5) | 10)/*kpp:endif timer_game_common.cpp:@4012*/, /*kpp:if timer_game_common.cpp:@4023*/((10 << 5) | 11)/*kpp:endif timer_game_common.cpp:@4023*/, /*kpp:if timer_game_common.cpp:@4034*/((10 << 5) | 12)/*kpp:endif timer_game_common.cpp:@4034*/, /*kpp:if timer_game_common.cpp:@4045*/((10 << 5) | 13)/*kpp:endif timer_game_common.cpp:@4045*/, /*kpp:if timer_game_common.cpp:@4056*/((10 << 5) | 14)/*kpp:endif timer_game_common.cpp:@4056*/, /*kpp:if timer_game_common.cpp:@4067*/((10 << 5) | 15)/*kpp:endif timer_game_common.cpp:@4067*/, /*kpp:if timer_game_common.cpp:@4078*/((10 << 5) | 16)/*kpp:endif timer_game_common.cpp:@4078*/, /*kpp:if timer_game_common.cpp:@4089*/((10 << 5) | 17)/*kpp:endif timer_game_common.cpp:@4089*/, /*kpp:if timer_game_common.cpp:@4100*/((10 << 5) | 18)/*kpp:endif timer_game_common.cpp:@4100*/, /*kpp:if timer_game_common.cpp:@4111*/((10 << 5) | 19)/*kpp:endif timer_game_common.cpp:@4111*/, /*kpp:if timer_game_common.cpp:@4122*/((10 << 5) | 20)/*kpp:endif timer_game_common.cpp:@4122*/, /*kpp:if timer_game_common.cpp:@4133*/((10 << 5) | 21)/*kpp:endif timer_game_common.cpp:@4133*/, /*kpp:if timer_game_common.cpp:@4144*/((10 << 5) | 22)/*kpp:endif timer_game_common.cpp:@4144*/, /*kpp:if timer_game_common.cpp:@4155*/((10 << 5) | 23)/*kpp:endif timer_game_common.cpp:@4155*/, /*kpp:if timer_game_common.cpp:@4166*/((10 << 5) | 24)/*kpp:endif timer_game_common.cpp:@4166*/, /*kpp:if timer_game_common.cpp:@4177*/((10 << 5) | 25)/*kpp:endif timer_game_common.cpp:@4177*/, /*kpp:if timer_game_common.cpp:@4188*/((10 << 5) | 26)/*kpp:endif timer_game_common.cpp:@4188*/, /*kpp:if timer_game_common.cpp:@4199*/((10 << 5) | 27)/*kpp:endif timer_game_common.cpp:@4199*/, /*kpp:if timer_game_common.cpp:@4210*/((10 << 5) | 28)/*kpp:endif timer_game_common.cpp:@4210*/, /*kpp:if timer_game_common.cpp:@4221*/((10 << 5) | 29)/*kpp:endif timer_game_common.cpp:@4221*/, /*kpp:if timer_game_common.cpp:@4232*/((10 << 5) | 30)/*kpp:endif timer_game_common.cpp:@4232*/,
+	/*kpp:if timer_game_common.cpp:@4244*/((11 << 5) | 1)/*kpp:endif timer_game_common.cpp:@4244*/, /*kpp:if timer_game_common.cpp:@4254*/((11 << 5) | 2)/*kpp:endif timer_game_common.cpp:@4254*/, /*kpp:if timer_game_common.cpp:@4264*/((11 << 5) | 3)/*kpp:endif timer_game_common.cpp:@4264*/, /*kpp:if timer_game_common.cpp:@4274*/((11 << 5) | 4)/*kpp:endif timer_game_common.cpp:@4274*/, /*kpp:if timer_game_common.cpp:@4284*/((11 << 5) | 5)/*kpp:endif timer_game_common.cpp:@4284*/, /*kpp:if timer_game_common.cpp:@4294*/((11 << 5) | 6)/*kpp:endif timer_game_common.cpp:@4294*/, /*kpp:if timer_game_common.cpp:@4304*/((11 << 5) | 7)/*kpp:endif timer_game_common.cpp:@4304*/, /*kpp:if timer_game_common.cpp:@4314*/((11 << 5) | 8)/*kpp:endif timer_game_common.cpp:@4314*/, /*kpp:if timer_game_common.cpp:@4324*/((11 << 5) | 9)/*kpp:endif timer_game_common.cpp:@4324*/, /*kpp:if timer_game_common.cpp:@4334*/((11 << 5) | 10)/*kpp:endif timer_game_common.cpp:@4334*/, /*kpp:if timer_game_common.cpp:@4345*/((11 << 5) | 11)/*kpp:endif timer_game_common.cpp:@4345*/, /*kpp:if timer_game_common.cpp:@4356*/((11 << 5) | 12)/*kpp:endif timer_game_common.cpp:@4356*/, /*kpp:if timer_game_common.cpp:@4367*/((11 << 5) | 13)/*kpp:endif timer_game_common.cpp:@4367*/, /*kpp:if timer_game_common.cpp:@4378*/((11 << 5) | 14)/*kpp:endif timer_game_common.cpp:@4378*/, /*kpp:if timer_game_common.cpp:@4389*/((11 << 5) | 15)/*kpp:endif timer_game_common.cpp:@4389*/, /*kpp:if timer_game_common.cpp:@4400*/((11 << 5) | 16)/*kpp:endif timer_game_common.cpp:@4400*/, /*kpp:if timer_game_common.cpp:@4411*/((11 << 5) | 17)/*kpp:endif timer_game_common.cpp:@4411*/, /*kpp:if timer_game_common.cpp:@4422*/((11 << 5) | 18)/*kpp:endif timer_game_common.cpp:@4422*/, /*kpp:if timer_game_common.cpp:@4433*/((11 << 5) | 19)/*kpp:endif timer_game_common.cpp:@4433*/, /*kpp:if timer_game_common.cpp:@4444*/((11 << 5) | 20)/*kpp:endif timer_game_common.cpp:@4444*/, /*kpp:if timer_game_common.cpp:@4455*/((11 << 5) | 21)/*kpp:endif timer_game_common.cpp:@4455*/, /*kpp:if timer_game_common.cpp:@4466*/((11 << 5) | 22)/*kpp:endif timer_game_common.cpp:@4466*/, /*kpp:if timer_game_common.cpp:@4477*/((11 << 5) | 23)/*kpp:endif timer_game_common.cpp:@4477*/, /*kpp:if timer_game_common.cpp:@4488*/((11 << 5) | 24)/*kpp:endif timer_game_common.cpp:@4488*/, /*kpp:if timer_game_common.cpp:@4499*/((11 << 5) | 25)/*kpp:endif timer_game_common.cpp:@4499*/, /*kpp:if timer_game_common.cpp:@4510*/((11 << 5) | 26)/*kpp:endif timer_game_common.cpp:@4510*/, /*kpp:if timer_game_common.cpp:@4521*/((11 << 5) | 27)/*kpp:endif timer_game_common.cpp:@4521*/, /*kpp:if timer_game_common.cpp:@4532*/((11 << 5) | 28)/*kpp:endif timer_game_common.cpp:@4532*/, /*kpp:if timer_game_common.cpp:@4543*/((11 << 5) | 29)/*kpp:endif timer_game_common.cpp:@4543*/, /*kpp:if timer_game_common.cpp:@4554*/((11 << 5) | 30)/*kpp:endif timer_game_common.cpp:@4554*/, /*kpp:if timer_game_common.cpp:@4565*/((11 << 5) | 31)/*kpp:endif timer_game_common.cpp:@4565*/,
+};
+
+private constexpr u16 ACCUM_JAN = 0;
+private constexpr u16 ACCUM_FEB = ACCUM_JAN + 31;
+private constexpr u16 ACCUM_MAR = ACCUM_FEB + 29;
+private constexpr u16 ACCUM_APR = ACCUM_MAR + 31;
+private constexpr u16 ACCUM_MAY = ACCUM_APR + 30;
+private constexpr u16 ACCUM_JUN = ACCUM_MAY + 31;
+private constexpr u16 ACCUM_JUL = ACCUM_JUN + 30;
+private constexpr u16 ACCUM_AUG = ACCUM_JUL + 31;
+private constexpr u16 ACCUM_SEP = ACCUM_AUG + 31;
+private constexpr u16 ACCUM_OCT = ACCUM_SEP + 30;
+private constexpr u16 ACCUM_NOV = ACCUM_OCT + 31;
+private constexpr u16 ACCUM_DEC = ACCUM_NOV + 30;
+
+/** Number of days to pass from the first day in the year before reaching the first of a month. */
+private constexpr u16 _accum_days_for_month[] = {
+	ACCUM_JAN, ACCUM_FEB, ACCUM_MAR, ACCUM_APR,
+	ACCUM_MAY, ACCUM_JUN, ACCUM_JUL, ACCUM_AUG,
+	ACCUM_SEP, ACCUM_OCT, ACCUM_NOV, ACCUM_DEC,
+};
+
+/**
+ * Converts a Date to a Year, Month & Day.
+ * @param date the date to convert from
+ * @returns YearMonthDay representation of the Date.
+ */
+template <class T>
+/* static */ typename TimerGame<T>::YearMonthDay TimerGame<T>::CalendarConvertDateToYMD(Date date)
+{
+	/* Year determination in multiple steps to account for leap
+	 * years. First do the large steps, then the smaller ones.
+	 */
+
+	/* There are 97 leap years in 400 years */
+	Year yr{400 * (date.base() / (TimerGameConst<T>::DAYS_IN_YEAR * 400 + 97))};
+	i32 rem = date.base() % (TimerGameConst<T>::DAYS_IN_YEAR * 400 + 97);
+
+	if (rem >= TimerGameConst<T>::DAYS_IN_YEAR * 100 + 25) {
+		/* There are 25 leap years in the first 100 years after
+		 * every 400th year, as every 400th year is a leap year */
+		yr += Year{100};
+		rem -= TimerGameConst<T>::DAYS_IN_YEAR * 100 + 25;
+
+		/* There are 24 leap years in the next couple of 100 years */
+		yr += Year{100 * (rem / (TimerGameConst<T>::DAYS_IN_YEAR * 100 + 24))};
+		rem = (rem % (TimerGameConst<T>::DAYS_IN_YEAR * 100 + 24));
+	}
+
+	if (!This::IsLeapYear(yr) && rem >= TimerGameConst<T>::DAYS_IN_YEAR * 4) {
+		/* The first 4 year of the century are not always a leap year */
+		yr += Year{4};
+		rem -= TimerGameConst<T>::DAYS_IN_YEAR * 4;
+	}
+
+	/* There is 1 leap year every 4 years */
+	yr += Year{4 * (rem / (TimerGameConst<T>::DAYS_IN_YEAR * 4 + 1))};
+	rem = rem % (TimerGameConst<T>::DAYS_IN_YEAR * 4 + 1);
+
+	/* The last (max 3) years to account for; the first one
+	 * can be, but is not necessarily a leap year */
+	while (rem >= (This::IsLeapYear(yr) ? TimerGameConst<T>::DAYS_IN_LEAP_YEAR : TimerGameConst<T>::DAYS_IN_YEAR)) {
+		rem -= This::IsLeapYear(yr) ? TimerGameConst<T>::DAYS_IN_LEAP_YEAR : TimerGameConst<T>::DAYS_IN_YEAR;
+		yr++;
+	}
+
+	/* Skip the 29th of February in non-leap years */
+	if (!This::IsLeapYear(yr) && rem >= ACCUM_MAR - 1) rem++;
+
+	u16 x = _month_date_from_year_day[rem];
+
+	YearMonthDay ymd;
+	ymd.year = yr;
+	ymd.month = x >> 5;
+	ymd.day = x & 0x1F;
+	return ymd;
+}
+
+/**
+ * Converts a tuple of Year, Month and Day to a Date.
+ * @param year  is a number between 0..MAX_YEAR
+ * @param month is a number between 0..11
+ * @param day   is a number between 1..31
+ * @returns The equivalent date.
+ */
+template <class T>
+/* static */ typename TimerGame<T>::Date TimerGame<T>::CalendarConvertYMDToDate(Year year, Month month, Day day)
+{
+	/* Day-offset in a leap year */
+	i32 days = _accum_days_for_month[month] + day - 1;
+
+	/* Account for the missing of the 29th of February in non-leap years */
+	if (!This::IsLeapYear(year) && days >= ACCUM_MAR) days--;
+
+	return This::DateAtStartOfYear(year) + days;
+}
+
+/* Create instances of the two template variants that we have.
+ * This is needed, as this templated functions are not in a header-file. */
+template TimerGame<struct Calendar>::YearMonthDay TimerGame<struct Calendar>::CalendarConvertDateToYMD(Date date);
+template TimerGame<struct Economy>::YearMonthDay TimerGame<struct Economy>::CalendarConvertDateToYMD(Date date);
+
+template TimerGame<struct Calendar>::Date TimerGame<struct Calendar>::CalendarConvertYMDToDate(Year year, Month month, Day day);
+template TimerGame<struct Economy>::Date TimerGame<struct Economy>::CalendarConvertYMDToDate(Year year, Month month, Day day);

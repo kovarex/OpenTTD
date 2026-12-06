@@ -1,0 +1,868 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file station_sl.cpp Code handling saving and loading of stations. */
+
+/**
+ * Update the buoy orders to be waypoint orders.
+ * @param o the order 'list' to check.
+ */
+private void UpdateWaypointOrder(Order &o)
+{
+	if (!o.IsType(OT_GOTO_STATION)) return;
+
+	const Station *st = Station::Get(o.GetDestination().ToStationID());
+	if (!st->had_vehicle_of_type.Test(StationVehicleType::Waypoint)) return;
+
+	o.MakeGoToWaypoint(o.GetDestination().ToStationID());
+}
+
+/**
+ * Perform all steps to upgrade from the old station buoys to the new version
+ * that uses waypoints. This includes some old saveload mechanics.
+ */
+void MoveBuoysToWaypoints()
+{
+	/* Buoy orders become waypoint orders */
+	for (OrderList *ol : OrderList::Iterate()) {
+		VehicleType vt = ol->GetFirstSharedVehicle()->type;
+		if (vt != VehicleType::Ship && vt != VehicleType::Train) continue;
+
+		for (Order &o : ol->GetOrders()) UpdateWaypointOrder(o);
+	}
+
+	for (Vehicle *v : Vehicle::Iterate()) {
+		VehicleType vt = v->type;
+		if (vt != VehicleType::Ship && vt != VehicleType::Train) continue;
+
+		UpdateWaypointOrder(v->current_order);
+	}
+
+	/* Now make the stations waypoints */
+	for (Station *st : Station::Iterate()) {
+		if (!st->had_vehicle_of_type.Test(StationVehicleType::Waypoint)) continue;
+
+		StationID index    = st->index;
+		TileIndex xy       = st->xy;
+		Town *town         = st->town;
+		StringID string_id = st->string_id;
+		std::String name   = st->name;
+		TimerGameCalendar::Date build_date = st->build_date;
+		/* TTDPatch could use "buoys with rail station" for rail waypoints */
+		bool train         = !st->train_station.IsEmpty();
+		TileArea train_st  = st->train_station;
+
+		/* Delete the station, so we can make it a real waypoint. */
+		delete st;
+
+		/* Stations and waypoints are in the same pool, so if a station
+		 * is deleted there must be place for a Waypoint. */
+		assert(Waypoint::CanAllocateItem());
+		Waypoint *wp   = Waypoint::CreateAtIndex(index, xy);
+		wp->town       = town;
+		wp->string_id  = train ? STR_SV_STNAME_WAYPOINT : STR_SV_STNAME_BUOY;
+		wp->name       = std::move(name);
+		wp->delete_ctr = 0; // Just reset delete counter for once.
+		wp->build_date = build_date;
+		wp->owner      = train ? GetTileOwner(xy) : OWNER_NONE;
+
+		if (IsInsideBS(string_id, STR_SV_STNAME_BUOY, 9)) wp->town_cn = (string_id - STR_SV_STNAME_BUOY).base();
+
+		if (train) {
+			/* When we make a rail waypoint of the station, convert the map as well. */
+			for (TileIndex t : train_st) {
+				Tile tile(t);
+				if (!IsTileType(tile, TileType::Station) || GetStationIndex(tile) != index) continue;
+
+				SB(tile.m6(), 3, 3, to_underlying(StationType::RailWaypoint));
+				wp->spread.Add(t);
+			}
+
+			wp->train_station = train_st;
+			wp->facilities.Set(StationFacility::Train);
+		} else if (IsBuoyTile(xy) && GetStationIndex(xy) == index) {
+			wp->spread.Add(xy);
+			wp->facilities.Set(StationFacility::Dock);
+		}
+	}
+}
+
+void AfterLoadStations()
+{
+	/* Update the speclists of all stations to point to the currently loaded custom stations. */
+	for (BaseStation *st : BaseStation::Iterate()) {
+		for (auto &sm : GetStationSpecList<StationSpec>(st)) {
+			if (sm.grfid.Empty()) continue;
+			sm.spec = StationClass::GetByGrf(sm.grfid, sm.localidx);
+		}
+		for (auto &sm : GetStationSpecList<RoadStopSpec>(st)) {
+			if (sm.grfid.Empty()) continue;
+			sm.spec = RoadStopClass::GetByGrf(sm.grfid, sm.localidx);
+		}
+
+		if (Station::IsExpected(st)) {
+			Station *sta = Station::From(st);
+			for (const RoadStop *rs = sta->bus_stops; rs != nullptr; rs = rs->next) sta->bus_station.Add(rs->xy);
+			for (const RoadStop *rs = sta->truck_stops; rs != nullptr; rs = rs->next) sta->truck_station.Add(rs->xy);
+		}
+
+		StationUpdateCachedTriggers(st);
+		RoadStopUpdateCachedTriggers(st);
+	}
+
+	/* Station blocked, wires and pylon flags need to be stored in the map. This is effectively cached data, so no
+	 * version check is necessary. */
+	for (const auto t : Map::Iterate()) {
+		if (HasStationTileRail(t)) SetRailStationTileFlags(t, GetStationSpec(t));
+	}
+}
+
+/**
+ * (Re)building of road stop caches after loading a savegame.
+ */
+void AfterLoadRoadStops()
+{
+	/* First construct the drive through entries */
+	for (RoadStop *rs : RoadStop::Iterate()) {
+		if (IsDriveThroughStopTile(rs->xy)) rs->MakeDriveThrough();
+	}
+	/* And then rebuild the data in those entries */
+	for (RoadStop *rs : RoadStop::Iterate()) {
+		if (!rs->status.Test(RoadStop::RoadStopStatusFlag::BaseEntry)) continue;
+
+		rs->GetEntry(DiagDirection::NE).Rebuild(rs);
+		rs->GetEntry(DiagDirection::NW).Rebuild(rs);
+	}
+}
+
+private const SaveLoad _roadstop_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("xy", /*kpp:if station_sl.cpp:@5640*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const RoadStop *>(b)->xy); }/*kpp:endif station_sl.cpp:@5640*/),
+	SaveLoad::Variable<VarFileType::U8>("status", /*kpp:if station_sl.cpp:@5722*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const RoadStop *>(b)->status); }/*kpp:endif station_sl.cpp:@5722*/),
+	SaveLoad::Reference<SLRefType::RoadStop>("next", /*kpp:if station_sl.cpp:@5811*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const RoadStop *>(b)->next); }/*kpp:endif station_sl.cpp:@5811*/),
+};
+
+private u16 _waiting_acceptance;
+private u32 _old_num_flows;
+private u16 _cargo_source;
+private u32 _cargo_source_xy;
+private u8  _cargo_periods;
+private Money  _cargo_feeder_share;
+
+std::List<CargoPacket *> _packets;
+u32 _old_num_dests;
+
+struct FlowSaveLoad {
+	StationID source;
+	StationID via;
+	u32 share;
+	bool restricted;
+};
+
+typedef std::Pair<StationID, std::List<CargoPacket *> > StationCargoPair;
+
+private OldPersistentStorage _old_st_persistent_storage;
+
+/**
+ * Swap the temporary packets with the packets without specific destination in
+ * the given goods entry. Assert that at least one of those is empty.
+ * @param ge Goods entry to swap with.
+ */
+private void SwapPackets(GoodsEntry *ge)
+{
+	StationCargoPacketMap &ge_packets = const_cast<StationCargoPacketMap &>(*ge->GetOrCreateData().cargo.Packets());
+
+	if (_packets.empty()) {
+		std::Map<StationID, std::List<CargoPacket *> >::iterator it(ge_packets.find(StationID::Invalid()));
+		if (it == ge_packets.end()) {
+			return;
+		} else {
+			it->second.swap(_packets);
+		}
+	} else {
+		assert(ge_packets[StationID::Invalid()].empty());
+		ge_packets[StationID::Invalid()].swap(_packets);
+	}
+}
+
+template <typename T>
+class SlStationSpecList : public VectorSaveLoadHandler<SlStationSpecList<T>, BaseStation, SpecMapping<T>> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::Label>("grfid", /*kpp:if station_sl.cpp:@7272*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const SpecMapping<T> *>(b)->grfid); }/*kpp:endif station_sl.cpp:@7272*/, SaveLoadVersion::NewGRFStations),
+		SaveLoad::Variable<VarFileType::U8>("localidx", /*kpp:if station_sl.cpp:@7399*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const SpecMapping<T> *>(b)->localidx); }/*kpp:endif station_sl.cpp:@7399*/, SaveLoadVersion::NewGRFStations, SaveLoadVersion::ExtendEntityMapping),
+		SaveLoad::Variable<VarFileType::U16>("localidx", /*kpp:if station_sl.cpp:@7568*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const SpecMapping<T> *>(b)->localidx); }/*kpp:endif station_sl.cpp:@7568*/, SaveLoadVersion::ExtendEntityMapping),
+	};
+	static inline const SaveLoadCompatTable compat_description = _station_spec_list_sl_compat;
+
+	static inline u8 last_num_specs; ///< Number of specs of the last loaded station.
+
+	std::Vector<SpecMapping<T>> &GetVector(BaseStation *bst) const override { return GetStationSpecList<T>(bst); }
+
+	usize GetLength() const override
+	{
+		return IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength) ? This::last_num_specs : SlGetStructListLength(UINT8_MAX);
+	}
+};
+
+/* Instantiate SlStationSpecList classes. */
+template class SlStationSpecList<StationSpec>;
+template class SlStationSpecList<RoadStopSpec>;
+
+class SlStationWaitingTriggers : public DefaultSaveLoadHandler<SlStationWaitingTriggers, BaseStation> {
+public:
+	using StationWaitingTriggersPair = std::Pair<TileIndex, StationRandomTriggers>;
+
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U32>("first", /*kpp:if station_sl.cpp:@8557*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const StationWaitingTriggersPair *>(b)->first); }/*kpp:endif station_sl.cpp:@8557*/),
+		SaveLoad::Variable<VarFileType::U8>("second", /*kpp:if station_sl.cpp:@8661*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const StationWaitingTriggersPair *>(b)->second); }/*kpp:endif station_sl.cpp:@8661*/),
+	};
+	static inline const SaveLoadCompatTable compat_description = _station_cargo_sl_compat;
+
+	void Save(BaseStation *st) const override
+	{
+		SlSetStructListLength(st->tile_waiting_random_triggers.size());
+		for (const auto &pair : st->tile_waiting_random_triggers) {
+			SlObject(const_cast<StationWaitingTriggersPair *>(&pair), this.GetDescription());
+		}
+	}
+
+	void Load(BaseStation *st) const override
+	{
+		usize num = SlGetStructListLength(UINT32_MAX);
+		if (num == 0) return;
+
+		StationWaitingTriggersPair pair;
+		for (uint j = 0; j < num; ++j) {
+			SlObject(&pair, this.GetLoadDescription());
+			st->tile_waiting_random_triggers.emplace(pair.first, pair.second);
+		}
+	}
+};
+
+class SlStationCargo : public DefaultSaveLoadHandler<SlStationCargo, GoodsEntry> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("first", /*kpp:if station_sl.cpp:@9586*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const StationCargoPair *>(b)->first); }/*kpp:endif station_sl.cpp:@9586*/),
+		SaveLoad::ReferenceList<SLRefType::CargoPacket>("second", /*kpp:if station_sl.cpp:@9692*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const StationCargoPair *>(b)->second); }/*kpp:endif station_sl.cpp:@9692*/),
+	};
+	static inline const SaveLoadCompatTable compat_description = _station_cargo_sl_compat;
+
+	void Save(GoodsEntry *ge) const override
+	{
+		if (!ge->HasData()) {
+			SlSetStructListLength(0);
+			return;
+		}
+
+		const auto *packets = ge->GetData().cargo.Packets();
+		SlSetStructListLength(packets->MapSize());
+		for (StationCargoPacketMap::ConstMapIterator it(packets->begin()); it != packets->end(); ++it) {
+			SlObject(const_cast<StationCargoPacketMap::value_type *>(&(*it)), this.GetDescription());
+		}
+	}
+
+	void Load(GoodsEntry *ge) const override
+	{
+		usize num_dests = IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength) ? _old_num_dests : SlGetStructListLength(UINT32_MAX);
+		if (num_dests == 0) return;
+
+		GoodsEntry::GoodsEntryData &data = ge->GetOrCreateData();
+		StationCargoPair pair;
+		for (uint j = 0; j < num_dests; ++j) {
+			SlObject(&pair, this.GetLoadDescription());
+			const_cast<StationCargoPacketMap &>(*(data.cargo.Packets()))[pair.first].swap(pair.second);
+			assert(pair.second.empty());
+		}
+	}
+
+	void FixPointers(GoodsEntry *ge) const override
+	{
+		if (!ge->HasData()) return;
+
+		for (StationCargoPacketMap::ConstMapIterator it = ge->GetData().cargo.Packets()->begin(); it != ge->GetData().cargo.Packets()->end(); ++it) {
+			SlObject(const_cast<StationCargoPair *>(&(*it)), this.GetDescription());
+		}
+	}
+};
+
+class SlStationFlow : public DefaultSaveLoadHandler<SlStationFlow, GoodsEntry> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("source", /*kpp:if station_sl.cpp:@11269*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const FlowSaveLoad *>(b)->source); }/*kpp:endif station_sl.cpp:@11269*/),
+		SaveLoad::Variable<VarFileType::U16>("via", /*kpp:if station_sl.cpp:@11358*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const FlowSaveLoad *>(b)->via); }/*kpp:endif station_sl.cpp:@11358*/),
+		SaveLoad::Variable<VarFileType::U32>("share", /*kpp:if station_sl.cpp:@11446*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const FlowSaveLoad *>(b)->share); }/*kpp:endif station_sl.cpp:@11446*/),
+		SaveLoad::Variable<VarFileType::Bool>("restricted", /*kpp:if station_sl.cpp:@11542*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const FlowSaveLoad *>(b)->restricted); }/*kpp:endif station_sl.cpp:@11542*/, SaveLoadVersion::LinkgraphRestrictedFlow),
+	};
+	static inline const SaveLoadCompatTable compat_description = _station_flow_sl_compat;
+
+	void Save(GoodsEntry *ge) const override
+	{
+		if (!ge->HasData()) {
+			SlSetStructListLength(0);
+			return;
+		}
+
+		usize num_flows = 0;
+		for (const auto &it : ge->GetData().flows) {
+			num_flows += it.second.GetShares()->size();
+		}
+		SlSetStructListLength(num_flows);
+
+		for (const auto &outer_it : ge->GetData().flows) {
+			const FlowStat::SharesMap *shares = outer_it.second.GetShares();
+			u32 sum_shares = 0;
+			FlowSaveLoad flow{};
+			flow.source = outer_it.first;
+			for (auto &inner_it : *shares) {
+				flow.via = inner_it.second;
+				flow.share = inner_it.first - sum_shares;
+				flow.restricted = inner_it.first > outer_it.second.GetUnrestricted();
+				sum_shares = inner_it.first;
+				assert(flow.share > 0);
+				SlObject(&flow, this.GetDescription());
+			}
+		}
+	}
+
+	void Load(GoodsEntry *ge) const override
+	{
+		usize num_flows = IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength) ? _old_num_flows : SlGetStructListLength(UINT32_MAX);
+		if (num_flows == 0) return;
+
+		GoodsEntry::GoodsEntryData &data = ge->GetOrCreateData();
+		FlowSaveLoad flow{};
+		FlowStat *fs = nullptr;
+		StationID prev_source = StationID::Invalid();
+		for (u32 j = 0; j < num_flows; ++j) {
+			SlObject(&flow, this.GetLoadDescription());
+			if (fs == nullptr || prev_source != flow.source) {
+				fs = &(data.flows.emplace(flow.source, FlowStat(flow.via, flow.share, flow.restricted))).first->second;
+			} else {
+				fs->AppendShare(flow.via, flow.share, flow.restricted);
+			}
+			prev_source = flow.source;
+		}
+	}
+};
+
+/** Saveload handler for staiton cargo history. */
+class SlStationCargoHistory : public DefaultSaveLoadHandler<SlStationCargoHistory, GoodsEntry::CargoHistoryData> {
+public:
+	/** Saveload description for handler. */
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("rx_accepted", /*kpp:if station_sl.cpp:@13569*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistory *>(b)->rx_accepted); }/*kpp:endif station_sl.cpp:@13569*/),
+		SaveLoad::Variable<VarFileType::U16>("rx_waiting", /*kpp:if station_sl.cpp:@13682*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistory *>(b)->rx_waiting); }/*kpp:endif station_sl.cpp:@13682*/),
+		SaveLoad::Variable<VarFileType::U16>("rx_supply", /*kpp:if station_sl.cpp:@13793*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistory *>(b)->rx_supply); }/*kpp:endif station_sl.cpp:@13793*/),
+		SaveLoad::Variable<VarFileType::U16>("rx_lost", /*kpp:if station_sl.cpp:@13901*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistory *>(b)->rx_lost); }/*kpp:endif station_sl.cpp:@13901*/),
+		SaveLoad::Variable<VarFileType::U8>("rating", /*kpp:if station_sl.cpp:@14005*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistory *>(b)->rating); }/*kpp:endif station_sl.cpp:@14005*/),
+	};
+	/** Compatibility saveload description for handler. */
+	static inline const SaveLoadCompatTable compat_description = {};
+
+	void Save(GoodsEntry::CargoHistoryData *chd) const override
+	{
+		auto &history = chd->history;
+		SlSetStructListLength(history.size());
+		for (auto &h : history) {
+			SlObject(&h, this.GetDescription());
+		}
+	}
+
+	void Load(GoodsEntry::CargoHistoryData *chd) const override
+	{
+		usize len = SlGetStructListLength(UINT32_MAX);
+
+		auto &history = chd->history;
+		for (auto &h : history) {
+			if (--len > history.size()) break; // unsigned so wraps after hitting zero.
+			SlObject(&h, this.GetDescription());
+		}
+	}
+};
+
+/** Saveload handler for staiton cargo history data. */
+class SlStationCargoHistoryData : public DefaultSaveLoadHandler<SlStationCargoHistoryData, GoodsEntry> {
+public:
+	/** Saveload description for handler. */
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U32>("accumulated_waiting", /*kpp:if station_sl.cpp:@15028*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistoryData *>(b)->accumulated_waiting); }/*kpp:endif station_sl.cpp:@15028*/),
+		SaveLoad::Variable<VarFileType::U32>("supply", /*kpp:if station_sl.cpp:@15149*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistoryData *>(b)->supply); }/*kpp:endif station_sl.cpp:@15149*/),
+		SaveLoad::Variable<VarFileType::U32>("lost", /*kpp:if station_sl.cpp:@15255*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistoryData *>(b)->lost); }/*kpp:endif station_sl.cpp:@15255*/),
+		SaveLoad::Variable<VarFileType::U32>("accepted", /*kpp:if station_sl.cpp:@15363*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry::CargoHistoryData *>(b)->accepted); }/*kpp:endif station_sl.cpp:@15363*/),
+		SaveLoad::StructList<SlStationCargoHistory>("history"),
+	};
+	/** Compatibility saveload description for handler. */
+	static inline const SaveLoadCompatTable compat_description = _station_cargo_sl_compat;
+
+	void Save(GoodsEntry *ge) const override
+	{
+		/* Cargo history data isn't really a list, however because it's optional data we use the list length to
+		 * record whether the data is present or not. */
+
+		if (!ge->HasHistory()) {
+			SlSetStructListLength(0);
+			return;
+		}
+
+		SlSetStructListLength(1);
+		SlObject(&ge->GetHistory(), this.GetDescription());
+	}
+
+	void Load(GoodsEntry *ge) const override
+	{
+		if (SlGetStructListLength(1) != 1) return;
+		SlObject(&ge->GetOrCreateHistory(), this.GetLoadDescription());
+	}
+};
+
+class SlStationGoods : public DefaultSaveLoadHandler<SlStationGoods, BaseStation> {
+public:
+	static inline uint cargo_reserved_count;
+
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("waiting_acceptance", /*kpp:if station_sl.cpp:@16401*/+[] (const void *, usize) -> const auto * { return std::addressOf(_waiting_acceptance); }/*kpp:endif station_sl.cpp:@16401*/, SaveLoadVersion::MinVersion, SaveLoadVersion::CargoPackets),
+		SaveLoad::Variable<VarFileType::U8>("status", /*kpp:if station_sl.cpp:@16551*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->status); }/*kpp:endif station_sl.cpp:@16551*/, SaveLoadVersion::CargoPackets),
+		SaveLoad::Variable<VarFileType::U8>("time_since_pickup", /*kpp:if station_sl.cpp:@16682*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->time_since_pickup); }/*kpp:endif station_sl.cpp:@16682*/),
+		SaveLoad::Variable<VarFileType::U8>("rating", /*kpp:if station_sl.cpp:@16782*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->rating); }/*kpp:endif station_sl.cpp:@16782*/),
+		SaveLoad::Variable<VarFileType::U8>("cargo_source", /*kpp:if station_sl.cpp:@16877*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cargo_source); }/*kpp:endif station_sl.cpp:@16877*/, SaveLoadVersion::MinVersion, SaveLoadVersion::LargerCargoSource),
+		SaveLoad::Variable<VarFileType::U16>("cargo_source", /*kpp:if station_sl.cpp:@17033*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cargo_source); }/*kpp:endif station_sl.cpp:@17033*/, SaveLoadVersion::LargerCargoSource, SaveLoadVersion::CargoPackets),
+		SaveLoad::Variable<VarFileType::U32>("cargo_source_xy", /*kpp:if station_sl.cpp:@17194*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cargo_source_xy); }/*kpp:endif station_sl.cpp:@17194*/, SaveLoadVersion::CargoSourceTile, SaveLoadVersion::CargoPackets),
+		SaveLoad::Variable<VarFileType::U8>("cargo_days", /*kpp:if station_sl.cpp:@17350*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cargo_periods); }/*kpp:endif station_sl.cpp:@17350*/, SaveLoadVersion::MinVersion, SaveLoadVersion::CargoPackets),
+		SaveLoad::Variable<VarFileType::U8>("last_speed", /*kpp:if station_sl.cpp:@17499*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->last_speed); }/*kpp:endif station_sl.cpp:@17499*/),
+		SaveLoad::Variable<VarFileType::U8>("last_age", /*kpp:if station_sl.cpp:@17594*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->last_age); }/*kpp:endif station_sl.cpp:@17594*/),
+		SaveLoad::Variable<VarFileType::U32>("cargo_feeder_share", /*kpp:if station_sl.cpp:@17698*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cargo_feeder_share); }/*kpp:endif station_sl.cpp:@17698*/, SaveLoadVersion::TransferOrder, SaveLoadVersion::UnifyCurrency),
+		SaveLoad::Variable<VarFileType::I64>("cargo_feeder_share", /*kpp:if station_sl.cpp:@17865*/+[] (const void *, usize) -> const auto * { return std::addressOf(_cargo_feeder_share); }/*kpp:endif station_sl.cpp:@17865*/, SaveLoadVersion::UnifyCurrency, SaveLoadVersion::CargoPackets),
+		SaveLoad::Variable<VarFileType::U8>("amount_fract", /*kpp:if station_sl.cpp:@18024*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->amount_fract); }/*kpp:endif station_sl.cpp:@18024*/, SaveLoadVersion::FractionalCargoDelivery),
+		SaveLoad::ReferenceList<SLRefType::CargoPacket>("packets", /*kpp:if station_sl.cpp:@18174*/+[] (const void *, usize) -> const auto * { return std::addressOf(_packets); }/*kpp:endif station_sl.cpp:@18174*/, SaveLoadVersion::CargoPackets, SaveLoadVersion::Cargodist),
+		SaveLoad::Variable<VarFileType::U32>("old_num_dests", /*kpp:if station_sl.cpp:@18320*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_num_dests); }/*kpp:endif station_sl.cpp:@18320*/, SaveLoadVersion::Cargodist, SaveLoadVersion::SaveloadListLength),
+		SaveLoad::Variable<VarFileType::U32>("cargo.reserved_count", /*kpp:if station_sl.cpp:@18485*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlStationGoods::cargo_reserved_count); }/*kpp:endif station_sl.cpp:@18485*/, SaveLoadVersion::CargoReservation),
+		SaveLoad::Variable<VarFileType::U16>("link_graph", /*kpp:if station_sl.cpp:@18632*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->link_graph); }/*kpp:endif station_sl.cpp:@18632*/, SaveLoadVersion::Cargodist),
+		SaveLoad::Variable<VarFileType::U16>("node", /*kpp:if station_sl.cpp:@18752*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->node); }/*kpp:endif station_sl.cpp:@18752*/, SaveLoadVersion::Cargodist),
+		SaveLoad::Variable<VarFileType::U32>("old_num_flows", /*kpp:if station_sl.cpp:@18875*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_num_flows); }/*kpp:endif station_sl.cpp:@18875*/, SaveLoadVersion::Cargodist, SaveLoadVersion::SaveloadListLength),
+		SaveLoad::Variable<VarFileType::U32>("max_waiting_cargo", /*kpp:if station_sl.cpp:@19037*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->max_waiting_cargo); }/*kpp:endif station_sl.cpp:@19037*/, SaveLoadVersion::Cargodist),
+		SaveLoad::StructList<SlStationFlow>("flow", SaveLoadVersion::Cargodist),
+		SaveLoad::StructList<SlStationCargo>("cargo", SaveLoadVersion::Cargodist),
+		SaveLoad::Variable<VarFileType::U16>("accumulated_rating", /*kpp:if station_sl.cpp:@19330*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const GoodsEntry *>(b)->accumulated_rating); }/*kpp:endif station_sl.cpp:@19330*/),
+		SaveLoad::StructList<SlStationCargoHistoryData>("stats"),
+	};
+
+	static inline const SaveLoadCompatTable compat_description = _station_goods_sl_compat;
+
+	/**
+	 * Get the number of cargoes used by this savegame version.
+	 * @return The number of cargoes used by this savegame version.
+	 */
+	usize GetNumCargo() const
+	{
+		if (IsSavegameVersionBefore(SaveLoadVersion::NewGRFCargo)) return 12;
+		if (IsSavegameVersionBefore(SaveLoadVersion::ExtendCargotypes)) return 32;
+		if (IsSavegameVersionBefore(SaveLoadVersion::SaveloadListLength)) return NUM_CARGO;
+		/* Read from the savegame how long the list is. */
+		return SlGetStructListLength(NUM_CARGO);
+	}
+
+	void Save(BaseStation *bst) const override
+	{
+		Station *st = Station::From(bst);
+
+		SlSetStructListLength(NUM_CARGO);
+
+		for (GoodsEntry &ge : st->goods) {
+			SlStationGoods::cargo_reserved_count = ge.HasData() ? ge.GetData().cargo.reserved_count : 0;
+			SlObject(&ge, this.GetDescription());
+		}
+	}
+
+	void Load(BaseStation *bst) const override
+	{
+		Station *st = Station::From(bst);
+
+		/* Before savegame version 161, persistent storages were not stored in a pool. */
+		if (IsSavegameVersionBefore(SaveLoadVersion::PersistentStoragePool) && !IsSavegameVersionBefore(SaveLoadVersion::NewGRFAirportSmoke) && st->facilities.Test(StationFacility::Airport)) {
+			/* Store the old persistent storage. The GRFID will be added later. */
+			assert(PersistentStorage::CanAllocateItem());
+			st->airport.psa = PersistentStorage::Create(GrfID{}, GrfSpecFeature::Invalid, TileIndex{});
+			std::copy(std::begin(_old_st_persistent_storage.storage), std::end(_old_st_persistent_storage.storage), std::begin(st->airport.psa->storage));
+		}
+
+		auto end = std::next(std::begin(st->goods), std::min(this.GetNumCargo(), std::size(st->goods)));
+		for (auto it = std::begin(st->goods); it != end; ++it) {
+			GoodsEntry &ge = *it;
+			SlObject(&ge, this.GetLoadDescription());
+			if (!IsSavegameVersionBefore(SaveLoadVersion::CargoReservation) && SlStationGoods::cargo_reserved_count != 0) {
+				ge.GetOrCreateData().cargo.reserved_count = SlStationGoods::cargo_reserved_count;
+			}
+			if (IsSavegameVersionBefore(SaveLoadVersion::Cargodist)) {
+				SwapPackets(&ge);
+			}
+			if (IsSavegameVersionBefore(SaveLoadVersion::CargoPackets)) {
+				ge.status.Set(GoodsEntry::State::Acceptance, HasBit(_waiting_acceptance, 15));
+				if (GB(_waiting_acceptance, 0, 12) != 0) {
+					/* In old versions, enroute_from used 0xFF as StationID::Invalid() */
+					StationID source = (IsSavegameVersionBefore(SaveLoadVersion::LargerCargoSource) && _cargo_source == 0xFF) ? StationID::Invalid() : static_cast<StationID>(_cargo_source);
+
+					/* Make sure we can allocate the CargoPacket. This is safe
+					 * as there can only be ~64k stations and 32 cargoes in these
+					 * savegame versions. As the CargoPacketPool has more than
+					 * 16 million entries; it fits by an order of magnitude. */
+					assert(CargoPacket::CanAllocateItem());
+
+					/* Don't construct the packet with station here, because that'll fail with old savegames */
+					CargoPacket *cp = CargoPacket::Create(GB(_waiting_acceptance, 0, 12), _cargo_periods, source, TileIndex{_cargo_source_xy}, _cargo_feeder_share);
+					ge.GetOrCreateData().cargo.Append(cp, StationID::Invalid());
+					ge.status.Set(GoodsEntry::State::Rating);
+				}
+			}
+		}
+	}
+
+	void FixPointers(BaseStation *bst) const override
+	{
+		Station *st = Station::From(bst);
+
+		usize num_cargo = IsSavegameVersionBefore(SaveLoadVersion::NewGRFCargo) ? 12 : IsSavegameVersionBefore(SaveLoadVersion::ExtendCargotypes) ? 32 : NUM_CARGO;
+		auto end = std::next(std::begin(st->goods), std::min(num_cargo, std::size(st->goods)));
+		for (auto it = std::begin(st->goods); it != end; ++it) {
+			GoodsEntry &ge = *it;
+			if (IsSavegameVersionBefore(SaveLoadVersion::Cargodist)) {
+				SwapPackets(&ge); // We have to swap back again to be in the format pre-183 expects.
+				SlObject(&ge, this.GetDescription());
+				SwapPackets(&ge);
+			} else {
+				SlObject(&ge, this.GetDescription());
+			}
+		}
+	}
+};
+
+private const SaveLoad _old_station_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("xy", /*kpp:if station_sl.cpp:@23524*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->xy); }/*kpp:endif station_sl.cpp:@23524*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U32>("xy", /*kpp:if station_sl.cpp:@23667*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->xy); }/*kpp:endif station_sl.cpp:@23667*/, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U16>("train_station.tile", /*kpp:if station_sl.cpp:@23797*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->train_station.tile); }/*kpp:endif station_sl.cpp:@23797*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U32>("train_station.tile", /*kpp:if station_sl.cpp:@23972*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->train_station.tile); }/*kpp:endif station_sl.cpp:@23972*/, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U16>("airport.tile", /*kpp:if station_sl.cpp:@24112*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.tile); }/*kpp:endif station_sl.cpp:@24112*/, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Variable<VarFileType::U32>("airport.tile", /*kpp:if station_sl.cpp:@24275*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.tile); }/*kpp:endif station_sl.cpp:@24275*/, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Reference<SLRefType::Town>("town", /*kpp:if station_sl.cpp:@24401*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->town); }/*kpp:endif station_sl.cpp:@24401*/),
+	SaveLoad::Variable<VarFileType::U8>("train_station.w", /*kpp:if station_sl.cpp:@24493*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->train_station.w); }/*kpp:endif station_sl.cpp:@24493*/),
+	SaveLoad::Variable<VarFileType::U8>("train_station.h", /*kpp:if station_sl.cpp:@24596*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->train_station.h); }/*kpp:endif station_sl.cpp:@24596*/, SaveLoadVersion::VehicleCurrencyStationChanges),
+
+	SaveLoad::Variable<VarFileType::StringID>("string_id", /*kpp:if station_sl.cpp:@24748*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->string_id); }/*kpp:endif station_sl.cpp:@24748*/),
+	SaveLoad::String("name", /*kpp:if station_sl.cpp:@24815*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->name); }/*kpp:endif station_sl.cpp:@24815*/, StringValidationSetting::AllowControlCode, SaveLoadVersion::ReplaceCustomNameArray),
+	SaveLoad::Variable<VarFileType::U8>("indtype", /*kpp:if station_sl.cpp:@24983*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->indtype); }/*kpp:endif station_sl.cpp:@24983*/, SaveLoadVersion::NewGRFSuppliedStationName),
+	SaveLoad::Variable<VarFileType::U16>("had_vehicle_of_type", /*kpp:if station_sl.cpp:@25127*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->had_vehicle_of_type); }/*kpp:endif station_sl.cpp:@25127*/, SaveLoadVersion::MinVersion, SaveLoadVersion::WaypointMoreLikeStation),
+	SaveLoad::Variable<VarFileType::U8>("had_vehicle_of_type", /*kpp:if station_sl.cpp:@25309*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->had_vehicle_of_type); }/*kpp:endif station_sl.cpp:@25309*/, SaveLoadVersion::WaypointMoreLikeStation),
+
+	SaveLoad::Variable<VarFileType::U8>("time_since_load", /*kpp:if station_sl.cpp:@25459*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->time_since_load); }/*kpp:endif station_sl.cpp:@25459*/),
+	SaveLoad::Variable<VarFileType::U8>("time_since_unload", /*kpp:if station_sl.cpp:@25564*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->time_since_unload); }/*kpp:endif station_sl.cpp:@25564*/),
+	SaveLoad::Variable<VarFileType::U8>("delete_ctr", /*kpp:if station_sl.cpp:@25664*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->delete_ctr); }/*kpp:endif station_sl.cpp:@25664*/),
+	SaveLoad::Variable<VarFileType::U8>("owner", /*kpp:if station_sl.cpp:@25752*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->owner); }/*kpp:endif station_sl.cpp:@25752*/),
+	SaveLoad::Variable<VarFileType::U8>("facilities", /*kpp:if station_sl.cpp:@25840*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->facilities); }/*kpp:endif station_sl.cpp:@25840*/),
+	SaveLoad::Variable<VarFileType::U8>("airport.type", /*kpp:if station_sl.cpp:@25935*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.type); }/*kpp:endif station_sl.cpp:@25935*/),
+	SaveLoad::Variable<VarFileType::U16>("airport.flags", /*kpp:if station_sl.cpp:@26034*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.blocks); }/*kpp:endif station_sl.cpp:@26034*/, SaveLoadVersion::MinVersion, SaveLoadVersion::BiggerStationVariables),
+	SaveLoad::Variable<VarFileType::U32>("airport.flags", /*kpp:if station_sl.cpp:@26205*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.blocks); }/*kpp:endif station_sl.cpp:@26205*/, SaveLoadVersion::BiggerStationVariables, SaveLoadVersion::MoreAirportBlocks),
+	SaveLoad::Variable<VarFileType::U64>("airport.flags", /*kpp:if station_sl.cpp:@26383*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.blocks); }/*kpp:endif station_sl.cpp:@26383*/, SaveLoadVersion::MoreAirportBlocks),
+
+	SaveLoad::Variable<VarFileType::U8>("last_vehicle_type", /*kpp:if station_sl.cpp:@26524*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->last_vehicle_type); }/*kpp:endif station_sl.cpp:@26524*/, SaveLoadVersion::LastVehicleType),
+
+	SaveLoad::Variable<VarFileType::U16>("build_date", /*kpp:if station_sl.cpp:@26660*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->build_date); }/*kpp:endif station_sl.cpp:@26660*/, SaveLoadVersion::BiggerStationVariables, SaveLoadVersion::BigDates),
+	SaveLoad::Variable<VarFileType::I32>("build_date", /*kpp:if station_sl.cpp:@26822*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->build_date); }/*kpp:endif station_sl.cpp:@26822*/, SaveLoadVersion::BigDates),
+
+	SaveLoad::Reference<SLRefType::RoadStop>("bus_stops", /*kpp:if station_sl.cpp:@26947*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->bus_stops); }/*kpp:endif station_sl.cpp:@26947*/, SaveLoadVersion::MultipleRoadStops),
+	SaveLoad::Reference<SLRefType::RoadStop>("truck_stops", /*kpp:if station_sl.cpp:@27081*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->truck_stops); }/*kpp:endif station_sl.cpp:@27081*/, SaveLoadVersion::MultipleRoadStops),
+
+	/* Used by newstations for graphic variations */
+	SaveLoad::Variable<VarFileType::U16>("random_bits", /*kpp:if station_sl.cpp:@27264*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->random_bits); }/*kpp:endif station_sl.cpp:@27264*/, SaveLoadVersion::NewGRFStations),
+	SaveLoad::Variable<VarFileType::U8>("waiting_triggers", /*kpp:if station_sl.cpp:@27397*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->waiting_random_triggers); }/*kpp:endif station_sl.cpp:@27397*/, SaveLoadVersion::NewGRFStations),
+	SaveLoad::Variable<VarFileType::U8>("num_specs", /*kpp:if station_sl.cpp:@27535*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlStationSpecList<StationSpec>::last_num_specs); }/*kpp:endif station_sl.cpp:@27535*/, SaveLoadVersion::NewGRFStations),
+
+	SaveLoad::ReferenceList<SLRefType::Vehicle>("loading_vehicles", /*kpp:if station_sl.cpp:@27703*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->loading_vehicles); }/*kpp:endif station_sl.cpp:@27703*/, SaveLoadVersion::FifoLoading),
+
+	SaveLoad::StructList<SlStationGoods>("goods"),
+	SaveLoad::StructList<SlStationSpecList<StationSpec>>("speclist", SaveLoadVersion::NewGRFStations),
+};
+
+class STNSChunkHandler : public ChunkHandler {
+public:
+	STNSChunkHandler() : ChunkHandler("STNS", ChunkType::ReadOnly) {}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_old_station_desc, _old_station_sl_compat);
+
+		_cargo_source_xy = 0;
+		_cargo_periods = 0;
+		_cargo_feeder_share = 0;
+
+		i32 index;
+		while ((index = SlIterateArray()) != -1) {
+			Station *st = Station::CreateAtIndex(StationID(index));
+
+			_waiting_acceptance = 0;
+			SlObject(st, slt);
+		}
+	}
+
+	void FixPointers() const override
+	{
+		/* From SaveLoadVersion::UnifyWaypointAndStation we store stations in STNN; before that in STNS. So do not
+		 * fix pointers when the version is SaveLoadVersion::UnifyWaypointAndStation or up, as that would fix
+		 * pointers twice: once in STNN chunk and once here. */
+		if (!IsSavegameVersionBefore(SaveLoadVersion::UnifyWaypointAndStation)) return;
+
+		for (Station *st : Station::Iterate()) {
+			SlObject(st, _old_station_desc);
+		}
+	}
+};
+
+class SlRoadStopTileData : public VectorSaveLoadHandler<SlRoadStopTileData, BaseStation, RoadStopTileData> {
+public:
+	static inline const SaveLoad description[] = {
+	SaveLoad::Variable<VarFileType::U32>("tile", /*kpp:if station_sl.cpp:@29118*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const RoadStopTileData *>(b)->tile); }/*kpp:endif station_sl.cpp:@29118*/),
+	SaveLoad::Variable<VarFileType::U8>("random_bits", /*kpp:if station_sl.cpp:@29215*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const RoadStopTileData *>(b)->random_bits); }/*kpp:endif station_sl.cpp:@29215*/),
+	SaveLoad::Variable<VarFileType::U8>("animation_frame", /*kpp:if station_sl.cpp:@29323*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const RoadStopTileData *>(b)->animation_frame); }/*kpp:endif station_sl.cpp:@29323*/),
+	};
+	static inline const SaveLoadCompatTable compat_description = {};
+
+	std::Vector<RoadStopTileData> &GetVector(BaseStation *bst) const override { return bst->custom_roadstop_tile_data; }
+};
+
+/**
+ * SaveLoad handler for the BaseStation, which all other stations / waypoints
+ * make use of.
+ */
+class SlStationBase : public DefaultSaveLoadHandler<SlStationBase, BaseStation> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U32>("xy", /*kpp:if station_sl.cpp:@29857*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->xy); }/*kpp:endif station_sl.cpp:@29857*/),
+		SaveLoad::Reference<SLRefType::Town>("town", /*kpp:if station_sl.cpp:@29942*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->town); }/*kpp:endif station_sl.cpp:@29942*/),
+		SaveLoad::Variable<VarFileType::StringID>("string_id", /*kpp:if station_sl.cpp:@30039*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->string_id); }/*kpp:endif station_sl.cpp:@30039*/),
+		SaveLoad::String("name", /*kpp:if station_sl.cpp:@30111*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->name); }/*kpp:endif station_sl.cpp:@30111*/, StringValidationSetting::AllowControlCode),
+		SaveLoad::Variable<VarFileType::U8>("delete_ctr", /*kpp:if station_sl.cpp:@30246*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->delete_ctr); }/*kpp:endif station_sl.cpp:@30246*/),
+		SaveLoad::Variable<VarFileType::U8>("owner", /*kpp:if station_sl.cpp:@30339*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->owner); }/*kpp:endif station_sl.cpp:@30339*/),
+		SaveLoad::Variable<VarFileType::U8>("facilities", /*kpp:if station_sl.cpp:@30432*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->facilities); }/*kpp:endif station_sl.cpp:@30432*/),
+		SaveLoad::Variable<VarFileType::I32>("build_date", /*kpp:if station_sl.cpp:@30531*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->build_date); }/*kpp:endif station_sl.cpp:@30531*/),
+
+		/* Used by newstations for graphic variations */
+		SaveLoad::Variable<VarFileType::U16>("random_bits", /*kpp:if station_sl.cpp:@30683*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->random_bits); }/*kpp:endif station_sl.cpp:@30683*/),
+		SaveLoad::Variable<VarFileType::U8>("waiting_triggers", /*kpp:if station_sl.cpp:@30788*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->waiting_random_triggers); }/*kpp:endif station_sl.cpp:@30788*/),
+	SaveLoad::StructList<SlStationWaitingTriggers>("tile_waiting_triggers"),
+	SaveLoad::Variable<VarFileType::U8>("num_specs", /*kpp:if station_sl.cpp:@30971*/+[] (const void *, usize) -> const auto * { return std::addressOf(SlStationSpecList<StationSpec>::last_num_specs); }/*kpp:endif station_sl.cpp:@30971*/, SaveLoadVersion::MinVersion, SaveLoadVersion::SaveloadListLength),
+	};
+	static inline const SaveLoadCompatTable compat_description = _station_base_sl_compat;
+
+	void Save(BaseStation *bst) const override
+	{
+		SlObject(bst, this.GetDescription());
+	}
+
+	void Load(BaseStation *bst) const override
+	{
+		SlObject(bst, this.GetLoadDescription());
+	}
+
+	void FixPointers(BaseStation *bst) const override
+	{
+		SlObject(bst, this.GetDescription());
+	}
+};
+
+/**
+ * SaveLoad handler for a normal station (read: not a waypoint).
+ */
+class SlStationNormal : public DefaultSaveLoadHandler<SlStationNormal, BaseStation> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Struct<SlStationBase>("base"),
+		SaveLoad::Variable<VarFileType::U32>("train_station.tile", /*kpp:if station_sl.cpp:@31807*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->train_station.tile); }/*kpp:endif station_sl.cpp:@31807*/),
+		SaveLoad::Variable<VarFileType::U8>("train_station.w", /*kpp:if station_sl.cpp:@31914*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->train_station.w); }/*kpp:endif station_sl.cpp:@31914*/),
+		SaveLoad::Variable<VarFileType::U8>("train_station.h", /*kpp:if station_sl.cpp:@32018*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->train_station.h); }/*kpp:endif station_sl.cpp:@32018*/),
+
+		SaveLoad::Reference<SLRefType::RoadStop>("bus_stops", /*kpp:if station_sl.cpp:@32122*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->bus_stops); }/*kpp:endif station_sl.cpp:@32122*/),
+		SaveLoad::Reference<SLRefType::RoadStop>("truck_stops", /*kpp:if station_sl.cpp:@32221*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->truck_stops); }/*kpp:endif station_sl.cpp:@32221*/),
+		SaveLoad::Variable<VarFileType::U32>("ship_station.tile", /*kpp:if station_sl.cpp:@32324*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->ship_station.tile); }/*kpp:endif station_sl.cpp:@32324*/, SaveLoadVersion::MultitileDocks),
+		SaveLoad::Variable<VarFileType::U8>("ship_station.w", /*kpp:if station_sl.cpp:@32462*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->ship_station.w); }/*kpp:endif station_sl.cpp:@32462*/, SaveLoadVersion::MultitileDocks),
+		SaveLoad::Variable<VarFileType::U8>("ship_station.h", /*kpp:if station_sl.cpp:@32597*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->ship_station.h); }/*kpp:endif station_sl.cpp:@32597*/, SaveLoadVersion::MultitileDocks),
+		SaveLoad::Variable<VarFileType::U32>("docking_station.tile", /*kpp:if station_sl.cpp:@32739*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->docking_station.tile); }/*kpp:endif station_sl.cpp:@32739*/, SaveLoadVersion::MultitileDocks),
+		SaveLoad::Variable<VarFileType::U8>("docking_station.w", /*kpp:if station_sl.cpp:@32883*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->docking_station.w); }/*kpp:endif station_sl.cpp:@32883*/, SaveLoadVersion::MultitileDocks),
+		SaveLoad::Variable<VarFileType::U8>("docking_station.h", /*kpp:if station_sl.cpp:@33024*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->docking_station.h); }/*kpp:endif station_sl.cpp:@33024*/, SaveLoadVersion::MultitileDocks),
+		SaveLoad::Variable<VarFileType::U32>("airport.tile", /*kpp:if station_sl.cpp:@33161*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.tile); }/*kpp:endif station_sl.cpp:@33161*/),
+		SaveLoad::Variable<VarFileType::U8>("airport.w", /*kpp:if station_sl.cpp:@33256*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.w); }/*kpp:endif station_sl.cpp:@33256*/, SaveLoadVersion::StoreAirportSize),
+		SaveLoad::Variable<VarFileType::U8>("airport.h", /*kpp:if station_sl.cpp:@33383*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.h); }/*kpp:endif station_sl.cpp:@33383*/, SaveLoadVersion::StoreAirportSize),
+		SaveLoad::Variable<VarFileType::U8>("airport.type", /*kpp:if station_sl.cpp:@33513*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.type); }/*kpp:endif station_sl.cpp:@33513*/),
+		SaveLoad::Variable<VarFileType::U8>("airport.layout", /*kpp:if station_sl.cpp:@33613*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.layout); }/*kpp:endif station_sl.cpp:@33613*/, SaveLoadVersion::NewGRFAirportSmoke),
+		SaveLoad::Variable<VarFileType::U64>("airport.flags", /*kpp:if station_sl.cpp:@33752*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.blocks); }/*kpp:endif station_sl.cpp:@33752*/),
+		SaveLoad::Variable<VarFileType::U8>("airport.rotation", /*kpp:if station_sl.cpp:@33856*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.rotation); }/*kpp:endif station_sl.cpp:@33856*/, SaveLoadVersion::NewGRFAirportSmoke),
+		SaveLoad::Array<VarFileType::U32, 16>("storage", /*kpp:if station_sl.cpp:@33992*/+[] (const void *, usize) -> const auto * { return std::addressOf(_old_st_persistent_storage.storage); }/*kpp:endif station_sl.cpp:@33992*/, SaveLoadVersion::NewGRFAirportSmoke, SaveLoadVersion::PersistentStoragePool),
+		SaveLoad::Reference<SLRefType::Storage>("airport.psa", /*kpp:if station_sl.cpp:@34183*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->airport.psa); }/*kpp:endif station_sl.cpp:@34183*/, SaveLoadVersion::PersistentStoragePool),
+
+		SaveLoad::Variable<VarFileType::U8>("indtype", /*kpp:if station_sl.cpp:@34316*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->indtype); }/*kpp:endif station_sl.cpp:@34316*/),
+
+		SaveLoad::Variable<VarFileType::U8>("time_since_load", /*kpp:if station_sl.cpp:@34413*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->time_since_load); }/*kpp:endif station_sl.cpp:@34413*/),
+		SaveLoad::Variable<VarFileType::U8>("time_since_unload", /*kpp:if station_sl.cpp:@34519*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->time_since_unload); }/*kpp:endif station_sl.cpp:@34519*/),
+		SaveLoad::Variable<VarFileType::U8>("last_vehicle_type", /*kpp:if station_sl.cpp:@34627*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->last_vehicle_type); }/*kpp:endif station_sl.cpp:@34627*/),
+		SaveLoad::Variable<VarFileType::U8>("had_vehicle_of_type", /*kpp:if station_sl.cpp:@34737*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->had_vehicle_of_type); }/*kpp:endif station_sl.cpp:@34737*/),
+		SaveLoad::ReferenceList<SLRefType::Vehicle>("loading_vehicles", /*kpp:if station_sl.cpp:@34854*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->loading_vehicles); }/*kpp:endif station_sl.cpp:@34854*/),
+		SaveLoad::Variable<VarFileType::U32>("always_accepted", /*kpp:if station_sl.cpp:@34960*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->always_accepted); }/*kpp:endif station_sl.cpp:@34960*/, SaveLoadVersion::TownAcceptance, SaveLoadVersion::ExtendCargotypes),
+		SaveLoad::Variable<VarFileType::U64>("always_accepted", /*kpp:if station_sl.cpp:@35133*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->always_accepted); }/*kpp:endif station_sl.cpp:@35133*/, SaveLoadVersion::ExtendCargotypes),
+		SaveLoad::StructList<SlRoadStopTileData>("speclist", SaveLoadVersion::NewGRFRoadStops, SaveLoadVersion::RoadStopTileData),
+		SaveLoad::StructList<SlStationGoods>("goods"),
+		SaveLoad::Variable<VarFileType::U64>("valid_cargo_history", /*kpp:if station_sl.cpp:@35451*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Station *>(b)->valid_cargo_history); }/*kpp:endif station_sl.cpp:@35451*/),
+	};
+	static inline const SaveLoadCompatTable compat_description = _station_normal_sl_compat;
+
+	void Save(BaseStation *bst) const override
+	{
+		if (bst->facilities.Test(StationFacility::Waypoint)) return;
+		SlObject(bst, this.GetDescription());
+	}
+
+	void Load(BaseStation *bst) const override
+	{
+		if (bst->facilities.Test(StationFacility::Waypoint)) return;
+		SlObject(bst, this.GetLoadDescription());
+	}
+
+	void FixPointers(BaseStation *bst) const override
+	{
+		if (bst->facilities.Test(StationFacility::Waypoint)) return;
+		SlObject(bst, this.GetDescription());
+	}
+};
+
+class SlStationWaypoint : public DefaultSaveLoadHandler<SlStationWaypoint, BaseStation> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Struct<SlStationBase>("base"),
+		SaveLoad::Variable<VarFileType::U16>("town_cn", /*kpp:if station_sl.cpp:@36314*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Waypoint *>(b)->town_cn); }/*kpp:endif station_sl.cpp:@36314*/),
+
+		SaveLoad::Variable<VarFileType::U32>("train_station.tile", /*kpp:if station_sl.cpp:@36416*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Waypoint *>(b)->train_station.tile); }/*kpp:endif station_sl.cpp:@36416*/, SaveLoadVersion::MultiTileWaypoints),
+		SaveLoad::Variable<VarFileType::U8>("train_station.w", /*kpp:if station_sl.cpp:@36561*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Waypoint *>(b)->train_station.w); }/*kpp:endif station_sl.cpp:@36561*/, SaveLoadVersion::MultiTileWaypoints),
+		SaveLoad::Variable<VarFileType::U8>("train_station.h", /*kpp:if station_sl.cpp:@36703*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Waypoint *>(b)->train_station.h); }/*kpp:endif station_sl.cpp:@36703*/, SaveLoadVersion::MultiTileWaypoints),
+		SaveLoad::Variable<VarFileType::U16>("waypoint_flags", /*kpp:if station_sl.cpp:@36845*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Waypoint *>(b)->waypoint_flags); }/*kpp:endif station_sl.cpp:@36845*/, SaveLoadVersion::RoadWaypoints),
+		SaveLoad::Variable<VarFileType::U32>("road_waypoint_area.tile", /*kpp:if station_sl.cpp:@36990*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Waypoint *>(b)->road_waypoint_area.tile); }/*kpp:endif station_sl.cpp:@36990*/, SaveLoadVersion::RoadWaypoints),
+		SaveLoad::Variable<VarFileType::U8>("road_waypoint_area.w", /*kpp:if station_sl.cpp:@37140*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Waypoint *>(b)->road_waypoint_area.w); }/*kpp:endif station_sl.cpp:@37140*/, SaveLoadVersion::RoadWaypoints),
+		SaveLoad::Variable<VarFileType::U8>("road_waypoint_area.h", /*kpp:if station_sl.cpp:@37287*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const Waypoint *>(b)->road_waypoint_area.h); }/*kpp:endif station_sl.cpp:@37287*/, SaveLoadVersion::RoadWaypoints),
+	};
+	static inline const SaveLoadCompatTable compat_description = _station_waypoint_sl_compat;
+
+	void Save(BaseStation *bst) const override
+	{
+		if (!bst->facilities.Test(StationFacility::Waypoint)) return;
+		SlObject(bst, this.GetDescription());
+	}
+
+	void Load(BaseStation *bst) const override
+	{
+		if (!bst->facilities.Test(StationFacility::Waypoint)) return;
+		SlObject(bst, this.GetLoadDescription());
+	}
+
+	void FixPointers(BaseStation *bst) const override
+	{
+		if (!bst->facilities.Test(StationFacility::Waypoint)) return;
+		SlObject(bst, this.GetDescription());
+	}
+};
+
+private const SaveLoad _station_desc[] = {
+	SaveLoad::SaveByte("facilities", /*kpp:if station_sl.cpp:@38026*/+[] (const void *b, usize) -> const auto * { return std::addressOf(static_cast<const BaseStation *>(b)->facilities); }/*kpp:endif station_sl.cpp:@38026*/),
+	SaveLoad::Struct<SlStationNormal>("normal"),
+	SaveLoad::Struct<SlStationWaypoint>("waypoint"),
+	SaveLoad::StructList<SlStationSpecList<StationSpec>>("speclist", SaveLoadVersion::NewGRFStations),
+	SaveLoad::StructList<SlStationSpecList<RoadStopSpec>>("roadstopspeclist", SaveLoadVersion::NewGRFRoadStops),
+	SaveLoad::StructList<SlRoadStopTileData>("roadstoptiledata", SaveLoadVersion::RoadStopTileData),
+};
+
+class STNNChunkHandler : public ChunkHandler {
+public:
+	STNNChunkHandler() : ChunkHandler("STNN", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_station_desc);
+
+		/* Write the stations */
+		for (BaseStation *st : BaseStation::Iterate()) {
+			SlSetArrayIndex(st->index);
+			SlObject(st, _station_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_station_desc, _station_sl_compat);
+
+		_old_num_flows = 0;
+
+		i32 index;
+		while ((index = SlIterateArray()) != -1) {
+			bool waypoint = static_cast<StationFacilities>(SlReadByte()).Test(StationFacility::Waypoint);
+
+			BaseStation *bst = waypoint ? (BaseStation *)Waypoint::CreateAtIndex(StationID(index)) : Station::CreateAtIndex(StationID(index));
+			SlObject(bst, slt);
+		}
+	}
+
+	void FixPointers() const override
+	{
+		/* From SaveLoadVersion::UnifyWaypointAndStation we store stations in STNN; before that in STNS. So do not
+		 * fix pointers when the version is below SaveLoadVersion::UnifyWaypointAndStation, as that would fix
+		 * pointers twice: once in STNS chunk and once here. */
+		if (IsSavegameVersionBefore(SaveLoadVersion::UnifyWaypointAndStation)) return;
+
+		for (BaseStation *bst : BaseStation::Iterate()) {
+			SlObject(bst, _station_desc);
+		}
+	}
+};
+
+class ROADChunkHandler : public ChunkHandler {
+public:
+	ROADChunkHandler() : ChunkHandler("ROAD", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_roadstop_desc);
+
+		for (RoadStop *rs : RoadStop::Iterate()) {
+			SlSetArrayIndex(rs->index);
+			SlObject(rs, _roadstop_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		const std::Vector<SaveLoad> slt = SlCompatTableHeader(_roadstop_desc, _roadstop_sl_compat);
+
+		i32 index;
+
+		while ((index = SlIterateArray()) != -1) {
+			RoadStop *rs = RoadStop::CreateAtIndex(RoadStopID(index), INVALID_TILE);
+
+			SlObject(rs, slt);
+		}
+	}
+
+	void FixPointers() const override
+	{
+		for (RoadStop *rs : RoadStop::Iterate()) {
+			SlObject(rs, _roadstop_desc);
+		}
+	}
+};
+
+private const STNSChunkHandler STNS;
+private const STNNChunkHandler STNN;
+private const ROADChunkHandler ROAD;
+private const ChunkHandlerRef station_chunk_handlers[] = {
+	STNS,
+	STNN,
+	ROAD,
+};
+
+extern const ChunkHandlerTable _station_chunk_handlers = ChunkHandlerTable(station_chunk_handlers);
