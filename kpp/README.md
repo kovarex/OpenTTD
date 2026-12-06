@@ -295,6 +295,11 @@ Edits, each made and built, then undone and built, seconds per build:
   million). A clean debug build in kpp's own process, `--no-server`, takes 39.5 to 41.1 s (resolve 10.1 to 11.0 s)
   and 2.3 GB; the same with the record (`KPP_DEPENDENCY_STATS=1`, the `kpp-record` phase) 51.4 to 52.4 s (resolve
   20.8 to 22.0 s) and 10.6 GB, as through the server (51.4 to 53.4 s, the `kpp-server` phase).
+- kpp 0.2.2205 (kovarex/kpp#212) records each name once for each part of the program: an answer of kpp's caches,
+  given again (6 million times in OpenTTD, its network command table's 1,600 instances among them), had recorded every
+  name its first computation read each time. OpenTTD's record is now 3.6 million names: a clean debug build with it
+  takes 40.2 to 40.9 s (resolve 10.2 s) and its compile server 2.4 GB, against 48.6 to 50.9 s (resolve 19.4 s) and
+  10.5 GB with kpp 0.2.2204 (this tree at e9d71a8, the two kpps' rounds interleaved); without the record, as before.
 
 ## State
 
