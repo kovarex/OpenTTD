@@ -343,6 +343,7 @@ jobs:
         env:
           SDL3: ${{ runner.temp }}/sdl3
           OPENGFX: ${{ runner.temp }}/opengfx
+          SCREEN_ROUNDS: 8 # (branch -81: each build's screenshot 8 times)
         run: |
           status=0
           bash openttd/kpp/ci.sh "$RUNNER_TEMP/kpp/kpp" "$RUNNER_TEMP/work" --macos || status=$?
