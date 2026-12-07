@@ -257,51 +257,52 @@ OPENGFX, and REFERENCE: an MSYS2 UCRT64 prefix with gcc, lld, CMake, Ninja, zlib
 
 ## Build times
 
-OpenTTD's game (not the dedicated server), its C++ against this tree, on a cloud machine of 4 cores and 15 GB, one
-build at a time, 2026-12-06 (`kpp/build-bench.sh`; its log in the commit that added this section):
+OpenTTD's game (not the dedicated server), its C++ against this tree, on a cloud machine of 4 cores and 15 GB (an
+Intel Xeon at 2.10 GHz), one build at a time, 2026-12-07:
 
 - C++: OpenTTD 5bf68af440, the commit `upstream.txt` names, configured as `ci.sh` configures its C++ reference (SDL3,
   FreeType, Fontconfig, curl), clang 19 and lld, CMake 3.28 and Ninja 1.11, `ninja openttd`: 508 compiles and the
   link. CMake and the generators (strgen, settingsgen, the script API's), whose output this tree has committed, run
-  before it and are not counted (CMake 2.0 to 2.3 s, the generators and the data files 8.9 to 11.5 s).
-- kpp: this tree at c9f2860, `kpp openttd debug` and `kpp openttd release` with clang 19 and lld too, through the
-  compile server, as a person's build runs; the clean builds with no C import cache and no objects. kpp 0.2.2199 for
-  the clean builds, 0.2.2200 for the edits (0.2.2199's compile server missed edits on Linux and macOS,
-  kovarex/kpp#208).
+  before it and are not counted (CMake 2.3 to 2.6 s, the generators and the data files 13.3 to 15.9 s).
+- kpp: this tree at dad9f52, built by kpp 0.2.2222's Linux release with clang 19 and lld too (`KPP_CLANG`), `kpp
+  openttd debug` and `kpp openttd release` through the compile server, as a person's build runs; the clean builds
+  with no C import cache and no objects.
+- Three runs: `kpp/build-bench.sh` (its log in the commit that changed this section) built both, the two's clean
+  rounds interleaved, and made each edit on both; `kpp measure` (build.kpp) timed kpp's first two edits and its
+  clean build in 3 rounds; and kpp alone built the edits once more, each the first build of its state.
 
 Clean builds, seconds, the rounds of the two interleaved:
 
 | | C++ | kpp |
 |---|---:|---:|
-| debug (C++ `-g`; kpp `-O0`, DWARF) | 210.5, 211.3, 212.4 | 53.9, 53.1, 53.8 |
-| release (C++ RelWithDebInfo, `-O2 -g`; kpp `-O2`, ThinLTO, DWARF) | 267.2, 261.7 | 128.1, 122.1 |
-| C++ RelWithDebInfo with ThinLTO (`CMAKE_INTERPROCEDURAL_OPTIMIZATION`) | 302.1, 282.4 | |
+| debug (C++ `-g`; kpp `-O0`, DWARF) | 320.7, 330.4, 310.2 | 55.8, 57.6, 60.1 |
+| release (C++ RelWithDebInfo, `-O2 -g`; kpp `-O2`, ThinLTO, DWARF) | 366.5, 396.7 | 149.2, 149.2 |
+| C++ RelWithDebInfo with ThinLTO (`CMAKE_INTERPROCEDURAL_OPTIMIZATION`) | 428.8, 430.1 | |
 
-Edits, each made and built, then undone and built, seconds per build:
+Edits in debug, seconds per build. C++: each made and built, then undone and built. kpp: each edit's first build
+through a warm compile server (`kpp measure`'s 3 rounds; build-bench.sh's; kpp alone's), then the edit undone or made
+again:
 
-| | C++ debug | kpp debug | C++ release | C++ release, ThinLTO | kpp release |
-|---|---:|---:|---:|---:|---:|
-| nothing changed | 0 | 0 | 0 | 0 | 0 |
-| one function's body (town_cmd, GetNormalGrowthRate's `/ 50` to `/ 51`) | 4.9 to 5.6 | 1.0 to 1.4 | 6.6 to 8.0 | 65.5 to 69.5 | 67.5, then 7.1 to 8.0 |
-| a template's body that 424 C++ files compile (core/math_func, Clamp's two tests swapped) | 201.3, 207.3 | 3.0, 3.1 | | | |
-| a member added to Vehicle (vehicle_base) | 58.3, 57.4 | 52.0 | 75.2, 75.9 | 130.0, 127.5 | |
+| | C++ | kpp, the edit's first build | kpp, undone or made again |
+|---|---:|---:|---:|
+| nothing changed | 0 | 0 | |
+| one function's body (town_cmd, GetNormalGrowthRate's `/ 50` to `/ 51`) | 6.5, 6.9, 6.4, 6.6 | 1.63, 1.72, 1.77; 1.9; 1.7 | 0.7 to 1.2 |
+| a template's body that 424 C++ files compile (core/math_func, Clamp) | 286.1, 281.7 | 3.34, 3.34, 3.18; 3.4; 3.3 | 1.0 to 1.1 |
+| a member added to Vehicle (vehicle_base, `u16 benchmark_counter` after `cargo_age_counter`) | 86.5, 87.9 | 14.5; 11.6 | 2.6 to 4.2 |
 
-- kpp's release link is lld's ThinLTO with a cache: an edit whose modules it has linked before (the undo, the edit
-  made again) links in 1.1 to 1.9 s, a new one in 61.7 s, every module's back end again, as C++ with ThinLTO does at
-  each link (its CMake gives lld no cache). Without LTO, C++ release links in about a second.
-- A member added to a class is no incremental build in kpp: the compile server builds the program again. The 52.0 s
-  is that build. On 15 GB the server ran out of memory doing it (it keeps the build before it, 10.6 GB), and the
-  build went on without it: kpp 0.2.2200 then exited 0 without linking (kovarex/kpp#210 links).
-- That 10.6 GB, and 11 s of each clean build, are the compile server's record of what each part of the program reads,
-  for the next build's incremental work: OpenTTD records 977 million names (Factorio, a larger program, about 12
-  million). A clean debug build in kpp's own process, `--no-server`, takes 39.5 to 41.1 s (resolve 10.1 to 11.0 s)
-  and 2.3 GB; the same with the record (`KPP_DEPENDENCY_STATS=1`, the `kpp-record` phase) 51.4 to 52.4 s (resolve
-  20.8 to 22.0 s) and 10.6 GB, as through the server (51.4 to 53.4 s, the `kpp-server` phase).
-- kpp 0.2.2205 (kovarex/kpp#212) records each name once for each part of the program: an answer of kpp's caches,
-  given again (6 million times in OpenTTD, its network command table's 1,600 instances among them), had recorded every
-  name its first computation read each time. OpenTTD's record is now 3.6 million names: a clean debug build with it
-  takes 40.2 to 40.9 s (resolve 10.2 s) and its compile server 2.4 GB, against 48.6 to 50.9 s (resolve 19.4 s) and
-  10.5 GB with kpp 0.2.2204 (this tree at e9d71a8, the two kpps' rounds interleaved); without the record, as before.
+- Clamp's edit swaps its two tests in build-bench.sh and kpp alone's run; `kpp measure`'s gives its assert a message.
+- The first edit after a compile server starts also compiles the edited function's own module once, the function
+  moving to a piece of its own: one function's 1.6 to 1.9 s. Later new edits through the same server (`/ 52`,
+  `/ 53`) took 1.0 and 1.1 s.
+- An edit undone, or made again, is built from the objects kpp kept of the builds before it; C++ compiles the same
+  files again.
+- `kpp measure`'s averages: one function 1.7 s, undone 0.9 s; Clamp 3.3 s, undone 1.0 s; the clean build, the
+  libraries already built, 52.3 s; the whole build of openttd 51.2 s and of openttd_test 50.3 s.
+- kpp alone, before the C++ builds: clean debug 51.6, 52.6 and 53.4 s, clean release 144.9 and 143.9 s.
+- Release edits, kpp's only (kpp alone): one function 90.6 and 89.8 s, kpp 9.1 and 8.4 s of it, then lld's ThinLTO
+  back ends for every module, 81 s; undone 3.2 and 3.3 s. kpp's release link is lld's ThinLTO with a cache, so an
+  edit whose modules it has linked before, as the undo's, links in about 2 s. A member added to Vehicle 105.7 s,
+  undone 4.5 s.
 
 ## State
 
