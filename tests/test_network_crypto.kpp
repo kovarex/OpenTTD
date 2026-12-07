@@ -419,9 +419,11 @@ test EncryptionHandling_UnencryptedPacketSentCausesInvalidReadPacket
 	MockNetworkSocketHandler server_socket_handler(server.CreateClientToServerEncryptionHandler(), server.CreateServerToClientEncryptionHandler());
 	MockNetworkSocketHandler client_socket_handler(client.CreateServerToClientEncryptionHandler(), client.CreateClientToServerEncryptionHandler());
 
+	{
 		Packet request(&mock_socket_handler, PacketType{});
-	request.Send_uint64(0);
+		request.Send_uint64(0);
 
-	auto [response, valid] = CreatePacketForReading(request, &client_socket_handler);
-	check(!valid);
+		auto [response, valid] = CreatePacketForReading(request, &client_socket_handler);
+		check(!valid);
+	}
 }
