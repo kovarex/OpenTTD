@@ -129,6 +129,14 @@ void build(Project& project)
   tests.exclude("src/os/windows/win32_main.kpp");
   tests.exclude("src/os/unix/unix_main.kpp");
   tests.exclude("src/os/macosx/osx_main.kpp");
+
+  // What `kpp measure` times (kpp's docs/getting-started.md, "Measuring the readme's compile times yourself"): the edits
+  // of kpp's readme's OpenTTD table, each made, built, put back and built through the compile server, then the game's
+  // clean build and each target's whole build. kpp/build-bench.sh measures OpenTTD's C++ beside it.
+  Measure& measure = project.measure("openttd", "debug");
+  measure.edit("Edit of one function", "src/town_cmd.kpp", "t->cache.num_houses / 50 + 1", "t->cache.num_houses / 51 + 1");
+  measure.edit("Edit of a template that 424 of the C++ files compile (Clamp)", "src/core/math_func.kpp",
+               "assert(min <= max);", "assert(min <= max, \"Clamp\");");
 }
 
 // The game a windowed program on Windows, as OpenTTD's Windows build is (no console opens with it); each cell's
