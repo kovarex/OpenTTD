@@ -2657,9 +2657,9 @@ void SlSaveLoadRef(void *ptr, VarType conv)
 /**
  * Template class to help with list-like types.
  */
-template <template <typename, typename> typename Tstorage, typename Tvar, typename Tallocator = std::Allocator<Tvar>>
+template <template <typename> typename Tstorage, typename Tvar>
 class SlStorageHelper {
-	typedef Tstorage<Tvar, Tallocator> SlStorageT;
+	typedef Tstorage<Tvar> SlStorageT;
 public:
 	/**
 	 * Internal templated helper to return the size in bytes of a list-like type.
