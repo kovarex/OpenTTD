@@ -648,7 +648,7 @@ namespace nlohmann
     static constexpr bool isArrayLike = std::ranges::isRange<R> && !std::isSame<std::RemoveCvRef<R>, json> &&
       !std::isSame<std::RemoveCvRef<R>, std::String> && !std::isSame<std::RemoveCvRef<R>, std::StringView> &&
       !std::isSame<std::RemoveCvRef<R>, std::InitializerList<json>> && !requires { typename std::RemoveCvRef<R>::mapped_type; } &&
-      !std::isSame<std::RemoveCvRef<decltype(*std::begin(std::declval<const R&>()))>, char>;
+      !requires (const R& range) { requires std::isSame<std::RemoveCvRef<decltype(*std::begin(range))>, char>; };
 
     [[noreturn]] void throwTypeError(i32 id, const char* message) const
     {
