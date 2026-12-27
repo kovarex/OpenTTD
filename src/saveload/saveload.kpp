@@ -925,7 +925,7 @@ struct SaveLoad {
 	static SaveLoad Reference(std::String name, AddressFunction<T> address_func,
 			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
 	{
-		static_assert(requires { std::RemovePointer<T>::Pool; });
+		static_assert(requires { typename std::RemovePointer<T>::Pool; });
 		return SaveLoad{
 			.name = std::move(name),
 			.cmd = SaveLoadType::Reference,
@@ -1053,7 +1053,7 @@ struct SaveLoad {
 			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
 	{
 		static_assert(std::isBaseOf<std::List<T::value_type>, T>);
-		static_assert(requires { std::RemovePointer<T::value_type>::Pool; });
+		static_assert(requires { typename std::RemovePointer<T::value_type>::Pool; });
 		static_assert(This::IsValidRefType<std::RemovePointer<T::value_type>>(type));
 		return SaveLoad{
 			.name = std::move(name),
@@ -1124,7 +1124,7 @@ struct SaveLoad {
 			SaveLoadVersion from = SaveLoadVersion::MinVersion, SaveLoadVersion to = SaveLoadVersion::MaxVersion)
 	{
 		static_assert(std::isBaseOf<std::Vector<T::value_type>, T>);
-		static_assert(requires { std::RemovePointer<T::value_type>::Pool; });
+		static_assert(requires { typename std::RemovePointer<T::value_type>::Pool; });
 		static_assert(This::IsValidRefType<std::RemovePointer<T::value_type>>(type));
 		return SaveLoad{
 			.name = std::move(name),
